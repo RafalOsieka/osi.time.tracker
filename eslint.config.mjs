@@ -114,6 +114,13 @@ export default withNuxt()
       ],
     },
   })
+  .append({
+    // Nuxt names pages and layouts after their route or role (`index`, `default`).
+    files: ['apps/web/app/pages/**/*.vue', 'apps/web/app/layouts/**/*.vue'],
+    rules: {
+      'vue/multi-word-component-names': 'off',
+    },
+  })
   .override('nuxt/typescript/rules', {
     rules: {
       // Enforce no-explicit-any rule to guarantee boundary types and avoid type erosion.
@@ -135,7 +142,5 @@ export default withNuxt()
       'apps/migrator/migrations',
       'packages/*/dist',
       'apps/extension/dist',
-      'apps/web/app/pages/**/*.vue',
-      'apps/web/app/layouts/**/*.vue',
     ],
   });

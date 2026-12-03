@@ -430,7 +430,7 @@ async function onEntryDeleted() {
         />
       </div>
       <p class="sr-only" aria-live="polite" data-testid="timer-view-load-more-status">
-        {{ loadingMore ? t('timerView.loadingMore') : '' }}
+        <template v-if="loadingMore">{{ t('timerView.loadingMore') }}</template>
       </p>
     </div>
 
