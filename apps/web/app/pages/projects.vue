@@ -87,7 +87,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       header: t('projects.columnTracker'),
       cell: ({ row }) => {
         const { trackerName, trackerSystemType, remoteProjectTitle } = row.original;
-        // Local Projects get the same chip in neutral slate, so every label starts on one edge.
+        // Local Projects get the same stone chip, so every label starts on one edge.
         if (!trackerName || !trackerSystemType) {
           return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
             h(resolveComponent('TrackerTypeMark'), { systemType: null }),
@@ -121,7 +121,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
           formatReportDuration(seconds),
         );
       },
-      meta: { class: { th: 'w-36 text-end', td: 'text-end font-mono tabular-nums' } },
+      meta: { class: { th: 'w-36 text-end', td: 'text-end tabular-nums' } },
     },
     {
       id: 'actions',
@@ -130,7 +130,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       enableSorting: false,
       meta: {
         class: {
-          // Fixed widths (the table is fixed-layout): two 32px tiles plus the cell padding.
+          // Fixed widths (the table is fixed-layout): two 32px icons plus the cell padding.
           th: 'w-28 text-end',
           td: 'whitespace-nowrap py-1.5 text-end',
         },

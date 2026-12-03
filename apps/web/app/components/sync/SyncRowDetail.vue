@@ -156,7 +156,7 @@ const displayedRemoteLogs = computed(() => {
     >
       <!-- The entry's clock range leads on the title edge, under its section label, set like the
            Timer's ranges (12px, medium, tabular) in the secondary tone; its duration sits in the
-           tracked column in the mono face, in the same muted tone as the row's own tracked value
+           tracked column with tabular figures, in the same muted tone as the row's own tracked value
            above it, so a child never reads stronger than its parent. -->
       <ColumnCell
         :columns="columns"
@@ -173,7 +173,7 @@ const displayedRemoteLogs = computed(() => {
         col="tracked"
         :narrow="{ col: [4, 5], row: 1 }"
         align="end"
-        class="font-mono tabular-nums text-muted"
+        class="tabular-nums text-muted"
       >
         {{ formatDuration(entry.durationSeconds) }}
       </ColumnCell>
@@ -262,7 +262,7 @@ const displayedRemoteLogs = computed(() => {
       >
         <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
           <!-- The one "already in the tracker" mark: a cloud. Linked, the cloud carries a check
-               in green (counted as this Task's export); unlinked, a plain neutral cloud (in the
+               in the success colour (counted as this Task's export); unlinked, a plain neutral cloud (in the
                tracker, not counted yet). Neither reads as pending or loading. -->
           <UTooltip :text="linkStateText(log)" :content="{ side: 'top' }">
             <span
@@ -289,7 +289,7 @@ const displayedRemoteLogs = computed(() => {
           :narrow="{ col: [3, 4], row: 1 }"
           class="flex min-w-0 items-baseline gap-1.5"
         >
-          <span class="shrink-0 font-mono text-xs tabular-nums">
+          <span class="shrink-0 text-xs tabular-nums">
             {{ `#${log.remoteLogId}` }}
           </span>
           <OverflowTooltip :text="commentText(log)">
@@ -326,15 +326,15 @@ const displayedRemoteLogs = computed(() => {
           <span class="me-2 text-xs text-dimmed" aria-hidden="true">
             {{ t('remoteSync.remoteLogValueLabel') }}
           </span>
-          <span class="font-mono tabular-nums">{{ formatDuration(log.durationSeconds) }}</span>
+          <span class="tabular-nums">{{ formatDuration(log.durationSeconds) }}</span>
         </ColumnCell>
-        <!-- The denser rows' 28px tinted tile, square like every row action, inset from the
-             band's edge like the row content on its start side. -->
+        <!-- The denser rows' quiet 28px round icon, like every row action: neutral at rest, the
+             match turning primary and the delete red on hover and focus. -->
         <ColumnCell
           :columns="columns"
           col="actions"
           :narrow="{ col: [5, 6], row: 1 }"
-          class="flex justify-end pe-2"
+          class="flex justify-end"
         >
           <UTooltip
             v-if="canReconcile && !isLinked(log) && !hasFinalizedExport"
@@ -343,11 +343,11 @@ const displayedRemoteLogs = computed(() => {
           >
             <UButton
               icon="i-lucide-link"
-              color="primary"
-              variant="soft"
+              color="neutral"
+              variant="ghost"
               square
               size="sm"
-              class="size-7 justify-center rounded-md"
+              class="size-7 justify-center text-muted hover:text-primary focus-visible:text-primary"
               :ui="{ leadingIcon: 'size-4' }"
               :disabled="busy"
               :aria-label="t('remoteSync.linkRemoteEntry')"
@@ -362,11 +362,11 @@ const displayedRemoteLogs = computed(() => {
           >
             <UButton
               icon="i-lucide-trash-2"
-              color="error"
-              variant="soft"
+              color="neutral"
+              variant="ghost"
               square
               size="sm"
-              class="size-7 justify-center rounded-md"
+              class="size-7 justify-center text-muted hover:bg-error/10 hover:text-error focus-visible:text-error"
               :ui="{ leadingIcon: 'size-4' }"
               :disabled="busy"
               :aria-label="t('remoteSync.deleteRemoteEntry')"

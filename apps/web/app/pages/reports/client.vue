@@ -238,6 +238,18 @@ const summaryFacts = computed(() => {
       values: plain(clientName ? [clientName] : []),
     },
     {
+      // The contractor block's first line stands for it, as its name usually leads.
+      key: 'contractor',
+      label: t('clientReport.contractorDetailsLabel'),
+      values: plain(
+        state.contractorDetails
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(0, 1),
+      ),
+    },
+    {
       key: 'month',
       label: t('clientReport.summaryMonth'),
       values: plain(monthLabel.value ? [monthLabel.value] : []),
@@ -356,9 +368,9 @@ async function onExport() {
       testid="client-report-month-error"
     />
 
-    <!-- Desktop split: configuration and the summary in two equal columns (the form never the
-         narrower one), on the stat-card grids' 16px gutter; stacked below lg. -->
-    <div class="grid gap-4 lg:grid-cols-2">
+    <!-- Desktop split: the form and the summary at 3:2, the form the wider, on the stat-card
+         grids' 16px gutter; stacked below lg. -->
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div
         v-if="!formReady"
         class="panel grid content-start gap-5 p-6"
@@ -565,8 +577,8 @@ async function onExport() {
 
       <!--
         The report summary: what the PDF will hold, read live from the form, so the
-        user checks the output before downloading. A card beside the form with the shared cyan
-        icon chip, a title and one line, then the report's facts as a definition list.
+        user checks the output before downloading. A card beside the form with a stone icon chip, a
+        title and one line, then the report's facts as a definition list.
       -->
       <section
         class="panel grid content-start gap-5 self-start p-6"
@@ -575,7 +587,7 @@ async function onExport() {
       >
         <div class="flex items-start gap-3">
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted dark:bg-accented/60"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />

@@ -214,7 +214,7 @@ function closeDialog() {
 /**
  * Upcoming step circles sit on the elevated layer, which is the dialog's own surface in dark
  * mode; the accented layer gives them the same filled look there as in light mode. The current
- * step's label is cyan and semibold, upcoming ones recede.
+ * step's label is primary and semibold, upcoming ones recede.
  */
 const STEPPER_UI = {
   trigger: 'dark:bg-accented',

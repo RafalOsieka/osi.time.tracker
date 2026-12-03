@@ -1,10 +1,10 @@
 <!--
   OSI Time Tracker app icon - maskable source for future PWA rasters.
-  Canvas: 32x32. Rounded square rx=8, fill #06b6d4.
+  Canvas: 32x32. Rounded square rx=8, fill #047857.
   Glyph: app/assets/icons/app-mark.svg, white, at 75% of the tile. Regenerate from that file when it changes.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#06b6d4" />
+  <rect width="32" height="32" rx="8" fill="#047857" />
   <svg x="4" y="4" width="24" height="24" viewBox="0 0 24 24" fill="#fff">
     <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
       <path d="M15.6 21.5H12A9.5 9.5 0 1 1 21.5 12" stroke-width="2" />

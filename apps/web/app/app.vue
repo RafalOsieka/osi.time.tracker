@@ -2,12 +2,8 @@
 import * as locales from '@nuxt/ui/locale';
 
 const { t, locale } = useI18n();
-const { running } = useTimer();
 
 const uiLocale = computed(() => locales[locale.value] ?? locales.en);
-
-// Computed so Unhead serializes after default.vue seeds running on SSR.
-const faviconLinks = computed(() => faviconHeadLinks(running.value != null));
 
 function documentTitle(pageTitle?: string) {
   const brand = t('layout.title');
@@ -20,7 +16,11 @@ useHead({
     lang: locale,
     dir: computed(() => uiLocale.value.dir),
   },
-  link: faviconLinks,
+  // The ICO keeps `sizes="32x32"`, so Chromium prefers the SVG (without it, Chrome shows the ICO).
+  link: [
+    { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '32x32' },
+    { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+  ],
   titleTemplate: documentTitle,
 });
 </script>

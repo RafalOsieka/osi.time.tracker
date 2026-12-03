@@ -247,13 +247,20 @@ describe('client report page — month', () => {
       'clientReport.previewPlaceholder {"month":"September 2026"}',
     );
     // The summary reads the report's facts from the form as it stands.
-    expect(preview.findAll('dt')).toHaveLength(5);
+    expect(preview.findAll('dt')).toHaveLength(6);
     expect(preview.get('[data-testid="client-report-summary-month"]').text()).toBe(
       'September 2026',
     );
     await wrapper.get('[data-testid="client-report-client-name"]').setValue('Helios Energy');
     expect(preview.get('[data-testid="client-report-summary-client"]').text()).toBe(
       'Helios Energy',
+    );
+    // The contractor block stands in the summary by its first line.
+    await wrapper
+      .get('textarea[data-testid="client-report-contractor-details"]')
+      .setValue('\nAda Kowalska\nVAT ID: PL1234567890');
+    expect(preview.get('[data-testid="client-report-summary-contractor"]').text()).toBe(
+      'Ada Kowalska',
     );
   });
 

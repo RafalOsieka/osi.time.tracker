@@ -235,17 +235,15 @@ async function unlinkRemoteIssue() {
       </UTooltip>
     </ColumnCell>
     <ColumnCell :columns="columns" col="count" :narrow="{ col: [2, 3], row: 1 }">
-      <UBadge
-        color="neutral"
-        variant="soft"
-        size="sm"
-        class="w-5 shrink-0 justify-center rounded-full px-0 text-xs font-semibold text-muted tabular-nums"
-        :class="isLive && 'bg-primary/10 text-primary'"
+      <!-- Small muted figures, no box: the count is context, not a control. -->
+      <span
+        class="block w-5 text-center text-xs tabular-nums"
+        :class="isLive ? 'text-primary' : 'text-muted'"
         :aria-label="countLabel"
         :data-testid="`timer-group-count-${group.key}`"
       >
         {{ countDisplay }}
-      </UBadge>
+      </span>
     </ColumnCell>
     <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
       <InlineEditText
@@ -276,7 +274,7 @@ async function unlinkRemoteIssue() {
               color="neutral"
               size="xs"
               disabled
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted disabled:opacity-40"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted disabled:opacity-40"
               :label="projectDisplayValue"
               :aria-label="t('timerView.projectRequiresTitle')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -295,7 +293,7 @@ async function unlinkRemoteIssue() {
               variant="ghost"
               color="neutral"
               size="xs"
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted"
               :label="projectDisplayValue"
               :aria-label="t('timerView.editor.projectLabel')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -376,7 +374,7 @@ async function unlinkRemoteIssue() {
     <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [5, 6], row: 1 }">
       <span
         ref="durationCell"
-        class="block text-right font-mono text-sm tabular-nums"
+        class="block text-right text-sm tabular-nums"
         :class="isLive ? 'font-medium text-primary' : 'text-default'"
         :data-testid="`timer-group-total-${group.key}`"
       >
@@ -386,18 +384,19 @@ async function unlinkRemoteIssue() {
 
     <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }">
       <!--
-        The row-action tile: a 32px cyan soft tile to continue, or on the running group a 32px
-        solid red tile with the shell timer's animated stop glyph; in dark mode the fill
-        is a deeper red under a white glyph, like the top bar's stop, not a bright salmon block.
+        A 32px round action: continue is a quiet neutral ghost icon that turns primary on hover and
+        focus; the running group's stop is a solid primary button with the shell timer's animated
+        stop glyph.
       -->
       <UTooltip :text="actionLabel" :content="{ side: 'top' }">
         <UButton
           :icon="isLive ? undefined : 'i-lucide-play'"
-          :variant="isLive ? 'solid' : 'soft'"
+          :variant="isLive ? 'solid' : 'ghost'"
           square
           size="md"
-          :color="isLive ? 'error' : 'primary'"
+          :color="isLive ? 'primary' : 'neutral'"
           class="size-8 justify-center"
+          :class="!isLive && 'text-muted hover:text-primary focus-visible:text-primary'"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="actionLabel"
           :aria-pressed="isLive"

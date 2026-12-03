@@ -55,17 +55,17 @@ function cancel() {
 
 const DEFAULT_UI = {
   root: 'inline-flex w-[8ch]',
-  base: 'w-full px-0 py-0 font-mono text-sm font-medium tabular-nums text-muted',
+  base: 'w-full px-0 py-0 text-sm font-medium tabular-nums text-muted',
 };
 const COMPACT_UI = {
-  root: 'inline-flex w-[calc(8ch+1rem)] shrink-0 font-mono text-sm',
-  base: 'w-full rounded-md bg-muted px-2 py-1.5 text-end font-mono text-sm/4 font-medium tabular-nums text-default ring ring-inset ring-primary',
+  root: 'inline-flex w-[calc(8ch+1rem)] shrink-0 text-sm',
+  base: 'w-full rounded-lg bg-muted px-2 py-1.5 text-end text-sm/4 font-medium tabular-nums text-default ring ring-inset ring-primary',
 };
 </script>
 
 <template>
   <!-- Compact (Remote sync's to-send editor) it keeps the at-rest frame's size and tone, with
-       the 3:1 outline turned cyan while it has focus, so starting to edit moves nothing. -->
+       the 3:1 outline turned primary while it has focus, so starting to edit moves nothing. -->
   <UInput
     :id="id"
     v-model="inputValue"

@@ -5,8 +5,8 @@ const { size = 'md' } = defineProps<{ size?: 'sm' | 'md' }>();
 
 <!--
   The stop control's glyph: a filled, slightly rounded square (Lucide's square is an outline,
-  which reads as an unchecked checkbox). It sits on a solid red stop control, so it pulses from
-  white to a pale red tint (the icon's colour animates), unless motion is reduced.
+  which reads as an unchecked checkbox). It sits on a solid primary stop control, so it pulses from
+  white to a pale primary tint (the icon's colour animates), unless motion is reduced.
 -->
 <template>
   <span
@@ -36,7 +36,7 @@ const { size = 'md' } = defineProps<{ size?: 'sm' | 'md' }>();
     transform: scale(1);
   }
   40% {
-    color: color-mix(in oklab, white 72%, var(--ui-color-error-300));
+    color: color-mix(in oklab, white 60%, var(--ui-color-primary-300));
     transform: scale(1.18);
   }
   70% {

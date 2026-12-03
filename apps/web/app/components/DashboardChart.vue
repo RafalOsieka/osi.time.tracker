@@ -124,7 +124,7 @@ const shown = computed(() =>
 
 <template>
   <div class="flex gap-2 pt-2" data-testid="dashboard-chart">
-    <div class="relative h-56 w-10 shrink-0 font-mono text-xs text-muted" aria-hidden="true">
+    <div class="relative h-56 w-10 shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
       <span
         v-for="tick in scale.ticks"
         :key="tick.label"
@@ -187,7 +187,7 @@ const shown = computed(() =>
                 </div>
               </div>
               <span
-                class="h-6 pt-1.5 font-mono text-xs whitespace-nowrap text-muted"
+                class="h-6 pt-1.5 text-xs whitespace-nowrap tabular-nums text-muted"
                 aria-hidden="true"
               >
                 {{ column.short }}
@@ -213,7 +213,7 @@ const shown = computed(() =>
         >
           <p class="m-0 flex justify-between gap-4 font-medium">
             <span>{{ shown.long }}</span>
-            <span class="font-mono tabular-nums">
+            <span class="font-medium tabular-nums">
               {{ formatReportDuration(shown.totalSeconds) }}
             </span>
           </p>
@@ -225,7 +225,7 @@ const shown = computed(() =>
             >
               <span class="size-2 shrink-0 rounded-xs" :class="segment.color" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate">{{ segment.name }}</span>
-              <span class="font-mono tabular-nums">
+              <span class="font-medium tabular-nums">
                 {{ formatReportDuration(segment.seconds) }}
               </span>
             </li>

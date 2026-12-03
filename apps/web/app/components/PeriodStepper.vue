@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * One segmented control for stepping through days, months or other periods: previous, the
- * current period (the default slot, a plain label or a button that opens a calendar) and next.
+ * One pill for stepping through days, months or other periods: previous, the current period (the
+ * default slot, a plain label or a ghost button that opens a calendar) and next, as ghost buttons
+ * inside one hairline outline with no dividers between them.
  */
 const { disabled = false, nextDisabled = false } = defineProps<{
   prevLabel: string;
@@ -17,13 +18,14 @@ const emit = defineEmits<{ prev: []; next: [] }>();
 </script>
 
 <template>
-  <UFieldGroup>
+  <div class="inline-flex h-8 items-center rounded-full bg-default ring ring-default ring-inset">
     <UTooltip :text="prevLabel" :content="{ side: 'top' }">
       <UButton
         icon="i-lucide-chevron-left"
         color="neutral"
-        variant="outline"
+        variant="ghost"
         square
+        class="size-8 justify-center text-muted hover:text-highlighted"
         :disabled="disabled"
         :aria-label="prevLabel"
         :data-testid="prevTestid"
@@ -35,13 +37,14 @@ const emit = defineEmits<{ prev: []; next: [] }>();
       <UButton
         icon="i-lucide-chevron-right"
         color="neutral"
-        variant="outline"
+        variant="ghost"
         square
+        class="size-8 justify-center text-muted hover:text-highlighted"
         :disabled="disabled || nextDisabled"
         :aria-label="nextLabel"
         :data-testid="nextTestid"
         @click="emit('next')"
       />
     </UTooltip>
-  </UFieldGroup>
+  </div>
 </template>

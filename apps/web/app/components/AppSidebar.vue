@@ -100,7 +100,7 @@ const navItems = computed<NavigationMenuItem[]>(() => [
           />
           <span
             v-if="isCollapsed"
-            class="absolute -end-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-(--app-surface-sidebar) text-default ring-1 ring-accented"
+            class="absolute -end-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-(--app-canvas) text-default ring-1 ring-accented"
             aria-hidden="true"
             data-testid="nav-reports-disclosure"
           >

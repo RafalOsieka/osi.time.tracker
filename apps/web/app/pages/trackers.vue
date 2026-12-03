@@ -108,13 +108,17 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       accessorKey: 'name',
       header: t('trackers.columnName'),
-      cell: ({ row }) => h('span', { class: 'font-medium text-highlighted' }, row.original.name),
-      meta: { class: { th: 'w-[22%]', td: 'truncate' } },
+      // Led by the type mark, as on Projects.
+      cell: ({ row }) =>
+        h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+          h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
+          h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+        ]),
+      meta: { class: { th: 'w-[22%]' } },
     },
     {
       accessorKey: 'systemType',
       header: t('trackers.columnSystemType'),
-      // The type's name alone: a mark here would only repeat it (Projects keeps the marks).
       cell: ({ row }) =>
         h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
       meta: { class: { th: 'w-36', td: 'truncate' } },
@@ -131,7 +135,8 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           color: 'neutral',
           label: row.original.baseUrl.replace(/^https?:\/\//, ''),
           trailingIcon: 'i-lucide-arrow-up-right',
-          class: 'max-w-full px-0 py-0 font-normal text-muted hover:text-highlighted',
+          class:
+            'max-w-full px-0 py-0 font-normal text-muted hover:text-highlighted hover:underline focus-visible:underline',
           ui: { label: 'truncate', trailingIcon: 'size-3.5 text-dimmed' },
           'data-testid': `tracker-base-url-${row.original.id}`,
         }),
@@ -139,7 +144,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       // How the browser reaches the tracker: directly, or through the OSI extension.
       accessorKey: 'directBrowserAccess',
-      header: t('trackers.columnConnection'),
+      header: t('trackers.columnAccess'),
       cell: ({ row }) => {
         const direct = row.original.directBrowserAccess;
         return h('span', { class: 'flex min-w-0 items-center gap-2' }, [
@@ -150,13 +155,13 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           }),
           h(
             'span',
-            { class: 'truncate' },
-            direct ? t('trackers.connectionDirect') : t('trackers.connectionExtension'),
+            { class: 'min-w-0' },
+            direct ? t('trackers.accessDirect') : t('trackers.accessExtension'),
           ),
         ]);
       },
-      // As wide as its longest label ("Przez rozszerzenie"), so no dead band opens before the tiles.
-      meta: { class: { th: 'w-44' } },
+      // Wide enough for "Direct browser access"; the longer Polish label wraps instead of hiding.
+      meta: { class: { th: 'w-52', td: 'whitespace-normal' } },
     },
     {
       id: 'actions',
@@ -165,8 +170,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       enableSorting: false,
       meta: {
         class: {
-          // Fixed widths (the table is fixed-layout): three 32px tiles plus the cell padding.
-          th: 'w-36 text-end',
+          // Fixed widths (the table is fixed-layout): the labelled import button and two 32px
+          // icons plus the cell padding.
+          th: 'w-64 text-end',
           td: 'whitespace-nowrap py-1.5 text-end',
         },
       },
@@ -178,6 +184,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           editTestid: `edit-tracker-${row.original.id}`,
           deleteTestid: `delete-tracker-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,
+          extraText: t('trackers.importButton'),
           extraIcon: 'i-lucide-import',
           extraLabel: hasSecret ? t('trackers.importButton') : t('trackers.importNoSecretHint'),
           extraTestid: `import-tracker-${row.original.id}`,

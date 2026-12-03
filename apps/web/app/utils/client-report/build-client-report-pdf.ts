@@ -22,19 +22,19 @@ export const PDF_FONT_SEMIBOLD = 'PlexSansSemiBold';
 /** A day with more rows than this cannot fit one page, so it is laid out breakable. */
 export const MAX_UNBREAKABLE_DAY_ROWS = 14;
 
-// Palette and sizes follow mockups/*.html (CSS px × 0.75 = pt).
-const INK = '#0f172a';
-const SLATE_800 = '#1e293b';
-const SLATE_700 = '#334155';
-const MUTED = '#5b6470';
-const ACCENT = '#06b6d4';
-const LINK = '#0e7490';
-const RULE = '#e2e8f0';
-const RULE_STRONG = '#94a3b8';
-const RULE_STATS = '#cbd5e1';
-const DAY_TOTAL_FILL = '#ecfeff';
-const DAY_TOTAL_LABEL = '#155e75';
-const MONTH_TOTAL_FILL = '#164e63';
+// Sizes follow mockups/*.html (CSS px × 0.75 = pt); the palette is the app's emerald and warm stone.
+const INK = '#1c1917';
+const STONE_800 = '#292524';
+const STONE_700 = '#44403c';
+const MUTED = '#5f5954';
+const ACCENT = '#047857';
+const LINK = '#065f46';
+const RULE = '#e7e5e4';
+const RULE_STRONG = '#a8a29e';
+const RULE_STATS = '#d6d3d1';
+const DAY_TOTAL_FILL = '#ecfdf5';
+const DAY_TOTAL_LABEL = '#065f46';
+const MONTH_TOTAL_FILL = '#064e3b';
 const WHITE = '#ffffff';
 
 const PAGE_SIDE = 42;
@@ -175,7 +175,7 @@ function titlePage(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
         },
         {
           columns: [
-            { text: f.month(report.month), fontSize: 22.5, color: SLATE_800, width: 'auto' },
+            { text: f.month(report.month), fontSize: 22.5, color: STONE_800, width: 'auto' },
             {
               text: `${f.date(report.range.from)} – ${f.date(report.range.to)}`,
               fontSize: 12,
@@ -213,7 +213,7 @@ function titlePage(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
               fontSize: 12.75,
               margin: [0, 4.5, 0, 0],
             },
-            { text: report.contractor.email, fontSize: 10.5, color: SLATE_700 },
+            { text: report.contractor.email, fontSize: 10.5, color: STONE_700 },
             // Free text from the preset: pdfmake keeps its line breaks and left-aligns it.
             ...(report.contractor.details === null
               ? []
@@ -221,7 +221,7 @@ function titlePage(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
                   {
                     text: report.contractor.details,
                     fontSize: 10.5,
-                    color: SLATE_700,
+                    color: STONE_700,
                     margin: [0, 4.5, 0, 0],
                   } satisfies Content,
                 ]),
@@ -268,7 +268,7 @@ function taskCell(row: ClientReportRow, t: ClientReportTranslate): TableCell {
             : { text: t('clientReport.pdf.noComment'), italics: true, color: MUTED },
         ],
         fontSize: 9.75,
-        color: SLATE_800,
+        color: STONE_800,
       },
     ],
     margin: [9, 6.75, 9, 6.75],
@@ -354,7 +354,7 @@ function timesheet(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
     [left, right]: [number, number],
     alignment: 'left' | 'right' = 'left',
   ): TableCell => ({
-    ...uppercaseLabel(text, SLATE_700),
+    ...uppercaseLabel(text, STONE_700),
     alignment,
     margin: [left, 0, right, 6],
     ...bottomBorder(INK),

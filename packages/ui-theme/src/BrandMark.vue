@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The brand mark in `currentColor` (the theme's primary), sized by the caller's `size-*` class.
+ * The brand mark in `currentColor` (the theme's primary, in dark mode the solid button's deeper
+ * green), sized by the caller's `size-*` class.
  * With a `label` it is an image of that name; without one it is decoration beside a visible name.
  * Geometry matches `apps/web/app/assets/icons/app-mark.svg`. The mark is stateless by contract:
  * it never signals a running timer.
@@ -13,7 +14,7 @@ const { label = undefined } = defineProps<{ label?: string }>();
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
     fill="currentColor"
-    class="shrink-0 text-primary"
+    class="shrink-0 text-primary dark:text-brand-dark"
     data-testid="app-brand-mark"
     :role="label ? 'img' : undefined"
     :aria-label="label"

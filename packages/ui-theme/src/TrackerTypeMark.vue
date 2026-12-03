@@ -3,9 +3,9 @@ import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contra
 
 /**
  * The short type mark ("OP", "RM") shown before a Tracker's name in lists and selects, so every
- * system has an identity without leaving the palette; a lighter tint and a smaller radius than
- * the action tiles keep it from reading as a button. `null` is a local Project: the same chip in
- * neutral slate with a laptop glyph. Decorative: the text beside it names it.
+ * system has an identity; `null` is a local Project, the same chip with a laptop glyph. A passive
+ * mark, so one borderless stone chip for all three (muted text on a soft neutral fill), never the
+ * primary, which would read as a control. Decorative: the text beside it names it.
  *
  * The glyph is Lucide's `laptop`, inline: a Nuxt UI component imported here would load a second
  * copy of Nuxt UI beside the app's own.
@@ -20,12 +20,7 @@ const MARKS = {
 
 <template>
   <span
-    class="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-sm px-1 text-xs/none font-semibold tracking-wide"
-    :class="
-      systemType
-        ? 'bg-wash/60 text-primary'
-        : 'bg-elevated text-muted ring-1 ring-default ring-inset dark:bg-accented/60'
-    "
+    class="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-sm bg-elevated px-1 text-xs/none font-semibold tracking-wide text-muted dark:bg-accented/60"
     aria-hidden="true"
     data-testid="tracker-type-mark"
   >

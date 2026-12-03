@@ -26,10 +26,15 @@ const avatarInitial = computed(() => {
 const route = useRoute();
 const onProfile = computed(() => route.path === '/profile');
 
+/**
+ * The initial on a neutral chip with a hairline ring, so it stays a distinct chip on the
+ * selected item's primary wash (on Profile) as well as on the canvas.
+ */
 const avatar = computed<AvatarProps>(() => ({
   alt: primaryLabel.value || undefined,
   text: avatarInitial.value,
   color: 'primary',
+  class: 'bg-default ring-1 ring-default ring-inset',
 }));
 
 const pending = ref(false);

@@ -7,44 +7,41 @@
 @import '@osi/time-tracker-ui-theme/theme.css';
 
 /*
- * The sidebar sits a shade below the page in both themes. The top-bar timer's field takes a light
- * primary tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
- * button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays
- * clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and in
- * dark mode a deeper fill with a dark ring, so it still reads as a filled button.
+ * The top-bar timer takes a faint primary wash while a Time entry runs (`bg-running`). A solid
+ * primary button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`)
+ * stays clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and
+ * in dark mode a deeper fill with a dark ring, so it still reads as a filled button. A note that
+ * needs attention sits on a soft amber surface (`bg-attention`): the warning colour mixed into the
+ * card, opaque.
  */
 @theme inline {
   --color-running: var(--app-running);
-  --color-running-ring: var(--app-running-ring);
   --color-pressed: var(--app-pressed);
   --color-pressed-ring: var(--app-pressed-ring);
+  --color-attention: var(--app-attention);
 }
 
 :root {
-  --app-surface-sidebar: color-mix(
-    in oklab,
-    var(--ui-color-neutral-100) 55%,
-    var(--ui-color-neutral-200)
-  );
   --app-pressed: var(--ui-color-primary-900);
   --app-pressed-ring: var(--ui-color-primary-300);
-  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 55%, transparent);
-  --app-running-ring: var(--ui-color-primary-200);
+  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 60%, var(--ui-bg));
+  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
 }
 
 .dark {
-  --app-surface-sidebar: color-mix(in oklab, var(--ui-color-neutral-950) 70%, black);
   --app-pressed: var(--ui-color-primary-600);
   --app-pressed-ring: var(--ui-color-primary-900);
-  --app-running: color-mix(in oklab, var(--ui-color-primary-950) 30%, transparent);
-  --app-running-ring: color-mix(in oklab, var(--ui-color-primary-800) 70%, transparent);
+  --app-running: color-mix(in oklab, var(--ui-primary) 6%, var(--ui-bg));
+  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
 }
 
 /*
- * Chart palette of the Dashboard: six slots for groups, then two neutrals that end a stack,
- * "Other" and "No project". A slot keeps its hue in both modes. Every slot reaches 3:1 on the
- * card. Simulated with protan and deutan vision (Machado, severity 1), every pair of the eight,
- * neutrals included, stays at least 0.10 apart in OKLab in both modes.
+ * Chart palette of the Dashboard: six muted slots that belong with emerald and warm stone (deep
+ * emerald, ink blue, dusty plum, muted teal, ochre brown, olive), then two neutrals that end a
+ * stack, "Other" and "No project". No red or amber, which mean error and attention. A slot keeps
+ * its hue in both modes and is quieter in dark mode. Every slot reaches 3:1 on the card. Simulated
+ * with protan and deutan vision (Machado, severity 1), every pair of the eight, neutrals included,
+ * stays at least 0.07 apart in OKLab in both modes.
  */
 @theme inline {
   --color-chart-1: var(--chart-1);
@@ -58,32 +55,32 @@
 }
 
 :root {
-  --chart-1: var(--color-blue-800);
-  --chart-2: var(--color-orange-700);
-  --chart-3: var(--color-sky-600);
-  --chart-4: var(--color-red-800);
-  --chart-5: var(--color-amber-600);
-  --chart-6: var(--color-indigo-600);
+  --chart-1: oklch(0.42 0.085 162);
+  --chart-2: oklch(0.55 0.1 255);
+  --chart-3: oklch(0.48 0.08 325);
+  --chart-4: oklch(0.64 0.07 202);
+  --chart-5: oklch(0.54 0.1 68);
+  --chart-6: oklch(0.63 0.065 117);
   --chart-other: var(--ui-color-neutral-500);
   --chart-no-project: var(--ui-color-neutral-300);
 }
 
 .dark {
-  --chart-1: var(--color-blue-400);
-  --chart-2: var(--color-orange-400);
-  --chart-3: var(--color-sky-300);
-  --chart-4: var(--color-red-500);
-  --chart-5: var(--color-amber-300);
-  --chart-6: var(--color-indigo-500);
+  --chart-1: oklch(0.6 0.065 162);
+  --chart-2: oklch(0.72 0.085 252);
+  --chart-3: oklch(0.64 0.085 322);
+  --chart-4: oklch(0.78 0.08 202);
+  --chart-5: oklch(0.78 0.08 66);
+  --chart-6: oklch(0.68 0.085 102);
   --chart-other: var(--ui-color-neutral-400);
   --chart-no-project: var(--ui-color-neutral-600);
 }
 
 /*
- * Sequential scale of the Dashboard's heatmaps: none, then four steps of one hue that grow
- * darker in light mode and lighter in dark mode, about evenly apart in lightness. The palest
- * steps miss 3:1 on the card, so every cell's time is also in text and the legend names each
- * level.
+ * Sequential scale of the Dashboard's heatmaps: a warm stone "none", then four steps from sage to
+ * emerald that grow darker in light mode and lighter in dark mode, evenly apart in lightness (about
+ * 0.14 in OKLab), the first a clear step from none. The palest steps miss 3:1 on the card, so
+ * every cell's time is also in text and the legend names each level.
  */
 @theme inline {
   --color-heat-0: var(--heat-0);
@@ -95,18 +92,18 @@
 
 :root {
   --heat-0: var(--ui-color-neutral-200);
-  --heat-1: var(--color-cyan-300);
-  --heat-2: var(--color-cyan-500);
-  --heat-3: var(--color-cyan-700);
-  --heat-4: var(--color-cyan-900);
+  --heat-1: oklch(0.84 0.05 150);
+  --heat-2: oklch(0.7 0.08 158);
+  --heat-3: oklch(0.56 0.1 162);
+  --heat-4: oklch(0.42 0.085 165);
 }
 
 .dark {
   --heat-0: color-mix(in oklab, var(--ui-bg-elevated) 50%, var(--ui-bg-accented));
-  --heat-1: var(--color-cyan-900);
-  --heat-2: var(--color-cyan-700);
-  --heat-3: var(--color-cyan-500);
-  --heat-4: var(--color-cyan-300);
+  --heat-1: oklch(0.42 0.045 150);
+  --heat-2: oklch(0.55 0.075 158);
+  --heat-3: oklch(0.68 0.095 162);
+  --heat-4: oklch(0.81 0.1 163);
 }
 
 html,
@@ -123,49 +120,4 @@ body,
  */
 [data-slot='thead'] tr:nth-child(2) th:empty {
   display: none;
-}
-
-/*
- * Light text on a dark surface renders about one weight heavier (Windows ignores font
- * smoothing hints), which flattens the weight ramp. Geist is variable, so dark mode steps
- * every weight down by about 100 to look like the same ramp as light mode.
- */
-.dark {
-  font-weight: 310;
-  --font-weight-normal: 310;
-  --font-weight-medium: 400;
-  --font-weight-semibold: 500;
-  --font-weight-bold: 600;
-}
-
-/*
- * Text on a solid fill (primary buttons, solid badges). Dark text on the bright dark-mode fill
- * does not bloom, so it keeps the regular weights; white text on the saturated light-mode fill
- * reads bolder, so it steps down a little. Both then look the same weight.
- */
-.dark .text-inverted {
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-}
-
-html:not(.dark) .text-inverted {
-  --font-weight-medium: 440;
-  --font-weight-semibold: 540;
-}
-
-/*
- * Geist Mono's even strokes bloom a little more than Geist on dark surfaces, so durations step
- * down further: their weight utilities through the variables, unweighted ones through the base
- * rule (which any utility still overrides).
- */
-.dark .font-mono {
-  --font-weight-medium: 370;
-  --font-weight-semibold: 470;
-}
-
-@layer base {
-  .dark .font-mono {
-    font-weight: 290;
-  }
 }

@@ -10,9 +10,14 @@
  */
 export const tv = { twMergeConfig: { extend: { theme: { text: ['caption', 'title'] } } } };
 
-/** Deep emerald accent, warm stone neutrals, a deep red and a golden amber. */
+/**
+ * Deep emerald accent, warm stone neutrals, a deep red and a golden amber. Success is the primary
+ * emerald: done and working states (a Sent row, a linked Remote log) are told apart by their icon
+ * and word, not by a second green.
+ */
 export const colors = {
   primary: 'emerald',
+  success: 'emerald',
   neutral: 'stone',
   error: 'red',
   warning: 'amber',

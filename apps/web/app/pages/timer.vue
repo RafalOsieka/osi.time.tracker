@@ -365,11 +365,17 @@ async function onEntryDeleted() {
     />
 
     <div v-else-if="hasEntries" class="grid min-w-0 gap-6">
-      <ColumnList :columns="columns" :narrow="narrowColumns" class="timer-list">
-        <template v-for="day in days" :key="day.dayKey">
+      <!--
+        One list across days on the canvas: the column captions once at the top, then per day a
+        heading on the canvas (date, Remote Sync link, day total) over a card of its Task groups.
+      -->
+      <ColumnList :columns="columns" :narrow="narrowColumns" surface="canvas" class="timer-list">
+        <template v-for="(day, dayIndex) in days" :key="day.dayKey">
           <ColumnRow
+            kind="heading"
             :data-testid="`timer-day-${day.dayKey}`"
-            class="border-default pt-6 font-semibold text-highlighted @max-[40rem]/list:pt-5"
+            class="pb-2 font-semibold text-highlighted"
+            :class="dayIndex === 0 ? 'pt-1' : 'pt-6 @max-[40rem]/list:pt-5'"
           >
             <ColumnCell
               :columns="columns"
@@ -377,7 +383,7 @@ async function onEntryDeleted() {
               to="issue"
               role="rowheader"
               :narrow="{ col: [1, 5], row: 1 }"
-              class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+              class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             >
               <h2 class="m-0 min-w-0 truncate text-sm">
                 {{ formatDayHeading(day.dayKey, locale) }}
@@ -404,7 +410,7 @@ async function onEntryDeleted() {
               :narrow="{ col: [5, 6], row: 1 }"
             >
               <span
-                class="font-mono text-sm font-semibold tabular-nums text-highlighted"
+                class="text-sm font-semibold tabular-nums text-highlighted"
                 :data-testid="`timer-day-total-${day.dayKey}`"
               >
                 {{ formatDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
@@ -412,26 +418,28 @@ async function onEntryDeleted() {
             </ColumnCell>
             <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }" />
           </ColumnRow>
-          <TimerTaskGroup
-            v-for="group in day.groups"
-            :key="group.key"
-            :columns="columns"
-            :editor-key="`${day.dayKey}:${group.key}`"
-            :group="group"
-            :is-live="isGroupLive(group)"
-            :now="group.liveStartedAt ? now : 0"
-            :time-zone="effective.timeZone"
-            :active-editor-key="activeEditorKey"
-            :project-options="projectOptions"
-            :tracker="trackerForGroup(group)"
-            :scope="scopeForGroup(group)"
-            :day-label="formatDayHeading(day.dayKey, locale, { weekday: false })"
-            @editing-started="startGroupEditing(`${day.dayKey}:${group.key}`)"
-            @continue="onContinue(group)"
-            @stop="onStop"
-            @entry-changed="onEntryChanged"
-            @entry-deleted="onEntryDeleted"
-          />
+          <ColumnSection :data-testid="`timer-day-groups-${day.dayKey}`">
+            <TimerTaskGroup
+              v-for="group in day.groups"
+              :key="group.key"
+              :columns="columns"
+              :editor-key="`${day.dayKey}:${group.key}`"
+              :group="group"
+              :is-live="isGroupLive(group)"
+              :now="group.liveStartedAt ? now : 0"
+              :time-zone="effective.timeZone"
+              :active-editor-key="activeEditorKey"
+              :project-options="projectOptions"
+              :tracker="trackerForGroup(group)"
+              :scope="scopeForGroup(group)"
+              :day-label="formatDayHeading(day.dayKey, locale, { weekday: false })"
+              @editing-started="startGroupEditing(`${day.dayKey}:${group.key}`)"
+              @continue="onContinue(group)"
+              @stop="onStop"
+              @entry-changed="onEntryChanged"
+              @entry-deleted="onEntryDeleted"
+            />
+          </ColumnSection>
         </template>
       </ColumnList>
 

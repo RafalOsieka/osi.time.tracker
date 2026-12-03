@@ -76,7 +76,7 @@ const shownCells = computed(() =>
 );
 
 /** Widths in rem of the row labels, of the smallest cell and of the gap (`gap-0.75`). */
-const LABEL_REM = 2.5;
+const LABEL_REM = 2;
 const CELL_REM = 0.75;
 const GAP_REM = 0.1875;
 
@@ -84,6 +84,24 @@ const GAP_REM = 0.1875;
 const columns = computed(() => ({
   gridTemplateColumns: `${LABEL_REM}rem repeat(${columnLabels.length}, minmax(${CELL_REM}rem, 1fr))`,
 }));
+/**
+ * The column labels, each spanning from its column to the next label, so none is clipped by the
+ * one after it. The last one ends at the grid's end when fewer than three columns are left for it,
+ * so a month or hour near the end shows in full instead of running out of the card.
+ */
+const placedLabels = computed(() => {
+  const starts = columnLabels.flatMap((label, column) => (label ? [column] : []));
+  return starts.map((column, index) => {
+    const end = starts[index + 1] ?? columnLabels.length;
+    return {
+      label: columnLabels[column],
+      // The first track holds the row labels.
+      gridColumn: `${column + 2} / ${end + 2}`,
+      alignEnd: index === starts.length - 1 && end - column < 3,
+    };
+  });
+});
+
 /** The grid never gets narrower than its smallest cells, so a narrow screen scrolls it. */
 const minWidth = computed(() => `${LABEL_REM + columnLabels.length * (CELL_REM + GAP_REM)}rem`);
 
@@ -124,102 +142,116 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
+  <!-- The heading and hint sit on the canvas above the card, as every Dashboard section's; the
+       legend closes the card, under the cells it keys. -->
   <section
-    class="panel grid content-start gap-3 p-4"
+    class="grid content-start items-start gap-3"
     :aria-labelledby="`${id}-heading`"
     :data-testid="id"
   >
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+    <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div class="grid gap-0.5">
         <h2 :id="`${id}-heading`" class="m-0 text-base font-semibold text-highlighted">
           {{ heading }}
         </h2>
-        <p :id="`${id}-hint`" class="m-0 text-sm text-muted">{{ hint }}</p>
+        <p :id="`${id}-hint`" class="m-0 text-sm text-pretty text-muted">{{ hint }}</p>
+      </div>
+    </div>
+
+    <USkeleton v-if="!cells" class="h-44 rounded-xl" aria-hidden="true" />
+    <!-- A narrow screen scrolls the columns here, never the page, under fixed row labels. A
+         reversed row starts scrolled to its end, already in the server's HTML. -->
+    <!-- `min-w-0`: the card, not its scroller, is now the grid item, and must not grow to the cells. -->
+    <div v-else class="panel min-w-0 p-4">
+      <div
+        class="overflow-x-auto pb-1"
+        :class="{ 'flex flex-row-reverse': startAtEnd }"
+        :data-testid="`${id}-scroll`"
+      >
+        <div class="grid grow gap-0.75" :style="{ minWidth }">
+          <div
+            class="grid h-4 gap-0.75 text-xs text-muted"
+            :style="columns"
+            aria-hidden="true"
+            :data-testid="`${id}-columns`"
+          >
+            <span class="sticky start-0 bg-default" />
+            <span
+              v-for="placed in placedLabels"
+              :key="placed.gridColumn"
+              class="whitespace-nowrap"
+              :class="placed.alignEnd && 'justify-self-end'"
+              :style="{ gridColumn: placed.gridColumn }"
+            >
+              {{ placed.label }}
+            </span>
+          </div>
+          <!-- Each cell is named by its label and time. The cells hold the roving tab stop, and the
+               grid listens for all of them. -->
+          <div
+            ref="grid"
+            role="grid"
+            :aria-label="caption"
+            :aria-describedby="`${id}-hint`"
+            tabindex="-1"
+            class="grid gap-0.75 outline-none"
+            @keydown="onKeydown"
+            @click="activate(cellOf($event))"
+            @mouseover="onMouseover"
+            @focusin="onFocusin"
+            @focusout="onFocusout"
+          >
+            <div
+              v-for="row in rows"
+              :key="row.label"
+              role="row"
+              class="grid gap-0.75"
+              :style="columns"
+            >
+              <span
+                class="sticky start-0 flex items-center bg-default text-xs leading-none text-muted"
+                aria-hidden="true"
+                :data-testid="`${id}-row`"
+              >
+                {{ row.label }}
+              </span>
+              <template v-for="(index, column) in row.cells" :key="column">
+                <div v-if="index === null" aria-hidden="true" />
+                <div
+                  v-else
+                  :ref="(element) => keepCell(element, index)"
+                  role="gridcell"
+                  :aria-label="shownCells[index]?.name"
+                  :tabindex="index === tabStop ? 0 : -1"
+                  class="aspect-square rounded-xs outline-offset-1 focus-visible:outline-2 focus-visible:outline-inverted"
+                  :class="[
+                    shownCells[index]?.color,
+                    {
+                      'cursor-pointer': activatable,
+                      'outline-2 outline-inverted': index === shownIndex,
+                    },
+                  ]"
+                  :data-testid="`${id}-cell`"
+                />
+              </template>
+            </div>
+          </div>
+        </div>
       </div>
       <ul
-        class="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 text-xs text-muted"
+        class="m-0 mt-3 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 text-xs text-muted"
         :aria-label="t('dashboard.heatmap.legend')"
         :data-testid="`${id}-legend`"
       >
-        <li v-for="(level, index) in legend" :key="level" class="flex items-center gap-1.5">
+        <li
+          v-for="(level, index) in legend"
+          :key="level"
+          class="flex items-center gap-1 whitespace-nowrap"
+        >
           <span class="size-3 rounded-xs" :class="LEVEL_COLORS[index]" aria-hidden="true" />
           {{ level }}
         </li>
       </ul>
-    </div>
-
-    <USkeleton v-if="!cells" class="h-36 rounded-lg" aria-hidden="true" />
-    <!-- A narrow screen scrolls the columns here, never the page, under fixed row labels. A
-         reversed row starts scrolled to its end, already in the server's HTML. -->
-    <div
-      v-else
-      class="overflow-x-auto pb-1"
-      :class="{ 'flex flex-row-reverse': startAtEnd }"
-      :data-testid="`${id}-scroll`"
-    >
-      <div class="grid grow gap-0.75" :style="{ minWidth }">
-        <div
-          class="grid h-4 gap-0.75 text-xs text-muted"
-          :style="columns"
-          aria-hidden="true"
-          :data-testid="`${id}-columns`"
-        >
-          <span class="sticky start-0 bg-default dark:bg-muted" />
-          <span v-for="(label, column) in columnLabels" :key="column" class="whitespace-nowrap">
-            {{ label }}
-          </span>
-        </div>
-        <!-- Each cell is named by its label and time. The cells hold the roving tab stop, and the
-             grid listens for all of them. -->
-        <div
-          ref="grid"
-          role="grid"
-          :aria-label="caption"
-          :aria-describedby="`${id}-hint`"
-          tabindex="-1"
-          class="grid gap-0.75 outline-none"
-          @keydown="onKeydown"
-          @click="activate(cellOf($event))"
-          @mouseover="onMouseover"
-          @focusin="onFocusin"
-          @focusout="onFocusout"
-        >
-          <div
-            v-for="row in rows"
-            :key="row.label"
-            role="row"
-            class="grid gap-0.75"
-            :style="columns"
-          >
-            <span
-              class="sticky start-0 flex items-center bg-default text-xs leading-none text-muted dark:bg-muted"
-              aria-hidden="true"
-              :data-testid="`${id}-row`"
-            >
-              {{ row.label }}
-            </span>
-            <template v-for="(index, column) in row.cells" :key="column">
-              <div v-if="index === null" aria-hidden="true" />
-              <div
-                v-else
-                :ref="(element) => keepCell(element, index)"
-                role="gridcell"
-                :aria-label="shownCells[index]?.name"
-                :tabindex="index === tabStop ? 0 : -1"
-                class="aspect-square rounded-xs outline-offset-1 focus-visible:outline-2 focus-visible:outline-inverted"
-                :class="[
-                  shownCells[index]?.color,
-                  {
-                    'cursor-pointer': activatable,
-                    'outline-2 outline-inverted': index === shownIndex,
-                  },
-                ]"
-                :data-testid="`${id}-cell`"
-              />
-            </template>
-          </div>
-        </div>
-      </div>
     </div>
     <UTooltip
       :open="!!shown"
@@ -236,7 +268,7 @@ function onKeydown(event: KeyboardEvent): void {
           :data-testid="`${id}-tooltip`"
         >
           <span>{{ shown.label }}</span>
-          <span class="font-mono tabular-nums">{{ shown.time }}</span>
+          <span class="font-medium tabular-nums">{{ shown.time }}</span>
         </p>
       </template>
     </UTooltip>

@@ -8,17 +8,19 @@ const {
   expanded?: boolean;
   detailsId?: string;
   /**
-   * `row` is a top-level list row with a divider. `sub` and `label` sit inside an
-   * expanded detail block (`ColumnDetail`): no divider, tighter height (32px, room for a 28px action tile), and `label`
+   * `row` is a top-level list row with a divider; `heading` one without (a day heading on the
+   * canvas above its `ColumnSection`). `sub` and `label` sit inside an expanded detail block
+   * (`ColumnDetail`): no divider, tighter height (32px, room for a 28px action tile), and `label`
    * is the small section heading.
    */
-  kind?: 'row' | 'sub' | 'label';
+  kind?: 'row' | 'heading' | 'sub' | 'label';
   /** The row's detail block follows it and draws the divider instead. */
   joined?: boolean;
 }>();
 
 const kindClass = {
   row: 'min-h-11 py-1 @max-[40rem]/list:py-1.5',
+  heading: 'min-h-11 py-1 @max-[40rem]/list:py-1.5',
   sub: 'min-h-8 text-sm text-muted',
   label: 'min-h-6 pt-1.5 text-xs font-medium text-dimmed',
 } as const;

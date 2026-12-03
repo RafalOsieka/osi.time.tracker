@@ -87,7 +87,7 @@ const editMenuClass = computed(() => [
 ]);
 
 /**
- * The radio group drawn as a compact segmented control: joined cells, the checked one cyan. Each
+ * The radio group drawn as a compact segmented control: joined cells, the checked one primary. Each
  * radio is stretched, transparent, over its whole cell, so the cell is the radio itself.
  */
 const MODE_UI = {
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
         variant="link"
         color="neutral"
         size="xs"
-        class="h-6 min-h-6 min-w-6 justify-start px-0 font-mono text-caption leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
+        class="h-6 min-h-6 min-w-6 justify-start px-0 text-caption font-normal leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
         :label="`#${currentRef.remoteIssueId}`"
         :aria-label="linkedTooltip(currentRef)"
         :data-testid="linkTestid"
@@ -363,7 +363,7 @@ onBeforeUnmount(() => {
     <UTooltip v-else-if="currentRef" :text="linkedTooltip(currentRef)" :content="{ side: 'top' }">
       <span
         tabindex="0"
-        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start font-mono text-caption leading-none tabular-nums text-default"
+        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start text-caption leading-none tabular-nums text-default"
         :data-testid="cachedTestid"
       >
         #{{ currentRef.remoteIssueId }}
@@ -397,11 +397,11 @@ onBeforeUnmount(() => {
     <UButton
       v-else-if="!currentRef && linkLabel"
       icon="i-lucide-link"
-      color="primary"
-      variant="soft"
+      color="neutral"
+      variant="outline"
       size="xs"
       :active="open"
-      active-variant="subtle"
+      active-variant="soft"
       class="text-sm font-normal"
       :label="linkLabel"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
@@ -412,16 +412,19 @@ onBeforeUnmount(() => {
       :text="t('timerView.remoteIssue.unlinked')"
       :content="{ side: 'top' }"
     >
-      <!-- A 28px cyan tile like the row actions, pressed (ringed) while its picker is open. -->
+      <!--
+        A quiet 28px round ghost icon like the row actions, turning primary on hover and focus and
+        filled while its picker is open; pulled 6px left so its glyph starts on the column edge.
+      -->
       <UButton
         icon="i-lucide-link"
-        color="primary"
-        variant="soft"
+        color="neutral"
+        variant="ghost"
         :active="open"
-        active-variant="subtle"
+        active-variant="soft"
         square
         size="sm"
-        class="size-7 shrink-0 justify-center"
+        class="-ms-1.5 size-7 shrink-0 justify-center text-muted hover:text-primary focus-visible:text-primary"
         :ui="{ leadingIcon: 'size-4' }"
         :aria-label="t('timerView.remoteIssue.unlinked')"
         :aria-expanded="open"
@@ -516,7 +519,7 @@ onBeforeUnmount(() => {
             <!--
               The search submit is the input's own quiet trailing icon. Enter searches, and on an
               unchanged query picks the active result; the down arrow moves into the results. Its
-              cyan ring shows on any focus, also when a search hands focus back to it.
+              primary ring shows on any focus, also when a search hands focus back to it.
             -->
             <UInput
               id="remote-issue-query"
@@ -560,7 +563,7 @@ onBeforeUnmount(() => {
           <!--
             Full-width option rows, aligned with the input: its edges and its text inset. The
             active row (the first after a search) carries a neutral 3:1 outline rather than only a
-            wash, quieter than the query's cyan focus ring: Enter in the query picks it.
+            wash, quieter than the query's primary focus ring: Enter in the query picks it.
           -->
           <ul
             v-if="hasSearched && results.length > 0"
@@ -600,9 +603,10 @@ onBeforeUnmount(() => {
                       <template v-else>{{ part.text }}</template>
                     </template>
                   </span>
-                  <!-- The id in the table's mono face; one separator glyph (·) across the app. -->
+                  <!-- The id with tabular figures, as in the rows; one separator glyph (·) across
+                       the app. -->
                   <span class="flex w-full min-w-0 items-baseline gap-1.5 text-xs text-muted">
-                    <span class="shrink-0 font-mono text-toned tabular-nums">
+                    <span class="shrink-0 text-toned tabular-nums">
                       #{{ result.remoteIssueId }}
                     </span>
                     <span

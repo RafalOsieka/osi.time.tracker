@@ -127,20 +127,20 @@ const columns = computed(
       { key: 'state', track: '1.5rem', header: t('remoteSync.columns.state'), headerSrOnly: true },
       // Title, issue and activity share the flexible width, sized to what each holds at desktop
       // width: the activity column fits its "Wybierz czynność" select (160px) and no more, and
-      // the title and issue split the rest almost evenly: a long Task title (about 220px) fits
-      // in both themes and a typical issue title shows in full; longer ones give way with an
+      // the issue takes a little more of the rest than the export comment, since an issue title
+      // tells more than the comment, which usually repeats the Task; longer ones give way with an
       // ellipsis (the issue number never truncates).
-      { key: 'title', track: { fr: 1.15, min: '8rem' }, header: t('remoteSync.columns.title') },
-      { key: 'issue', track: { fr: 1, min: '6rem' }, header: t('remoteSync.columns.issue') },
+      { key: 'title', track: { fr: 0.95, min: '8rem' }, header: t('remoteSync.columns.title') },
+      { key: 'issue', track: { fr: 1.25, min: '6rem' }, header: t('remoteSync.columns.issue') },
       {
         key: 'activity',
         track: { fr: 0.5, min: '10rem' },
         header: t('remoteSync.columns.activity'),
       },
-      // The duration columns fit an HH:MM:SS value (the to-send frame hangs into the gap) and
-      // their 12px headers, no wider, so the text columns keep the room.
+      // The duration columns fit an HH:MM:SS value (the export duration frame hangs into the
+      // gap), no wider, so the text columns keep the room; a longer header runs into the gap.
       { key: 'tracked', track: '4.75rem', header: t('remoteSync.columns.tracked'), align: 'end' },
-      { key: 'toSend', track: '5rem', header: t('remoteSync.columns.toSend'), align: 'end' },
+      { key: 'toSend', track: '5.25rem', header: t('remoteSync.columns.toSend'), align: 'end' },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
       // 8px end inset, so the tile never sits flush on the inset's edge.
       { key: 'actions', track: '2.25rem' },
@@ -622,11 +622,10 @@ const exportDisabledReason = computed(() => {
   if (rows.value.some((row) => stateFor(row) === 'activity_error')) {
     return t('remoteSync.exportTrackersUnreachable');
   }
-  return t(
-    rows.value.some(awaitsActivity)
-      ? 'remoteSync.exportNeedsActivity'
-      : 'remoteSync.exportNothingReady',
-  );
+  const awaiting = awaitingActivityCount.value;
+  return awaiting > 0
+    ? t('remoteSync.exportNeedsActivity', { count: awaiting }, awaiting)
+    : t('remoteSync.exportNothingReady');
 });
 
 /**
@@ -1042,26 +1041,28 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           <span v-else-if="inTrackerSummary.status === 'unavailable'">
             {{ t('remoteSync.inTrackerUnavailable') }}
           </span>
-          <!-- One line at desktop width, value before its word: "03:00:00 w trackerach +
-               06:00:00 do wysłania (w tym bez czynności)". The figures are caption text (sans,
-               tabular, 400, the caption's colour), never heavier than the words around them;
-               the "+" joins them quietly. -->
+          <!-- One line at desktop width, value before its words, the parts joined by " · ":
+               "03:00:00 w trackerach · 06:00:00 do eksportu · 4 bez czynności". The
+               figures are caption text (tabular, 400, the caption's colour), never heavier than
+               the words around them. -->
           <span v-else data-testid="remote-sync-total-in-tracker-parts">
-            <span class="tabular-nums">
-              {{ formatDuration(inTrackerSummary.logsSeconds) }}
+            <span>
+              <span class="tabular-nums">{{ formatDuration(inTrackerSummary.logsSeconds) }}</span>
+              {{ t('remoteSync.inTrackersLogs') }}
             </span>
-            {{ t('remoteSync.inTrackersLogs') }}
-            <!-- The space after "+" is a margin: the template drops whitespace between tags. -->
-            <span class="me-1 text-dimmed">+</span>
-            <span class="tabular-nums">
-              {{ formatDuration(inTrackerSummary.toSendSeconds) }}
+            <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
+            <span>
+              <span class="tabular-nums">{{ formatDuration(inTrackerSummary.toSendSeconds) }}</span>
+              {{ t('remoteSync.inTrackerToSend') }}
             </span>
-            {{ t('remoteSync.inTrackerToSend') }}
-            <!-- A forecast: the to-send part still counts Ready time whose activity is not
-                 chosen yet, and says how many Tasks that is ("4 bez czynności", the export
+            <!-- A forecast: the export duration part still counts Ready time whose activity is
+                 not chosen yet, and says how many Tasks that is ("4 bez czynności", the export
                  review's wording). -->
             <template v-if="awaitingActivityCount > 0">
-              {{ t('remoteSync.inTrackerAwaitingActivity', { count: awaitingActivityCount }) }}
+              <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
+              <span>
+                {{ t('remoteSync.inTrackerAwaitingActivity', { count: awaitingActivityCount }) }}
+              </span>
             </template>
           </span>
         </template>
@@ -1192,7 +1193,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           col="tracked"
           :narrow="{ col: [4, 5], row: 1 }"
           align="end"
-          class="font-mono text-sm tabular-nums text-muted"
+          class="text-sm tabular-nums text-muted"
           data-testid="remote-sync-untitled-duration"
         >
           {{ formatDuration(untitledCompleted) }}

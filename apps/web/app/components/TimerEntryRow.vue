@@ -56,7 +56,7 @@ const TIME_SIZER = '00:00';
 /**
  * The times sit in a control frame at rest (the control shape, not a chip's pill, with the 3:1
  * outline), filling the fixed slot so every row's frame has one width; the ring darkens on hover
- * and turns cyan while a segment has focus. A stopped entry's range field is the frame; a running
+ * and turns primary while a segment has focus. A stopped entry's range field is the frame; a running
  * entry's frame holds its start field and "now".
  */
 const TIME_FRAME =
@@ -255,7 +255,7 @@ async function onDelete() {
       col="duration"
       align="end"
       :narrow="{ col: [5, 6], row: 1 }"
-      class="font-mono text-sm tabular-nums"
+      class="text-sm tabular-nums"
       :class="entry.stoppedAt ? 'text-muted' : 'font-medium text-primary'"
     >
       {{ durationLabel }}
@@ -269,16 +269,16 @@ async function onDelete() {
     >
       <UTooltip :text="t('timerView.entryRow.deleteLabel')" :content="{ side: 'top' }">
         <!--
-          A 28px soft red tile: the denser size of the row-action tiles, for the expanded block. In
-          dark mode its glyph is a step lighter (red-300), so it reads clearly on the deep red tile.
+          A quiet 28px round ghost icon, the denser size of the row actions for the expanded block:
+          neutral at rest, red on hover and focus.
         -->
         <UButton
           icon="i-lucide-trash-2"
-          variant="soft"
+          variant="ghost"
           square
           size="sm"
-          color="error"
-          class="size-7 justify-center"
+          color="neutral"
+          class="size-7 justify-center text-muted hover:bg-error/10 hover:text-error focus-visible:text-error"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="t('timerView.entryRow.deleteLabel')"
           :loading="deleting"

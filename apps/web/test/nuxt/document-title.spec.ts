@@ -13,7 +13,7 @@ const catalogs = {
   en: {
     'timerView.pageTitle': 'Timer',
     'profile.title': 'Profile',
-    'auth.pageTitle': 'Log in',
+    'auth.pageTitle': 'Sign in',
     'remoteSync.pageTitle': 'Remote sync',
     'layout.title': 'OSI Time Tracker',
   },
@@ -84,7 +84,7 @@ describe('document title page segment', () => {
     expect(titleFromHead()).toBe('Profile');
 
     await mountTitledPage('auth.pageTitle');
-    expect(titleFromHead()).toBe('Log in');
+    expect(titleFromHead()).toBe('Sign in');
 
     await mountTitledPage('remoteSync.pageTitle');
     expect(titleFromHead()).toBe('Remote sync');
