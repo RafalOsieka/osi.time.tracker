@@ -8,7 +8,7 @@
 
 /*
  * The sidebar sits a shade below the page in both themes. The top-bar timer's field takes a light
- * cyan tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
+ * primary tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
  * button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays
  * clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and in
  * dark mode a deeper fill with a dark ring, so it still reads as a filled button.
@@ -21,7 +21,11 @@
 }
 
 :root {
-  --app-surface-sidebar: oklch(94.9% 0.011 255);
+  --app-surface-sidebar: color-mix(
+    in oklab,
+    var(--ui-color-neutral-100) 55%,
+    var(--ui-color-neutral-200)
+  );
   --app-pressed: var(--ui-color-primary-900);
   --app-pressed-ring: var(--ui-color-primary-300);
   --app-running: color-mix(in oklab, var(--ui-color-primary-50) 55%, transparent);
@@ -29,7 +33,7 @@
 }
 
 .dark {
-  --app-surface-sidebar: oklch(19.2% 0.017 262);
+  --app-surface-sidebar: color-mix(in oklab, var(--ui-color-neutral-950) 70%, black);
   --app-pressed: var(--ui-color-primary-600);
   --app-pressed-ring: var(--ui-color-primary-900);
   --app-running: color-mix(in oklab, var(--ui-color-primary-950) 30%, transparent);
