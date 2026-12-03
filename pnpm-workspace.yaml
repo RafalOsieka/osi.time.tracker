@@ -23,18 +23,23 @@ update:
     - eslint-plugin-oxlint
     # @typescript-eslint/parser supports TypeScript <6.1 only. Drop once it supports 7.
     - typescript
+    # Temporary: vite-plus stays on 1.8.0 because oxlint >=1.95, oxfmt 0.81 and oxc-parser/oxc-transform
+    # >=0.160 crash with SIGILL on x86-64 CPUs without BMI2 (https://github.com/oxc-project/oxc/issues/30164).
+    # Nuxt 4.7 needs the Vite 8.4 of vite-plus 1.9, and @nuxtjs/i18n 10.7 needs oxc-parser 0.160.
+    # Drop these three, and move Vite+ to the latest, once a release with the fix is out.
+    - nuxt
+    - '@nuxt/schema'
+    - '@nuxtjs/i18n'
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.5.0
-  vitest: 5.1.0
-  vite-plus: 1.5.0
-  '@vitest/coverage-v8': 5.1.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vitest: 5.1.1
+  vite-plus: 1.8.0
+  '@vitest/coverage-v8': 5.1.1
 overrides:
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
 peerDependencyRules:
   allowAny:
-    - vite
     - vitest
   allowedVersions:
-    vite: '*'
     vitest: '*'
