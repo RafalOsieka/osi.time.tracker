@@ -14,6 +14,8 @@
 !packages/extension-protocol/package.json
 !packages/extension-protocol/tsconfig.json
 !packages/extension-protocol/src
+!packages/ui-theme/package.json
+!packages/ui-theme/src
 
 # Migrator — bundled by `vp pack` into the `migrator` image with its SQL migrations
 !apps/migrator/package.json

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-const { size = 28 } = defineProps<{ size?: number }>();
+/**
+ * The brand mark in `currentColor` (the theme's primary), sized by the caller's `size-*` class.
+ * With a `label` it is an image of that name; without one it is decoration beside a visible name.
+ * Geometry matches `apps/web/app/assets/icons/app-mark.svg`. The mark is stateless by contract:
+ * it never signals a running timer.
+ */
+const { label } = defineProps<{ label?: string }>();
 </script>
 
 <template>
-  <!--
-    Copy of apps/web/app/assets/icons/app-mark.svg (the canonical glyph), drawn in currentColor so
-    it follows the theme's primary shade. Listed there as a derived asset: update it when the
-    glyph changes.
-  -->
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
     fill="currentColor"
     class="shrink-0 text-primary"
-    :width="size"
-    :height="size"
-    role="img"
-    aria-label="OSI Time Tracker"
-    data-testid="brand-mark"
+    data-testid="app-brand-mark"
+    :role="label ? 'img' : undefined"
+    :aria-label="label"
+    :aria-hidden="label ? undefined : true"
   >
     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <path d="M15.6 21.5H12A9.5 9.5 0 1 1 21.5 12" stroke-width="2" />

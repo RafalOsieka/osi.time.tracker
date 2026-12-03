@@ -36,6 +36,11 @@ export default defineNuxtConfig({
     },
   },
   css: ['~/assets/css/main.css'],
+  // The app's own components, and the marks it shares with the extension.
+  components: [
+    '~/components',
+    { path: resolve(repoRoot, 'packages/ui-theme/src'), pattern: '*.vue', pathPrefix: false },
+  ],
   // Pre-bundle every Lucide icon referenced in app source so SSR does not need
   // a runtime `/api/_nuxt_icon` fetch (avoids "failed to load icon `lucide:…`"
   // warnings for sidebar/app icons that are outside Nuxt UI's own set).

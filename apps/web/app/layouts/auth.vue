@@ -9,7 +9,7 @@ const { t } = useI18n();
         <h1
           class="m-0 grid justify-items-center gap-3 text-xl font-semibold tracking-tight text-highlighted"
         >
-          <AppBrandMark size="size-10" />
+          <BrandMark class="size-10" />
           <span>{{ t('layout.title') }}</span>
         </h1>
         <p class="m-0 text-sm text-muted">{{ t('auth.subtitle') }}</p>

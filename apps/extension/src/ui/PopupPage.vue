@@ -19,12 +19,12 @@ import { useTrackerActivity } from '../composables/use-tracker-activity.js';
 import ActivityLine from './ActivityLine.vue';
 import AlertBody from './AlertBody.vue';
 import { errorTitleKey, missingAccessAlert } from './alerts.js';
-import BrandMark from './BrandMark.vue';
+import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
 import { extensionStatus, missingAccessItems, type ExtensionStatus } from './extension-status.js';
 import { openWebsite } from './open-website.js';
 import SetupChecklist from './SetupChecklist.vue';
 import SuggestionList from './SuggestionList.vue';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 import { currentWebsiteOffer, openSetupPage, type SetupStep } from './open-setup.js';
 
 const { t, localeErrorKey } = useExtensionI18n();
@@ -177,7 +177,7 @@ function openOptions(): void {
   <!-- At most the browser's 600px popup: header and footer stay, the content scrolls. -->
   <main class="flex max-h-150 w-90 flex-col text-sm text-default">
     <header class="flex shrink-0 items-center gap-3 border-b border-default bg-default px-4 py-3">
-      <BrandMark :size="28" />
+      <BrandMark class="size-7" label="OSI Time Tracker" />
       <div class="flex min-w-0 grow flex-col">
         <h1 class="text-sm font-semibold text-highlighted">OSI Time Tracker</h1>
         <span class="text-xs text-muted">{{ t('app.popupTitle') }}</span>
@@ -348,7 +348,7 @@ function openOptions(): void {
                 class="flex items-start gap-3 px-4 py-2.5"
                 data-testid="popup-tracker"
               >
-                <TrackerMark :provider="destination.provider" class="mt-px" />
+                <TrackerTypeMark :system-type="destination.provider" class="mt-px" />
                 <span class="flex min-w-0 grow flex-col gap-0.5">
                   <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <ULink

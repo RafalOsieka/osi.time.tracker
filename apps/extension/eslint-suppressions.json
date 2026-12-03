@@ -9,11 +9,6 @@
       "count": 2
     }
   },
-  "src/ui/TrackerMark.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
   "src/ui/WebsiteApprovals.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 3

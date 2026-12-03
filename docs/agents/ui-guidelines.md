@@ -4,8 +4,8 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 
 ## Before you start
 
-- Two apps have a UI: `apps/web` (Nuxt 4, server-rendered) and `apps/extension` (its popup and options page, plain Vue). Both use Nuxt UI 4 (`U*`), Tailwind 4 and Lucide icons. There is no shared UI package: the web app's components are in `components/`, the extension's in `apps/extension/src/ui/`.
-- Web: components, composables and `utils/` are auto-imported. Extension: everything is imported, Nuxt UI components one by one (`import UButton from '@nuxt/ui/components/Button.vue'`, `apps/extension/src/ui/PopupPage.vue`), and each page mounts through `mountPage` inside `ExtensionApp`.
+- Two apps have a UI: `apps/web` (Nuxt 4, server-rendered) and `apps/extension` (its popup and options page, plain Vue). Both use Nuxt UI 4 (`U*`), Tailwind 4 and Lucide icons. What both show comes from `packages/ui-theme` (`@osi/time-tracker-ui-theme`): the tokens (`theme.css`), the shared Nuxt UI theme (`nuxt-ui.ts`), `BrandMark` and `TrackerTypeMark`. The rest is per app: the web app's components in `components/`, the extension's in `apps/extension/src/ui/`.
+- Web: components (the package's two marks too), composables and `utils/` are auto-imported. Extension: everything is imported, Nuxt UI components one by one (`import UButton from '@nuxt/ui/components/Button.vue'`) and the marks from the package (`import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue'`, `apps/extension/src/ui/PopupPage.vue`), and each page mounts through `mountPage` inside `ExtensionApp`. A package component imports nothing from Nuxt UI, which would load a second copy of it.
 - Use an existing component; copy markup only from the model screens named here. A missing component, variant, colour, size or spacing value is a question for the developer or a change to the shared component, never a one-off in the screen.
 - Every string goes through `t(...)`, in both locales in the same commit: web `useI18n()` with `apps/web/i18n/locales/{en,pl}.json`, extension `useExtensionI18n()` with `apps/extension/src/i18n/{en,pl}.json`. Every web page sets its tab title with `usePageTitle(() => t(...))`.
 - Check the result in a browser, not from the source. With the local environment of `docs/development.md` running, `pnpm --filter @osi/time-tracker-screenshots capture <outDir>` captures every page in both themes from seeded users (one with data, one empty) and faked trackers, and a second run with `--set features` the dialogs, menus, empty and error states; add `--viewport phone` and `--locale pl` for the other slices, and `capture:extension <outDir>` for the extension. A new screen or state gets an entry in `apps/screenshots/src/screens.ts`. Restart `pnpm dev` after adding an icon or changing styles. When the environment is not running, say the screen is unchecked.
@@ -47,7 +47,8 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 | `USelect`, `USelectMenu` `searchable` | A choice in a form; `USelectMenu` for long lists | A picker inside a row | `pages/profile.vue` |
 | `UTooltip` | The name of an icon-only control; why a control is disabled | The `title` attribute; repeating a visible label | `components/RowActions.vue` |
 | `OverflowTooltip` | Text that may be cut short: a long value in a cell is one line with `truncate` inside it, never shortened by hand | Text that always fits | `components/OverflowTooltip.vue` |
-| `TrackerTypeMark` | Before a Tracker's or Project's name ("OP", "RM", a laptop for a local Project) | The extension: `TrackerMark` | `components/TrackerTypeMark.vue` |
+| `TrackerTypeMark` | Before a Tracker's or Project's name ("OP", "RM", a laptop for a local Project), in both apps |  | `packages/ui-theme/src/TrackerTypeMark.vue` |
+| `BrandMark` | The app's mark; `label` when no visible name sits beside it |  | `packages/ui-theme/src/BrandMark.vue` |
 | `TimeZoneNote` | The zone a form's clock times are in |  | `components/TimeZoneNote.vue` |
 | `AlertBody` (extension) | An alert message whose line breaks start short paragraphs |  | `apps/extension/src/ui/AlertBody.vue` |
 
@@ -73,9 +74,9 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 - Meaning: `primary` (cyan) the main action, links, selection and focus; `success` what is done or working (a Sent row, a linked Remote log, the extension connected); `error` destructive actions and refusals; `warning` (amber) what needs attention and failed loads; `neutral` everything else. Charts take `chart-1`…`chart-6`, `chart-other`, `chart-no-project`; heatmaps `heat-0`…`heat-4` (`assets/css/main.css`).
 - Colours come only from these tokens: no palette shade (`bg-cyan-100`, `text-red-600`, `bg-(--ui-color-primary-900)`), `white`, `black`, hex or `oklch(...)` in a class. ESLint fails them, and any disable comment for its rule (`tools/eslint/theme-colours.mjs`); the ones that predate the rule are counted in `eslint-suppressions.json` and `apps/extension/eslint-suppressions.json`, so don't copy a colour from those files.
 - Sizes come from the Tailwind scale; durations and figures are `font-mono tabular-nums`. Don't add an arbitrary `text-[…]`: the existing ones (`text-[0.8125rem]` eight times, `text-[0.9375rem]`, `text-[0.6875rem]`, `text-[11px]`, and the page title's `text-[1.375rem]` in `PageHeader`) wait for a decision.
-- Don't repeat what `app.config.ts` and `main.css` set: control corners (`--ui-radius`), the table's header and row style, the dialog footer, the alert look, the soft and solid button tints, and the lighter font weights of dark mode.
+- Don't repeat what the theme (`app.config.ts`, `main.css`, `packages/ui-theme`) sets: control corners (`--ui-radius`), the table's header and row style, the dialog footer, the alert look, the soft and solid button tints, and the lighter font weights of dark mode.
 - Icons: Lucide (`i-lucide-*`), through a component's `icon` prop or `UIcon` at `size-4` or `size-5`.
-- Extension: the same tokens, mirrored by hand in `apps/extension/src/assets/css/main.css` and `apps/extension/nuxt-ui.options.ts`. A token change lands in both apps in the same commit.
+- A token or Nuxt UI setting both apps use goes in `packages/ui-theme` (`theme.css`, `nuxt-ui.ts`); one app's own stays in its `main.css` and `app.config.ts` or `apps/extension/nuxt-ui.options.ts`.
 
 ## Patterns and states
 

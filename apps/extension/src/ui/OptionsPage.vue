@@ -16,7 +16,7 @@ import { useTrackerActivity } from '../composables/use-tracker-activity.js';
 import { reconcileWebsiteContentScripts } from '../content/registration.js';
 import { SuggestionService, createChromeSuggestionStore } from '../suggestions/suggestions.js';
 import AlertBody from './AlertBody.vue';
-import BrandMark from './BrandMark.vue';
+import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
 import DestinationApprovals from './DestinationApprovals.vue';
 import { errorTitleKey, missingAccessAlert } from './alerts.js';
 import { missingAccessItems } from './extension-status.js';
@@ -178,7 +178,7 @@ onMounted(async () => {
   >
     <div class="flex items-center justify-between gap-4 border-b border-default pb-3">
       <div class="flex items-center gap-2.5">
-        <BrandMark :size="24" />
+        <BrandMark class="size-6" label="OSI Time Tracker" />
         <span class="text-sm font-semibold text-highlighted">OSI Time Tracker</span>
         <span class="text-xs text-muted tabular-nums">{{ `v${version}` }}</span>
       </div>

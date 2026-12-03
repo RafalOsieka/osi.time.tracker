@@ -20,7 +20,7 @@ import {
 import { displayDestination, displayUrl, isPlainHttp } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import ActivityLine from './ActivityLine.vue';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
  * The setup page's approved trackers: the list first, each row leading with its address and
@@ -147,7 +147,7 @@ function closeForm(): void {
         :key="destinationKey(item)"
         class="flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-6"
       >
-        <TrackerMark :provider="item.provider" />
+        <TrackerTypeMark :system-type="item.provider" />
         <span class="flex min-w-0 grow flex-col gap-0.5">
           <span class="flex min-w-0 items-center gap-2">
             <ULink
@@ -294,8 +294,10 @@ function closeForm(): void {
               :disabled="disabled"
               @update:model-value="emit('update:provider', $event)"
             >
-              <template #leading><TrackerMark :provider="provider" /></template>
-              <template #item-leading="{ item }"><TrackerMark :provider="item.value" /></template>
+              <template #leading><TrackerTypeMark :system-type="provider" /></template>
+              <template #item-leading="{ item }">
+                <TrackerTypeMark :system-type="item.value" />
+              </template>
             </USelect>
           </UFormField>
           <UFormField

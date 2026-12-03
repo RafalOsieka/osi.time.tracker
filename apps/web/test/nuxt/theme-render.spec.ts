@@ -2,7 +2,7 @@ import { shallowRef } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import AppRoot from '../../app/app.vue';
-import AppBrandMark from '../../app/components/AppBrandMark.vue';
+import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 
 type HeadOptions = {
@@ -170,14 +170,14 @@ describe('theme UI and SSR head wiring', () => {
   // The in-app mark is stateless. Asserting the idle and running renders are
   // byte-identical catches any state leak, rather than banning particular shapes such as a
   // status dot, which would also constrain future redraws of the glyph.
-  it('renders AppBrandMark identically whether or not a timer is running', async () => {
+  it('renders the brand mark identically whether or not a timer is running', async () => {
     runningState.value = null;
-    const idle = await mountSuspended(AppBrandMark);
+    const idle = await mountSuspended(BrandMark);
     const idleMark = idle.find('[data-testid="app-brand-mark"]');
     expect(idleMark.exists()).toBe(true);
 
     runningState.value = runningEntry;
-    const running = await mountSuspended(AppBrandMark);
+    const running = await mountSuspended(BrandMark);
     const runningMark = running.find('[data-testid="app-brand-mark"]');
     expect(runningMark.exists()).toBe(true);
 

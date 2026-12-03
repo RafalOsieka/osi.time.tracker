@@ -116,10 +116,10 @@ export default withNuxt()
     },
   })
   .append(
-    // The theme file is where the palette is mapped onto Nuxt UI's components.
+    // The theme files are where the palette is mapped onto Nuxt UI's components.
     themeColours({
-      files: ['apps/web/app/**/*.{vue,ts}'],
-      ignores: ['apps/web/app/app.config.ts'],
+      files: ['apps/web/app/**/*.{vue,ts}', 'packages/ui-theme/src/**/*.{vue,ts}'],
+      ignores: ['apps/web/app/app.config.ts', 'packages/ui-theme/src/nuxt-ui.ts'],
       cwd: new URL('./apps/web/', import.meta.url),
       entryPoint: new URL('./apps/web/app/assets/css/main.css', import.meta.url),
     }),

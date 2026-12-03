@@ -48,7 +48,7 @@ onMounted(() => {
           :class="isCollapsed ? 'justify-center px-0' : 'gap-2 px-2'"
           data-testid="app-sidebar-brand"
         >
-          <AppBrandMark :collapsed="isCollapsed" />
+          <BrandMark class="size-6" :label="isCollapsed ? t('layout.title') : undefined" />
           <span v-if="!isCollapsed" class="truncate font-semibold">{{ t('layout.title') }}</span>
         </div>
       </template>

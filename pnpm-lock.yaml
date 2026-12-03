@@ -258,6 +258,9 @@ importers:
       '@osi/time-tracker-remote-trackers':
         specifier: workspace:*
         version: link:../../packages/remote-trackers
+      '@osi/time-tracker-ui-theme':
+        specifier: workspace:*
+        version: link:../../packages/ui-theme
       vue:
         specifier: ^3.5.45
         version: 3.5.45(typescript@6.0.3)
@@ -372,6 +375,9 @@ importers:
       '@osi/time-tracker-remote-trackers':
         specifier: workspace:*
         version: link:../../packages/remote-trackers
+      '@osi/time-tracker-ui-theme':
+        specifier: workspace:*
+        version: link:../../packages/ui-theme
       consola:
         specifier: 3.4.2
         version: 3.4.2
@@ -507,6 +513,15 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.0(@types/node@26.6.5)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.11)(esbuild@0.28.2)(happy-dom@20.14.5)(jiti@2.7.0)(playwright@1.64.1)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.13(typescript@6.0.3))(yaml@2.9.1)
+
+  packages/ui-theme:
+    dependencies:
+      '@osi/time-tracker-remote-trackers':
+        specifier: workspace:*
+        version: link:../remote-trackers
+      vue:
+        specifier: ^3.5.45
+        version: 3.5.45(typescript@6.0.3)
 
 packages:
 

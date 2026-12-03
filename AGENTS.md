@@ -100,6 +100,7 @@ apps/dev-seed/                Seeds local OpenProject/Redmine (`pnpm trackers:se
 apps/screenshots/             Screenshot set for design reviews (see docs/development.md)
 packages/remote-trackers/     Provider adapters behind a neutral contract
 packages/extension-protocol/  Message protocol shared by web app and extension
+packages/ui-theme/            Design tokens, Nuxt UI theme and marks shared by web app and extension (source, no build)
 tools/oxlint/anti-slop/       Vendored Oxlint plugin (frozen, see below)
 deploy/osieka-dev/            Compose template and runbook of the one private instance
 docs/                         Connecting trackers, development, coding standards, e2e guideline

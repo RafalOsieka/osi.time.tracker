@@ -9,11 +9,6 @@
       "count": 2
     }
   },
-  "apps/extension/src/ui/TrackerMark.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
   "apps/extension/src/ui/WebsiteApprovals.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 3
@@ -69,11 +64,6 @@
       "count": 3
     }
   },
-  "apps/web/app/components/TrackerTypeMark.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
   "apps/web/app/components/sync/SyncDayHeader.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 6
@@ -82,6 +72,11 @@
   "apps/web/app/pages/reports/monthly.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 2
+    }
+  },
+  "packages/ui-theme/src/TrackerTypeMark.vue": {
+    "better-tailwindcss/no-restricted-classes": {
+      "count": 1
     }
   }
 }

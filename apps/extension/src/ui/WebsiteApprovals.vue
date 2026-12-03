@@ -14,7 +14,7 @@ import type { DestinationApproval, WebsiteApproval } from '../approvals/approval
 import { displayDestination, displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
  * The setup page's approved OSI websites: the list first, the approve form behind "Add website"
@@ -291,7 +291,7 @@ function closeForm(): void {
               :key="`${item.provider}${item.origin}${item.basePath}`"
               class="flex items-center gap-2 font-medium text-highlighted"
             >
-              <TrackerMark :provider="item.provider" />
+              <TrackerTypeMark :system-type="item.provider" />
               <span class="truncate">{{ displayDestination(item) }}</span>
             </li>
           </ul>
