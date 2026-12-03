@@ -4,49 +4,10 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
-/*
- * Theme additions: the typefaces (Geist for text, Geist Mono for durations), and
- * running controls that pulse the icon (color + scale + glow), not the button chrome.
- */
+/* Theme additions: the typefaces (Geist for text, Geist Mono for durations). */
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --animate-timer-stop-icon: timer-stop-icon 1.4s ease-in-out infinite;
-  --animate-timer-live-icon: timer-live-icon 1.4s ease-in-out infinite;
-}
-
-@keyframes timer-stop-icon {
-  0%,
-  100% {
-    color: var(--ui-error);
-    transform: scale(1);
-    filter: drop-shadow(0 0 0 transparent);
-  }
-  40% {
-    color: color-mix(in oklab, var(--ui-error) 55%, white);
-    transform: scale(1.28);
-    filter: drop-shadow(0 0 0.45rem color-mix(in oklab, var(--ui-error) 75%, transparent));
-  }
-  70% {
-    transform: scale(0.94);
-  }
-}
-
-@keyframes timer-live-icon {
-  0%,
-  100% {
-    color: var(--ui-success);
-    transform: scale(1);
-    filter: drop-shadow(0 0 0 transparent);
-  }
-  40% {
-    color: color-mix(in oklab, var(--ui-success) 55%, white);
-    transform: scale(1.28);
-    filter: drop-shadow(0 0 0.45rem color-mix(in oklab, var(--ui-success) 75%, transparent));
-  }
-  70% {
-    transform: scale(0.94);
-  }
 }
 
 /*

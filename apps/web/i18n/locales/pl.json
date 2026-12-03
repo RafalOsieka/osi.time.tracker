@@ -621,10 +621,7 @@
       "unknownCreateRetryTitle": "Ponowić tworzenie zdalnego wpisu?",
       "unknownCreateRetryMessage": "Rozszerzenie nie potwierdziło, czy zdalny wpis powstał. Ponowienie może utworzyć duplikat. Potwierdź dopiero po sprawdzeniu w trackerze.",
       "unknownCreateRetryAccept": "Ponów tworzenie",
-      "unknownCreateRetryReject": "Anuluj",
-      "existingLogId": "Identyfikator istniejącego zdalnego wpisu",
-      "existingLogHint": "Zdalny wpis istnieje w trackerze? Podaj jego identyfikator. Sprawdzimy konto, zgłoszenie, datę, czas, czynność i komentarz względem pierwotnego eksportu, a następnie sfinalizujemy go lokalnie bez tworzenia kolejnego zdalnego wpisu.",
-      "useExistingLog": "Użyj istniejącego zdalnego wpisu"
+      "unknownCreateRetryReject": "Anuluj"
     },
     "state": {
       "noProject": "To zadanie nie ma projektu, więc nie może być sprawdzone pod kątem wysyłki zdalnej.",

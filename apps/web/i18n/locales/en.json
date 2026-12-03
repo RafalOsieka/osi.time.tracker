@@ -616,10 +616,7 @@
       "unknownCreateRetryTitle": "Retry creating the remote log?",
       "unknownCreateRetryMessage": "The extension did not confirm whether the remote log was created. Retrying may create a duplicate. Confirm only after checking the tracker.",
       "unknownCreateRetryAccept": "Retry create",
-      "unknownCreateRetryReject": "Cancel",
-      "existingLogId": "Existing remote log ID",
-      "existingLogHint": "Found the remote log in the tracker? Enter its ID. We verify its account, issue, date, duration, activity and comment against the original export, then finalize locally without creating another remote log.",
-      "useExistingLog": "Use existing remote log"
+      "unknownCreateRetryReject": "Cancel"
     },
     "state": {
       "noProject": "This task has no Project, so it cannot be reviewed for a remote push.",
