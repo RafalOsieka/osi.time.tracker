@@ -4,6 +4,7 @@
 // extension is changed. The data matches the app's seed (`seed.ts`): the user's OSI Time Tracker
 // website and the two Trackers, Acme OpenProject and Globex Redmine.
 import type { Page } from 'playwright';
+import type { Themes } from './screen-list.js';
 import { z } from 'zod';
 import { TRACKERS } from './seed.js';
 
@@ -135,6 +136,7 @@ export type ExtensionScreen = {
   title: string;
   /** One line for the brief: what the screen shows. */
   shows: string;
+  themes: Themes;
   surface: Surface;
   /** The storage the extension starts from; built when the screen runs. */
   state: () => ExtensionState;
@@ -175,6 +177,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e01-popup-fresh',
     title: 'Popup, fresh install',
+    themes: 'both',
     shows: 'The toolbar popup right after install: the setup checklist, no website or tracker yet.',
     surface: 'popup',
     state: () => FRESH,
@@ -183,6 +186,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e02-popup-website-offer',
     title: 'Popup, on the Time Tracker App',
+    themes: 'light',
     shows:
       'The popup opened on the OSI Time Tracker website before it is approved: the offer to approve this website above the checklist.',
     surface: 'popup',
@@ -193,6 +197,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e03-popup-website-only',
     title: 'Popup, Time Tracker App approved',
+    themes: 'light',
     shows:
       'The popup with the website approved and no tracker yet: the checklist on its second step.',
     surface: 'popup',
@@ -202,6 +207,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e04-popup-ready',
     title: 'Popup, set up',
+    themes: 'both',
     shows:
       'The popup once set up: the approved website and both trackers, each with its last activity, and the status badge saying all is well.',
     surface: 'popup',
@@ -211,6 +217,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e05-popup-suggestions',
     title: 'Popup, suggested trackers',
+    themes: 'light',
     shows:
       'The popup with two trackers the website asked to approve, each to dismiss or review on the setup page, above the saved ones.',
     surface: 'popup',
@@ -220,6 +227,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e06-popup-missing-access',
     title: 'Popup, access lost',
+    themes: 'light',
     shows:
       'The popup after the browser took away access to Globex Redmine: the warning, the status badge asking for attention and the tracker marked without access.',
     surface: 'popup',
@@ -230,6 +238,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e07-popup-load-error',
     title: 'Popup, storage error',
+    themes: 'light',
     shows: "The popup when the extension's saved settings cannot be read: the error with a retry.",
     surface: 'popup',
     state: () => FRESH,
@@ -239,6 +248,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e08-setup-fresh',
     title: 'Setup page, fresh install',
+    themes: 'both',
     shows:
       'The setup page right after install: language and theme, the checklist, and the empty website and tracker forms.',
     surface: 'setup',
@@ -248,6 +258,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e09-setup-website-handoff',
     title: 'Setup page, Time Tracker App from the popup',
+    themes: 'light',
     shows:
       "The setup page as the popup's offer opens it: the website filled in and its approve button focused.",
     surface: 'setup',
@@ -258,6 +269,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e10-setup-website-only',
     title: 'Setup page, Time Tracker App approved',
+    themes: 'light',
     shows:
       'The setup page with the website approved and no tracker yet: the checklist on its second step, the tracker form ready for the website.',
     surface: 'setup',
@@ -267,6 +279,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e11-setup-ready',
     title: 'Setup page, set up',
+    themes: 'both',
     shows:
       'The setup page once set up: the approved website, and both trackers with their website and last activity.',
     surface: 'setup',
@@ -276,6 +289,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e12-setup-suggestions',
     title: 'Setup page, suggested trackers',
+    themes: 'light',
     shows:
       "The setup page as the popup's review opens it: two suggested trackers to approve or dismiss, the reviewed one highlighted, the HTTP one with its warning.",
     surface: 'setup',
@@ -286,6 +300,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e13-setup-missing-access',
     title: 'Setup page, access lost',
+    themes: 'light',
     shows:
       'The setup page after the browser took away access to Globex Redmine: the warning naming it, with the restore button.',
     surface: 'setup',
@@ -296,6 +311,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e14-setup-form-feedback',
     title: 'Setup page, form feedback',
+    themes: 'light',
     shows:
       'The setup forms rejecting a plain-HTTP website address, and warning about a tracker on plain HTTP.',
     surface: 'setup',
@@ -315,6 +331,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e15-setup-revoke-website',
     title: 'Setup page, remove Time Tracker App',
+    themes: 'both',
     shows: 'The confirmation before removing a website that still has trackers approved for it.',
     surface: 'setup',
     state: setUp,
@@ -328,6 +345,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e16-setup-saved-toast',
     title: 'Setup page, change saved',
+    themes: 'both',
     shows:
       "The notification after a change, here dismissing a suggested tracker from the keyboard: focus moves on to the next suggestion's dismiss action.",
     surface: 'setup',
@@ -345,6 +363,7 @@ export const EXTENSION_SCREENS: ExtensionScreen[] = [
   {
     id: 'e17-setup-load-error',
     title: 'Setup page, storage error',
+    themes: 'light',
     shows:
       "The setup page when the extension's saved settings cannot be read: the error with a retry instead of the checklist.",
     surface: 'setup',

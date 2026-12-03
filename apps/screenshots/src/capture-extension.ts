@@ -1,18 +1,17 @@
 // The browser extension's screenshot set for design reviews, the extension slice of `capture.ts`:
-// one run captures every extension screen (`extension-screens.ts`) in one language and one or both
-// themes. It loads the built unpacked extension (`apps/extension/dist`, which the
+// one run captures every extension screen (`extension-screens.ts`) in one language, each in the
+// themes it lists. It loads the built unpacked extension (`apps/extension/dist`, which the
 // `capture:extension` script builds first) into a fresh Chromium profile per screen, writes the
 // screen's state into the extension's storage through its service worker, and writes
-// `<outDir>/<theme>-extension-<locale>-<screen>.png` and `<outDir>/screens-extension-<locale>.json`.
+// `<outDir>/<theme>-<id>.png` and the screen list `<outDir>/screens.json` (`screen-list.ts`).
 //
-//   pnpm --filter @osi/time-tracker-screenshots capture:extension <outDir>
-//     [--theme light|dark|both] [--locale en|pl]
+//   pnpm --filter @osi/time-tracker-screenshots capture:extension <outDir> [--locale en|pl]
 //
-// Defaults: both themes, en. No app, database or tracker needs to run. Popup screens are the
+// Defaults: en. No app, database or tracker needs to run. Popup screens are the
 // popup's own width (360px) at the height of their content, at 2x; setup screens are 1280 × 800,
 // grown to the whole page except dialogs and toasts.
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +33,7 @@ import {
   type ExtensionState,
   type Surface,
 } from './extension-screens.js';
+import { THEMES, writeScreenList, type Theme } from './screen-list.js';
 import { TIME_ZONE, TRACKERS } from './seed.js';
 
 const SURFACES = {
@@ -61,19 +61,16 @@ type Access = keyof typeof HOSTS;
 
 const argsSchema = z.object({
   out: z.string({
-    error: 'Usage: capture:extension <outDir> [--theme …] (see capture-extension.ts)',
+    error: 'Usage: capture:extension <outDir> [--locale …] (see capture-extension.ts)',
   }),
-  theme: z.enum(['light', 'dark', 'both']),
   locale: z.enum(['en', 'pl']),
 });
 type Slice = z.infer<typeof argsSchema>;
-type Theme = Exclude<Slice['theme'], 'both'>;
 
 function readArgs(): Slice {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      theme: { type: 'string', default: 'both' },
       locale: { type: 'string', default: 'en' },
     },
   });
@@ -224,7 +221,6 @@ async function captureScreen(
 
 async function main(): Promise<void> {
   const slice = readArgs();
-  const themes = slice.theme === 'both' ? (['light', 'dark'] as const) : [slice.theme];
   mkdirSync(slice.out, { recursive: true });
 
   const extensions = {
@@ -232,9 +228,9 @@ async function main(): Promise<void> {
     partial: await unpackExtension('partial'),
   };
   try {
-    for (const theme of themes) {
-      for (const screen of EXTENSION_SCREENS) {
-        const file = join(slice.out, `${theme}-extension-${slice.locale}-${screen.id}.png`);
+    for (const screen of EXTENSION_SCREENS) {
+      for (const theme of THEMES[screen.themes]) {
+        const file = join(slice.out, `${theme}-${screen.id}.png`);
         await captureScreen(screen, extensions[screen.access ?? 'full'], theme, slice.locale, file);
         console.log(file);
       }
@@ -243,24 +239,9 @@ async function main(): Promise<void> {
     for (const path of Object.values(extensions)) await rm(path, { recursive: true, force: true });
   }
 
-  const summary = {
-    viewport: 'extension',
-    size: {
-      popup: { width: SURFACES.popup.viewport.width },
-      setup: SURFACES.setup.viewport,
-    },
-    themes,
-    set: 'extension',
-    locale: slice.locale,
-    screens: EXTENSION_SCREENS.map(({ id, title, shows }) => ({
-      id: `extension-${slice.locale}-${id}`,
-      title,
-      shows,
-    })),
-  };
-  const summaryFile = `screens-extension-${slice.locale}.json`;
-  writeFileSync(join(slice.out, summaryFile), `${JSON.stringify(summary, null, 2)}\n`);
-  console.log(`${EXTENSION_SCREENS.length * themes.length} screenshots in ${slice.out}`);
+  writeScreenList(slice.out, EXTENSION_SCREENS);
+  const shots = EXTENSION_SCREENS.reduce((sum, screen) => sum + THEMES[screen.themes].length, 0);
+  console.log(`${shots} screenshots and screens.json in ${slice.out}`);
 }
 
 await main();

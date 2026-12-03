@@ -1,21 +1,20 @@
-// The app's screenshot set for design reviews (the council skill's design branch). One run takes
-// one slice: one screen size, one or both themes, one set of screens (`screens.ts`), one language.
-// It seeds fresh users into a running app, then writes
-// `<outDir>/<theme>-<viewport>-<locale>-<screen>.png` and
-// `<outDir>/screens-<viewport>-<set>-<locale>.json`, which says what the slice is and what each
-// screen shows. Several slices can share one folder (the council's regression sweep).
+// The app's screenshot set for design reviews (`AGENTS.md`, Design reviews). One run takes one
+// slice: one screen size, one set of screens (`screens.ts`), one language, each screen in the
+// themes it lists. It seeds fresh users into a running app, then writes `<outDir>/<theme>-<id>.png`
+// and the screen list `<outDir>/screens.json` (`screen-list.ts`). One folder holds one slice.
 //
 //   pnpm --filter @osi/time-tracker-screenshots capture <outDir>
-//     [--viewport desktop|tablet|phone] [--theme light|dark|both] [--set pages|features]
-//     [--locale en|pl] [--base-url http://localhost:3000]
+//     [--viewport desktop|tablet|phone] [--set pages|features] [--locale en|pl]
+//     [--base-url http://localhost:3000]
 //
-// Defaults: desktop, both themes, pages, en. Needs the app running (`pnpm dev`) against the
-// database in `DATABASE_URL` (read from the repo's `.env`), where the users are inserted. Capture
-// from a freshly started app: a dev server started before a change may serve stale icons or
-// styles. Trackers are faked in the browser (`trackers.ts`), so no tracker needs to run. Tall
-// pages are captured whole: the viewport grows to the height of the page's scroll area. Dialogs,
-// popovers and menus are captured at viewport height.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+// Defaults: desktop, pages, en. Needs the app running (`pnpm dev`) against the database in
+// `DATABASE_URL` (read from the repo's `.env`), where the users are inserted. Capture from a
+// freshly started app: a dev server started before a change may serve stale icons or styles.
+// Trackers are faked in the browser (`trackers.ts`), so no tracker needs to run. Tall pages are
+// captured whole: the viewport grows to the height of the page's scroll area. Dialogs, popovers
+// and menus are captured at viewport height. Every size is at most 1280 px wide, so no shot is
+// wider than the 1568 px a review model reads without downscaling.
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -27,6 +26,7 @@ import {
   type Page,
 } from 'playwright';
 import { z } from 'zod';
+import { THEMES, writeScreenList } from './screen-list.js';
 import { SCREENS, hydrated, type Persona } from './screens.js';
 import { TIME_ZONE, createUser, seedData, syncDay, type ScreenshotUser } from './seed.js';
 import { mockTrackers } from './trackers.js';
@@ -35,7 +35,7 @@ const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   tablet: {
     viewport: { width: 834, height: 1112 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
     isMobile: true,
     hasTouch: true,
   },
@@ -53,7 +53,6 @@ const LANGUAGES = { en: 'en-US', pl: 'pl-PL' } as const;
 const argsSchema = z.object({
   out: z.string({ error: 'Usage: capture <outDir> [--viewport …] (see capture.ts)' }),
   viewport: z.enum(['desktop', 'tablet', 'phone']),
-  theme: z.enum(['light', 'dark', 'both']),
   set: z.enum(['pages', 'features']),
   locale: z.enum(['en', 'pl']),
   baseUrl: z.url(),
@@ -65,7 +64,6 @@ function readArgs(): Slice {
     allowPositionals: true,
     options: {
       viewport: { type: 'string', default: 'desktop' },
-      theme: { type: 'string', default: 'both' },
       set: { type: 'string', default: 'pages' },
       locale: { type: 'string', default: 'en' },
       'base-url': { type: 'string', default: 'http://localhost:3000' },
@@ -142,8 +140,13 @@ async function shoot(page: Page, file: string, grow: boolean): Promise<void> {
     });
     if (overflow > 0) await page.setViewportSize({ ...size, height: size.height + overflow });
   }
-  // The dev server's devtools pill is not part of the app.
-  const style = '#nuxt-devtools-container { display: none !important; }';
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  // The dev server's devtools (Nuxt's pill, and the Vite DevTools dock that newer Nuxt devtools
+  // add) are not part of the app.
+  const style =
+    '#nuxt-devtools-container, devframes-dock-embedded, devframes-dock-standalone { display: none !important; }';
   await page.screenshot({ path: file, animations: 'disabled', style });
 }
 
@@ -151,7 +154,6 @@ async function main(): Promise<void> {
   const slice = readArgs();
   const databaseUrl = readDatabaseUrl();
   const screens = SCREENS[slice.set];
-  const themes = slice.theme === 'both' ? (['light', 'dark'] as const) : [slice.theme];
   const needs = (persona: Persona) => screens.some((screen) => screen.as === persona);
   mkdirSync(slice.out, { recursive: true });
 
@@ -167,8 +169,8 @@ async function main(): Promise<void> {
     }
 
     const day = syncDay();
-    for (const theme of themes) {
-      for (const screen of screens) {
+    for (const screen of screens) {
+      for (const theme of THEMES[screen.themes]) {
         // A context per screen, so state one screen leaves (a collapsed sidebar) never leaks.
         const context = await browser.newContext({
           ...VIEWPORTS[slice.viewport],
@@ -193,10 +195,7 @@ async function main(): Promise<void> {
           // clicked. Overlays may open on hover, so they keep the pointer where it is.
           if (!screen.overlay) await page.mouse.move(0, 0);
           await page.waitForLoadState('networkidle');
-          const file = join(
-            slice.out,
-            `${theme}-${slice.viewport}-${slice.locale}-${screen.id}.png`,
-          );
+          const file = join(slice.out, `${theme}-${screen.id}.png`);
           await shoot(page, file, !screen.overlay);
           console.log(file);
         } finally {
@@ -208,21 +207,9 @@ async function main(): Promise<void> {
     await browser.close();
   }
 
-  const summary = {
-    viewport: slice.viewport,
-    size: VIEWPORTS[slice.viewport].viewport,
-    themes,
-    set: slice.set,
-    locale: slice.locale,
-    screens: screens.map(({ id, title, shows }) => ({
-      id: `${slice.viewport}-${slice.locale}-${id}`,
-      title,
-      shows,
-    })),
-  };
-  const summaryFile = `screens-${slice.viewport}-${slice.set}-${slice.locale}.json`;
-  writeFileSync(join(slice.out, summaryFile), `${JSON.stringify(summary, null, 2)}\n`);
-  console.log(`${screens.length * themes.length} screenshots in ${slice.out}`);
+  writeScreenList(slice.out, screens);
+  const shots = screens.reduce((sum, screen) => sum + THEMES[screen.themes].length, 0);
+  console.log(`${shots} screenshots and screens.json in ${slice.out}`);
 }
 
 await main();

@@ -3,6 +3,7 @@
 // error states). Screens run as one of three users: a signed-out `visitor`, the `busy` user with
 // the seeded data (`seed.ts`), or a `new` user with nothing tracked yet.
 import type { Page } from 'playwright';
+import type { Themes } from './screen-list.js';
 import { TRACKERS, syncDay } from './seed.js';
 import { failTrackers } from './trackers.js';
 
@@ -14,6 +15,7 @@ export type Screen = {
   title: string;
   /** One line for the brief: what the screen shows. */
   shows: string;
+  themes: Themes;
   as: Persona;
   path: string;
   /** Shown once this selector is on the page. */
@@ -79,6 +81,7 @@ const PAGES: Screen[] = [
   {
     id: 'p01-login',
     title: 'Sign in',
+    themes: 'both',
     shows: 'The sign-in form a signed-out visitor gets.',
     as: 'visitor',
     path: '/login',
@@ -87,6 +90,7 @@ const PAGES: Screen[] = [
   {
     id: 'p02-timer-view',
     title: 'Timer view',
+    themes: 'both',
     shows:
       'The running timer in the top bar and four days of Time entries grouped by Task, one group expanded to its entries, the rest collapsed.',
     as: 'busy',
@@ -97,6 +101,7 @@ const PAGES: Screen[] = [
   {
     id: 'p03-projects',
     title: 'Projects',
+    themes: 'both',
     shows: 'The Projects list: three bound to a Tracker and one local.',
     as: 'busy',
     path: '/projects',
@@ -105,6 +110,7 @@ const PAGES: Screen[] = [
   {
     id: 'p04-trackers',
     title: 'Trackers',
+    themes: 'both',
     shows: 'The Trackers list: one OpenProject and one Redmine connection.',
     as: 'busy',
     path: '/trackers',
@@ -113,6 +119,7 @@ const PAGES: Screen[] = [
   {
     id: 'p05-remote-sync',
     title: 'Remote sync',
+    themes: 'both',
     shows:
       "Yesterday's Remote sync: Tasks with their linked issues, activities and time to send, one row expanded to its details, the rest collapsed, and the day's totals including what the trackers already hold.",
     as: 'busy',
@@ -125,6 +132,7 @@ const PAGES: Screen[] = [
   {
     id: 'p06-monthly-report',
     title: 'Monthly report',
+    themes: 'both',
     shows: "This month's report: hours per day, per Tracker.",
     as: 'busy',
     path: '/reports/monthly',
@@ -133,6 +141,7 @@ const PAGES: Screen[] = [
   {
     id: 'p07-client-report',
     title: 'Client report',
+    themes: 'both',
     shows:
       'The client report form for this month, filled in with a client, contractor details and both Trackers selected.',
     as: 'busy',
@@ -152,6 +161,7 @@ const PAGES: Screen[] = [
   {
     id: 'p08-profile',
     title: 'Profile',
+    themes: 'both',
     shows: 'The Profile page: display name, timezone and preferences.',
     as: 'busy',
     path: '/profile',
@@ -160,6 +170,7 @@ const PAGES: Screen[] = [
   {
     id: 'p09-dashboard',
     title: 'Dashboard',
+    themes: 'both',
     shows:
       "This month's Dashboard: the period controls, the summary, the time per Project as a chart and a table, the top Tasks beside the daily rhythm, and the 12-month heatmap.",
     as: 'busy',
@@ -172,6 +183,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f01-timer-start-editor',
     title: 'Timer start editor',
+    themes: 'light',
     shows: "The popover that moves the running timer's start: date and time.",
     as: 'busy',
     path: '/timer',
@@ -185,6 +197,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f02-add-entry',
     title: 'Add time entry',
+    themes: 'both',
     shows: 'The dialog for a manual Time entry, with a new Task typed in as its title.',
     as: 'busy',
     path: '/timer',
@@ -206,6 +219,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f03-issue-picker',
     title: 'Remote issue picker',
+    themes: 'both',
     shows: 'Linking a Task to a remote issue from the Timer view: the search and its results.',
     as: 'busy',
     path: '/timer',
@@ -226,6 +240,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f04-timer-empty',
     title: 'Timer view, first visit',
+    themes: 'light',
     shows: 'The Timer view of a user who has never tracked time.',
     as: 'new',
     path: '/timer',
@@ -234,6 +249,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f05-project-new',
     title: 'New Project',
+    themes: 'light',
     shows: 'The dialog that creates a Project.',
     as: 'busy',
     path: '/projects',
@@ -247,6 +263,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f06-project-edit',
     title: 'Edit Project',
+    themes: 'light',
     shows: 'The dialog that edits a Project bound to a Tracker.',
     as: 'busy',
     path: '/projects',
@@ -260,6 +277,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f07-project-delete',
     title: 'Delete Project',
+    themes: 'both',
     shows: 'The confirmation before a Project with Time entries is deleted.',
     as: 'busy',
     path: '/projects',
@@ -273,6 +291,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f08-projects-empty',
     title: 'Projects, none yet',
+    themes: 'light',
     shows: 'The Projects page before any Project exists.',
     as: 'new',
     path: '/projects',
@@ -281,6 +300,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f09-tracker-new',
     title: 'New Tracker',
+    themes: 'light',
     shows: 'The dialog that connects a Tracker: type, base URL, API secret, rounding.',
     as: 'busy',
     path: '/trackers',
@@ -294,6 +314,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f10-tracker-import',
     title: 'Import from a Tracker',
+    themes: 'light',
     shows: "The import dialog's first step: the date range and the remote projects to scan.",
     as: 'busy',
     path: '/trackers',
@@ -307,6 +328,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f11-trackers-empty',
     title: 'Trackers, none yet',
+    themes: 'light',
     shows: 'The Trackers page before any Tracker is connected.',
     as: 'new',
     path: '/trackers',
@@ -315,6 +337,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f12-sync-activity-picker',
     title: 'Remote sync, activity picker',
+    themes: 'both',
     shows: "A Remote sync row's activity list open, with the tracker's activities.",
     as: 'busy',
     path: `/sync/${syncDay()}`,
@@ -328,6 +351,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f13-sync-export-review',
     title: 'Remote sync, export review',
+    themes: 'light',
     shows: 'The review before sending time to the trackers: what will be sent, per Task.',
     as: 'busy',
     path: `/sync/${syncDay()}`,
@@ -342,6 +366,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f14-sync-tracker-down',
     title: 'Remote sync, tracker unreachable',
+    themes: 'light',
     shows:
       'Remote sync while both trackers fail: activities and the logs already in the tracker cannot load.',
     as: 'busy',
@@ -352,6 +377,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f18-sync-last-expanded',
     title: 'Remote sync, last Task expanded',
+    themes: 'light',
     shows:
       "Remote sync with the list's last Task expanded: its detail block ends cleanly above the card's bottom edge.",
     as: 'busy',
@@ -366,6 +392,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f15-navigation',
     title: 'Navigation',
+    themes: 'light',
     shows:
       'The navigation in its other form: the collapsed rail on desktop, the open drawer on narrower screens.',
     as: 'busy',
@@ -380,6 +407,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f16-user-menu',
     title: 'User menu',
+    themes: 'both',
     shows: "The user menu open from the sidebar's footer.",
     as: 'busy',
     path: '/timer',
@@ -394,6 +422,7 @@ const FEATURES: Screen[] = [
   {
     id: 'f17-extension-status',
     title: 'Extension status',
+    themes: 'light',
     shows: "The browser extension's status details, open from the sidebar's footer.",
     as: 'busy',
     path: '/timer',
