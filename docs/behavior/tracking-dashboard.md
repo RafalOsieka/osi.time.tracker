@@ -450,7 +450,7 @@ The page SHALL offer week, month and year, and SHALL show the period in the user
 #### Scenario: Invalid period in the URL
 
 - **WHEN** the URL holds an invalid `period` or `date`
-- **THEN** the page SHALL show a translated error instead of a summary, and choosing a kind SHALL lead to a valid period
+- **THEN** the page SHALL show a translated error instead of a summary, without a retry action, and choosing a kind SHALL lead to a valid period
 
 ### Requirement: Stepping between periods
 

@@ -276,6 +276,7 @@ describe('Dashboard states', () => {
   it('shows the translated reason when the period in the URL is invalid', async () => {
     route.query = { period: 'decade' };
     const invalid = Object.assign(new Error('422'), {
+      statusCode: 422,
       data: { data: { messageKey: 'error.dashboardPeriodInvalid' } },
     });
     harness.fetch.mockRejectedValue(invalid);
@@ -285,6 +286,8 @@ describe('Dashboard states', () => {
       'Choose a week, a month or a year.',
     );
     expect(byTestId('dashboard-error').attributes('role')).toBe('alert');
+    // Loading the same URL again cannot fix it, so there is nothing to retry.
+    expect(byTestId('dashboard-error-retry').exists()).toBe(false);
   });
 
   it('shows a general error when the load fails', async () => {

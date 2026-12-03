@@ -471,6 +471,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       v-if="reportErrorKey"
       :message="t(reportErrorKey)"
       :retrying="reportPending"
+      :retryable="reportError?.statusCode !== 422"
       testid="reports-monthly-error"
       @retry="refreshReport()"
     />

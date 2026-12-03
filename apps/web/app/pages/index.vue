@@ -192,7 +192,13 @@ function selectKind(kind: DashboardPeriodKind): void {
       :days="data.exportBacklog"
     />
 
-    <LoadError v-if="errorKey" :message="t(errorKey)" testid="dashboard-error" @retry="refresh()" />
+    <LoadError
+      v-if="errorKey"
+      :message="t(errorKey)"
+      :retryable="error?.statusCode !== 422"
+      testid="dashboard-error"
+      @retry="refresh()"
+    />
 
     <EmptyState
       v-else-if="emptyAccount"

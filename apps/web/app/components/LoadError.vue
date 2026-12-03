@@ -1,16 +1,19 @@
 <script setup lang="ts">
 /**
  * A page's failed load, in place of the content it could not load (never beside an empty state):
- * the translated reason and one Retry that loads again. `<testid>-retry` names the button.
+ * the translated reason and one Retry that loads again (`<testid>-retry`). A request the server
+ * refused as invalid (a bad period in the URL) is not `retryable`: the same request fails again.
  */
 const {
   message,
   testid,
   retrying = false,
+  retryable = true,
 } = defineProps<{
   message: string;
   testid: string;
   retrying?: boolean;
+  retryable?: boolean;
 }>();
 
 const emit = defineEmits<{ retry: [] }>();
@@ -28,7 +31,7 @@ const { t } = useI18n();
     :title="message"
     :data-testid="testid"
   >
-    <template #actions>
+    <template v-if="retryable" #actions>
       <UButton
         color="neutral"
         variant="outline"

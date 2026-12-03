@@ -88,7 +88,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 - Loading: a `USkeleton` in the content's shape inside a container with `aria-busy="true"` and an `aria-label` (`timer-view-loading` in `pages/timer.vue`); a `UTable` takes `:loading` and an empty `#empty` slot; an action in progress is `:loading` on its button.
 - Empty: see How to choose; `EmptyState`'s call to action names the action exactly as the header button does.
 - No results: no screen filters or searches a list yet; ask before adding one. Inside a picker, one muted line (`remoteIssuePicker.emptyResults` in `components/RemoteIssuePicker.vue`).
-- Error: a failed load is `LoadError` with `t(extractCaughtMessageKey(error, '<area>.loadError'))`, `retrying` while it loads again, in place of the content and its empty state (`pages/projects.vue`). The extension builds the same `UAlert` by hand (`apps/extension/src/ui/OptionsPage.vue`). Departs: an invalid month in the client report's URL is a `<p class="text-error" role="alert">` (`pages/reports/client.vue`).
+- Error: a failed load is `LoadError` with `t(extractCaughtMessageKey(error, '<area>.loadError'))`, `retrying` while it loads again, in place of the content and its empty state (`pages/projects.vue`); `:retryable="false"` when the server refused the request as invalid (422), which a retry cannot fix (`pages/index.vue`). The extension builds the same `UAlert` by hand (`apps/extension/src/ui/OptionsPage.vue`). Departs: an invalid month in the client report's URL is a `<p class="text-error" role="alert">` (`pages/reports/client.vue`).
 
 Not to copy:
 
