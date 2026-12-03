@@ -167,7 +167,7 @@ const commonStubs = {
     template: '<span :data-tooltip-text="text"><slot /></span>',
   },
   USeparator: { template: '<hr />' },
-  TableHeader: {
+  ListHeader: {
     props: ['title', 'newLabel', 'newTestid'],
     emits: ['create'],
     template:

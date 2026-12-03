@@ -166,7 +166,7 @@ const commonStubs = {
     template:
       '<div><label v-if="label" :for="name === \'trackerId\' ? \'project-tracker\' : undefined">{{ label }}</label><slot /><slot name="error" /></div>',
   },
-  TableHeader: {
+  ListHeader: {
     props: ['title', 'newLabel', 'newTestid'],
     emits: ['create'],
     template:

@@ -336,7 +336,7 @@ async function onEntryDeleted() {
 
 <template>
   <section class="grid gap-6" data-testid="timer-view-page">
-    <TableHeader
+    <ListHeader
       :title="t('timerView.pageTitle')"
       :new-label="t('timerView.addEntry.buttonLabel')"
       new-testid="timer-view-add-entry"

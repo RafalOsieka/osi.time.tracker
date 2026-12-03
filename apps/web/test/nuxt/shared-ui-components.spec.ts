@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { CalendarDateTime, parseZonedDateTime, Time } from '@internationalized/date';
-import TableHeader from '../../app/components/TableHeader.vue';
+import ListHeader from '../../app/components/ListHeader.vue';
 import EmptyState from '../../app/components/EmptyState.vue';
 import RowActions from '../../app/components/RowActions.vue';
 import DurationInput from '../../app/components/DurationInput.vue';
@@ -53,9 +53,9 @@ const InputTimeStub = {
   emits: ['update:modelValue'],
 };
 
-describe('TableHeader', () => {
+describe('ListHeader', () => {
   it('renders the title and New button, and emits create on click', async () => {
-    const wrapper = await mountSuspended(TableHeader, {
+    const wrapper = await mountSuspended(ListHeader, {
       props: { title: 'trackers', newLabel: 'New client', newTestid: 'new-client-button' },
       global: { stubs: { UButton: ButtonStub } },
     });
@@ -69,7 +69,7 @@ describe('TableHeader', () => {
   });
 
   it('steps the New button down to neutral outline when quiet', async () => {
-    const wrapper = await mountSuspended(TableHeader, {
+    const wrapper = await mountSuspended(ListHeader, {
       props: { title: 'trackers', newLabel: 'New', newTestid: 'new-button', quiet: true },
       global: { stubs: { UButton: ButtonStub } },
     });

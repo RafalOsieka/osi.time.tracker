@@ -209,7 +209,7 @@ const TimerAddEntryDialogStub = {
 
 const commonStubs = {
   UButton: ButtonStub,
-  TableHeader: {
+  ListHeader: {
     template:
       '<div data-testid="timer-view-header"><button data-testid="timer-view-add-entry" :data-pressed="pressed" @click="$emit(\'create\')" /></div>',
     props: ['title', 'newLabel', 'newTestid', 'quiet', 'pressed'],

@@ -198,7 +198,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.
     -->
-    <TableHeader
+    <ListHeader
       :title="t('trackers.pageTitle')"
       :new-label="t('trackers.newButton')"
       new-testid="new-tracker-button"

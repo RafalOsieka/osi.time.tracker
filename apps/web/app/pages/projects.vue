@@ -156,7 +156,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.
     -->
-    <TableHeader
+    <ListHeader
       :title="t('projects.pageTitle')"
       :new-label="t('projects.newButton')"
       new-testid="new-project-button"

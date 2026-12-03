@@ -14,7 +14,7 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 
 - Layouts: `layouts/default.vue` (sidebar, the top bar with the timer, the page on the canvas) for every signed-in page; `layouts/auth.vue` through `definePageMeta({ layout: 'auth' })` for signed-out pages (`pages/login.vue`).
 - A new page gets its navigation item in `components/AppSidebar.vue` (`nav.<area>`) and its scenarios in `docs/behavior/ui-shell.md` and `docs/behavior/ui-routing.md`. Its route and its icon are a question for the developer; `EmptyState` reuses the navigation's icon.
-- A page is one column with `gap-6` between its blocks (`grid gap-6` in `pages/projects.vue`; the Dashboard and the reports use `space-y-6`) that opens with `PageHeader` (`TableHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
+- A page is one column with `gap-6` between its blocks (`grid gap-6` in `pages/projects.vue`; the Dashboard and the reports use `space-y-6`) that opens with `PageHeader` (`ListHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
 - Content sits on one surface per block, on the canvas, all with the same look (`panel` in `packages/ui-theme/src/theme.css`):
   - Data (a `UTable`, a Dashboard panel): the `panel` class, on a `UTable` through `:ui="{ root: 'panel' }"` (`pages/projects.vue`, `components/DashboardTasks.vue`); `ColumnList` and `StatCard` carry it themselves.
   - A group of form fields: `UCard` (`pages/profile.vue`).
@@ -26,8 +26,8 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 
 | Component | Use for | Not for | Source |
 | --- | --- | --- | --- |
-| `PageHeader` | The `h1` row every page opens with; page controls in its slot | A list page's create button: `TableHeader` | `components/PageHeader.vue` |
-| `TableHeader` | A list page's title and its create button; `quiet` while `EmptyState` shows, `pressed` while the create dialog is open | Other header actions | `components/TableHeader.vue` |
+| `PageHeader` | The `h1` row every page opens with; page controls in its slot | A list page's create button: `ListHeader` | `components/PageHeader.vue` |
+| `ListHeader` | A list page's title and its create button; `quiet` while `EmptyState` shows, `pressed` while the create dialog is open | Other header actions | `components/ListHeader.vue` |
 | `EmptyState` | A page with nothing yet at all (no Projects, never tracked): a card with one call to action | Nothing in the chosen period or day: a `text-muted` line | `components/EmptyState.vue` |
 | `UTable` | A flat list of records in fixed columns | Rows that group, expand or edit in place: `ColumnList` | `pages/projects.vue` |
 | `ColumnList`, `ColumnRow`, `ColumnCell`, `ColumnDetail` | Rows that group, expand and edit in place, with aligned columns | A flat record list: `UTable` | `components/ColumnList.vue` |
@@ -57,11 +57,11 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 ## How to choose
 
 - Buttons:
-  - The main action: `primary` solid, one per view (the create button in `TableHeader`, a dialog's submit, `EmptyState`'s call to action). While `EmptyState` shows, the header button is `quiet`, so the page keeps one primary.
+  - The main action: `primary` solid, one per view (the create button in `ListHeader`, a dialog's submit, `EmptyState`'s call to action). While `EmptyState` shows, the header button is `quiet`, so the page keeps one primary.
   - Cancel, Retry and secondary actions: `neutral` `outline` (`FormDialogFooter`, `ConfirmModal`).
   - Quiet and icon-only actions in a header, toolbar or row: `neutral` `ghost` (the day's Remote Sync link in `pages/timer.vue`).
   - A table row's actions: the soft tiles of `RowActions`; a lone icon-only Delete elsewhere is the same `error` `soft` `square` tile (the preset's Delete in `pages/reports/client.vue`); a destructive confirm: `error` solid, `useAppConfirm()`'s default.
-- A trigger shows it is pressed while its dialog or popover is open (`TableHeader :pressed`, `RowActions :pressed`, `aria-expanded`; `docs/behavior/ui-accessibility.md`).
+- A trigger shows it is pressed while its dialog or popover is open (`ListHeader :pressed`, `RowActions :pressed`, `aria-expanded`; `docs/behavior/ui-accessibility.md`).
 - Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` → `$csrfFetch` `DELETE` → refresh → `toast.success`; a failure is `toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')))` (`pages/projects.vue`).
 - Data: a page loads with `useAsyncData` and `useRequestFetch()`, so server rendering sends the session; changes go through `useNuxtApp().$csrfFetch`.
 - Where an error shows: a field's own problem under the field (`UFormField :error`, also for a server error tied to that field); an action's failure in a toast; a failed load in `LoadError`, never followed by an empty state.
@@ -80,7 +80,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 
 ## Patterns and states
 
-- List page: `pages/projects.vue`. `TableHeader`, then `EmptyState` or the `UTable` with `RowActions`, the form dialog and `useAppConfirm()`; `isEmpty` waits for the load and is false after a failed one, so the empty state never flashes and `LoadError` takes its place. `pages/trackers.vue` is the same with an extra Import tile.
+- List page: `pages/projects.vue`. `ListHeader`, then `EmptyState` or the `UTable` with `RowActions`, the form dialog and `useAppConfirm()`; `isEmpty` waits for the load and is false after a failed one, so the empty state never flashes and `LoadError` takes its place. `pages/trackers.vue` is the same with an extra Import tile.
 - Form dialog: `components/TrackerFormDialog.vue`. `UModal` with `title`, `v-model:open` and `@saved`; focus on the first field (`:content="{ onOpenAutoFocus }"`); `UForm :validate` calling `validateSchemaWithI18n(state, <shared zod schema>, t)`; controls `class="w-full"`; an optional field says so in its `hint`; `FormDialogFooter` inside the form; a toast after saving.
 - Settings page: `pages/profile.vue`. Section rows: the heading and one line of description on the left, a `UCard` of fields on the right; each field saves on blur or change and only a failure toasts.
 - Grouped list: `pages/timer.vue`. A `ColumnList` of days and Task groups, rows edited in place.
@@ -94,7 +94,7 @@ Not to copy:
 
 - `pages/sync/[date].vue` beyond its `UAlert`: 1,200 lines shaped by Remote Sync's rules.
 - `components/TrackerImportDialog.vue`, `components/RemoteIssuePicker.vue`, `components/TaskTitleInput.vue`, `components/ProjectFormDialog.vue`'s catalog fallback: one-of-a-kind flows.
-- `components/AppTimer.vue` and the pressed recipe of `TableHeader` / `SyncDayHeader`: palette colours outside the tokens.
+- `components/AppTimer.vue`: palette colours outside the tokens, in the baseline.
 - `pages/reports/monthly.vue`: a raw colour for zeros and a grouped header lifted into place with `-top-[1.125rem]`.
 
 ## Content and translations
