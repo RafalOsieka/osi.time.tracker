@@ -1,16 +1,13 @@
 import { formatReportDuration } from './format-report-duration';
 
 /**
- * Formats a duration given in seconds as `HH:MM:SS`: the running Time entry's live elapsed time,
- * the one duration that keeps its seconds on screen. Every other duration is `formatReportDuration`.
+ * Formats a duration given in seconds as unpadded `H:MM:SS` ("0:47:06"): the running Time entry's
+ * live elapsed time, the one duration that keeps its seconds on screen. Every other duration is
+ * `formatReportDuration`. Shown with tabular figures, so it doesn't jitter as it ticks.
  */
 export function formatDuration(totalSeconds: number): string {
   const total = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  return `${formatReportDuration(total)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 /**

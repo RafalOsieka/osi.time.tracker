@@ -35,9 +35,16 @@ const formats = computed(() => {
   return {
     weekday: format({ weekday: 'short' }),
     month: format({ month: 'short' }),
-    long: format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+    monthYear: format({ month: 'short', year: 'numeric' }),
+    day: format({ weekday: 'short', day: 'numeric', month: 'short' }),
+    dayYear: format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
   };
 });
+
+/** Today's year: a day of it is named without the year, an earlier one with it. */
+const currentYear = computed(() =>
+  pastYear ? Temporal.PlainDate.from(pastYear.lastDay).year : undefined,
+);
 
 const days = computed(() => {
   if (!pastYear) return undefined;
@@ -47,7 +54,9 @@ const days = computed(() => {
     return {
       date: date.toString(),
       dayOfMonth: date.day,
-      label: formats.value.long.date(date.toString()),
+      label: (date.year === currentYear.value ? formats.value.day : formats.value.dayYear).date(
+        date.toString(),
+      ),
       seconds,
     };
   });
@@ -79,22 +88,28 @@ const rows = computed(() =>
 /**
  * The month whose first day falls in a week names its column. The first column, when no month
  * starts in it, names the month it opens in, unless a month starts within the next two columns,
- * whose label would run into it.
+ * whose label would run into it. The first and the last label carry their year ("Dec 2025" …
+ * "Dec 2026"), so the two ends of the year tell themselves apart.
  */
 const monthLabels = computed(() => {
   const weekDays = (week: number) =>
     Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
       .map((index) => (index === null ? undefined : days.value?.[index]))
       .filter((day) => day !== undefined);
-  const labels = Array.from({ length: weekCount.value }, (_, week) => {
-    const first = weekDays(week).find((day) => day.dayOfMonth === 1);
-    return first ? formats.value.month.date(first.date) : '';
-  });
+  // The day each named column is named by.
+  const named = Array.from(
+    { length: weekCount.value },
+    (_, week) => weekDays(week).find((day) => day.dayOfMonth === 1)?.date,
+  );
   const opening = weekDays(0)[0];
-  if (opening && !labels[0] && !labels[1] && !labels[2]) {
-    labels[0] = formats.value.month.date(opening.date);
-  }
-  return labels;
+  if (opening && !named[0] && !named[1] && !named[2]) named[0] = opening.date;
+  const first = named.findIndex(Boolean);
+  const last = named.findLastIndex(Boolean);
+  return named.map((date, week) => {
+    if (!date) return '';
+    const format = week === first || week === last ? formats.value.monthYear : formats.value.month;
+    return format.date(date);
+  });
 });
 
 function open(index: number): void {

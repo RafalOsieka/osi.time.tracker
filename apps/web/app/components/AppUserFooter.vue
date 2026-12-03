@@ -28,7 +28,7 @@ const onProfile = computed(() => route.path === '/profile');
 
 /**
  * The initial on a neutral chip with a hairline ring, so it stays a distinct chip on the
- * selected item's primary wash (on Profile) as well as on the canvas.
+ * selection wash (on Profile) as well as on the canvas.
  */
 const avatar = computed<AvatarProps>(() => ({
   alt: primaryLabel.value || undefined,
@@ -137,7 +137,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         :avatar="avatar"
         size="md"
         class="relative w-full min-w-0 cursor-pointer rounded-md py-1 ps-1 pe-7 text-start hover:bg-elevated"
-        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-wash']"
+        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-selected']"
         data-testid="app-user-footer-trigger"
         :ui="{
           root: 'w-full min-w-0',
@@ -175,7 +175,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         square
         :avatar="avatar"
         class="p-1"
-        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-wash']"
+        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-selected']"
         :ui="{ leadingAvatarSize: 'sm' }"
         :aria-label="primaryLabel || t('layout.logoutButton')"
         data-testid="app-user-footer-trigger"

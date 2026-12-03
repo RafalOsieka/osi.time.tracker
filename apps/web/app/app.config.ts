@@ -38,13 +38,13 @@ export default defineAppConfig({
   ui: {
     tv,
     colors,
-    // The selected navigation item sits on a primary wash rather than a grey one, lighter than the
-    // wash in light mode (a tint on the canvas, not a fill); dark mode keeps the full wash.
+    // The selected navigation item sits on the selection wash (`bg-selected`, `main.css`) rather
+    // than a grey one, as the account control does on Profile.
     navigationMenu: {
       variants: {
         active: {
           true: {
-            childLink: 'before:bg-wash/60 dark:before:bg-wash text-primary',
+            childLink: 'before:bg-selected text-primary',
             childLinkIcon: 'text-primary',
           },
         },
@@ -54,7 +54,7 @@ export default defineAppConfig({
           variant: 'pill',
           active: true,
           highlight: false,
-          class: { link: 'before:bg-wash/60 dark:before:bg-wash' },
+          class: { link: 'before:bg-selected' },
         },
       ],
     },

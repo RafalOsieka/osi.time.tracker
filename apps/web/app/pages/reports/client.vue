@@ -465,36 +465,16 @@ async function onExport() {
               />
             </UFormField>
 
-            <!-- The help button sits in the hint slot, beside (not inside) the field's <label>;
-                 the optional note follows on the hint's usual right edge. -->
+            <!-- A quiet hint under the field says where the text goes; the optional note sits on
+                 the hint's usual right edge. -->
             <UFormField
               :label="t('clientReport.contractorDetailsLabel')"
               name="contractorDetails"
-              :ui="{ labelWrapper: 'justify-start', hint: 'flex flex-1 items-center' }"
+              :help="t('clientReport.contractorDetailsHint')"
+              data-testid="client-report-contractor-details-field"
             >
               <template #hint>
-                <UTooltip
-                  :text="t('clientReport.contractorDetailsHelp')"
-                  :delay-duration="0"
-                  :ui="{
-                    content: 'h-auto max-w-xs whitespace-normal',
-                    text: 'whitespace-normal',
-                  }"
-                >
-                  <UButton
-                    type="button"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    square
-                    icon="i-lucide-circle-help"
-                    class="text-muted"
-                    :ui="{ leadingIcon: 'size-3.5' }"
-                    :aria-label="t('clientReport.contractorDetailsHelpAria')"
-                    data-testid="client-report-contractor-details-help"
-                  />
-                </UTooltip>
-                <span class="ms-auto" data-testid="client-report-contractor-details-optional">
+                <span data-testid="client-report-contractor-details-optional">
                   {{ t('common.optional') }}
                 </span>
               </template>
@@ -604,13 +584,7 @@ async function onExport() {
             >
               {{ t('clientReport.previewTitle') }}
             </h2>
-            <p class="m-0 text-sm text-muted">
-              {{
-                monthLabel
-                  ? t('clientReport.previewPlaceholder', { month: monthLabel })
-                  : t('clientReport.previewPlaceholderNoMonth')
-              }}
-            </p>
+            <p class="m-0 text-sm text-muted">{{ t('clientReport.previewDescription') }}</p>
           </div>
         </div>
         <USeparator />

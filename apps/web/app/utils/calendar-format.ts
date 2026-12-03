@@ -4,7 +4,7 @@ const DAYS_PER_WEEK = 7;
 const WEEK_YEAR = 2024;
 
 /**
- * Formats what has no timezone: calendar dates (`YYYY-MM-DD`), weekdays and hours of a day. The
+ * Formats what has no timezone: calendar dates (`YYYY-MM-DD`) and weekdays. The
  * format runs in UTC, so a date stays on its day. ICU versions disagree on the kind of space they
  * put in, so every space becomes a plain one and the server renders the same text as the browser.
  */
@@ -18,8 +18,6 @@ export function calendarFormat(locale: string, options: Intl.DateTimeFormatOptio
       plain(format.formatRange(instant(first), instant(last))),
     /** An ISO weekday, 1 for Monday. */
     weekday: (isoWeekday: number) => plain(format.format(Date.UTC(WEEK_YEAR, 0, isoWeekday))),
-    /** The start of an hour of the day; 24 is the next midnight. */
-    hour: (hour: number) => plain(format.format(Date.UTC(WEEK_YEAR, 0, 1, hour))),
   };
 }
 

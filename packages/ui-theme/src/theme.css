@@ -36,12 +36,12 @@
 }
 
 /*
- * The brand mark's dark-mode colour (`dark:text-brand-dark`): the solid button's deeper green
- * rather than the brighter text shade, so the mark and the buttons read as one green. In light
- * mode the mark is the primary itself.
+ * The brand mark's dark-mode colour (`dark:text-brand-dark`): the solid primary button's green
+ * (`nuxt-ui.ts`) rather than the brighter text shade, so the mark and the buttons read as one green.
+ * In light mode the mark is the primary itself.
  */
 @theme inline {
-  --color-brand-dark: var(--ui-color-primary-600);
+  --color-brand-dark: var(--ui-color-primary-700);
 }
 
 /* The two text sizes off the Tailwind scale, and the typefaces: Geist for text, durations and

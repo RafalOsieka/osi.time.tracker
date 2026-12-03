@@ -150,9 +150,12 @@ const projectDisplayValue = computed(() => contextLabel.value ?? t('timerView.no
 const canAssignProject = computed(() => !!(group.taskId || group.taskName));
 
 const entryCount = computed(() => group.entries.length);
-const countLabel = computed(() => {
+/** The toggle's name carries the entry count, which shows only from two entries up. */
+const toggleLabel = computed(() => {
   const count = entryCount.value;
-  return t('timerView.entryCount', { count }, count);
+  return expanded.value
+    ? t('timerView.collapseEntriesLabel', { count }, count)
+    : t('timerView.expandEntriesLabel', { count }, count);
 });
 const countDisplay = computed(() => (entryCount.value > 9 ? '9+' : String(entryCount.value)));
 
@@ -226,7 +229,7 @@ async function unlinkRemoteIssue() {
           color="neutral"
           square
           size="xs"
-          :aria-label="expanded ? t('timerView.collapseLabel') : t('timerView.expandLabel')"
+          :aria-label="toggleLabel"
           :aria-expanded="expanded"
           :aria-controls="entriesId"
           :data-testid="`timer-group-toggle-${group.key}`"
@@ -235,10 +238,14 @@ async function unlinkRemoteIssue() {
       </UTooltip>
     </ColumnCell>
     <ColumnCell :columns="columns" col="count" :narrow="{ col: [2, 3], row: 1 }">
-      <!-- Small muted figures, no box: the count is context, not a control. -->
+      <!--
+        Small muted figures, no box: the count is context, not a control. A single entry shows none,
+        and the toggle's name says the count, so the figure is hidden from assistive technology.
+      -->
       <span
+        v-if="entryCount > 1"
         class="block w-5 text-center text-xs tabular-nums text-muted"
-        :aria-label="countLabel"
+        aria-hidden="true"
         :data-testid="`timer-group-count-${group.key}`"
       >
         {{ countDisplay }}
@@ -349,23 +356,17 @@ async function unlinkRemoteIssue() {
         @unlink="unlinkRemoteIssue"
       />
       <!--
-        Untinted in the link tile's 28px box, so it shares the slot yet recedes; with no tile edge
-        to show, its glyph starts on the column edge like the issue ids do.
+        A Local project's Task (or one in a Project without a Tracker) has no Remote issue to link:
+        a muted dash, with the reason in a tooltip and in visually hidden text.
       -->
       <UTooltip v-else :text="remoteIssueUnavailableLabel" :content="{ side: 'top' }">
-        <span tabindex="0" class="inline-flex">
-          <UButton
-            icon="i-lucide-link-2-off"
-            color="neutral"
-            variant="ghost"
-            square
-            size="sm"
-            disabled
-            class="size-7 shrink-0 justify-start px-0 text-dimmed disabled:opacity-30"
-            :ui="{ leadingIcon: 'size-4' }"
-            :aria-label="remoteIssueUnavailableLabel"
-            :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
-          />
+        <span
+          tabindex="0"
+          class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
+          :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
+        >
+          <span aria-hidden="true">{{ t('timerView.remoteIssue.none') }}</span>
+          <span class="sr-only">{{ remoteIssueUnavailableLabel }}</span>
         </span>
       </UTooltip>
     </ColumnCell>

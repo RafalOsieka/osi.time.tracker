@@ -382,6 +382,11 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-state-task-1"]').text()).toBe(
       'remoteSync.kind.excluded',
     );
+    // Outside the export: a dash for its Export duration, named, and no delta.
+    const toSend = wrapper.find('[data-testid="remote-sync-to-send-task-1"]');
+    expect(toSend.find('[aria-hidden="true"]').text()).toBe('remoteSync.emptyCell');
+    expect(toSend.find('.sr-only').text()).toBe('remoteSync.notInExport');
+    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-1"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="remote-sync-expand-task-1"]').attributes('aria-label')).toBe(
       'remoteSync.expandRow',
     );
@@ -899,9 +904,9 @@ describe('RemoteSync page', () => {
     fetchMock.mockResolvedValue(activitiesPayload());
 
     const wrapper = await mount();
-    expect(
-      wrapper.find('[data-testid="remote-sync-state-task-5"]').attributes('aria-label'),
-    ).toContain('remoteSync.kind.blocked');
+    // The "Link issue" picker shows the gap, so the row carries no state mark.
+    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
+    expect(wrapper.find('[data-testid="remote-sync-state-task-5"]').classes()).toContain('sr-only');
     expect(wrapper.find('[data-testid="remote-sync-link-task-5"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="remote-sync-activity-loading-task-5"]').exists()).toBe(
       false,
@@ -918,24 +923,28 @@ describe('RemoteSync page', () => {
         cachedTitle: 'Stub Issue',
       },
     });
-    // Manageable now, but its activity is still to choose: the fixable needs-attention kind.
-    const linkedState = wrapper.get('[data-testid="remote-sync-state-task-5-linked"]');
-    expect(linkedState.text()).toBe('remoteSync.kind.blocked');
-    expect(linkedState.attributes('aria-label')).toContain('remoteSync.state.needsActivity');
+    // Manageable now, but its activity is still to choose: the empty Activity field shows it.
+    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
+    expect(wrapper.find('[data-testid="remote-sync-state-task-5-linked"]').classes()).toContain(
+      'sr-only',
+    );
+    expect(wrapper.find('[data-testid="remote-sync-activity-select-task-5-linked"]').text()).toBe(
+      'remoteSync.activityEmptyOption',
+    );
   });
 
-  it('names the needs-attention kind on an unlinked row', async () => {
+  it('names the needs-attention kind on a row without a Project', async () => {
     dayData = makeDay({
       rows: [
         {
           taskId: 'task-6',
-          taskName: 'Unlinked Task',
-          projectName: 'Project',
-          trackerName: 'Client',
+          taskName: 'Projectless Task',
+          projectName: null,
+          trackerName: null,
           remoteProjectId: null,
           remoteProjectTitle: null,
           totalSeconds: 1200,
-          config: { ...baseConfig, id: 'config-6' },
+          config: null,
           issueRef: null,
           entries: [entry({ id: 'entry-6', durationSeconds: 1200 })],
           exports: [],
@@ -1158,16 +1167,19 @@ describe('RemoteSync page', () => {
     expect(wrapper.get('[data-testid="remote-sync-state-task-local"]').text()).toBe(
       'remoteSync.kind.excluded',
     );
-    // A missing activity is fixable: amber like a missing issue; the chosen one is Ready.
-    expect(wrapper.get('[data-testid="remote-sync-state-task-no-activity"]').text()).toBe(
-      'remoteSync.kind.blocked',
+    // A missing activity or issue shows in its own field, with no state mark; the chosen one is
+    // Ready.
+    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
+    expect(wrapper.find('[data-testid="remote-sync-state-task-no-activity"]').classes()).toContain(
+      'sr-only',
     );
     expect(wrapper.get('[data-testid="remote-sync-state-task-going"]').text()).toBe(
       'remoteSync.kind.ready',
     );
-    expect(
-      wrapper.get('[data-testid="remote-sync-state-task-unlinked"]').attributes('aria-label'),
-    ).toContain('remoteSync.kind.blocked');
+    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
+    expect(wrapper.find('[data-testid="remote-sync-state-task-unlinked"]').classes()).toContain(
+      'sr-only',
+    );
   });
 
   it('exports with the local task title as the OpenProject comment', async () => {
@@ -1561,9 +1573,11 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-to-send-task-no-activity-yet"]').text()).toBe(
       '1:00',
     );
-    expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text()).toContain(
-      '1:00',
-    );
+    // The forecast names the time awaiting an activity and what the trackers hold once exported.
+    const parts = wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text();
+    expect(parts).toMatch(/1:00\s+remoteSync\.inTrackerAwaitingActivity/);
+    expect(parts).toMatch(/1:00\s+remoteSync\.inTrackerIfExported/);
+    expect(parts).not.toContain('remoteSync.inTrackerToSend');
   });
 
   it('shows a no-comment placeholder for remote logs without comments', async () => {

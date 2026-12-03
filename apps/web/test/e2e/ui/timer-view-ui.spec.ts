@@ -146,7 +146,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     expect(await columnWidths(headers)).toEqual(widthsBefore);
     await expectEndEdgesEqual(
       durationHeader,
-      table.locator('[data-testid^="timer-entry-"][role="row"] [role="cell"]').nth(2),
+      table.locator('[data-testid^="timer-entry-duration-"]').first(),
     );
     for (const selector of [
       '[data-testid^="timer-day-total-"]',
@@ -231,9 +231,13 @@ describeTimerViewUI('timer view UI flow', async () => {
       ),
     ).toBe(true);
 
-    const countBadge = page.locator('[data-testid^="timer-group-count-"]').first();
-    expect(await countBadge.count()).toBeGreaterThan(0);
-    expect((await countBadge.innerText()).trim()).toMatch(/^\d+$/);
+    // A single entry shows no count figure; the toggle's name carries the count.
+    for (const count of await page.locator('[data-testid^="timer-group-count-"]').allInnerTexts()) {
+      expect(count.trim()).toMatch(/^([2-9]|9\+)$/);
+    }
+    expect(
+      await page.locator('[data-testid^="timer-group-toggle-"]').first().getAttribute('aria-label'),
+    ).toMatch(/^Expand, \d+ entr(y|ies)$/);
 
     const untitledGroupSelector = '[data-testid="timer-group-untitled"]';
     await page.waitForSelector(untitledGroupSelector);

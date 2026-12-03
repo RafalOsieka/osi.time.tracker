@@ -259,6 +259,8 @@ function flaggedDuration(input: {
   warningTestId?: string;
   dimZero?: boolean;
   zero?: boolean;
+  /** A day row's zero: a muted dash, so the grid stops reading as a sea of zeros. */
+  dashZero?: boolean;
 }) {
   if (input.warning) {
     const reason = t(ATTENTION_I18N[input.warning]);
@@ -276,10 +278,16 @@ function flaggedDuration(input: {
       ),
     );
   }
+  if (input.dashZero && input.zero) {
+    return h('span', { class: 'text-muted', 'data-testid': input.testId }, [
+      h('span', { 'aria-hidden': 'true' }, t('reports.monthly.zeroDash')),
+      h('span', { class: 'sr-only' }, input.text),
+    ]);
+  }
   return h(
     'span',
     {
-      // Zeros recede by weight and by the dimmed tone, so the grid stops reading as a sea of zeros.
+      // The Total row's zeros recede by weight and by the dimmed tone.
       class: input.dimZero && input.zero ? 'font-light text-dimmed' : undefined,
       'data-testid': input.testId,
     },
@@ -331,6 +339,7 @@ function durationCell(
     testId,
     warning: null,
     dimZero: true,
+    dashZero: !row.isTotal,
     zero: seconds === 0,
   });
 }
@@ -364,10 +373,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
   };
   const localCol: TableColumn<TimesheetRow> = {
     accessorKey: 'localSeconds',
-    header: t('reports.monthly.columnLocal'),
+    header: t('reports.monthly.columnTracked'),
     meta: {
       class: {
-        th: 'w-24 text-end align-bottom',
+        // Wide enough for "Czas zarejestrowany" on two lines.
+        th: 'w-32 text-end align-bottom',
         td: ({ row }) => durationTd(row.original.isTotal),
       },
     },
@@ -389,6 +399,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         testId,
         warning: null,
         dimZero: true,
+        dashZero: !row.original.isTotal,
         zero: row.original.localSeconds === 0,
       });
     },
@@ -541,9 +552,9 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     </p>
 
     <!-- The shared table style: 44px rows, quiet headers on the card's own ground. The legend is
-         the card's footer: what an underlined value means in each column (a flag meaning, never
-         a column definition), the two keys joined by " · ", then how to see each value's own
-         reason. -->
+         the card's footer: what an underlined value means, each key led by what it flags (a flag
+         meaning, never a column definition), the two joined by " · ", then how to see each
+         value's own reason. -->
     <div v-if="!reportErrorKey && !showEmpty" class="panel overflow-hidden">
       <UTable
         :data="rows"
@@ -563,7 +574,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
             <span :class="[LEGEND_SAMPLE, FLAG_AMBER]" aria-hidden="true">
               {{ t('reports.monthly.legendSample') }}
             </span>
-            {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnLocal') }) }}
+            {{ t('reports.monthly.legendUnexported') }}
             {{ t('reports.monthly.legendLocal') }}
           </span>
           <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />

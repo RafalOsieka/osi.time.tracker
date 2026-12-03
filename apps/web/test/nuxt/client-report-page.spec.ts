@@ -238,14 +238,12 @@ describe('client report page — month', () => {
     });
   });
 
-  it('says in the preview placeholder what export produces for the selected month', async () => {
+  it('says in the summary what the report includes', async () => {
     const wrapper = await mountPage();
 
     const preview = wrapper.get('[data-testid="client-report-preview"]');
     expect(preview.get('h2').text()).toBe('clientReport.previewTitle');
-    expect(preview.get('p').text()).toBe(
-      'clientReport.previewPlaceholder {"month":"September 2026"}',
-    );
+    expect(preview.get('p').text()).toBe('clientReport.previewDescription');
     // The summary reads the report's facts from the form as it stands.
     expect(preview.findAll('dt')).toHaveLength(6);
     expect(preview.get('[data-testid="client-report-summary-month"]').text()).toBe(
@@ -372,15 +370,11 @@ describe('client report page — presets', () => {
     expect(exportLabel(wrapper)).toBe('clientReport.saveAndExportButton');
   });
 
-  it('names the contractor details help button for assistive technology', async () => {
+  it('says under the contractor details where they are printed', async () => {
     const wrapper = await mountPage();
 
-    const help = wrapper.get('[data-testid="client-report-contractor-details-help"]');
-    expect(help.element.tagName).toBe('BUTTON');
-    expect(help.attributes('aria-label')).toBe('clientReport.contractorDetailsHelpAria');
-    expect(help.element.closest('label')).toBeNull();
-    expect(help.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
-      'clientReport.contractorDetailsHelp',
+    expect(wrapper.get('[data-testid="client-report-contractor-details-field"]').text()).toContain(
+      'clientReport.contractorDetailsHint',
     );
   });
 

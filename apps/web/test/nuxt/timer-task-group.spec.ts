@@ -329,16 +329,15 @@ describe('TimerTaskGroup', () => {
     expect(wrapper.find('[data-testid="timer-group-project-select-task-b"]').exists()).toBe(true);
   });
 
-  it('shows a disabled remote-issue icon when there is no active tracker', async () => {
+  it('shows a muted dash with the reason when there is no active tracker', async () => {
     const wrapper = await mount({ tracker: null });
-    const disabled = wrapper.find('[data-testid="timer-group-remote-issue-disabled-task-1"]');
-    expect(disabled.exists()).toBe(true);
-    expect(disabled.classes()).toContain('size-7');
-    expect(disabled.classes()).toContain('text-dimmed');
-    expect(disabled.attributes('disabled')).toBeDefined();
-    expect(disabled.attributes('aria-label')).toBe('timerView.remoteIssue.unavailableNoTracker');
-    expect(disabled.attributes('title')).toBeUndefined();
-    expect(disabled.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
+    const dash = wrapper.find('[data-testid="timer-group-remote-issue-disabled-task-1"]');
+    expect(dash.exists()).toBe(true);
+    expect(dash.classes()).toContain('text-muted');
+    expect(dash.find('[aria-hidden="true"]').text()).toBe('timerView.remoteIssue.none');
+    expect(dash.find('.sr-only').text()).toBe('timerView.remoteIssue.unavailableNoTracker');
+    expect(dash.attributes('title')).toBeUndefined();
+    expect(dash.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
       'timerView.remoteIssue.unavailableNoTracker',
     );
     expect(wrapper.find('[data-testid="timer-group-remote-issue-picker-task-1"]').exists()).toBe(
@@ -346,14 +345,13 @@ describe('TimerTaskGroup', () => {
     );
   });
 
-  it('shows a disabled remote-issue icon when the task has no project', async () => {
+  it('explains the dash for a Task without a project', async () => {
     const wrapper = await mount({
       tracker: null,
       group: { ...group(), projectId: null, projectName: null },
     });
-    const disabled = wrapper.find('[data-testid="timer-group-remote-issue-disabled-task-1"]');
-    expect(disabled.exists()).toBe(true);
-    expect(disabled.attributes('aria-label')).toBe('timerView.remoteIssue.unavailableNoProject');
+    const dash = wrapper.find('[data-testid="timer-group-remote-issue-disabled-task-1"]');
+    expect(dash.find('.sr-only').text()).toBe('timerView.remoteIssue.unavailableNoProject');
   });
 
   it('shows an unlinked status and an enabled picker when an OpenProject tracker exists but no reference', async () => {
@@ -583,8 +581,10 @@ describe('TimerTaskGroup', () => {
 
     const count = wrapper.find('[data-testid="timer-group-count-task-1"]');
     expect(count.text()).toBe('2');
-    expect(count.text()).not.toContain('timerView.entryCount');
-    expect(count.attributes('aria-label')).toBe('timerView.entryCount');
+    expect(count.attributes('aria-hidden')).toBe('true');
+    expect(wrapper.find('[data-testid="timer-group-toggle-task-1"]').attributes('aria-label')).toBe(
+      'timerView.expandEntriesLabel',
+    );
 
     await title.trigger('click');
     await flushPromises();
@@ -607,7 +607,14 @@ describe('TimerTaskGroup', () => {
     const wrapper = await mount({ group: { ...group(), entries } });
     const count = wrapper.find('[data-testid="timer-group-count-task-1"]');
     expect(count.text()).toBe('9+');
-    expect(count.attributes('aria-label')).toBe('timerView.entryCount');
+  });
+
+  it('shows no count for a single entry and names it on the toggle', async () => {
+    const wrapper = await mount();
+    expect(wrapper.find('[data-testid="timer-group-count-task-1"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="timer-group-toggle-task-1"]').attributes('aria-label')).toBe(
+      'timerView.expandEntriesLabel',
+    );
   });
 
   it('does not enable a title tooltip when the name fits the slot', async () => {

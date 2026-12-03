@@ -172,7 +172,7 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
       await page
         .locator(`[data-testid="reports-tracker-${trackerB.id}-2026-08-03-total"]`)
         .textContent(),
-    ).toBe('0:00');
+    ).toBe('–0:00'); // A day row's zero: a dash, with "0:00" for assistive technology.
     expect(
       await page.locator(`[data-testid="reports-tracker-group-${trackerA.id}"]`).textContent(),
     ).toBe(trackerA.name);
@@ -248,7 +248,7 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
       await page
         .locator(`[data-testid="reports-tracker-${trackerA.id}-2026-08-03-direct"]`)
         .textContent(),
-    ).toBe('0:00');
+    ).toBe('–0:00');
     await page.waitForSelector('[data-testid="reports-day-2026-08-12"]');
     expect(
       await page

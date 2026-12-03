@@ -319,7 +319,7 @@ describe('TimerEntryRow', () => {
       },
       global: { stubs: commonStubs },
     });
-    expect(running.text()).toContain('00:47:07');
+    expect(running.text()).toContain('0:47:07');
   });
 
   it('patches start time on the same local day only', async () => {

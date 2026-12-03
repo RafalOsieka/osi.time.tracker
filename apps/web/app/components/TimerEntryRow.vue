@@ -178,15 +178,15 @@ async function onDelete() {
     <!--
       The row leads with its times in a fixed-width slot on the title column's edge: a stopped
       entry's range field, or a running entry's start field with a separator and "now" in a box
-      sized by an invisible `00:00`, so starts, dashes and ends line up. While the title is edited,
-      its editor follows the times.
+      sized by an invisible `00:00`, so starts, dashes and ends line up. The title editor's pencil
+      follows the times, and while the title is edited, its editor follows the pencil.
     -->
     <ColumnCell
       :columns="columns"
       col="title"
       to="project"
       :narrow="{ col: [3, 4], row: 1 }"
-      class="flex min-w-0 items-center gap-3"
+      class="flex min-w-0 items-center gap-2"
     >
       <div data-entry-times-slot class="-ms-2 flex w-32 shrink-0">
         <TimeField
@@ -226,6 +226,22 @@ async function onDelete() {
           </span>
         </div>
       </div>
+      <!-- The title editor's quiet trigger, right after the times it belongs with. -->
+      <UTooltip :text="t('timerView.entryRow.editTitleLabel')" :content="{ side: 'top' }">
+        <UButton
+          icon="i-lucide-pencil"
+          variant="ghost"
+          square
+          size="sm"
+          color="neutral"
+          class="size-7 shrink-0 justify-center text-muted hover:text-primary focus-visible:text-primary"
+          :ui="{ leadingIcon: 'size-4' }"
+          :aria-label="t('timerView.entryRow.editTitleLabel')"
+          :aria-pressed="editingField === 'title'"
+          :data-testid="`timer-entry-title-${entry.id}`"
+          @click="startEditTitle"
+        />
+      </UTooltip>
       <InlineEditText
         v-if="editingField === 'title'"
         v-model="titleValue"
@@ -241,30 +257,6 @@ async function onDelete() {
       />
     </ColumnCell>
 
-    <!-- The title editor's quiet trigger, at the issue column's end, next to the row's figures. -->
-    <ColumnCell
-      :columns="columns"
-      col="issue"
-      :narrow="{ col: [4, 5], row: 1 }"
-      class="flex justify-end"
-    >
-      <UTooltip :text="t('timerView.entryRow.editTitleLabel')" :content="{ side: 'top' }">
-        <UButton
-          icon="i-lucide-pencil"
-          variant="ghost"
-          square
-          size="sm"
-          color="neutral"
-          class="size-7 justify-center text-muted hover:text-primary focus-visible:text-primary"
-          :ui="{ leadingIcon: 'size-4' }"
-          :aria-label="t('timerView.entryRow.editTitleLabel')"
-          :aria-pressed="editingField === 'title'"
-          :data-testid="`timer-entry-title-${entry.id}`"
-          @click="startEditTitle"
-        />
-      </UTooltip>
-    </ColumnCell>
-
     <ColumnCell
       :columns="columns"
       col="duration"
@@ -272,6 +264,7 @@ async function onDelete() {
       :narrow="{ col: [5, 6], row: 1 }"
       class="text-sm tabular-nums"
       :class="entry.stoppedAt ? 'text-muted' : 'font-medium text-primary'"
+      :data-testid="`timer-entry-duration-${entry.id}`"
     >
       {{ durationLabel }}
     </ColumnCell>

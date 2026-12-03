@@ -9,10 +9,11 @@ import type { TrackerDto } from '~~/shared/types/tracker';
 import type { ColumnDefinition } from '../ColumnList.vue';
 
 /**
- * A row's state kind: Ready, Sent, Loading while activities load, blocked by something
- * the user can fix (no issue, a failed load), or excluded by design (a local Project).
+ * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
+ * can fix (no Project, a failed load), excluded by design (a local Project), or pending: a gap its
+ * own field already shows (the "Link issue" picker, an empty Activity), which needs no state mark.
  */
-export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded';
+export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
 
 const {
   columns = [
@@ -139,8 +140,23 @@ const toSendClass = computed(() =>
  * the duration field it turns into, so the value does not move when editing starts.
  */
 const TO_SEND_FRAME = 'row-field w-[calc(8ch+1rem)] px-2 py-2';
+/**
+ * The Activity select's trigger as a row field: the button's pill corner, hover fill and focus
+ * outline give way to the field's 12px corner, hairline, outline and ring.
+ */
+const ACTIVITY_FIELD =
+  'row-field rounded-lg hover:bg-transparent active:bg-transparent focus-visible:outline-none';
 
-const rowDeltaTooltip = computed(() => t('remoteSync.rowDeltaTooltip', { delta: deltaLabel }));
+/**
+ * A row outside the export (a local Project's, an unlinked one, any other that cannot go) has no
+ * Export duration: a muted dash named "not in this export", with no delta.
+ */
+const outsideExport = computed(() => !showEditors && kind !== 'sent');
+const rowDeltaTooltip = computed(() =>
+  outsideExport.value
+    ? t('remoteSync.notInExport')
+    : t('remoteSync.rowDeltaTooltip', { delta: deltaLabel }),
+);
 /**
  * A distinct shape per kind, so states never rely on color alone. Each kind also carries its
  * meaning color: primary for Ready (it can go) and Sent (a different glyph, the same emerald), amber
@@ -158,7 +174,7 @@ const stateIcons = {
   blocked: { icon: 'i-lucide-circle-alert', color: 'warning', iconClass: '' },
   excluded: { icon: 'i-lucide-circle-minus', color: 'neutral', iconClass: 'text-dimmed' },
 } as const satisfies Record<
-  SyncRowKind,
+  Exclude<SyncRowKind, 'pending'>,
   { icon: string; color: 'primary' | 'neutral' | 'success' | 'warning'; iconClass: string }
 >;
 const activityOpen = ref(false);
@@ -258,7 +274,7 @@ function onEditToSend() {
       />
     </ColumnCell>
     <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
-      <UPopover mode="hover" enable-touch :content="{ side: 'top' }">
+      <UPopover v-if="kind !== 'pending'" mode="hover" enable-touch :content="{ side: 'top' }">
         <UButton
           :icon="stateIcons[kind].icon"
           :color="stateIcons[kind].color"
@@ -277,6 +293,17 @@ function onEditToSend() {
           </p>
         </template>
       </UPopover>
+      <!-- A pending row shows its gap in its own field, so it has no visible mark; screen
+           readers still get its state and reason in this cell. -->
+      <span
+        v-else
+        role="img"
+        class="sr-only"
+        :aria-label="`${kindLabel}: ${reason}`"
+        :data-testid="`remote-sync-state-${row.taskId}`"
+      >
+        {{ kindLabel }}
+      </span>
     </ColumnCell>
     <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
       <InlineEditText
@@ -419,12 +446,13 @@ function onEditToSend() {
         <UTooltip v-else-if="showEditors && !canEdit" :text="reason" :content="{ side: 'top' }">
           <span tabindex="0" class="flex w-full min-w-0">
             <UButton
-              variant="outline"
+              variant="ghost"
               color="neutral"
               size="xs"
               disabled
               trailing-icon="i-lucide-chevron-down"
-              class="h-8 w-full justify-between rounded-lg text-sm font-normal text-dimmed disabled:opacity-100"
+              class="h-8 w-full justify-between text-sm font-normal text-dimmed disabled:opacity-100"
+              :class="ACTIVITY_FIELD"
               :ui="{ label: 'truncate', trailingIcon: 'size-3.5 text-dimmed' }"
               :label="activityDisplayValue"
               :loading="activityLoading"
@@ -451,28 +479,24 @@ function onEditToSend() {
           @update:open="onActivityOpen"
         >
           <OverflowTooltip :text="activityDisplayValue">
-            <!-- The row's one control to act on keeps the 3:1 outline at rest (the Export comment
-                 and Export duration beside it are quiet row fields): a select with the fields'
-                 12px corners, filling its column at their 32px height (inside it, so the issue
-                 column keeps the full 12px gutter), a muted placeholder until an activity is
-                 chosen, and a primary ring while its menu is open. The row's amber state, not a
-                 loud fill, says the activity is still missing. -->
+            <!-- A quiet row field (`row-field`) like the Export comment and Export duration beside
+                 it, filling its column at their 32px height (inside it, so the issue column keeps
+                 the full 12px gutter), with a muted placeholder until an activity is chosen; the
+                 field's primary ring shows while it has focus or its menu is open. -->
             <UButton
-              variant="outline"
+              variant="ghost"
               color="neutral"
               size="xs"
               trailing-icon="i-lucide-chevron-down"
-              class="h-8 w-full max-w-full justify-between rounded-lg text-sm font-normal"
-              :class="[
-                selectedActivityName ? 'text-default' : 'text-dimmed',
-                activityOpen && 'ring-primary',
-              ]"
+              class="h-8 w-full max-w-full justify-between text-sm font-normal"
+              :class="[ACTIVITY_FIELD, selectedActivityName ? 'text-default' : 'text-dimmed']"
               :ui="{
                 label: 'truncate',
                 trailingIcon: `size-3.5 text-dimmed transition-transform ${activityOpen ? 'rotate-180' : ''}`,
               }"
               :label="activityDisplayValue"
               :aria-label="t('remoteSync.activityLabel')"
+              :aria-expanded="activityOpen"
               :data-testid="`remote-sync-activity-select-${row.taskId}`"
             />
           </OverflowTooltip>
@@ -575,10 +599,23 @@ function onEditToSend() {
           >
             {{ toSendLabel }}
           </button>
+          <span
+            v-else-if="outsideExport"
+            tabindex="0"
+            class="rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
+            :data-testid="`remote-sync-to-send-${row.taskId}`"
+          >
+            <span aria-hidden="true">{{ t('remoteSync.emptyCell') }}</span>
+            <span class="sr-only">{{ t('remoteSync.notInExport') }}</span>
+          </span>
           <span v-else :data-testid="`remote-sync-to-send-${row.taskId}`">
             {{ toSendLabel }}
           </span>
-          <span class="sr-only" :data-testid="`remote-sync-row-delta-${row.taskId}`">
+          <span
+            v-if="!outsideExport"
+            class="sr-only"
+            :data-testid="`remote-sync-row-delta-${row.taskId}`"
+          >
             {{ t('remoteSync.deltaLabel') }}: {{ deltaLabel }}
           </span>
         </div>

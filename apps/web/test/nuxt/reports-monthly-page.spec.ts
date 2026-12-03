@@ -234,6 +234,17 @@ describe('monthly report page remote hours', () => {
     expect(plainCell?.classList.contains('font-semibold')).toBe(false);
   });
 
+  it("shows a day row's unflagged zero as a dash and keeps the Total row's 0:00", async () => {
+    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
+    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    const wrapper = await mountLoadedMonth();
+
+    const dayZero = wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-app"]');
+    expect(dayZero.get('[aria-hidden="true"]').text()).toBe('reports.monthly.zeroDash');
+    expect(dayZero.get('.sr-only').text()).toBe('0:00');
+    expect(wrapper.get('[data-testid="reports-tracker-rm-total-app"]').text()).toBe('0:00');
+  });
+
   it('reports the remote summary as failed when no tracker could be fetched', async () => {
     const wrapper = await mountLoadedMonth();
 

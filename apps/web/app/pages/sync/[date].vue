@@ -53,23 +53,28 @@ const isEmpty = computed(
 );
 
 /**
- * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada 2026"),
- * a short form for phones, and the plain date the export review names ("7 listopada 2026").
+ * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"), a
+ * short form for phones, and the plain date the export review names ("7 listopada"); a day of
+ * the user's current year leaves the year out, as every single day the app names does.
  * SSR and hydration keep the ISO date so Node vs browser `toLocaleDateString` cannot mismatch;
  * format after mount.
  */
 const dayLabels = ref({ long: date.value, short: date.value, plain: date.value });
 function refreshDayLabels() {
+  const currentYear = Number(
+    localDayKeyFromInstant(new Date().toISOString(), effective.value.timeZone).slice(0, 4),
+  );
+  const sameYear = Number(date.value.slice(0, 4)) === currentYear;
   dayLabels.value = {
-    long: formatDayHeading(date.value, locale.value),
+    long: formatDayHeading(date.value, locale.value, { currentYear }),
     short: new Date(`${date.value}T12:00:00Z`).toLocaleDateString(locale.value, {
       weekday: 'short',
-      year: 'numeric',
+      year: sameYear ? undefined : 'numeric',
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
     }),
-    plain: formatDayHeading(date.value, locale.value, { weekday: false }),
+    plain: formatDayHeading(date.value, locale.value, { weekday: false, currentYear }),
   };
 }
 watch([date, locale], refreshDayLabels);
@@ -300,17 +305,21 @@ function isExcluded(row: RemoteSyncDayRowDto): boolean {
 }
 
 /**
- * The row's state indicator kind. A row the user can fix (no Project, a missing
- * Tracker, no issue, a failed load) needs attention, in amber; a deliberate exclusion is neutral.
+ * The row's state indicator kind. A row the user can fix (no Project, a missing Tracker, a failed
+ * load) needs attention, in amber; a deliberate exclusion is neutral. A gap the row's own field
+ * shows (the "Link issue" picker, an empty Activity) is pending, with no mark of its own: the
+ * header's reason line counts it.
  */
 function stateKindFor(row: RemoteSyncDayRowDto): SyncRowKind {
   switch (stateFor(row)) {
     case 'manageable':
-      return awaitsActivity(row) ? 'blocked' : 'ready';
+      return awaitsActivity(row) ? 'pending' : 'ready';
     case 'sent':
       return 'sent';
     case 'activity_loading':
       return 'loading';
+    case 'unlinked':
+      return row.config ? 'pending' : 'blocked';
     default:
       return isExcluded(row) ? 'excluded' : 'blocked';
   }
@@ -330,8 +339,8 @@ function canEditRow(row: RemoteSyncDayRowDto): boolean {
 }
 
 /**
- * A Ready row with time to send but no activity chosen yet: a fixable gap, so its state icon is
- * the amber needs-attention kind, like a row without an issue.
+ * A Ready row with time to send but no activity chosen yet: a fixable gap its empty Activity field
+ * shows, like a row without an issue shows its "Link issue" picker.
  */
 function awaitsActivity(row: RemoteSyncDayRowDto): boolean {
   return canEditRow(row) && !isZeroDuration(row) && !selectedActivity(row);
@@ -644,6 +653,13 @@ function retryFailedLoads() {
 
 /** Ready rows whose to-send time waits for an activity, which the forecast still counts. */
 const awaitingActivityCount = computed(() => rows.value.filter(awaitsActivity).length);
+/** The export duration of Ready rows still waiting for an activity, and of the rest. */
+const awaitingActivitySeconds = computed(() =>
+  rows.value.filter(awaitsActivity).reduce((sum, row) => sum + toSendSecondsFor(row), 0),
+);
+const readyToSendSeconds = computed(() =>
+  Math.max(0, dayTotalsSafe.value.toSend - awaitingActivitySeconds.value),
+);
 
 function trackedSecondsFor(row: RemoteSyncDayRowDto): number {
   return selectedSecondsFor(row);
@@ -1043,30 +1059,36 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           <span v-else-if="inTrackerSummary.status === 'unavailable'">
             {{ t('remoteSync.inTrackerUnavailable') }}
           </span>
-          <!-- The forecast, a subordinate line that says it is conditional: "After export: 9:00 ·
-               6:00 to export · 4 without an activity". The figures are caption text (tabular,
-               400, the caption's colour), never heavier than the words around them. -->
+          <!-- The forecast, a subordinate line that says what it assumes: "6:00 awaiting an
+               activity · 9:00 if exported", with the Ready time "to export" first when there is
+               any. The header's reason line already counts the Tasks, so this line gives time
+               only. The figures are caption text (tabular, 400, the caption's colour), never
+               heavier than the words around them. -->
           <span v-else data-testid="remote-sync-total-in-tracker-parts">
-            <span>
-              {{ t('remoteSync.inTrackerAfterExport') }}
-              <span class="tabular-nums">
-                {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
-              </span>
-            </span>
-            <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
-            <span>
-              <span class="tabular-nums">
-                {{ formatReportDuration(inTrackerSummary.toSendSeconds) }}
-              </span>
+            <span v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0">
+              <span class="tabular-nums">{{ formatReportDuration(readyToSendSeconds) }}</span>
               {{ t('remoteSync.inTrackerToSend') }}
             </span>
-            <!-- A forecast: the export duration part still counts Ready time whose activity is
-                 not chosen yet, and says how many Tasks that is ("4 bez czynności", the export
-                 review's wording). -->
-            <template v-if="awaitingActivityCount > 0">
+            <template v-if="awaitingActivitySeconds > 0">
+              <span
+                v-if="readyToSendSeconds > 0"
+                class="mx-1.5 text-dimmed before:content-['·']"
+                aria-hidden="true"
+              />
+              <span>
+                <span class="tabular-nums">
+                  {{ formatReportDuration(awaitingActivitySeconds) }}
+                </span>
+                {{ t('remoteSync.inTrackerAwaitingActivity') }}
+              </span>
+            </template>
+            <template v-if="inTrackerSummary.toSendSeconds > 0">
               <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
               <span>
-                {{ t('remoteSync.inTrackerAwaitingActivity', { count: awaitingActivityCount }) }}
+                <span class="tabular-nums">
+                  {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
+                </span>
+                {{ t('remoteSync.inTrackerIfExported') }}
               </span>
             </template>
           </span>

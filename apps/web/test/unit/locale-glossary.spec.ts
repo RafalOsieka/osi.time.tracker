@@ -57,7 +57,7 @@ const WEB_PLAIN_SENSE = new Set([
   'error.authCredentialsRequired: hasło',
   'trackers.secretHelp: serwer', // OSI's own server
   'trackerImport.unscopedHelp: strona', // a page of the app
-  'clientReport.contractorDetailsHelp: strona', // a page of the PDF
+  'clientReport.contractorDetailsHint: strona', // a page of the PDF
   'clientReport.missingSecret: strona',
   'clientReport.pdf.pageOf: strona',
   'error.exportRecoveryUnavailable: strona',

@@ -93,14 +93,7 @@ function onPickTask(task: TitleTask) {
   }
 }
 
-const elapsedLabel = computed(() => {
-  const total = elapsedSeconds.value;
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-});
+const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
 
 async function onToggle() {
   if (isRunning.value) {

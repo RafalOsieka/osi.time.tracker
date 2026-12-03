@@ -140,8 +140,10 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                   to: row.original.baseUrl,
                   target: '_blank',
                   external: true,
+                  // Reads as a link: primary with the external arrow, underlined on hover and
+                  // focus.
                   class:
-                    'rounded-sm text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary',
+                    'rounded-sm text-primary hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary',
                   'data-testid': `tracker-base-url-${row.original.id}`,
                 },
                 {
@@ -149,7 +151,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                     row.original.baseUrl.replace(/^https?:\/\//, ''),
                     h(resolveComponent('UIcon'), {
                       name: 'i-lucide-arrow-up-right',
-                      class: 'ms-0.5 inline-block size-3.5 align-middle text-dimmed',
+                      class: 'ms-0.5 inline-block size-3.5 align-middle',
                       'aria-hidden': 'true',
                     }),
                   ],
@@ -164,10 +166,11 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       header: t('trackers.columnAccess'),
       cell: ({ row }) => {
         const direct = row.original.directBrowserAccess;
-        return h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+        // A muted value beside the emerald link, its icon in the same tone.
+        return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
           h(resolveComponent('UIcon'), {
             name: direct ? 'i-lucide-globe' : 'i-lucide-puzzle',
-            class: 'size-4 shrink-0 text-dimmed',
+            class: 'size-4 shrink-0',
             'aria-hidden': 'true',
           }),
           h(
@@ -188,12 +191,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       meta: {
         class: {
           // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
-          // cell padding, so the Tracker URL column keeps the room for a whole host.
-          th: 'w-[13.25rem] text-end',
+          // cell padding, taken from the Tracker URL column's spare room.
+          th: 'w-[13.75rem] text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
-          // starts 16px from the other one (the icon button pads its glyph by 8px); the pill
-          // needs no wider gap before it than the URL's own padding.
-          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end',
+          // starts 16px from the other one (the icon button pads its glyph by 8px); the start
+          // inset gives the pill the other columns' gutter (24 to 32px) after Access.
+          td: 'whitespace-nowrap py-1.5 ps-4 pe-2 text-end',
         },
       },
       cell: ({ row }) => {

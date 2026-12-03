@@ -18,16 +18,22 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
 </script>
 
 <template>
-  <!-- The heading sits on the canvas above the card, as every Dashboard section's. -->
+  <!-- The heading and its one-line hint sit on the canvas above the card, as every Dashboard
+       section's. -->
   <section
     class="grid content-start items-start gap-3"
     aria-labelledby="dashboard-tasks-heading"
     :aria-busy="loading"
     data-testid="dashboard-tasks"
   >
-    <h2 id="dashboard-tasks-heading" class="m-0 text-base font-semibold text-highlighted">
-      {{ t('dashboard.tasks.heading') }}
-    </h2>
+    <div class="grid gap-0.5">
+      <h2 id="dashboard-tasks-heading" class="m-0 text-base font-semibold text-highlighted">
+        {{ t('dashboard.tasks.heading') }}
+      </h2>
+      <p class="m-0 text-sm text-pretty text-muted" data-testid="dashboard-tasks-hint">
+        {{ t('dashboard.tasks.hint') }}
+      </p>
+    </div>
 
     <div v-if="loading || !tasks" class="panel grid gap-3 p-4" aria-hidden="true">
       <USkeleton v-for="row in DASHBOARD_TOP_TASKS" :key="row" class="h-9" />

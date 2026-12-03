@@ -228,7 +228,7 @@ describe('AppTimer', () => {
     );
     expect(toggle.attributes('data-icon')).toBe('i-lucide-play');
     expect(toggle.attributes('aria-pressed')).not.toBe('true');
-    expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('00:00:00');
+    expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('0:00:00');
   });
 
   it('renders the running state with a square icon toggle and elapsed time', async () => {
@@ -248,7 +248,7 @@ describe('AppTimer', () => {
     expect(toggle.attributes('data-icon')).toBeUndefined();
     expect(toggle.attributes('aria-pressed')).toBe('true');
     expect(toggle.get('[data-testid="stop-glyph"]').attributes('class')).toMatch(/timer-stop-icon/);
-    expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('00:01:05');
+    expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('0:01:05');
   });
 
   it('calls start() when the toggle button is clicked while idle', async () => {

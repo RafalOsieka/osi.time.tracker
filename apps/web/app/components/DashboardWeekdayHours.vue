@@ -34,14 +34,17 @@ const legend = computed(() => [
   ),
 ]);
 
-const formats = computed(() => {
-  const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
-  return {
-    weekday: format({ weekday: 'short' }),
-    hour: format({ hour: 'numeric' }),
-    time: format({ hour: 'numeric', minute: '2-digit' }),
-  };
-});
+const formats = computed(() => ({
+  weekday: calendarFormat(locale.value, { weekday: 'short' }),
+}));
+
+/**
+ * The start of an hour on the app's 24-hour clock, as the Timer shows times ("22:03 – now"), in
+ * every locale: "0:00" … "23:00", and the next midnight "0:00" again.
+ */
+function clockHour(hour: number): string {
+  return `${hour % HOURS_PER_DAY}:00`;
+}
 
 const weekdays = computed(() => weekdaysFrom(firstDayOfWeek));
 
@@ -52,8 +55,8 @@ const cells = computed(() => {
     Array.from({ length: HOURS_PER_DAY }, (_, hour) => ({
       label: t('dashboard.weekdayHours.cell', {
         weekday: formats.value.weekday.weekday(weekday),
-        from: formats.value.time.hour(hour),
-        to: formats.value.time.hour(hour + 1),
+        from: clockHour(hour),
+        to: clockHour(hour + 1),
       }),
       seconds: weekdayHours.hourSeconds[weekday - 1]?.[hour] ?? 0,
     })),
@@ -69,7 +72,7 @@ const rows = computed(() =>
 
 const hourLabels = computed(() =>
   Array.from({ length: HOURS_PER_DAY }, (_, hour) =>
-    hour % LABEL_EVERY_HOURS === 0 ? formats.value.hour.hour(hour) : '',
+    hour % LABEL_EVERY_HOURS === 0 ? clockHour(hour) : '',
   ),
 );
 </script>

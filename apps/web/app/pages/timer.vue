@@ -213,7 +213,7 @@ watch(
 );
 
 const days = computed(() => groupTimeEntriesByDay(displayEntries.value, effective.value));
-/** Day headings of this year leave the year out. */
+/** Days of this year are named without the year (the headings and the issue picker's day). */
 const currentYear = computed(() =>
   Number(localDayKeyFromInstant(new Date().toISOString(), effective.value.timeZone).slice(0, 4)),
 );
@@ -437,7 +437,7 @@ async function onEntryDeleted() {
               :project-options="projectOptions"
               :tracker="trackerForGroup(group)"
               :scope="scopeForGroup(group)"
-              :day-label="formatDayHeading(day.dayKey, locale, { weekday: false })"
+              :day-label="formatDayHeading(day.dayKey, locale, { weekday: false, currentYear })"
               @editing-started="startGroupEditing(`${day.dayKey}:${group.key}`)"
               @continue="onContinue(group)"
               @stop="onStop"
