@@ -5,7 +5,7 @@
  * Geometry matches `apps/web/app/assets/icons/app-mark.svg`. The mark is stateless by contract:
  * it never signals a running timer.
  */
-const { label } = defineProps<{ label?: string }>();
+const { label = undefined } = defineProps<{ label?: string }>();
 </script>
 
 <template>
