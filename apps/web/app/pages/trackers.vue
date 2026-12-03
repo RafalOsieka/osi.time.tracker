@@ -233,7 +233,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       data-testid="trackers-table"
       class="w-full"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
     >

@@ -288,9 +288,7 @@ function openOptions(): void {
             <h2 id="saved-websites-title" class="px-1 text-xs font-medium text-muted">
               {{ t('approvals.websitesTitle') }}
             </h2>
-            <ul
-              class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted"
-            >
+            <ul class="panel divide-y divide-default overflow-hidden">
               <li
                 v-for="website in websites"
                 :key="website.origin"
@@ -339,9 +337,7 @@ function openOptions(): void {
             <h2 id="saved-trackers-title" class="px-1 text-xs font-medium text-muted">
               {{ t('approvals.destinationsTitle') }}
             </h2>
-            <ul
-              class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted"
-            >
+            <ul class="panel divide-y divide-default overflow-hidden">
               <li
                 v-for="destination in destinations"
                 :key="destinationKey(destination)"

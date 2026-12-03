@@ -122,9 +122,7 @@ const series = computed(() => {
         <USkeleton class="h-40 min-w-0 flex-[2_1_18rem] rounded-xl" aria-hidden="true" />
       </template>
       <template v-else>
-        <div
-          class="min-h-72 min-w-0 flex-[3_1_26rem] rounded-xl bg-default p-4 ring ring-default dark:bg-muted"
-        >
+        <div class="panel min-h-72 min-w-0 flex-[3_1_26rem] p-4">
           <DashboardChart
             :series="series"
             :buckets="dashboard.buckets"
@@ -135,9 +133,7 @@ const series = computed(() => {
         <!-- A plain table in the shared table style: UTable cannot mark a group's name as its
              row's header, so a screen reader would read the numbers of a column without the
              group. -->
-        <div
-          class="relative min-w-0 flex-[2_1_18rem] rounded-xl bg-default ring ring-default dark:bg-muted"
-        >
+        <div class="panel relative min-w-0 flex-[2_1_18rem]">
           <table class="w-full table-fixed" data-testid="dashboard-groups-table">
             <caption class="sr-only">
               {{ t(`dashboard.groupsCaption.${grouping}`) }}

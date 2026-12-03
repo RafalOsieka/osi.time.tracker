@@ -550,7 +550,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       :meta="tableMeta"
       :loading="reportPending"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
       :data-testid="remotesReady ? 'reports-monthly-table-ready' : 'reports-monthly-table'"

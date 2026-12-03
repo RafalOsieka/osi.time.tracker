@@ -191,7 +191,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       data-testid="projects-table"
       class="w-full"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
     >

@@ -43,11 +43,16 @@ export const buttonCompoundVariants = [
   },
 ] as const;
 
-/** Cards sit one layer above the page in dark mode (layered greys), white on slate in light. */
+/**
+ * Cards sit one layer above the page in dark mode (layered greys), white on slate in light, with
+ * the corners of `panel` (`theme.css`), so a card and a table read as the same surface.
+ */
 export const card = {
   variants: {
     variant: {
-      outline: { root: 'bg-default dark:bg-muted ring ring-default divide-y divide-default' },
+      outline: {
+        root: 'rounded-xl bg-default dark:bg-muted ring ring-default divide-y divide-default',
+      },
     },
   },
 };

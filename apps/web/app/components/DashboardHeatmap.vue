@@ -125,7 +125,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <section
-    class="grid content-start gap-3 rounded-xl bg-default p-4 ring ring-default dark:bg-muted"
+    class="panel grid content-start gap-3 p-4"
     :aria-labelledby="`${id}-heading`"
     :data-testid="id"
   >

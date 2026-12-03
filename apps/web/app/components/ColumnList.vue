@@ -33,7 +33,7 @@ const template = computed(() =>
 </script>
 
 <template>
-  <div class="@container/list min-w-0 rounded-xl bg-default px-4 ring ring-default dark:bg-muted">
+  <div class="@container/list panel min-w-0 px-4">
     <!--
       The list sits on a card: white on the light canvas, one layer up in dark. The card's edge
       closes the list, so the last row or detail block drops its own divider.

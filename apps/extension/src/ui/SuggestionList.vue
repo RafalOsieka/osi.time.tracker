@@ -148,14 +148,7 @@ onMounted(() =>
 
     <!-- On the setup page the rows sit 8px inside the card, so the raised reviewed row keeps an
       inset from the card edges instead of running flush into them. -->
-    <ul
-      class="divide-y divide-default"
-      :class="
-        mode === 'popup'
-          ? 'overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted'
-          : 'p-2'
-      "
-    >
+    <ul class="divide-y divide-default" :class="mode === 'popup' ? 'panel overflow-hidden' : 'p-2'">
       <li
         v-for="item in suggestions"
         :key="suggestionId(item)"

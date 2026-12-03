@@ -358,7 +358,7 @@ async function onExport() {
     <div class="grid gap-4 lg:grid-cols-2">
       <div
         v-if="!formReady"
-        class="grid content-start gap-5 rounded-lg border border-default p-6"
+        class="panel grid content-start gap-5 p-6"
         aria-busy="true"
         :aria-label="t('clientReport.loading')"
         data-testid="client-report-loading"
@@ -566,7 +566,7 @@ async function onExport() {
         icon chip, a title and one line, then the report's facts as a definition list.
       -->
       <section
-        class="grid content-start gap-5 self-start rounded-lg border border-default bg-default p-6 dark:bg-muted"
+        class="panel grid content-start gap-5 self-start p-6"
         aria-labelledby="client-report-preview-title"
         data-testid="client-report-preview"
       >

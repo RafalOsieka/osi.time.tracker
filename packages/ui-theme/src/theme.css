@@ -7,6 +7,14 @@
 /* Tailwind also scans this package's components for the classes they use. */
 @source '.';
 
+/*
+ * A block of content on the canvas: a table, a list, a Dashboard panel, a summary figure.
+ * `UCard` (form fields, an empty state) has the same look from `nuxt-ui.ts`.
+ */
+@utility panel {
+  @apply rounded-xl bg-default ring ring-default dark:bg-muted;
+}
+
 /* The typefaces: Geist for text, Geist Mono for durations (each app bundles the font files). */
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;

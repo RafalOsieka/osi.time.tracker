@@ -12,9 +12,7 @@ defineProps<{
 </script>
 
 <template>
-  <div
-    class="grid min-w-0 content-start gap-1 rounded-lg border border-default bg-default px-5 py-4 dark:bg-muted"
-  >
+  <div class="panel grid min-w-0 content-start gap-1 px-5 py-4">
     <p class="m-0 flex items-center gap-2 text-[0.8125rem]/5 font-medium text-muted">
       <span
         v-if="icon"
