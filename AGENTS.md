@@ -151,6 +151,13 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repository root, create
 - A change to a shared component or a new pattern updates the guidelines in the same pull request.
 - A correction from the developer about UI becomes a rule in the guidelines.
 
+### Design reviews
+
+- Screenshots: `pnpm --filter @osi/time-tracker-screenshots capture <folder> [--viewport desktop|tablet|phone] [--set pages|features] [--locale en|pl]`, against a freshly started `pnpm dev` in `docs/development.md`'s environment, writes `<theme>-<screen>.png` for each theme the screen has in `<folder>/screens.json`, which also titles and describes each screen. Desktop is 1280 × 800 and tablet 834 × 1112, both at 1x; phone is 390 × 844 at 2x. Pages are captured whole; dialogs, popovers and menus at viewport height. `pages` is every page as it opens, in light and dark; `features` is what the pages open or turn into (dialogs, popovers, menus, empty and error states), in light, with one screen of each kind in dark too. The extension: `capture:extension <folder> [--locale en|pl]`, which needs neither the app nor the database.
+- Each round restarts `pnpm dev` before capturing (a server started before a change serves stale icons and styles). The database needs no reset: each capture inserts fresh users.
+- One capture is one slice, in its own folder. In order: desktop `pages`, desktop `features`, tablet and phone the same way, then `--locale pl` `pages` per size (Polish copy is longer and truncates first), and last the extension.
+- Judge against: the rules a screenshot can show in `docs/agents/ui-guidelines.md`, and `GLOSSARY.md`, with its Polish words in a `pl` slice. No screen is mapped to a spec issue.
+
 ### Roadmap
 
 `ROADMAP.md` lists what is planned but not yet picked up. When a spec or a wayfinder map postpones a topic, add it there; remove it once the topic is picked up or ships.
