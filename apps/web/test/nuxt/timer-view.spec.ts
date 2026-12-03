@@ -176,7 +176,7 @@ const TimerTaskGroupStub = {
   },
   computed: {
     total() {
-      return '01:00:00';
+      return '1:00';
     },
   },
 };
@@ -335,7 +335,7 @@ describe('timer view page', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="timer-group-task-1"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="timer-group-total-task-1"]').text()).toBe('01:00:00');
+    expect(wrapper.find('[data-testid="timer-group-total-task-1"]').text()).toBe('1:00');
     expect(wrapper.find('[data-testid="timer-view-load-more"]').exists()).toBe(false);
   });
 
@@ -731,14 +731,15 @@ describe('timer view page', () => {
       const totalBefore = dayTotal();
       groupUpdates.clear();
 
-      vi.setSystemTime(new Date('2024-06-15T12:00:01.000Z'));
-      elapsedSecondsState.value += 1;
+      // Totals read H:MM, so a minute later the day total has moved on by one.
+      vi.setSystemTime(new Date('2024-06-15T12:01:00.000Z'));
+      elapsedSecondsState.value += 60;
       await flushPromises();
 
       expect(groupUpdates.get('task-live')).toBe(1);
       expect(groupUpdates.get('task-idle')).toBeUndefined();
-      expect(totalBefore).toContain('02:00:00');
-      expect(dayTotal()).toContain('02:00:01');
+      expect(totalBefore).toContain('2:00');
+      expect(dayTotal()).toContain('2:01');
     } finally {
       vi.useRealTimers();
     }

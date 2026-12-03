@@ -209,19 +209,24 @@ describe('monthly report page remote hours', () => {
     expect(wrapper.get('[data-testid="reports-tracker-op-2026-09-01-app"]').text()).toBe(
       'reports.monthly.trackerError',
     );
-    expect(wrapper.find('[data-testid="reports-warning-2026-09-01-fetch-op"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="reports-warning-2026-09-01-fetch-op"]').classes()).toEqual(
+      expect.arrayContaining(['font-semibold', 'text-warning', 'decoration-dotted']),
+    );
     expect(wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-direct"]').text()).not.toBe(
       'reports.monthly.trackerError',
     );
   });
 
-  it('sets a flagged duration semibold and a plain one at regular weight', async () => {
+  it('underlines a Direct value in body colour, apart from the amber needs-review flags', async () => {
     harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
     adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
     const wrapper = await mountLoadedMonth();
 
-    const flagged = wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]');
-    expect(flagged.classes()).toEqual(expect.arrayContaining(['font-semibold', 'text-warning']));
+    const direct = wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]');
+    expect(direct.classes()).toEqual(
+      expect.arrayContaining(['font-normal', 'text-default', 'underline', 'decoration-dotted']),
+    );
+    expect(direct.classes()).not.toContain('text-warning');
     const plainCell = wrapper
       .get('[data-testid="reports-tracker-rm-2026-09-01-total"]')
       .element.closest('td');

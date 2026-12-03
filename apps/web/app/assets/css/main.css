@@ -7,41 +7,65 @@
 @import '@osi/time-tracker-ui-theme/theme.css';
 
 /*
- * The top-bar timer takes a faint primary wash while a Time entry runs (`bg-running`). A solid
- * primary button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`)
- * stays clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and
- * in dark mode a deeper fill with a dark ring, so it still reads as a filled button. A note that
- * needs attention sits on a soft amber surface (`bg-attention`): the warning colour mixed into the
- * card, opaque.
+ * A solid primary button held down while the dialog it opened is open (`bg-pressed`,
+ * `ring-pressed-ring`) stays clear under the dialog's scrim: a deeper fill with a lighter inset ring
+ * in light mode, and in dark mode a deeper fill with a dark ring, so it still reads as a filled
+ * button. A note that needs attention sits on a soft amber surface (`bg-attention`) inside a
+ * slightly deeper amber hairline (`ring-attention-edge`): in light mode a pale golden amber, the
+ * hue of its icon rather than a peach; in dark mode the warning colour mixed into the card,
+ * opaque, with no edge.
  */
 @theme inline {
-  --color-running: var(--app-running);
   --color-pressed: var(--app-pressed);
   --color-pressed-ring: var(--app-pressed-ring);
   --color-attention: var(--app-attention);
+  --color-attention-edge: var(--app-attention-edge);
 }
 
 :root {
   --app-pressed: var(--ui-color-primary-900);
   --app-pressed-ring: var(--ui-color-primary-300);
-  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 60%, var(--ui-bg));
-  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
+  --app-attention: color-mix(in oklab, var(--ui-color-warning-100) 65%, var(--ui-bg));
+  --app-attention-edge: color-mix(in oklab, var(--ui-color-warning-300) 70%, var(--ui-bg));
 }
 
 .dark {
   --app-pressed: var(--ui-color-primary-600);
   --app-pressed-ring: var(--ui-color-primary-900);
-  --app-running: color-mix(in oklab, var(--ui-primary) 6%, var(--ui-bg));
   --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
+  --app-attention-edge: transparent;
+}
+
+/*
+ * A field inside a table row (`row-field`): the Timer view's entry times, Remote sync's Export
+ * comment and Export duration. Quiet at rest, a hairline edge in the divider colour, so a column of
+ * them reads as values that can be changed, not as a form; the 3:1 control outline on hover and the
+ * fields' 2px primary ring while it has focus, with the fields' 12px corners. Form fields (dialogs,
+ * Profile, Client report, Sign in) keep the 3:1 outline at rest.
+ */
+@utility row-field {
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  transition: box-shadow 150ms;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--ui-border-accented);
+  }
+
+  &:focus-within {
+    box-shadow: inset 0 0 0 2px var(--ui-primary);
+  }
 }
 
 /*
  * Chart palette of the Dashboard: six muted slots that belong with emerald and warm stone (deep
- * emerald, ink blue, dusty plum, muted teal, ochre brown, olive), then two neutrals that end a
- * stack, "Other" and "No project". No red or amber, which mean error and attention. A slot keeps
- * its hue in both modes and is quieter in dark mode. Every slot reaches 3:1 on the card. Simulated
- * with protan and deutan vision (Machado, severity 1), every pair of the eight, neutrals included,
- * stays at least 0.07 apart in OKLab in both modes.
+ * sage, ink blue, dusty plum, warm taupe, ochre brown, olive), then two neutrals that end a stack,
+ * "Other" and "No project". No red or amber, which mean error and attention, and no strong emerald,
+ * which is the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode.
+ * Every slot reaches 3:1 on the card. Simulated with protan and deutan vision (Machado, severity 1),
+ * every pair of the eight, neutrals included, stays at least 0.069 apart in OKLab in both modes
+ * (the sage and the taupe sit darker than a pale sage or stone would: lighter, they fall between
+ * the olive, the ochre and the "Other" grey).
  */
 @theme inline {
   --color-chart-1: var(--chart-1);
@@ -55,10 +79,10 @@
 }
 
 :root {
-  --chart-1: oklch(0.42 0.085 162);
+  --chart-1: oklch(0.46 0.045 135);
   --chart-2: oklch(0.55 0.1 255);
   --chart-3: oklch(0.48 0.08 325);
-  --chart-4: oklch(0.64 0.07 202);
+  --chart-4: oklch(0.38 0.035 55);
   --chart-5: oklch(0.54 0.1 68);
   --chart-6: oklch(0.63 0.065 117);
   --chart-other: var(--ui-color-neutral-500);
@@ -66,10 +90,10 @@
 }
 
 .dark {
-  --chart-1: oklch(0.6 0.065 162);
+  --chart-1: oklch(0.6 0.055 135);
   --chart-2: oklch(0.72 0.085 252);
   --chart-3: oklch(0.64 0.085 322);
-  --chart-4: oklch(0.78 0.08 202);
+  --chart-4: oklch(0.53 0.035 55);
   --chart-5: oklch(0.78 0.08 66);
   --chart-6: oklch(0.68 0.085 102);
   --chart-other: var(--ui-color-neutral-400);
@@ -78,8 +102,9 @@
 
 /*
  * Sequential scale of the Dashboard's heatmaps: a warm stone "none", then four steps from sage to
- * emerald that grow darker in light mode and lighter in dark mode, evenly apart in lightness (about
- * 0.14 in OKLab), the first a clear step from none. The palest steps miss 3:1 on the card, so
+ * emerald that grow darker in light mode and lighter in dark mode, about 0.14 apart in OKLab
+ * lightness (in dark mode the first two sit a little higher, about 0.15 above none, the top steps
+ * unchanged), the first a clear step from none. The palest steps miss 3:1 on the card, so
  * every cell's time is also in text and the legend names each level.
  */
 @theme inline {
@@ -100,8 +125,8 @@
 
 .dark {
   --heat-0: color-mix(in oklab, var(--ui-bg-elevated) 50%, var(--ui-bg-accented));
-  --heat-1: oklch(0.42 0.045 150);
-  --heat-2: oklch(0.55 0.075 158);
+  --heat-1: oklch(0.47 0.05 150);
+  --heat-2: oklch(0.58 0.075 158);
   --heat-3: oklch(0.68 0.095 162);
   --heat-4: oklch(0.81 0.1 163);
 }

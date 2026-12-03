@@ -271,7 +271,7 @@ describe('TimerEntryRow', () => {
     expect(wrapper.emitted('deleted')).toHaveLength(1);
   });
 
-  it('exposes a long title in a tooltip and keeps editors off ch-based widths', async () => {
+  it('keeps the title out of the row at rest and edits its full value behind a named pencil', async () => {
     const longName = 'A very long time entry title that should truncate in the row';
     const wrapper = await mountSuspended(TimerEntryRow, {
       props: {
@@ -283,15 +283,43 @@ describe('TimerEntryRow', () => {
       global: { stubs: commonStubs },
     });
 
-    const title = wrapper.find('[data-testid="timer-entry-title-entry-1"]');
-    expect(title.attributes('style') ?? '').not.toMatch(/\d+ch/);
-    expect(wrapper.find('[data-tooltip-text]').attributes('data-tooltip-text')).toBe(longName);
+    expect(wrapper.text()).not.toContain(longName);
+    const pencil = wrapper.find('[data-testid="timer-entry-title-entry-1"]');
+    expect(pencil.attributes('aria-label')).toBe('timerView.entryRow.editTitleLabel');
+    expect(pencil.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
+      'timerView.entryRow.editTitleLabel',
+    );
 
-    await title.trigger('click');
+    await pencil.trigger('click');
     await flushPromises();
     const input = wrapper.find<HTMLInputElement>('[data-testid="timer-entry-title-input-entry-1"]');
     expect(input.element.value).toBe(longName);
     expect(input.attributes('style') ?? '').not.toMatch(/\d+ch/);
+  });
+
+  it('shows a stopped entry as H:MM and the running one with its seconds', async () => {
+    const stopped = await mountSuspended(TimerEntryRow, {
+      props: {
+        columns,
+        entry: makeEntry({ stoppedAt: '2024-03-15T10:30:45.000Z' }),
+        now: Date.now(),
+        timeZone: 'UTC',
+      },
+      global: { stubs: commonStubs },
+    });
+    expect(stopped.text()).toContain('1:30');
+    expect(stopped.text()).not.toContain('01:30:45');
+
+    const running = await mountSuspended(TimerEntryRow, {
+      props: {
+        columns,
+        entry: makeEntry({ stoppedAt: null }),
+        now: Date.parse('2024-03-15T09:47:07.000Z'),
+        timeZone: 'UTC',
+      },
+      global: { stubs: commonStubs },
+    });
+    expect(running.text()).toContain('00:47:07');
   });
 
   it('patches start time on the same local day only', async () => {
@@ -325,17 +353,17 @@ describe('TimerEntryRow', () => {
     );
   });
 
-  it('places stopped entry times across project and issue columns', async () => {
+  it('leads a stopped entry with its times in the title column', async () => {
     const wrapper = await mountSuspended(TimerEntryRow, {
       props: { columns, entry: makeEntry(), now: Date.now(), timeZone: 'UTC' },
       global: { stubs: commonStubs },
     });
 
     const field = findTimesField(wrapper);
-    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 4 / 6');
+    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 3 / 5');
   });
 
-  it('places running entry times across project and issue columns', async () => {
+  it('leads a running entry with its times and "now" in the title column', async () => {
     const wrapper = await mountSuspended(TimerEntryRow, {
       props: {
         columns,
@@ -347,7 +375,7 @@ describe('TimerEntryRow', () => {
     });
 
     const field = findTimesField(wrapper);
-    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 4 / 6');
+    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 3 / 5');
     expect(wrapper.text()).toContain('timerView.entryRow.nowLabel');
   });
 });

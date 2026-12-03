@@ -224,8 +224,19 @@ const localeItems = computed(
 );
 
 /** The report as the form stands, for the summary beside it; an empty fact reads "not set". */
-/** One summary value; a Tracker carries its OP/RM mark, as in the checkbox list. */
-type SummaryValue = { text: string; systemType?: TrackerItem['systemType'] };
+/** One summary value; a `muted` one is a quiet note on the value above it. */
+type SummaryValue = { text: string; muted?: boolean };
+
+function contractorSummary(details: string): SummaryValue[] {
+  const [first, ...rest] = details
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!first) return [];
+  if (rest.length === 0) return [{ text: first }];
+  const more = t('clientReport.summaryMoreLines', { count: rest.length }, rest.length);
+  return [{ text: first }, { text: more, muted: true }];
+}
 
 const summaryFacts = computed(() => {
   const trackersById = new Map(trackerItems.value.map((item) => [item.value, item]));
@@ -238,16 +249,11 @@ const summaryFacts = computed(() => {
       values: plain(clientName ? [clientName] : []),
     },
     {
-      // The contractor block's first line stands for it, as its name usually leads.
+      // The contractor block's first line stands for it, as its name usually leads, and a muted
+      // note counts the rest, so the summary reads the whole block as included.
       key: 'contractor',
       label: t('clientReport.contractorDetailsLabel'),
-      values: plain(
-        state.contractorDetails
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .slice(0, 1),
-      ),
+      values: contractorSummary(state.contractorDetails),
     },
     {
       key: 'month',
@@ -259,7 +265,7 @@ const summaryFacts = computed(() => {
       label: t('clientReport.trackersLabel'),
       values: state.trackerIds.flatMap((id): SummaryValue[] => {
         const tracker = trackersById.get(id);
-        return tracker ? [{ text: tracker.label, systemType: tracker.systemType }] : [];
+        return tracker ? [{ text: tracker.label }] : [];
       }),
     },
     {
@@ -391,7 +397,7 @@ async function onExport() {
         data-testid="client-report-form"
         @submit="onExport"
       >
-        <UCard :ui="{ body: 'space-y-5', footer: 'space-y-3' }">
+        <UCard :ui="{ body: 'space-y-6', footer: 'space-y-3' }">
           <LoadError
             v-if="presetsStatus === 'error'"
             :message="t('clientReport.presetsLoadFailed')"
@@ -504,9 +510,8 @@ async function onExport() {
             </UFormField>
           </div>
 
-          <USeparator />
-
-          <!-- What goes into the PDF and how it reads. -->
+          <!-- What goes into the PDF and how it reads, 24px below who it is for (the body's gap),
+               with no rule between: the footer band is the card's one divider. -->
           <div class="space-y-4">
             <UFormField :label="t('clientReport.trackersLabel')" name="trackerIds">
               <UCheckboxGroup
@@ -624,9 +629,9 @@ async function onExport() {
                 <span
                   v-for="value in fact.values"
                   :key="value.text"
-                  class="flex items-center gap-2 break-words"
+                  class="break-words"
+                  :class="value.muted && 'font-normal text-muted'"
                 >
-                  <TrackerTypeMark v-if="value.systemType" :system-type="value.systemType" />
                   {{ value.text }}
                 </span>
               </template>

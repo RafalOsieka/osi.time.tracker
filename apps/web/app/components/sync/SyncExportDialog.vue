@@ -124,7 +124,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
               {{ item.comment }}
             </span>
             <span class="text-sm tabular-nums text-default">
-              {{ formatDuration(item.toSendSeconds) }}
+              {{ formatReportDuration(item.toSendSeconds) }}
             </span>
             <span
               v-if="destinationOf(item).length"
@@ -156,7 +156,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
         >
           <span class="text-sm font-semibold">{{ t('remoteSync.toSendLabel') }}</span>
           <span class="text-base font-semibold tabular-nums">
-            {{ formatDuration(toSendSeconds) }}
+            {{ formatReportDuration(toSendSeconds) }}
           </span>
         </div>
 

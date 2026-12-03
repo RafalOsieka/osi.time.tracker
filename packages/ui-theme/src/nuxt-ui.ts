@@ -85,9 +85,12 @@ export const button = {
 
 /**
  * Cards match `panel` (`theme.css`): white on the stone canvas, raised in dark mode, a hairline
- * edge and a faint shadow, so a card and a table read as the same surface.
+ * edge and a faint shadow and 18px corners, so a card and a table read as the same surface. The
+ * root's own corner class is replaced, not left beside `panel`: the card's `rounded-lg` would
+ * otherwise win over the utility.
  */
 export const card = {
+  slots: { root: 'rounded-xl' },
   variants: {
     variant: {
       outline: {

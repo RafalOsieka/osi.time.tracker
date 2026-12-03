@@ -152,17 +152,18 @@ const displayedRemoteLogs = computed(() => {
       v-for="entry in entriesLatestFirst"
       :key="entry.id"
       kind="sub"
+      class="py-1"
       :data-testid="`remote-sync-entry-${entry.id}`"
     >
       <!-- The entry's clock range leads on the title edge, under its section label, set like the
-           Timer's ranges (12px, medium, tabular) in the secondary tone; its duration sits in the
-           tracked column with tabular figures, in the same muted tone as the row's own tracked value
-           above it, so a child never reads stronger than its parent. -->
+           Timer view's entry rows (body text, tabular, the same row height); its duration sits in
+           the tracked column in the muted tone of the Timer's stopped entries, so a child never
+           reads stronger than its parent. -->
       <ColumnCell
         :columns="columns"
         col="title"
         :narrow="{ col: [3, 4], row: 1 }"
-        class="text-xs font-medium tabular-nums text-muted"
+        class="tabular-nums text-default"
       >
         {{ formatEntryStart(entry.startedAt) }}
         <span class="px-0.5">{{ t('timerView.entryRow.separator') }}</span>
@@ -175,11 +176,17 @@ const displayedRemoteLogs = computed(() => {
         align="end"
         class="tabular-nums text-muted"
       >
-        {{ formatDuration(entry.durationSeconds) }}
+        {{ formatReportDuration(entry.durationSeconds) }}
       </ColumnCell>
     </ColumnRow>
     <template v-if="showRemoteLogs">
-      <ColumnRow kind="label" :data-testid="`remote-sync-remote-logs-${taskId}`">
+      <!-- A hairline from the title edge, like the block's own opening line, parts the two
+           sections. -->
+      <ColumnRow
+        kind="label"
+        class="relative mt-1.5 before:absolute before:start-(--text-start) before:end-0 before:top-0 before:border-t before:border-default @max-[40rem]/list:before:start-0"
+        :data-testid="`remote-sync-remote-logs-${taskId}`"
+      >
         <ColumnCell :columns="columns" col="title" to="actions" :narrow="{ col: [3, 6], row: 1 }">
           {{ t('remoteSync.remoteLogsHeading') }}
         </ColumnCell>
@@ -310,23 +317,19 @@ const displayedRemoteLogs = computed(() => {
         >
           {{ log.activityName ?? t('remoteSync.emptyCell') }}
         </ColumnCell>
-        <!-- Time already in the tracker sits on the to-send edge in the row's one muted
-             tone, labelled in place ("w trackerze") so it never reads as time to send; the label
-             runs into the empty local-time column. The cell's accessible name carries the scope. -->
+        <!-- Time already in the tracker sits on the Export duration edge in the row's one muted
+             tone; its section caption ("Already in the tracker") says what it is, and the cell's
+             accessible name carries the scope. -->
         <ColumnCell
           :columns="columns"
-          col="tracked"
-          to="toSend"
+          col="toSend"
           :narrow="{ col: [4, 5], row: 1 }"
           align="end"
           class="whitespace-nowrap"
-          :aria-label="`${t('remoteSync.remoteLogDurationLabel')}: ${formatDuration(log.durationSeconds)}`"
+          :aria-label="`${t('remoteSync.remoteLogDurationLabel')}: ${formatReportDuration(log.durationSeconds)}`"
           :data-testid="`remote-sync-remote-log-duration-${log.remoteLogId}`"
         >
-          <span class="me-2 text-xs text-dimmed" aria-hidden="true">
-            {{ t('remoteSync.remoteLogValueLabel') }}
-          </span>
-          <span class="tabular-nums">{{ formatDuration(log.durationSeconds) }}</span>
+          <span class="tabular-nums">{{ formatReportDuration(log.durationSeconds) }}</span>
         </ColumnCell>
         <!-- The denser rows' quiet 28px round icon, like every row action: neutral at rest, the
              match turning primary and the delete red on hover and focus. -->

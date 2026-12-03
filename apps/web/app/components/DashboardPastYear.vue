@@ -76,15 +76,26 @@ const rows = computed(() =>
   })),
 );
 
-/** The month whose first day falls in a week names its column. */
-const monthLabels = computed(() =>
-  Array.from({ length: weekCount.value }, (_, week) => {
-    const first = Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
+/**
+ * The month whose first day falls in a week names its column. The first column, when no month
+ * starts in it, names the month it opens in, unless a month starts within the next two columns,
+ * whose label would run into it.
+ */
+const monthLabels = computed(() => {
+  const weekDays = (week: number) =>
+    Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
       .map((index) => (index === null ? undefined : days.value?.[index]))
-      .find((day) => day?.dayOfMonth === 1);
+      .filter((day) => day !== undefined);
+  const labels = Array.from({ length: weekCount.value }, (_, week) => {
+    const first = weekDays(week).find((day) => day.dayOfMonth === 1);
     return first ? formats.value.month.date(first.date) : '';
-  }),
-);
+  });
+  const opening = weekDays(0)[0];
+  if (opening && !labels[0] && !labels[1] && !labels[2]) {
+    labels[0] = formats.value.month.date(opening.date);
+  }
+  return labels;
+});
 
 function open(index: number): void {
   const day = days.value?.[index];

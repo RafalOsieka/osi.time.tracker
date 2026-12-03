@@ -415,14 +415,12 @@ describe('RemoteSync page', () => {
     fetchMock.mockResolvedValue(activitiesPayload([{ id: 1, name: 'Dev' }]));
 
     const wrapper = await mount();
-    expect(wrapper.find('[data-testid="remote-sync-tracked-task-2"]').text()).toContain('00:50:00');
-    expect(wrapper.find('[data-testid="remote-sync-to-send-task-2"]').text()).toContain('01:00:00');
+    expect(wrapper.find('[data-testid="remote-sync-tracked-task-2"]').text()).toContain('0:50');
+    expect(wrapper.find('[data-testid="remote-sync-to-send-task-2"]').text()).toContain('1:00');
     expect(wrapper.find('[data-testid="remote-sync-row-duration-task-2"]').text()).not.toContain(
-      '(+00:10:00)',
+      '(+0:10)',
     );
-    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-2"]').text()).toContain(
-      '+00:10:00',
-    );
+    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-2"]').text()).toContain('+0:10');
     expect(
       wrapper
         .find('[data-testid="remote-sync-row-duration-task-2"]')
@@ -463,9 +461,7 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-activity-loading-task-load"]').exists()).toBe(
       true,
     );
-    expect(wrapper.find('[data-testid="remote-sync-to-send-task-load"]').text()).toContain(
-      '01:00:00',
-    );
+    expect(wrapper.find('[data-testid="remote-sync-to-send-task-load"]').text()).toContain('1:00');
     expect(wrapper.find('[data-testid="remote-sync-task-name-task-load"]').exists()).toBe(true);
   });
 
@@ -494,9 +490,9 @@ describe('RemoteSync page', () => {
     await chooseActivity(wrapper, 'task-inline', '1');
     const toSendButton = wrapper.find('[data-testid="remote-sync-to-send-task-inline"]');
     expect(toSendButton.exists()).toBe(true);
-    expect(toSendButton.text()).toContain('01:00:00');
+    expect(toSendButton.text()).toContain('1:00');
     expect(wrapper.find('[data-testid="remote-sync-tracked-task-inline"]').text()).toContain(
-      '00:50:00',
+      '0:50',
     );
 
     await toSendButton.trigger('click');
@@ -505,19 +501,19 @@ describe('RemoteSync page', () => {
       '[data-testid="remote-sync-to-send-input-task-inline"]',
     );
     expect(inlineInput.exists()).toBe(true);
-    expect(inlineInput.element.value).toBe('01:00:00');
+    expect(inlineInput.element.value).toBe('1:00');
 
-    await inlineInput.setValue('00:45:00');
+    await inlineInput.setValue('0:45');
     await inlineInput.trigger('blur');
     await flushPromises();
     expect(wrapper.find('[data-testid="remote-sync-to-send-input-task-inline"]').exists()).toBe(
       false,
     );
     expect(wrapper.find('[data-testid="remote-sync-to-send-task-inline"]').text()).toContain(
-      '00:45:00',
+      '0:45',
     );
     expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text()).toContain(
-      '00:45:00',
+      '0:45',
     );
   });
 
@@ -552,11 +548,9 @@ describe('RemoteSync page', () => {
       'remoteSync.kind.sent',
     );
     expect(wrapper.find('[data-testid="remote-sync-to-send-input-task-3"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="remote-sync-to-send-task-3"]').text()).toContain('01:00:00');
-    expect(wrapper.find('[data-testid="remote-sync-tracked-task-3"]').text()).toContain('01:30:00');
-    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-3"]').text()).toContain(
-      '−00:30:00',
-    );
+    expect(wrapper.find('[data-testid="remote-sync-to-send-task-3"]').text()).toContain('1:00');
+    expect(wrapper.find('[data-testid="remote-sync-tracked-task-3"]').text()).toContain('1:30');
+    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-3"]').text()).toContain('−0:30');
     expect(
       wrapper.find('[data-testid="remote-sync-export-button"]').attributes('disabled'),
     ).toBeDefined();
@@ -1378,9 +1372,7 @@ describe('RemoteSync page', () => {
 
     const wrapper = await mount();
     expect(wrapper.find('[data-testid="remote-sync-untitled-row"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain(
-      '00:15:00',
-    );
+    expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain('0:15');
   });
 
   it('shows the day total and an in-tracker estimate without counting blocked and untitled time for export', async () => {
@@ -1420,13 +1412,11 @@ describe('RemoteSync page', () => {
 
     const wrapper = await mount();
     await chooseActivity(wrapper, 'task-sum-ok', '1');
-    expect(wrapper.find('[data-testid="remote-sync-total-day"]').text()).toContain('01:15:00');
+    expect(wrapper.find('[data-testid="remote-sync-total-day"]').text()).toContain('1:15');
     expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text()).toContain(
-      '01:00:00',
+      '1:00',
     );
-    expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain(
-      '00:05:00',
-    );
+    expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain('0:05');
     expect(wrapper.find('[data-testid="remote-sync-state-task-sum-blocked"]').text()).toContain(
       'remoteSync.kind.excluded',
     );
@@ -1469,13 +1459,11 @@ describe('RemoteSync page', () => {
     elapsed.value = 1800;
     try {
       const wrapper = await mount();
-      expect(wrapper.find('[data-testid="remote-sync-total-day"]').text()).toContain('01:30:00');
+      expect(wrapper.find('[data-testid="remote-sync-total-day"]').text()).toContain('1:30');
       const parts = wrapper.get('[data-testid="remote-sync-total-day-parts"]').text();
-      expect(parts).toContain('01:00:00');
-      expect(parts).toContain('00:30:00');
-      expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe(
-        '01:00:00',
-      );
+      expect(parts).toContain('1:00');
+      expect(parts).toContain('0:30');
+      expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe('1:00');
     } finally {
       running.value = null;
       elapsed.value = 0;
@@ -1515,7 +1503,7 @@ describe('RemoteSync page', () => {
     try {
       const wrapper = await mount();
       const total = () => wrapper.get('[data-testid="remote-sync-total-day"]').text();
-      expect(total()).toContain('01:30:00');
+      expect(total()).toContain('1:30');
 
       // Stop: the timer clears at once, the reloaded day arrives later.
       let resolveReload: (day: RemoteSyncDayDto) => void = () => {};
@@ -1525,7 +1513,7 @@ describe('RemoteSync page', () => {
       running.value = null;
       elapsed.value = 0;
       await flushPromises();
-      expect(total()).toContain('01:30:00');
+      expect(total()).toContain('1:30');
 
       resolveReload(
         makeDay({
@@ -1539,10 +1527,8 @@ describe('RemoteSync page', () => {
       );
       await flushPromises();
       await flushPromises();
-      expect(total()).toContain('01:30:00');
-      expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe(
-        '01:30:00',
-      );
+      expect(total()).toContain('1:30');
+      expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe('1:30');
     } finally {
       running.value = null;
       elapsed.value = 0;
@@ -1573,10 +1559,10 @@ describe('RemoteSync page', () => {
     const wrapper = await mount();
     await flushPromises();
     expect(wrapper.find('[data-testid="remote-sync-to-send-task-no-activity-yet"]').text()).toBe(
-      '01:00:00',
+      '1:00',
     );
     expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text()).toContain(
-      '01:00:00',
+      '1:00',
     );
   });
 

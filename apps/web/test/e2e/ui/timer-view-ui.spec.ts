@@ -34,12 +34,12 @@ const pageIncludesText = pageIncludesTextScript();
 const pageExcludesText = pageExcludesTextScript();
 const groupKeyForTitle = groupKeyForTitleScript();
 
-/** Parses a rendered `HH:MM:SS` duration (optionally prefixed, e.g. `"Total: 00:03:32"`) to seconds. */
-function parseHhMmSs(text: string | null): number {
-  const match = text?.match(/(\d+):(\d{2}):(\d{2})/);
-  if (!match) throw new Error(`parseHhMmSs: no HH:MM:SS found in "${text}"`);
-  const [, hours, minutes, seconds] = match;
-  return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+/** Parses a rendered `H:MM` duration (optionally prefixed, e.g. `"Total: 0:03"`) to seconds. */
+function parseHMm(text: string | null): number {
+  const match = text?.match(/(\d+):(\d{2})/);
+  if (!match) throw new Error(`parseHMm: no H:MM found in "${text}"`);
+  const [, hours, minutes] = match;
+  return Number(hours) * 3600 + Number(minutes) * 60;
 }
 
 describeTimerViewUI('timer view UI flow', async () => {
@@ -195,13 +195,10 @@ describeTimerViewUI('timer view UI flow', async () => {
       () => document.querySelectorAll('[data-testid^="timer-day-"][role="row"]').length > 7,
     );
     expect(await columnWidths(headers)).toEqual(widthsBefore);
-    // Scrolled to the end, the sticky header sits flush under the top bar, leaving no gap
-    // for scrolled rows to show through.
-    await days.last().scrollIntoViewIfNeeded();
-    const sticky = await table.locator('[role="row"]').first().boundingBox();
-    const topbar = await page.locator('[data-testid="app-topbar"]').boundingBox();
-    if (!sticky || !topbar) throw new Error('sticky header or top bar missing');
-    expect(Math.abs(sticky.y - (topbar.y + topbar.height))).toBeLessThanOrEqual(1);
+    // The column captions are the first day card's top row, under the first day heading.
+    const firstCard = table.locator('[data-testid^="timer-day-groups-"]').first();
+    expect(await firstCard.locator('[role="columnheader"]').count()).toBe(7);
+    expect(await table.locator('[role="columnheader"]').count()).toBe(7);
 
     await page.setViewportSize({ width: 375, height: 800 });
     const narrowTitle = await firstGroup
@@ -779,7 +776,8 @@ describeTimerViewUI('timer view UI flow', async () => {
     const originalGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
       .textContent();
-    expect(originalGroupTotal?.trim()).toBe('00:00:30');
+    // 30 seconds read as `0:00` (totals floor to the minute).
+    expect(originalGroupTotal?.trim()).toBe('0:00');
 
     // The field renders in the user's stored timezone (seeded default UTC);
     // type the same wall-clock hour/minute the row already shows.
@@ -788,7 +786,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     // The day total is shared with every other entry this suite seeds onto
     // "today", so the edit's effect is asserted as a delta, not an absolute.
     const dayTotalLocator = page.locator(`[data-testid="timer-day-total-${dayKey}"]`);
-    const originalDaySeconds = parseHhMmSs(await dayTotalLocator.textContent());
+    const originalDaySeconds = parseHMm(await dayTotalLocator.textContent());
     const stopZoned = instantToZoned(stoppedAt, timeZone);
     const sameMinute = `${String(stopZoned.hour).padStart(2, '0')}:${String(stopZoned.minute).padStart(2, '0')}`;
 
@@ -810,7 +808,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     const unchangedGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
       .textContent();
-    expect(unchangedGroupTotal?.trim()).toBe('00:00:30');
+    expect(unchangedGroupTotal?.trim()).toBe('0:00');
 
     // Now move the stop two minutes later; row, group, and day totals update.
     const laterMinute = `${String(stopZoned.hour).padStart(2, '0')}:${String((stopZoned.minute + 2) % 60).padStart(2, '0')}`;
@@ -827,11 +825,11 @@ describeTimerViewUI('timer view UI flow', async () => {
     // The PATCH response landing is not the same as the page's own follow-up
     // refresh (the timer-view feed) finishing its re-render; poll.
     const groupTotalLocator = page.locator(`[data-testid="timer-group-total-${seeded.taskId}"]`);
-    await expect.poll(async () => (await groupTotalLocator.textContent())?.trim()).toBe('00:02:30');
+    await expect.poll(async () => (await groupTotalLocator.textContent())?.trim()).toBe('0:02');
     // The edit added exactly two minutes; the day total (shared with every
     // other entry this suite seeds onto "today") rises by exactly that much.
     await expect
-      .poll(async () => parseHhMmSs(await dayTotalLocator.textContent()))
+      .poll(async () => parseHMm(await dayTotalLocator.textContent()))
       .toBe(originalDaySeconds + 120);
 
     // A running entry's single-field-plus-"now" slot must be the same width

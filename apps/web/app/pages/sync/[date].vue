@@ -137,10 +137,11 @@ const columns = computed(
         track: { fr: 0.5, min: '10rem' },
         header: t('remoteSync.columns.activity'),
       },
-      // The duration columns fit an HH:MM:SS value (the export duration frame hangs into the
-      // gap), no wider, so the text columns keep the room; a longer header runs into the gap.
+      // Tracked time fits its header; the Export duration column is wider than its header by
+      // the list's 24px gutter less the 12px column gap, so the two end-aligned headers stand
+      // 24px apart (its frame hangs into the gap). The room comes from the text columns.
       { key: 'tracked', track: '4.75rem', header: t('remoteSync.columns.tracked'), align: 'end' },
-      { key: 'toSend', track: '5.25rem', header: t('remoteSync.columns.toSend'), align: 'end' },
+      { key: 'toSend', track: '6.5rem', header: t('remoteSync.columns.toSend'), align: 'end' },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
       // 8px end inset, so the tile never sits flush on the inset's edge.
       { key: 'actions', track: '2.25rem' },
@@ -347,7 +348,7 @@ function roundedSecondsFor(row: RemoteSyncDayRowDto): number {
 }
 
 function displayedRoundedInput(row: RemoteSyncDayRowDto): string {
-  if (!row.config) return formatDuration(selectedSecondsFor(row));
+  if (!row.config) return formatDurationValue(selectedSecondsFor(row));
   return roundedDisplayedInput(row.taskId, selectedSecondsFor(row), row.config.roundingRule);
 }
 
@@ -382,7 +383,7 @@ function cancelEditToSend(row: RemoteSyncDayRowDto) {
   if (row.config) {
     setRoundedInput(
       row.taskId,
-      formatDuration(
+      formatDurationValue(
         roundedComputedSeconds(row.taskId, selectedSecondsFor(row), row.config.roundingRule),
       ),
     );
@@ -845,7 +846,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
   const accepted = await confirm({
     title: t('remoteSync.linkConfirmTitle'),
     description: t('remoteSync.linkConfirmMessage', {
-      duration: formatDuration(log.durationSeconds),
+      duration: formatReportDuration(log.durationSeconds),
       comment: log.comment?.trim() || t('remoteSync.remoteLogNoComment'),
       task: row.taskName,
       count: row.entries.length,
@@ -890,7 +891,7 @@ async function deleteLinkedEntry(
     title: t('remoteSync.deleteConfirmTitle'),
     description: t('remoteSync.deleteConfirmMessage', {
       id: log.remoteLogId,
-      duration: formatDuration(log.durationSeconds),
+      duration: formatReportDuration(log.durationSeconds),
       issue: issueRefFor(row)?.remoteIssueId ?? log.remoteIssueId,
     }),
     confirmLabel: t('remoteSync.deleteRemoteEntry'),
@@ -991,19 +992,19 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         icon="i-lucide-clock"
         data-testid="remote-sync-total-day"
       >
-        {{ formatDuration(dayTotalShown) }}
+        {{ formatReportDuration(dayTotalShown) }}
         <template #caption>
           <!-- While a Time entry runs, the total (like the Timer's) includes it: the caption splits
                it into the completed part, which the rows add up to, and the running part, in the
                in-tracker card's "value word + value word" form. -->
           <span v-if="runningInDay" data-testid="remote-sync-total-day-parts">
             <span class="tabular-nums">
-              {{ formatDuration(dayTotalsSafe.dayTotal) }}
+              {{ formatReportDuration(dayTotalsSafe.dayTotal) }}
             </span>
             {{ t('remoteSync.dayTotalCompleted') }}
             <span class="me-1 text-dimmed">+</span>
             <span class="tabular-nums">
-              {{ formatDuration(runningSeconds) }}
+              {{ formatReportDuration(runningSeconds) }}
             </span>
             {{ t('remoteSync.dayTotalRunning') }}
           </span>
@@ -1028,7 +1029,8 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         <span v-else-if="inTrackerSummary.status === 'unavailable'" class="text-dimmed">
           {{ t('remoteSync.unknownDuration') }}
         </span>
-        <template v-else>{{ formatDuration(inTrackerSummary.totalSeconds) }}</template>
+        <!-- What is true now leads: the time already in the trackers. -->
+        <template v-else>{{ formatReportDuration(inTrackerSummary.logsSeconds) }}</template>
         <template #caption>
           <span
             v-if="inTrackerSummary.status === 'loading'"
@@ -1041,18 +1043,21 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           <span v-else-if="inTrackerSummary.status === 'unavailable'">
             {{ t('remoteSync.inTrackerUnavailable') }}
           </span>
-          <!-- One line at desktop width, value before its words, the parts joined by " · ":
-               "03:00:00 w trackerach · 06:00:00 do eksportu · 4 bez czynności". The
-               figures are caption text (tabular, 400, the caption's colour), never heavier than
-               the words around them. -->
+          <!-- The forecast, a subordinate line that says it is conditional: "After export: 9:00 ·
+               6:00 to export · 4 without an activity". The figures are caption text (tabular,
+               400, the caption's colour), never heavier than the words around them. -->
           <span v-else data-testid="remote-sync-total-in-tracker-parts">
             <span>
-              <span class="tabular-nums">{{ formatDuration(inTrackerSummary.logsSeconds) }}</span>
-              {{ t('remoteSync.inTrackersLogs') }}
+              {{ t('remoteSync.inTrackerAfterExport') }}
+              <span class="tabular-nums">
+                {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
+              </span>
             </span>
             <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
             <span>
-              <span class="tabular-nums">{{ formatDuration(inTrackerSummary.toSendSeconds) }}</span>
+              <span class="tabular-nums">
+                {{ formatReportDuration(inTrackerSummary.toSendSeconds) }}
+              </span>
               {{ t('remoteSync.inTrackerToSend') }}
             </span>
             <!-- A forecast: the export duration part still counts Ready time whose activity is
@@ -1130,8 +1135,12 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         :day-label="dayLabels.plain"
         :comment="commentFor(row)"
         :editing-title="editingTitleTaskId === row.taskId"
-        :tracked-label="formatDuration(trackedSecondsFor(row))"
-        :to-send-label="formatDuration(toSendSecondsFor(row))"
+        :tracked-label="formatReportDuration(trackedSecondsFor(row))"
+        :to-send-label="
+          showEditorsFor(row)
+            ? formatDurationValue(toSendSecondsFor(row))
+            : formatReportDuration(toSendSecondsFor(row))
+        "
         :delta-label="formatSignedDuration(rowDeltaSeconds(row))"
         :editing-to-send="editingToSendTaskId === row.taskId"
         :to-send-input="displayedRoundedInput(row)"
@@ -1196,7 +1205,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           class="text-sm tabular-nums text-muted"
           data-testid="remote-sync-untitled-duration"
         >
-          {{ formatDuration(untitledCompleted) }}
+          {{ formatReportDuration(untitledCompleted) }}
         </ColumnCell>
       </ColumnRow>
     </ColumnList>

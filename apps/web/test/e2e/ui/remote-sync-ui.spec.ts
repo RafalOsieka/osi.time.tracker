@@ -325,7 +325,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
           return el?.textContent ?? '';
         }, entryA.taskId),
       )
-      .toContain('01:00:00');
+      .toContain('1:00');
 
     await page.click(`[data-testid="remote-sync-expand-${entryA.taskId}"]`);
     await page.waitForSelector(`[data-testid="remote-sync-detail-${entryA.taskId}"]`);
@@ -423,7 +423,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     // Wait until the row is pushable so tracked includes the hour.
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="remote-sync-total-day"]');
-      return !!el && el.textContent?.includes('01:00:00');
+      return !!el && el.textContent?.includes('1:00');
     });
 
     expect(await page.locator('[data-testid="remote-sync-include-all"]').count()).toBe(0);
@@ -446,7 +446,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     // Review state must not carry over from the empty day (defaults restore).
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="remote-sync-total-day"]');
-      return !!el && el.textContent?.includes('01:00:00');
+      return !!el && el.textContent?.includes('1:00');
     });
 
     await page.click('[data-testid="remote-sync-date-label"]');

@@ -2,9 +2,8 @@
 /**
  * Click-to-edit text: a read-only `UInput` until focused, then an editable one.
  * Parent owns the value and when editing is active. Unframed (the Timer's titles) it shows no
- * chrome at rest; `framed` (Remote sync's title to send) gives it the quiet editable frame of the
- * Timer's time editors at rest, filling its column, and the same frame with a primary ring while
- * editing, so the value never jumps between the two states.
+ * chrome at rest; `framed` (Remote sync's Export comment) makes it a quiet row field (`row-field`)
+ * filling its column in both states, ringed in primary while editing, so the value never jumps.
  */
 const {
   modelValue,
@@ -39,20 +38,15 @@ const emit = defineEmits<{
 
 const rootClass = '-ms-2 min-w-0 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)]';
 const slotInputUi = { root: 'min-w-0 w-full max-w-full', base: 'min-w-0 truncate md:text-sm/4' };
-/**
- * The frame: a card-tone field with the 3:1 control outline, as wide as its column (so a column
- * of them reads as aligned fields, not ragged chips), with the fields' 12px corners, tinted on
- * hover and ringed in primary while editing.
- */
-const FRAME =
-  'w-full rounded-lg bg-default py-1.5 ring ring-inset ring-accented transition-shadow dark:bg-muted';
+/** As wide as its column, so a column of them reads as aligned fields, not ragged chips. */
+const FRAME = 'row-field w-full py-2';
 const editUi = computed(() =>
-  framed ? { ...slotInputUi, base: `${slotInputUi.base} ${FRAME} ring-primary` } : slotInputUi,
+  framed ? { ...slotInputUi, base: `${slotInputUi.base} ${FRAME}` } : slotInputUi,
 );
 // `displayClass` goes on the input itself: UInput sets its own text color there.
 const displayUi = computed(() => ({
   ...slotInputUi,
-  base: `${slotInputUi.base} ${framed ? `${FRAME} hover:bg-elevated dark:hover:bg-elevated` : ''} ${displayClass}`,
+  base: `${slotInputUi.base} ${framed ? FRAME : ''} ${displayClass}`,
 }));
 const shownValue = computed(() => displayValue ?? modelValue);
 

@@ -56,9 +56,9 @@ function onCalendarSelect(value: CalendarDate | null) {
 
 <template>
   <!-- The header row, then one reserved sub-row (from md up) for Export's unavailable reason, a
-       quiet line with the amber icon under the title, so the reason has its own place: the stepper
-       and Export never move, and the content below keeps the standard 24px gap whether a reason
-       shows or not. -->
+       quiet line with the amber icon right under Export, where the user looks for why it is
+       disabled: the stepper and Export never move, and the content below keeps the standard 24px
+       gap whether a reason shows or not. -->
   <div class="grid gap-1">
     <PageHeader
       :title="t('remoteSync.pageTitle')"
@@ -103,7 +103,7 @@ function onCalendarSelect(value: CalendarDate | null) {
       </PeriodStepper>
       <!-- Export is the page's primary action. Unavailable, it turns neutral (no primary, so it
          never reads as enabled) on one stone fill that shows in both themes, and says why: in the line
-         under the header and in the tooltip on its focusable host. -->
+         under it and in the tooltip on its focusable host. -->
       <UTooltip :text="exportDisabledReason ?? ''" :disabled="!exportDisabledReason">
         <span
           :tabindex="exportDisabledReason ? 0 : undefined"
@@ -128,7 +128,7 @@ function onCalendarSelect(value: CalendarDate | null) {
     </PageHeader>
     <p
       :id="reasonId"
-      class="m-0 hidden min-h-5 text-sm/5 text-muted md:block"
+      class="m-0 hidden min-h-5 justify-end text-sm/5 text-muted md:flex"
       data-testid="remote-sync-export-reason-slot"
     >
       <span

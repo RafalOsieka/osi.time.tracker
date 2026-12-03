@@ -48,8 +48,8 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
         <thead class="text-xs text-muted">
           <tr class="*:py-2 *:font-medium">
             <th scope="col" class="pe-2 text-start">{{ t('dashboard.tasks.columnTask') }}</th>
-            <th scope="col" class="w-28 px-2 text-start">{{ t('dashboard.tasks.columnIssue') }}</th>
-            <th scope="col" class="w-20 ps-2 text-end">{{ t('dashboard.columnTime') }}</th>
+            <th scope="col" class="w-16 px-2 text-start">{{ t('dashboard.tasks.columnIssue') }}</th>
+            <th scope="col" class="w-16 ps-2 text-end">{{ t('dashboard.columnTime') }}</th>
           </tr>
         </thead>
         <tbody class="text-sm">

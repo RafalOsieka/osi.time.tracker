@@ -213,6 +213,10 @@ watch(
 );
 
 const days = computed(() => groupTimeEntriesByDay(displayEntries.value, effective.value));
+/** Day headings of this year leave the year out. */
+const currentYear = computed(() =>
+  Number(localDayKeyFromInstant(new Date().toISOString(), effective.value.timeZone).slice(0, 4)),
+);
 
 const isNeverTracked = computed(
   () =>
@@ -366,8 +370,8 @@ async function onEntryDeleted() {
 
     <div v-else-if="hasEntries" class="grid min-w-0 gap-6">
       <!--
-        One list across days on the canvas: the column captions once at the top, then per day a
-        heading on the canvas (date, Remote Sync link, day total) over a card of its Task groups.
+        One list across days on the canvas: per day a heading on the canvas (date, Remote Sync link,
+        day total) over a card of its Task groups, the column captions once, atop the first card.
       -->
       <ColumnList :columns="columns" :narrow="narrowColumns" surface="canvas" class="timer-list">
         <template v-for="(day, dayIndex) in days" :key="day.dayKey">
@@ -386,7 +390,7 @@ async function onEntryDeleted() {
               class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             >
               <h2 class="m-0 min-w-0 truncate text-sm">
-                {{ formatDayHeading(day.dayKey, locale) }}
+                {{ formatDayHeading(day.dayKey, locale, { currentYear }) }}
               </h2>
               <!--
                 A quiet link-style action, not a chip (chips only display), at 14px and at the end of
@@ -413,12 +417,13 @@ async function onEntryDeleted() {
                 class="text-sm font-semibold tabular-nums text-highlighted"
                 :data-testid="`timer-day-total-${day.dayKey}`"
               >
-                {{ formatDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
+                {{ formatReportDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
               </span>
             </ColumnCell>
             <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }" />
           </ColumnRow>
           <ColumnSection :data-testid="`timer-day-groups-${day.dayKey}`">
+            <ColumnHeaderRow v-if="dayIndex === 0" :columns="columns" />
             <TimerTaskGroup
               v-for="group in day.groups"
               :key="group.key"

@@ -4,7 +4,6 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { createI18n } from 'vue-i18n';
 import TimerTaskGroup from '../../app/components/TimerTaskGroup.vue';
 import type { TimerViewGroup } from '../../app/utils/timer-view-grouping';
-import { formatDuration } from '../../app/utils/format-duration';
 import type { ProjectDto } from '../../shared/types/project';
 import type { TrackerDto } from '../../shared/types/tracker';
 
@@ -491,9 +490,8 @@ describe('TimerTaskGroup', () => {
         ],
       },
     });
-    expect(wrapper.get('[data-testid="timer-group-total-task-1"]').text()).toBe(
-      formatDuration(3600 + 90),
-    );
+    // One hour stored plus 90 running seconds, in H:MM.
+    expect(wrapper.get('[data-testid="timer-group-total-task-1"]').text()).toBe('1:01');
   });
 
   it('lets an untitled group edit its title and continue like a named group', async () => {

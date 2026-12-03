@@ -196,13 +196,22 @@ function durationTd(isTotal: boolean, extra = ''): string {
 }
 
 /**
- * A legend entry's key: a sample duration in the flag's look, in miniature (12px, tabular, the
- * dotted amber underline), so the legend shows the mark it explains without reading as an
- * ellipsis or as a row of data.
+ * The two underline looks. Amber (needs review): a Local value whose time reached no tracker, and
+ * the other attention flags, in warning colour and semibold. Neutral: a Direct value, in the
+ * tracker but matched to no export from this app, in body colour and weight. The dotted underline
+ * is the cue that survives without colour (WCAG 1.4.1), the usual sign that a value explains
+ * itself on hover.
  */
-const LEGEND_SAMPLE =
-  'me-1.5 text-xs font-semibold tabular-nums text-warning underline decoration-warning/70 decoration-dotted decoration-2 underline-offset-[3px]';
-const LEGEND_SAMPLES = { local: formatReportDuration(26_100), direct: formatReportDuration(8100) };
+const FLAG_AMBER =
+  'font-semibold text-warning underline decoration-warning/70 decoration-dotted decoration-2';
+const FLAG_NEUTRAL =
+  'font-normal text-default underline decoration-current/60 decoration-dotted decoration-2';
+
+/**
+ * A legend entry's key: a format sample ("h:mm", never a figure that could pass for table data)
+ * in its flag's look, in miniature (12px, tabular).
+ */
+const LEGEND_SAMPLE = 'me-1.5 text-xs tabular-nums underline-offset-[3px]';
 
 /** Each tracker group opens with the same quiet divider, in both header rows and the body. */
 const GROUP_DIVIDER = 'border-s border-default';
@@ -253,15 +262,13 @@ function flaggedDuration(input: {
 }) {
   if (input.warning) {
     const reason = t(ATTENTION_I18N[input.warning]);
-    // Colour, weight and a dotted underline: the underline is the cue that survives without
-    // colour (WCAG 1.4.1), and it is the usual sign that a value explains itself on hover.
+    const look = input.warning === 'direct' ? FLAG_NEUTRAL : FLAG_AMBER;
     return h(resolveComponent('UTooltip'), { text: reason, content: { side: 'bottom' } }, () =>
       h(
         'span',
         {
           tabindex: 0,
-          class:
-            'rounded-sm font-semibold text-warning underline decoration-warning/70 decoration-dotted decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary',
+          class: `rounded-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary ${look}`,
           'data-testid': input.warningTestId ?? input.testId,
           'aria-label': `${input.text}. ${reason}`,
         },
@@ -392,11 +399,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     enableSorting: false,
     meta: {
       class: {
-        // Aligned to its group's start, after the group divider, like a section label over its
-        // three columns, semibold and muted. The table is fixed-layout (Date and Local fixed,
-        // every Tracker column an equal share of the rest), so numbers hold their place whatever
-        // the headings.
-        th: `py-2 ps-2 text-start text-caption font-semibold text-muted border-b ${GROUP_DIVIDER}`,
+        // Centred over its three columns, whose end-aligned headings leave no common start edge,
+        // in the section-label style (12px, medium, muted). The table is fixed-layout (Date and
+        // Local fixed, every Tracker column an equal share of the rest), so numbers hold their
+        // place whatever the headings.
+        th: `py-2 text-center text-xs font-medium text-muted border-b ${GROUP_DIVIDER}`,
       },
     },
     columns: [
@@ -553,13 +560,17 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       >
         <p class="m-0">
           <span>
-            <span :class="LEGEND_SAMPLE" aria-hidden="true">{{ LEGEND_SAMPLES.local }}</span>
+            <span :class="[LEGEND_SAMPLE, FLAG_AMBER]" aria-hidden="true">
+              {{ t('reports.monthly.legendSample') }}
+            </span>
             {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnLocal') }) }}
             {{ t('reports.monthly.legendLocal') }}
           </span>
           <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
           <span>
-            <span :class="LEGEND_SAMPLE" aria-hidden="true">{{ LEGEND_SAMPLES.direct }}</span>
+            <span :class="[LEGEND_SAMPLE, FLAG_NEUTRAL]" aria-hidden="true">
+              {{ t('reports.monthly.legendSample') }}
+            </span>
             {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnDirect') }) }}
             {{ t('reports.monthly.legendDirect') }}
           </span>

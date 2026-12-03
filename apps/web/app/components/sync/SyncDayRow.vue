@@ -128,20 +128,17 @@ const hasGuidance = computed(() => activityError && !!extensionActivityErrorKey.
  */
 const titleDisplayClass = computed(() => (canEdit ? 'text-highlighted' : 'text-default'));
 /**
- * An editable export duration is a row value (500, the body tone); a Sent row's exported value
- * and the tracked time sit at the body weight and tone (valid data, never disabled-looking), so
- * neither reads like a total. Only a zero, an export that cannot happen, recedes.
+ * Export durations sit at the body weight and tone, editable or not (valid data, never
+ * disabled-looking), so none reads like a total. Only a zero, an export that cannot happen, recedes.
  */
-const toSendClass = computed(() => {
-  if (toSendLabel === formatDuration(0)) return 'font-normal text-dimmed';
-  return showEditors ? 'font-medium text-default' : 'font-normal text-default';
-});
+const toSendClass = computed(() =>
+  toSendLabel === formatReportDuration(0) ? 'text-dimmed' : 'text-default',
+);
 /**
- * The to-send editor at rest: the same frame as the title to send (card tone, 3:1 outline),
- * sized like the duration field it turns into, so the value does not move when editing starts.
+ * The Export duration at rest: a quiet row field (`row-field`) like the Export comment, sized like
+ * the duration field it turns into, so the value does not move when editing starts.
  */
-const TO_SEND_FRAME =
-  'w-[calc(8ch+1rem)] rounded-lg bg-muted px-2 py-1.5 ring ring-inset ring-accented transition-colors';
+const TO_SEND_FRAME = 'row-field w-[calc(8ch+1rem)] px-2 py-2';
 
 const rowDeltaTooltip = computed(() => t('remoteSync.rowDeltaTooltip', { delta: deltaLabel }));
 /**
@@ -297,9 +294,12 @@ function onEditToSend() {
         @commit="emit('commit-title')"
         @cancel="emit('cancel-title')"
       />
+      <!-- A row without editors names its Task in body weight; a Local project's row, which never
+           exports, is muted like its other cells. -->
       <span
         v-else
-        class="block truncate text-sm font-medium text-default"
+        class="block truncate text-sm"
+        :class="kind === 'excluded' ? 'text-muted' : 'text-default'"
         :data-testid="`remote-sync-task-name-${row.taskId}`"
       >
         {{ row.taskName }}
@@ -424,7 +424,7 @@ function onEditToSend() {
               size="xs"
               disabled
               trailing-icon="i-lucide-chevron-down"
-              class="w-full justify-between rounded-lg text-sm font-normal text-dimmed disabled:opacity-100"
+              class="h-8 w-full justify-between rounded-lg text-sm font-normal text-dimmed disabled:opacity-100"
               :ui="{ label: 'truncate', trailingIcon: 'size-3.5 text-dimmed' }"
               :label="activityDisplayValue"
               :loading="activityLoading"
@@ -451,17 +451,18 @@ function onEditToSend() {
           @update:open="onActivityOpen"
         >
           <OverflowTooltip :text="activityDisplayValue">
-            <!-- The outlined control language of the row's other editors: a select with the
-                 fields' 12px corners and the 3:1 outline at rest, filling its column at their 28px
-                 height (inside it, so the issue column keeps the full 12px gutter), a muted
-                 placeholder until an activity is chosen, and a primary ring while its menu is open.
-                 The row's amber state, not a loud fill, says the activity is still missing. -->
+            <!-- The row's one control to act on keeps the 3:1 outline at rest (the Export comment
+                 and Export duration beside it are quiet row fields): a select with the fields'
+                 12px corners, filling its column at their 32px height (inside it, so the issue
+                 column keeps the full 12px gutter), a muted placeholder until an activity is
+                 chosen, and a primary ring while its menu is open. The row's amber state, not a
+                 loud fill, says the activity is still missing. -->
             <UButton
               variant="outline"
               color="neutral"
               size="xs"
               trailing-icon="i-lucide-chevron-down"
-              class="w-full max-w-full justify-between rounded-lg text-sm font-normal"
+              class="h-8 w-full max-w-full justify-between rounded-lg text-sm font-normal"
               :class="[
                 selectedActivityName ? 'text-default' : 'text-dimmed',
                 activityOpen && 'ring-primary',
@@ -559,18 +560,14 @@ function onEditToSend() {
             @commit="emit('commit-to-send')"
             @cancel="emit('cancel-to-send')"
           />
-          <!-- The frame holds the value's own fixed width (every to-send value is HH:MM:SS, so
-               the frames still line up), on the card's quietest fill: the 3:1 edge stays, the
-               column no longer stacks into a dark block. Its padding hangs past the column
-               edge, so the digits keep the edge the other rows' values sit on. -->
+          <!-- The frame holds a fixed width (an `H:MM:SS` value fits), so the frames line up down
+               the column. Its padding hangs past the column edge, so the digits keep the edge the
+               other rows' values sit on. -->
           <button
             v-else-if="showEditors"
             type="button"
             class="-me-2 shrink-0 text-end font-[inherit] text-[length:inherit] leading-4"
-            :class="[
-              TO_SEND_FRAME,
-              canEdit ? 'cursor-pointer hover:bg-elevated' : 'cursor-default',
-            ]"
+            :class="[TO_SEND_FRAME, canEdit ? 'cursor-pointer' : 'cursor-default']"
             :disabled="!canEdit"
             :aria-label="t('remoteSync.roundedDurationLabel')"
             :data-testid="`remote-sync-to-send-${row.taskId}`"

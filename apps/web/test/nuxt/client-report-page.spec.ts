@@ -255,13 +255,22 @@ describe('client report page — month', () => {
     expect(preview.get('[data-testid="client-report-summary-client"]').text()).toBe(
       'Helios Energy',
     );
-    // The contractor block stands in the summary by its first line.
+    // The contractor block stands in the summary by its first line, with the rest counted.
+    const contractor = () => preview.get('[data-testid="client-report-summary-contractor"]');
     await wrapper
       .get('textarea[data-testid="client-report-contractor-details"]')
-      .setValue('\nAda Kowalska\nVAT ID: PL1234567890');
-    expect(preview.get('[data-testid="client-report-summary-contractor"]').text()).toBe(
+      .setValue('\nAda Kowalska');
+    expect(contractor().text()).toBe('Ada Kowalska');
+    await wrapper
+      .get('textarea[data-testid="client-report-contractor-details"]')
+      .setValue('\nAda Kowalska\nVAT ID: PL1234567890\nul. Długa 1');
+    const lines = contractor().findAll('span');
+    expect(lines.map((line) => line.text())).toEqual([
       'Ada Kowalska',
-    );
+      expect.stringContaining('clientReport.summaryMoreLines'),
+    ]);
+    expect(lines[1]?.text()).toContain('"count":2');
+    expect(lines[1]?.classes()).toContain('text-muted');
   });
 
   it('shows an error and disables export for an invalid month', async () => {

@@ -6,7 +6,7 @@ describe('useRoundedDurations', () => {
     const { computedSeconds, commit, hasOverride, displayedInput } = useRoundedDurations();
 
     expect(computedSeconds('task-1', 60, 'up_15m')).toBe(900);
-    expect(displayedInput('task-1', 60, 'up_15m')).toBe('00:15:00');
+    expect(displayedInput('task-1', 60, 'up_15m')).toBe('0:15');
 
     commit('task-1', 60, 'up_15m');
     // commit without typed input keeps the currently displayed rounded value
@@ -22,13 +22,13 @@ describe('useRoundedDurations', () => {
     commit('task-1', 60, 'none');
     expect(hasOverride('task-1')).toBe(true);
     expect(computedSeconds('task-1', 60, 'none')).toBe(5400);
-    expect(displayedInput('task-1', 60, 'none')).toBe('01:30:00');
+    expect(displayedInput('task-1', 60, 'none')).toBe('1:30');
 
     setInput('task-1', 'not-a-duration');
     commit('task-1', 60, 'none');
     // invalid input reverts display to the last valid override and keeps it
     expect(hasOverride('task-1')).toBe(true);
-    expect(displayedInput('task-1', 60, 'none')).toBe('01:30:00');
+    expect(displayedInput('task-1', 60, 'none')).toBe('1:30');
 
     reset('task-1');
     expect(hasOverride('task-1')).toBe(false);
@@ -41,7 +41,7 @@ describe('useRoundedDurations', () => {
     setInput('task-2', '???');
     commit('task-2', 60, 'up_15m');
     expect(hasOverride('task-2')).toBe(false);
-    expect(displayedInput('task-2', 60, 'up_15m')).toBe('00:15:00');
+    expect(displayedInput('task-2', 60, 'up_15m')).toBe('0:15');
   });
 
   it('applyOverride sets an override that reset clears', () => {

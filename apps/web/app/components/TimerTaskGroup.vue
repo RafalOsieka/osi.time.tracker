@@ -237,8 +237,7 @@ async function unlinkRemoteIssue() {
     <ColumnCell :columns="columns" col="count" :narrow="{ col: [2, 3], row: 1 }">
       <!-- Small muted figures, no box: the count is context, not a control. -->
       <span
-        class="block w-5 text-center text-xs tabular-nums"
-        :class="isLive ? 'text-primary' : 'text-muted'"
+        class="block w-5 text-center text-xs tabular-nums text-muted"
         :aria-label="countLabel"
         :data-testid="`timer-group-count-${group.key}`"
       >
@@ -372,13 +371,13 @@ async function unlinkRemoteIssue() {
     </ColumnCell>
 
     <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [5, 6], row: 1 }">
+      <!-- Neutral on the running group too: emerald marks only the running entry and Stop. -->
       <span
         ref="durationCell"
-        class="block text-right text-sm tabular-nums"
-        :class="isLive ? 'font-medium text-primary' : 'text-default'"
+        class="block text-right text-sm tabular-nums text-default"
         :data-testid="`timer-group-total-${group.key}`"
       >
-        {{ formatDuration(group.totalSeconds + liveSeconds(group.liveStartedAt, now)) }}
+        {{ formatReportDuration(group.totalSeconds + liveSeconds(group.liveStartedAt, now)) }}
       </span>
     </ColumnCell>
 

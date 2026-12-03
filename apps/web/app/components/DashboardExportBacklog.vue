@@ -18,7 +18,7 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-attention px-4 py-2.5 text-sm"
+    class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-attention px-4 py-2.5 text-sm ring ring-attention-edge ring-inset"
     data-testid="dashboard-export-backlog"
   >
     <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0 text-warning" aria-hidden="true" />

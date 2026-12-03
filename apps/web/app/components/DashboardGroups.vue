@@ -109,7 +109,9 @@ const series = computed(() => {
       />
     </div>
 
-    <div class="flex min-w-0 flex-wrap items-start gap-4">
+    <!-- Side by side, the table's card takes the chart card's height, so the two read as one
+         block. -->
+    <div class="flex min-w-0 flex-wrap items-stretch gap-4">
       <!-- The chart's placeholder has its size, so the chart does not move on arrival. -->
       <template v-if="loading || !dashboard">
         <USkeleton class="h-72 min-w-0 flex-[3_1_26rem] rounded-xl" aria-hidden="true" />

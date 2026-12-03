@@ -208,14 +208,15 @@ async function onSaveStartedAt() {
 
 <template>
   <div
-    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] ps-3 pe-1.5 ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
-    :class="isRunning ? 'bg-running' : 'bg-default ring ring-accented'"
+    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
+    :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
   >
     <!--
-      One field frames the whole timer. Idle: a neutral field. Running: calm and flat, a faint
-      primary wash with no outline, a flat primary dot, the Task in medium weight, its Project as
-      muted text after a " · ", the elapsed time and a round primary stop.
+      One pill frames the whole timer, its round start or stop nested in the right cap. Idle: a
+      field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
+      on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
+      elapsed time in the highlighted text colour.
     -->
     <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
     <!--
@@ -369,16 +370,16 @@ async function onSaveStartedAt() {
     </UPopover>
 
     <!--
-      A 28px round solid primary control in the 40px field: the same 6px inset from the field's
-      top, bottom and right edges, running (stop) or idle (play). Stopping is not destructive, so
-      it is never red.
+      A 32px round solid primary control, the Timer view's running-row Stop, in the 40px pill: the
+      same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Stopping
+      is not destructive, so it is never red.
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton
         square
-        size="sm"
+        size="md"
         variant="solid"
-        class="size-7 justify-center rounded-full"
+        class="size-8 justify-center rounded-full"
         :ui="{ leadingIcon: 'size-4' }"
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"
@@ -390,7 +391,7 @@ async function onSaveStartedAt() {
         @click="onToggle"
       >
         <template v-if="isRunning && !starting && !stopping" #leading>
-          <StopGlyph size="sm" />
+          <StopGlyph />
         </template>
       </UButton>
     </UTooltip>

@@ -474,7 +474,7 @@ describe('Dashboard top Tasks', () => {
   it('lists each Task with its Project, Remote issue and time', async () => {
     await mountPage();
     expect(tasksText()).toEqual([
-      ['Task', 'Remote issue', 'Time'],
+      ['Task', 'Issue', 'Time'],
       ['Checkout Site deleted', '#42: Fix the checkout', '2:30'],
       ['Checkout Site', '', '1:30'],
       ['Admin No project', '#7: Bookkeeping', '0:30'],
@@ -863,6 +863,24 @@ describe('Dashboard past year', () => {
     const cell = days().find((candidate) => candidate.element === document.activeElement);
     await cell?.trigger('keydown', { key });
   }
+
+  it('names the first column by its month when no month starts near it', async () => {
+    harness.fetch.mockResolvedValue({
+      ...november,
+      pastYear: {
+        firstDay: '2025-12-04',
+        lastDay: '2026-12-03',
+        daySeconds: Array.from({ length: 365 }, () => 0),
+      },
+    });
+    await mountPage();
+    const months = byTestId('dashboard-past-year-columns')
+      .findAll('span')
+      .filter((month) => month.text());
+    expect(months.map((month) => month.text()).slice(0, 2)).toEqual(['Dec', 'Jan']);
+    // The first track holds the row labels, so the first week is grid column 2.
+    expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
+  });
 
   it('shows every day of the year up to today in weekday rows, with a legend', async () => {
     harness.fetch.mockResolvedValue({

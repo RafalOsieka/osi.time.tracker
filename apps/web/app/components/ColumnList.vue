@@ -19,10 +19,12 @@ const {
    * shared columns and each cell takes its `narrow` placement.
    */
   narrow: string;
+  /** Keeps the `card` list's captions in view while it scrolls. */
   stickyHeader?: boolean;
   /**
-   * `card`: the whole list is one card. `canvas`: the list sits on the canvas, its header row a
-   * quiet caption, and each run of rows wrapped in a `ColumnSection` is a card of its own.
+   * `card`: the whole list is one card, its captions on top. `canvas`: the list sits on the canvas
+   * and each run of rows wrapped in a `ColumnSection` is a card of its own; the page puts the
+   * captions (`ColumnHeaderRow`) at the top of the first one.
    */
   surface?: 'card' | 'canvas';
 }>();
@@ -65,29 +67,12 @@ const textStart = computed(() => {
       class="grid gap-x-3 *:last:border-b-0 @max-[40rem]/list:block"
       :style="{ gridTemplateColumns: template, '--narrow-cols': narrow, '--text-start': textStart }"
     >
-      <div
-        role="row"
-        class="col-span-full grid min-h-8 grid-cols-subgrid items-center @max-[40rem]/list:sr-only"
-        :class="[
-          surface === 'card'
-            ? 'border-b border-default bg-default'
-            : 'relative isolate bg-(--app-canvas) before:absolute before:-inset-x-4 before:inset-y-0 before:-z-1 before:bg-(--app-canvas)',
-          stickyHeader && 'sticky top-0 z-10',
-        ]"
-      >
-        <!-- An end-aligned header stays on one line over its figures, running into the gap before
-             it when longer than a fixed duration column. -->
-        <div
-          v-for="(column, index) in columns"
-          :key="column.key"
-          role="columnheader"
-          class="min-w-0 text-xs font-medium text-muted"
-          :class="column.align === 'end' && 'flex justify-end text-end whitespace-nowrap'"
-          :style="{ gridColumn: index + 1 }"
-        >
-          <span :class="column.headerSrOnly && 'sr-only'">{{ column.header }}</span>
-        </div>
-      </div>
+      <ColumnHeaderRow
+        v-if="surface === 'card'"
+        :columns="columns"
+        class="bg-default"
+        :class="stickyHeader && 'sticky top-0 z-10'"
+      />
       <slot />
     </div>
   </div>

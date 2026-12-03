@@ -48,20 +48,23 @@ watch(
   },
 );
 
-const durationLabel = computed(() => formatDuration(entryDurationSeconds(entry, now)));
-const titleDisplayValue = computed(() => entry.taskName ?? t('timerView.noTask'));
+// The running entry keeps its ticking seconds, like the top bar; a stopped one reads `H:MM`.
+const durationLabel = computed(() =>
+  entry.stoppedAt
+    ? formatReportDuration(entryDurationSeconds(entry, now))
+    : formatDuration(entryDurationSeconds(entry, now)),
+);
 /** Invisible text that gives the running entry's "now" the width of an HH:mm end time. */
 const TIME_SIZER = '00:00';
 
 /**
- * The times sit in a control frame at rest (the control shape, not a chip's pill, with the 3:1
- * outline), filling the fixed slot so every row's frame has one width; the ring darkens on hover
- * and turns primary while a segment has focus. A stopped entry's range field is the frame; a running
- * entry's frame holds its start field and "now".
+ * The times read as plain tabular text in a quiet row field (`row-field`), filling the fixed slot so
+ * every row's range has one width. A stopped entry's range field is the frame; a running entry's
+ * frame holds its start field and "now".
  */
-const TIME_FRAME =
-  'flex h-6 w-full items-center justify-center rounded-sm bg-default px-1.5 ring ring-inset ring-accented transition-shadow hover:ring-(--ui-text-dimmed) focus-within:ring-primary dark:bg-muted';
-const TIME_TEXT = 'text-xs font-medium text-default tabular-nums';
+const TIME_FRAME = 'row-field flex h-8 w-full items-center px-2';
+// `md:text-sm` outranks the field size's own `md:text-xs`.
+const TIME_TEXT = 'text-sm md:text-sm text-default tabular-nums';
 /** Tight segments like a plain "08:00 – 08:30" label; each keeps a small hover/focus pad. */
 const TIME_SEGMENT = 'px-px data-[segment=literal]:px-0 not-data-[segment=literal]:w-auto';
 
@@ -71,6 +74,7 @@ const rangeFieldUi = {
 };
 const startFieldUi = { base: `gap-0 p-0 ${TIME_TEXT}`, segment: TIME_SEGMENT };
 
+/** Opens the inline title editor in the row; the Task's title is the group's, so it rests hidden. */
 async function startEditTitle() {
   editingField.value = null;
   titleValue.value = entry.taskName ?? '';
@@ -81,8 +85,11 @@ async function startEditTitle() {
     ?.focus();
 }
 
-function cancelEdit() {
+/** Escape closes the editor and hands the focus back to its trigger. */
+async function cancelEdit() {
   editingField.value = null;
+  await nextTick();
+  document.querySelector<HTMLElement>(`[data-testid="timer-entry-title-${entry.id}"]`)?.focus();
 }
 
 async function commitTitle() {
@@ -167,50 +174,27 @@ async function onDelete() {
 </script>
 
 <template>
-  <ColumnRow kind="sub" :data-testid="`timer-entry-${entry.id}`">
-    <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 2 }">
-      <InlineEditText
-        v-model="titleValue"
-        :editing="editingField === 'title'"
-        :display-value="titleDisplayValue"
-        :field-label="t('timerView.entryRow.titleLabel')"
-        :display-testid="`timer-entry-title-${entry.id}`"
-        :input-testid="`timer-entry-title-input-${entry.id}`"
-        display-class="text-caption text-muted"
-        @edit="startEditTitle"
-        @commit="commitTitle"
-        @cancel="cancelEdit"
-      />
-    </ColumnCell>
-
+  <ColumnRow kind="sub" class="py-1" :data-testid="`timer-entry-${entry.id}`">
     <!--
-      One fixed-width slot for either a stopped entry's start–stop range field
-      or a running entry's single start field plus the "now" label, so the
-      slot (and the duration column after it) never shifts between rows.
+      The row leads with its times in a fixed-width slot on the title column's edge: a stopped
+      entry's range field, or a running entry's start field with a separator and "now" in a box
+      sized by an invisible `00:00`, so starts, dashes and ends line up. While the title is edited,
+      its editor follows the times.
     -->
     <ColumnCell
       :columns="columns"
-      col="project"
-      to="issue"
-      :narrow="{ col: [3, 5], row: 1 }"
-      class="flex min-w-0 items-center justify-end gap-1.5 @max-[40rem]/list:justify-start"
+      col="title"
+      to="project"
+      :narrow="{ col: [3, 4], row: 1 }"
+      class="flex min-w-0 items-center gap-3"
     >
-      <!--
-        Both kinds of entry put their times in the same fixed-width slot, right-aligned against
-        the duration: a stopped entry's range field, or a running entry's start field
-        with a separator and "now" in a box sized by an invisible `00:00`, so starts, dashes
-        and ends line up. Both frames therefore have the same width.
-      -->
-      <div
-        v-if="entry.stoppedAt"
-        data-entry-times-slot
-        class="flex w-28 shrink-0 justify-end @max-[40rem]/list:justify-start"
-      >
+      <div data-entry-times-slot class="-ms-2 flex w-32 shrink-0">
         <TimeField
+          v-if="entry.stoppedAt"
           v-model="timesModel"
           range
           clamp-seconds
-          size="xs"
+          size="sm"
           variant="none"
           :ui="rangeFieldUi"
           :separator="t('timerView.entryRow.separator')"
@@ -219,16 +203,10 @@ async function onDelete() {
           class="w-full"
           @commit="commitTimes"
         />
-      </div>
-      <div
-        v-else
-        data-entry-times-slot
-        class="flex w-28 shrink-0 justify-end @max-[40rem]/list:justify-start"
-      >
-        <div :class="[TIME_FRAME, TIME_TEXT]">
+        <div v-else :class="[TIME_FRAME, TIME_TEXT]">
           <TimeField
             v-model="timesModel.start"
-            size="xs"
+            size="sm"
             variant="none"
             :ui="startFieldUi"
             :label="t('timerView.entryRow.startLabel')"
@@ -248,6 +226,43 @@ async function onDelete() {
           </span>
         </div>
       </div>
+      <InlineEditText
+        v-if="editingField === 'title'"
+        v-model="titleValue"
+        editing
+        class="flex-1"
+        :display-value="entry.taskName ?? ''"
+        :placeholder="t('timerView.noTask')"
+        :field-label="t('timerView.entryRow.titleLabel')"
+        :display-testid="`timer-entry-title-display-${entry.id}`"
+        :input-testid="`timer-entry-title-input-${entry.id}`"
+        @commit="commitTitle"
+        @cancel="cancelEdit"
+      />
+    </ColumnCell>
+
+    <!-- The title editor's quiet trigger, at the issue column's end, next to the row's figures. -->
+    <ColumnCell
+      :columns="columns"
+      col="issue"
+      :narrow="{ col: [4, 5], row: 1 }"
+      class="flex justify-end"
+    >
+      <UTooltip :text="t('timerView.entryRow.editTitleLabel')" :content="{ side: 'top' }">
+        <UButton
+          icon="i-lucide-pencil"
+          variant="ghost"
+          square
+          size="sm"
+          color="neutral"
+          class="size-7 justify-center text-muted hover:text-primary focus-visible:text-primary"
+          :ui="{ leadingIcon: 'size-4' }"
+          :aria-label="t('timerView.entryRow.editTitleLabel')"
+          :aria-pressed="editingField === 'title'"
+          :data-testid="`timer-entry-title-${entry.id}`"
+          @click="startEditTitle"
+        />
+      </UTooltip>
     </ColumnCell>
 
     <ColumnCell

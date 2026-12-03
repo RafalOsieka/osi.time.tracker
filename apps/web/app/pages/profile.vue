@@ -83,15 +83,18 @@ function onTimezoneChange(value: string | undefined) {
 </script>
 
 <template>
-  <!-- The shared header (the title and the page's one autosave note) and the same 24px gap to the
-       content as every page. Each section is a row: its title and a short description in a narrow
-       column on the left, its fields in a card capped at about 400px of field width on the right
-       (stacked on narrow screens). -->
+  <!-- The shared header (the title, the page's one autosave note as its subtitle) and the same 24px
+       gap to the content as every page. Each section is a row: its title and a short description
+       in a narrow column on the left, the title level with the card's first label (the card's 24px
+       padding less the taller heading line), its fields in a card capped at about 400px of field
+       width on the right (stacked on narrow screens). -->
   <div data-testid="page-profile" class="space-y-6">
     <PageHeader :title="t('profile.title')">
-      <p class="m-0 text-sm text-muted" data-testid="profile-changes-note">
-        {{ t('profile.changesNote') }}
-      </p>
+      <template #subtitle>
+        <p class="m-0 text-sm text-muted" data-testid="profile-changes-note">
+          {{ t('profile.changesNote') }}
+        </p>
+      </template>
     </PageHeader>
 
     <div class="grid gap-6">
@@ -99,11 +102,11 @@ function onTimezoneChange(value: string | undefined) {
         class="grid gap-x-10 gap-y-4 lg:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-account-heading"
       >
-        <div class="grid content-start gap-1">
+        <div class="grid content-start gap-1 lg:pt-5.5">
           <h2 id="profile-account-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.account') }}
           </h2>
-          <p class="m-0 text-sm text-balance text-muted">{{ t('profile.accountDescription') }}</p>
+          <p class="m-0 text-sm text-pretty text-muted">{{ t('profile.accountDescription') }}</p>
         </div>
         <UCard :ui="{ body: 'grid gap-5 p-6 sm:p-6' }">
           <UFormField
@@ -143,11 +146,11 @@ function onTimezoneChange(value: string | undefined) {
         class="grid gap-x-10 gap-y-4 lg:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-preferences-heading"
       >
-        <div class="grid content-start gap-1">
+        <div class="grid content-start gap-1 lg:pt-5.5">
           <h2 id="profile-preferences-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.preferences') }}
           </h2>
-          <p class="m-0 text-sm text-balance text-muted">
+          <p class="m-0 text-sm text-pretty text-muted">
             {{ t('profile.preferencesDescription') }}
           </p>
         </div>

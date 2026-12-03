@@ -31,10 +31,11 @@ const ICON_UI = { base: 'size-8 justify-center text-muted', leadingIcon: 'size-4
 const EDIT_CLASS = 'hover:text-highlighted focus-visible:text-highlighted';
 const DELETE_CLASS = 'hover:bg-error/10 hover:text-error focus-visible:text-error';
 
-/** A pressed action keeps a fill while its dialog is open. */
+/** A pressed action keeps a fill while its dialog is open (the soft extra pill a deeper one). */
 function pressedClass(action: 'extra' | 'edit' | 'delete') {
   if (pressed !== action) return undefined;
-  return action === 'delete' ? 'bg-error/10 text-error' : 'bg-elevated text-highlighted';
+  if (action === 'delete') return 'bg-error/10 text-error';
+  return action === 'extra' ? 'bg-accented text-highlighted' : 'bg-elevated text-highlighted';
 }
 </script>
 
@@ -50,9 +51,9 @@ function pressedClass(action: 'extra' | 'edit' | 'delete') {
         :icon="extraIcon"
         :label="extraText"
         color="neutral"
-        variant="outline"
+        variant="soft"
         size="sm"
-        class="me-1"
+        class="text-default"
         :class="pressedClass('extra')"
         :disabled="extraDisabled"
         :aria-label="extraLabel"
