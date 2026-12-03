@@ -6,12 +6,12 @@ export type AuthUser = { id: string; email: string } & ProfileDto;
 
 export const loginSchema = z.object({
   email: z
-    .string({ error: 'errors.auth.credentialsRequired' })
+    .string({ error: 'error.authCredentialsRequired' })
     .trim()
-    .min(1, { error: 'errors.auth.credentialsRequired' }),
+    .min(1, { error: 'error.authCredentialsRequired' }),
   password: z
-    .string({ error: 'errors.auth.credentialsRequired' })
-    .min(1, { error: 'errors.auth.credentialsRequired' }),
+    .string({ error: 'error.authCredentialsRequired' })
+    .min(1, { error: 'error.authCredentialsRequired' }),
 });
 
 export type LoginDto = z.infer<typeof loginSchema>;

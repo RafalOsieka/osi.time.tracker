@@ -112,7 +112,7 @@ async function commitTitle() {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -141,7 +141,7 @@ async function commitProject(value: string | null) {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -193,7 +193,7 @@ async function linkRemoteIssue(payload: {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -208,7 +208,7 @@ async function unlinkRemoteIssue() {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 </script>

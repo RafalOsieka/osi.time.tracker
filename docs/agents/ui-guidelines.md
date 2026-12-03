@@ -62,7 +62,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
   - Quiet and icon-only actions in a header, toolbar or row: `neutral` `ghost` (the day's Remote Sync link in `pages/timer.vue`).
   - A table row's actions: the soft tiles of `RowActions`; a lone icon-only Delete elsewhere is the same `error` `soft` `square` tile (the preset's Delete in `pages/reports/client.vue`); a destructive confirm: `error` solid, `useAppConfirm()`'s default.
 - A trigger shows it is pressed while its dialog or popover is open (`ListHeader :pressed`, `RowActions :pressed`, `aria-expanded`; `docs/behavior/ui-accessibility.md`).
-- Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` → `$csrfFetch` `DELETE` → refresh → `toast.success`; a failure is `toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')))` (`pages/projects.vue`).
+- Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` → `$csrfFetch` `DELETE` → refresh → `toast.success`; a failure is `toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')))` (`pages/projects.vue`).
 - Data: a page loads with `useAsyncData` and `useRequestFetch()`, so server rendering sends the session; changes go through `useNuxtApp().$csrfFetch`.
 - Where an error shows: a field's own problem under the field (`UFormField :error`, also for a server error tied to that field); an action's failure in a toast; a failed load in `LoadError`, never followed by an empty state.
 - Nothing to show: `EmptyState` when the user has never made one; one `text-muted` line in place of the content when only the chosen period or day is empty.
@@ -99,7 +99,7 @@ Not to copy:
 
 ## Content and translations
 
-- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*`, and a few under `errors.*` (`errors.unexpected`, `errors.auth.*`); the client translates them; each area words its own buttons (`trackers.cancelButton`). A page's failed load is `<area>.loadError` (`dashboard.loadError`).
+- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*` and the client translates them, falling back to `error.unexpected`; each area words its own buttons (`trackers.cancelButton`). A page's failed load is `<area>.loadError` (`dashboard.loadError`).
 - Use the `GLOSSARY.md` terms, and in Polish their `_Polish_` words, inflected. English copy writes them in lowercase mid-sentence ("No projects yet").
 - Counts: `t(key, params, count)`; Polish messages have three forms, `one | few | many` (`apps/web/i18n/plural-rules.ts`).
 - Labels name the action ("New project"); an empty state gives a title, one line saying what the thing is, and the action; a `\n` in a message starts a new line (`EmptyState`, `AlertBody`).

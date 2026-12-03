@@ -64,7 +64,7 @@ describeBootstrap('bootstrap user login', async () => {
     const { res, jar } = await login('bootstrap.admin@example.com', 'not-the-password');
 
     expect(res.status).toBe(401);
-    expect((await res.json())?.data?.messageKey).toBe('errors.auth.invalidCredentials');
+    expect((await res.json())?.data?.messageKey).toBe('error.authInvalidCredentials');
     expect(jar.has('osi-session')).toBe(false);
   });
 

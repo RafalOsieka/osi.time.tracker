@@ -90,7 +90,7 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
     await fetchTrackers();
     toast.success(t('trackers.toastDeletedSummary'), t('trackers.toastDeletedDetail'));
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   }
 }

@@ -290,12 +290,12 @@ describe('TrackerFormDialog save', () => {
   });
 
   it('shows any other server error as a toast', async () => {
-    csrfFetchMock.mockRejectedValue(serverError('errors.unexpected'));
+    csrfFetchMock.mockRejectedValue(serverError('error.unexpected'));
     const wrapper = await openDialog(null);
 
     await fillAndSubmit(wrapper, { name: 'New Tracker', baseUrl: 'https://op.example.com' });
 
-    expect(toastErrorMock).toHaveBeenCalledWith('errors.unexpected');
+    expect(toastErrorMock).toHaveBeenCalledWith('error.unexpected');
     expect(wrapper.find('[data-testid="tracker-name-error"]').exists()).toBe(false);
     expect(wrapper.emitted('saved')).toBeUndefined();
   });

@@ -319,7 +319,7 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
     closeDialog();
     emit('saved');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     if (
       key === 'error.projectNameRequired' ||
       key === 'error.projectNameDuplicate' ||

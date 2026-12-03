@@ -199,7 +199,7 @@ async function onSaveStartedAt() {
     await updateStartedAt(combined);
     startEditorOpen.value = false;
   } catch (err) {
-    startEditorError.value = t(extractCaughtMessageKey(err, 'errors.unexpected'));
+    startEditorError.value = t(extractCaughtMessageKey(err, 'error.unexpected'));
   } finally {
     savingStartedAt.value = false;
   }

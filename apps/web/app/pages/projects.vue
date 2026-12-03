@@ -67,7 +67,7 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
     await fetchProjects();
     toast.success(t('projects.toastDeletedSummary'), t('projects.toastDeletedDetail'));
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   }
 }

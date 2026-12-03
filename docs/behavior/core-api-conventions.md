@@ -55,7 +55,7 @@ API errors SHALL use the `{ messageKey, params }` contract and SHALL NOT return 
 
 ### Requirement: ZodError maps to the locale-agnostic messageKey contract
 
-A validation failure SHALL be translated into `{ messageKey, params }` from its first issue: a dot-notation message key authored in the schema, with `params` carrying `min`, `max`, `expected` and custom schema params when present. `received` SHALL NOT be emitted. An issue whose message is not a recognizable key SHALL fall back to `errors.unexpected`. Raw (English) validation messages SHALL NOT be returned to the client.
+A validation failure SHALL be translated into `{ messageKey, params }` from its first issue: a dot-notation message key authored in the schema, with `params` carrying `min`, `max`, `expected` and custom schema params when present. `received` SHALL NOT be emitted. An issue whose message is not a recognizable key SHALL fall back to `error.unexpected`. Raw (English) validation messages SHALL NOT be returned to the client.
 
 #### Scenario: Missing name maps to a message key
 
@@ -75,7 +75,7 @@ A validation failure SHALL be translated into `{ messageKey, params }` from its 
 #### Scenario: Unmapped issue falls back to a safe key
 
 - **WHEN** a validation issue carries a message that is not a dot-notation message key
-- **THEN** the translator returns `{ messageKey: 'errors.unexpected' }`
+- **THEN** the translator returns `{ messageKey: 'error.unexpected' }`
 
 ### Requirement: Request bodies are validated and typed from one zod schema
 

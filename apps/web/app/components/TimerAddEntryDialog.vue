@@ -158,7 +158,7 @@ async function onSave() {
     close();
     emit('added', created);
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   } finally {
     saving.value = false;

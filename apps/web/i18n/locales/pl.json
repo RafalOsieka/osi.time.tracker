@@ -840,18 +840,12 @@
     "extensionOriginUnapproved": "Ta Time Tracker App nie jest zatwierdzona w rozszerzeniu OSI.",
     "reportMonthInvalid": "Wprowadź prawidłowy miesiąc.",
     "dashboardPeriodInvalid": "Wybierz tydzień, miesiąc lub rok.",
-    "dashboardDateInvalid": "Wprowadź prawidłową datę."
-  },
-  "errors": {
-    "auth": {
-      "credentialsRequired": "E-mail i hasło są wymagane.",
-      "invalidCredentials": "Nieprawidłowe dane logowania."
-    },
-    "profile": {
-      "invalidTimezone": "Wybierz prawidłową strefę czasową.",
-      "displayNameRequired": "Podaj nazwę wyświetlaną.",
-      "displayNameTooLong": "Nazwa wyświetlana może mieć maksymalnie {max} znaków."
-    },
+    "dashboardDateInvalid": "Wprowadź prawidłową datę.",
+    "authCredentialsRequired": "E-mail i hasło są wymagane.",
+    "authInvalidCredentials": "Nieprawidłowe dane logowania.",
+    "profileInvalidTimezone": "Wybierz prawidłową strefę czasową.",
+    "profileDisplayNameRequired": "Podaj nazwę wyświetlaną.",
+    "profileDisplayNameTooLong": "Nazwa wyświetlana może mieć maksymalnie {max} znaków.",
     "unexpected": "Wystąpił nieoczekiwany błąd."
   }
 }

@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   if (!user || !isPasswordValid) {
     throw createError({
       status: 401,
-      data: { messageKey: 'errors.auth.invalidCredentials' } satisfies ApiMessage,
+      data: { messageKey: 'error.authInvalidCredentials' } satisfies ApiMessage,
     });
   }
 

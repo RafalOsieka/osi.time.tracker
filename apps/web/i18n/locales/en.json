@@ -835,18 +835,12 @@
     "extensionOriginUnapproved": "This Time Tracker App is not approved in the OSI extension.",
     "reportMonthInvalid": "Enter a valid month.",
     "dashboardPeriodInvalid": "Choose a week, a month or a year.",
-    "dashboardDateInvalid": "Enter a valid date."
-  },
-  "errors": {
-    "auth": {
-      "credentialsRequired": "Email and password are required.",
-      "invalidCredentials": "Invalid credentials."
-    },
-    "profile": {
-      "invalidTimezone": "Choose a valid time zone.",
-      "displayNameRequired": "Enter a display name.",
-      "displayNameTooLong": "The display name can have at most {max} characters."
-    },
+    "dashboardDateInvalid": "Enter a valid date.",
+    "authCredentialsRequired": "Email and password are required.",
+    "authInvalidCredentials": "Invalid credentials.",
+    "profileInvalidTimezone": "Choose a valid time zone.",
+    "profileDisplayNameRequired": "Enter a display name.",
+    "profileDisplayNameTooLong": "The display name can have at most {max} characters.",
     "unexpected": "An unexpected error occurred."
   }
 }

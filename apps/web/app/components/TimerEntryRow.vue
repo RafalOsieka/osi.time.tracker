@@ -100,7 +100,7 @@ async function commitTitle() {
       emit('changed');
     }
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
     titleValue.value = entry.taskName ?? '';
   }
@@ -131,7 +131,7 @@ async function commitTimes() {
     });
     emit('changed');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
     // KNOWN LIMITATION (accepted, not fixed): this correctly resets the
     // underlying value, but reka-ui 2.10.4's range TimeRangeFieldRoot seeds
@@ -158,7 +158,7 @@ async function onDelete() {
     await $csrfFetch(`/api/time-entries/${entry.id}`, { method: 'DELETE' });
     emit('deleted');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   } finally {
     deleting.value = false;

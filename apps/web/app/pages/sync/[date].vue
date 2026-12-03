@@ -505,7 +505,7 @@ async function linkRemoteIssue(
       void ensureRemoteLogsLoaded(toPickerConfig(row.config), [payload.remoteIssueId], true);
     }
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -874,7 +874,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
     await retryRemoteLogs(row);
     toast.success(t('remoteSync.linkSuccessToast'));
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   } finally {
     reconciling.value = false;
   }
@@ -913,7 +913,7 @@ async function deleteLinkedEntry(
         }
         toast.error(t(outcome.messageKey));
       } catch (err) {
-        toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+        toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
       } finally {
         reconciling.value = false;
       }

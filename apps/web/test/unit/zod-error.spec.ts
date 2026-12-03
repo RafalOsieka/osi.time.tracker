@@ -66,13 +66,13 @@ describe('mapZodError', () => {
     }
   });
 
-  it('yields fallback errors.unexpected for unmapped issues', () => {
+  it('yields fallback error.unexpected for unmapped issues', () => {
     const schema = z.object({ age: z.number() });
     const result = schema.safeParse({ age: 'not-a-number' });
     expect(result.success).toBe(false);
     if (!result.success) {
       const mapped = mapZodError(result.error);
-      expect(mapped).toEqual({ messageKey: 'errors.unexpected' });
+      expect(mapped).toEqual({ messageKey: 'error.unexpected' });
     }
   });
 });

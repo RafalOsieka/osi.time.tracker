@@ -169,12 +169,12 @@ When seeding is enabled and `BOOTSTRAP_USER_TIMEZONE` is neither `UTC` nor a sup
 
 ### Requirement: Client-side validation of the login form
 
-The login form SHALL validate credentials client-side with the same schema the server uses before submitting, so an empty email or password is caught without a request, showing the `errors.auth.credentialsRequired` key the server returns. The server SHALL stay authoritative. A failed server login SHALL render a translated form-level error announced to assistive technology, with both inputs marked `aria-invalid` and associated via `aria-describedby`.
+The login form SHALL validate credentials client-side with the same schema the server uses before submitting, so an empty email or password is caught without a request, showing the `error.authCredentialsRequired` key the server returns. The server SHALL stay authoritative. A failed server login SHALL render a translated form-level error announced to assistive technology, with both inputs marked `aria-invalid` and associated via `aria-describedby`.
 
 #### Scenario: Empty credentials blocked client-side
 
 - **WHEN** the user submits the login form with an empty email or password
-- **THEN** the form SHALL show the `errors.auth.credentialsRequired` message and SHALL NOT send a request
+- **THEN** the form SHALL show the `error.authCredentialsRequired` message and SHALL NOT send a request
 
 #### Scenario: Failed server login shown as form-level error
 

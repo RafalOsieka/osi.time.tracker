@@ -164,7 +164,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
     closeDialog();
     emit('saved');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     if (
       key === 'error.trackerNameRequired' ||
       key === 'error.trackerNameDuplicate' ||
