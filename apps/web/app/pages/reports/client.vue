@@ -404,10 +404,9 @@ async function onExport() {
                   <UButton
                     type="button"
                     icon="i-lucide-trash-2"
-                    color="neutral"
-                    variant="ghost"
+                    color="error"
+                    variant="soft"
                     square
-                    class="text-muted hover:bg-error/10 hover:text-error focus-visible:text-error"
                     :aria-label="t('clientReport.deletePreset')"
                     data-testid="client-report-delete-preset"
                     @click="onDelete"

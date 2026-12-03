@@ -59,7 +59,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
   - The main action: `primary` solid, one per view (the create button in `TableHeader`, a dialog's submit, `EmptyState`'s call to action). While `EmptyState` shows, the header button is `quiet`, so the page keeps one primary.
   - Cancel, Retry and secondary actions: `neutral` `outline` (`FormDialogFooter`, `ConfirmModal`).
   - Quiet and icon-only actions in a header, toolbar or row: `neutral` `ghost` (the day's Remote Sync link in `pages/timer.vue`).
-  - A table row's actions: the soft tiles of `RowActions`; a destructive confirm: `error` solid, `useAppConfirm()`'s default.
+  - A table row's actions: the soft tiles of `RowActions`; a lone icon-only Delete elsewhere is the same `error` `soft` `square` tile (the preset's Delete in `pages/reports/client.vue`); a destructive confirm: `error` solid, `useAppConfirm()`'s default.
 - A trigger shows it is pressed while its dialog or popover is open (`TableHeader :pressed`, `RowActions :pressed`, `aria-expanded`; `docs/behavior/ui-accessibility.md`).
 - Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` → `$csrfFetch` `DELETE` → refresh → `toast.success`; a failure is `toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')))` (`pages/projects.vue`).
 - Data: a page loads with `useAsyncData` and `useRequestFetch()`, so server rendering sends the session; changes go through `useNuxtApp().$csrfFetch`.
