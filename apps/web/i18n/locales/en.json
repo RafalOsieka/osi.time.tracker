@@ -62,8 +62,8 @@
   },
   "dashboard": {
     "pageTitle": "Dashboard",
-    "loading": "Loading the Dashboard",
-    "loadError": "The Dashboard could not be loaded.",
+    "loading": "Loading the dashboard",
+    "loadError": "The dashboard could not be loaded.",
     "periodKind": "Period length",
     "kind": {
       "week": "Week",
@@ -85,12 +85,12 @@
       "tracker": "Tracker"
     },
     "groupsCaption": {
-      "project": "Time by Project",
-      "tracker": "Time by Tracker"
+      "project": "Time by project",
+      "tracker": "Time by tracker"
     },
     "chartCaption": {
-      "project": "Time by Project per {bucket}",
-      "tracker": "Time by Tracker per {bucket}"
+      "project": "Time by project per {bucket}",
+      "tracker": "Time by tracker per {bucket}"
     },
     "chartBucket": {
       "day": "day",
@@ -594,8 +594,8 @@
       "unknownCreateRetryAccept": "Retry create"
     },
     "state": {
-      "noProject": "This task has no Project, so it cannot be reviewed for a remote push.",
-      "noTracker": "This task's Project has no active tracker.",
+      "noProject": "This task has no project, so it cannot be reviewed for a remote push.",
+      "noTracker": "This task's project has no active tracker.",
       "systemNotImplemented": "This task's remote system ({systemType}) is not supported yet.",
       "unlinked": "This task is not linked to a remote issue yet.",
       "activityLoading": "Loading required remote fields\u2026",
