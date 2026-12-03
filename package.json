@@ -32,11 +32,11 @@
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
-    "@typescript-eslint/parser": "^8.72.1",
-    "eslint": "^10.14.0",
-    "eslint-config-prettier": "^10.1.8",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-better-tailwindcss": "^4.11.0",
-    "eslint-plugin-oxlint": "^1.92.0",
+    "eslint-plugin-oxlint": "1.94.0",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "typescript": "^6.0.3",
     "vite-plus": "catalog:"
@@ -50,7 +50,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "^26.13.0",
+      "version": "^26.14.0",
       "onFail": "download"
     },
     "packageManager": {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
-import { flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { ref } from 'vue';
 import TimerPage from '../../app/pages/timer.vue';
@@ -235,6 +235,9 @@ function entry(overrides: Partial<Entry>): Entry {
 }
 
 describe('timer view page', () => {
+  // A page left mounted keeps reacting to the shared mock state and its stubs count re-renders.
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockState.feed = { entries: [], hasMore: false, nextBefore: null };
@@ -796,16 +799,11 @@ describe('timer view page', () => {
       vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
     });
     afterEach(() => {
-      // Unmount so a previous page's sentinel observer never answers for the next test.
-      mounted.splice(0).forEach((wrapper) => wrapper.unmount());
       vi.unstubAllGlobals();
     });
 
-    const mounted: Array<Awaited<ReturnType<typeof mountSuspended>>> = [];
-    async function mountPage() {
-      const wrapper = await mountSuspended(TimerPage, { global: { stubs: commonStubs } });
-      mounted.push(wrapper);
-      return wrapper;
+    function mountPage() {
+      return mountSuspended(TimerPage, { global: { stubs: commonStubs } });
     }
 
     it('loads older days when the list end comes into range', async () => {
