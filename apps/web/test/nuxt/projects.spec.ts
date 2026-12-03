@@ -41,6 +41,8 @@ let mockTrackers: Tracker[] = [];
 let mockProjects: Project[] = [];
 /** When true, the projects list mock reports pending with no data (loading gate tests). */
 let projectsListPending = false;
+/** When set, the projects list mock reports this load error with no data. */
+let projectsListError: Error | null = null;
 
 mockNuxtImport('$fetch', () => fetchMock);
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
@@ -59,20 +61,24 @@ mockNuxtImport('useAsyncData', () => {
     fetcher: () => Promise<Tracker[] | Project[]>,
     opts?: { immediate?: boolean },
   ) => {
-    const data = ref<Tracker[] | Project[] | null>(projectsListPending ? null : mockProjects);
+    const data = ref<Tracker[] | Project[] | null>(
+      projectsListPending || projectsListError ? null : mockProjects,
+    );
     const pending = ref(projectsListPending);
+    const error = ref(projectsListError);
     const refresh = vi.fn(async () => {
       pending.value = true;
       try {
         data.value = await fetcher();
+        error.value = null;
       } finally {
         pending.value = false;
       }
     });
-    if (opts?.immediate !== false && !projectsListPending) {
+    if (opts?.immediate !== false && !projectsListPending && !projectsListError) {
       data.value = mockProjects;
     }
-    return { data, pending, refresh };
+    return { data, pending, error, refresh };
   };
 });
 
@@ -187,6 +193,7 @@ describe('projects page', () => {
     mockTrackers = [];
     mockProjects = [];
     projectsListPending = false;
+    projectsListError = null;
     fetchMock.mockImplementation((url: string) =>
       Promise.resolve(String(url).includes('trackers') ? mockTrackers : mockProjects),
     );
@@ -262,6 +269,39 @@ describe('projects page', () => {
 
     expect(wrapper.find('[data-testid="projects-empty-state"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="projects-table"]').attributes('data-loading')).toBe('true');
+  });
+
+  it('shows a failed load with Retry instead of the empty state, and loads again on Retry', async () => {
+    projectsListError = new Error('offline');
+
+    const wrapper = await mountSuspended(ProjectsPage, {
+      global: { stubs: commonStubs },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="projects-empty-state"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="projects-load-error"]').text()).toContain(
+      'projects.loadError',
+    );
+
+    mockProjects = [
+      {
+        id: '1',
+        name: 'Alpha',
+        trackerId: null,
+        trackerName: null,
+        trackerSystemType: null,
+        remoteProjectId: null,
+        remoteProjectTitle: null,
+        recentTrackedSeconds: 0,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    await wrapper.find('[data-testid="projects-load-error-retry"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="projects-load-error"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="projects-table"]').exists()).toBe(true);
   });
 
   it('4.7b renders project rows when projects exist without a tracker filter', async () => {

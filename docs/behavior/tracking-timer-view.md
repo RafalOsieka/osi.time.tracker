@@ -398,6 +398,11 @@ The first page SHALL show the newest seven activity days (`tracking-api`); a use
 - **WHEN** the user has no time entries at all
 - **THEN** the page SHALL render the never-tracked empty state whose CTA focuses the timer widget and SHALL NOT offer "load more"
 
+#### Scenario: A failed first load says so and offers a retry
+
+- **WHEN** the first feed request fails and no entries are shown
+- **THEN** the page SHALL show the failure with a retry action instead of the never-tracked empty state, and a successful retry SHALL show the day list
+
 #### Scenario: Load more pages further back
 
 - **WHEN** the user activates "load more" while `hasMore` is true

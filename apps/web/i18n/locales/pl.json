@@ -1,6 +1,7 @@
 ﻿{
   "common": {
-    "openCalendar": "Otwórz kalendarz"
+    "openCalendar": "Otwórz kalendarz",
+    "retryLoading": "Ponów wczytywanie"
   },
   "auth": {
     "emailLabel": "E-mail",
@@ -189,6 +190,7 @@
   "trackers": {
     "pageTitle": "Trackery",
     "newButton": "Nowy tracker",
+    "loadError": "Nie udało się wczytać trackerów.",
     "columnName": "Nazwa",
     "columnSystemType": "Typ trackera",
     "columnBaseUrl": "Adres URL",
@@ -294,6 +296,7 @@
   "projects": {
     "pageTitle": "Projekty",
     "newButton": "Nowy projekt",
+    "loadError": "Nie udało się wczytać projektów.",
     "columnName": "Nazwa",
     "columnTracker": "Tracker",
     "columnRecent": "Ostatnie 30 dni",
@@ -344,6 +347,7 @@
       "duration": "Czas"
     },
     "pageTitle": "Stoper",
+    "loadError": "Nie udało się wczytać wpisów czasu.",
     "neverTrackedTitle": "Brak wpisów czasu",
     "neverTrackedMessage": "Zacznij od pola stopera u góry. Wpisy z przeszłości dodasz przez „Nowy wpis”.",
     "neverTrackedCta": "Wpisz, nad czym pracujesz",

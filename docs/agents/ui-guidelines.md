@@ -35,7 +35,8 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 | `useAppConfirm()` | Asking before an action that deletes or cannot be undone | A `UModal` of the screen's own for a yes or no | `composables/use-app-confirm.ts` |
 | `useAppToast()` | An action's outcome: `success(...)`, `error(t(messageKey))` | What must stay on screen; `useToast()` directly | `composables/use-app-toast.ts` |
 | `UModal` + `UForm` + `FormDialogFooter` | Creating or editing a record | A confirmation: `useAppConfirm()` | `components/TrackerFormDialog.vue` |
-| `UAlert` `warning` `subtle` | A failed load, or a condition the page must explain, with its Retry | An action's failure: a toast | `pages/sync/[date].vue` |
+| `LoadError` | A failed load, in place of what it could not load, with its Retry | An action's failure: a toast | `components/LoadError.vue` |
+| `UAlert` `warning` `subtle` | A condition the page must explain (Trackers that could not answer, a preset with removed Trackers) | A failed load: `LoadError` | `pages/sync/[date].vue` |
 | `StatCard` | One summary figure with its label and an optional caption | Any other card | `components/StatCard.vue` |
 | `PeriodStepper` + `PeriodLabel` | Stepping through days, months or periods in a page header |  | `pages/reports/monthly.vue` |
 | `UInputDate` (`range` for two ends) | Dates | `<input type="date">` | `components/TimerAddEntryDialog.vue` |
@@ -62,7 +63,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 - A trigger shows it is pressed while its dialog or popover is open (`TableHeader :pressed`, `RowActions :pressed`, `aria-expanded`; `docs/behavior/ui-accessibility.md`).
 - Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` → `$csrfFetch` `DELETE` → refresh → `toast.success`; a failure is `toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')))` (`pages/projects.vue`).
 - Data: a page loads with `useAsyncData` and `useRequestFetch()`, so server rendering sends the session; changes go through `useNuxtApp().$csrfFetch`.
-- Where an error shows: a field's own problem under the field (`UFormField :error`, also for a server error tied to that field); an action's failure in a toast; a failed load in a `UAlert`.
+- Where an error shows: a field's own problem under the field (`UFormField :error`, also for a server error tied to that field); an action's failure in a toast; a failed load in `LoadError`, never followed by an empty state.
 - Nothing to show: `EmptyState` when the user has never made one; one `text-muted` line in place of the content when only the chosen period or day is empty.
 
 ## Styles
@@ -78,15 +79,15 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 
 ## Patterns and states
 
-- List page: `pages/projects.vue`. `TableHeader`, then `EmptyState` or the `UTable` with `RowActions`, the form dialog and `useAppConfirm()`; `isEmpty` waits for the load, so the empty state never flashes. Departs: a failed load shows the empty state instead of an error. `pages/trackers.vue` is the same with an extra Import tile.
+- List page: `pages/projects.vue`. `TableHeader`, then `EmptyState` or the `UTable` with `RowActions`, the form dialog and `useAppConfirm()`; `isEmpty` waits for the load and is false after a failed one, so the empty state never flashes and `LoadError` takes its place. `pages/trackers.vue` is the same with an extra Import tile.
 - Form dialog: `components/TrackerFormDialog.vue`. `UModal` with `title`, `v-model:open` and `@saved`; focus on the first field (`:content="{ onOpenAutoFocus }"`); `UForm :validate` calling `validateSchemaWithI18n(state, <shared zod schema>, t)`; controls `class="w-full"`; an optional field says so in its `hint`; `FormDialogFooter` inside the form; a toast after saving.
 - Settings page: `pages/profile.vue`. Section rows: the heading and one line of description on the left, a `UCard` of fields on the right; each field saves on blur or change and only a failure toasts.
-- Grouped list: `pages/timer.vue`. A `ColumnList` of days and Task groups, rows edited in place. Departs: like the list pages, a failed load shows the first-use empty state.
+- Grouped list: `pages/timer.vue`. A `ColumnList` of days and Task groups, rows edited in place.
 - Period overview: `pages/index.vue`. `PageHeader` with a `UFieldGroup` toggle and a `PeriodStepper`, a `StatCard` grid, then panels.
 - Loading: a `USkeleton` in the content's shape inside a container with `aria-busy="true"` and an `aria-label` (`timer-view-loading` in `pages/timer.vue`); a `UTable` takes `:loading` and an empty `#empty` slot; an action in progress is `:loading` on its button.
 - Empty: see How to choose; `EmptyState`'s call to action names the action exactly as the header button does.
 - No results: no screen filters or searches a list yet; ask before adding one. Inside a picker, one muted line (`remoteIssuePicker.emptyResults` in `components/RemoteIssuePicker.vue`).
-- Error: a failed load is a `UAlert` `color="warning"` `variant="subtle"` with a Lucide icon, `role="alert"`, `t(messageKey)` and a `neutral` `outline` Retry with `i-lucide-refresh-cw` in `#actions` (`pages/sync/[date].vue`; `apps/extension/src/ui/OptionsPage.vue` the same with `i-lucide-rotate-cw`). Departs: `pages/index.vue`, `pages/reports/monthly.vue` and `pages/reports/client.vue` still show a `<p class="text-error" role="alert">`.
+- Error: a failed load is `LoadError` with `t(extractCaughtMessageKey(error, '<area>.loadError'))`, `retrying` while it loads again, in place of the content and its empty state (`pages/projects.vue`). The extension builds the same `UAlert` by hand (`apps/extension/src/ui/OptionsPage.vue`). Departs: `pages/index.vue`, `pages/reports/monthly.vue` and `pages/reports/client.vue` still show a `<p class="text-error" role="alert">`.
 
 Not to copy:
 

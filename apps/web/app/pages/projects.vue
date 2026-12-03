@@ -12,12 +12,20 @@ const requestFetch = useRequestFetch();
 const {
   data: projectsData,
   pending: projectsPending,
+  error: projectsError,
   refresh: fetchProjects,
 } = useAsyncData('projects', () => requestFetch<ProjectDto[]>('/api/projects'));
 
 const projects = computed(() => projectsData.value ?? []);
-// Only once the list has loaded, so the empty state never flashes while it is in flight.
-const isEmpty = computed(() => !projectsPending.value && projects.value.length === 0);
+// The last error stays until the next answer, so a retry keeps it on screen while it loads.
+const loadErrorKey = computed(() =>
+  projectsError.value ? extractCaughtMessageKey(projectsError.value, 'projects.loadError') : null,
+);
+// Only once the list has loaded, so the empty state never flashes while it is in flight, and
+// never for a list that failed to load.
+const isEmpty = computed(
+  () => !projectsPending.value && !loadErrorKey.value && projects.value.length === 0,
+);
 const dialogOpen = ref(false);
 const editingProject = ref<ProjectDto | null>(null);
 /** The row tile whose dialog is open, so it shows as pressed behind the scrim. */
@@ -157,8 +165,16 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       @create="openCreate"
     />
 
+    <LoadError
+      v-if="loadErrorKey"
+      :message="t(loadErrorKey)"
+      :retrying="projectsPending"
+      testid="projects-load-error"
+      @retry="fetchProjects()"
+    />
+
     <EmptyState
-      v-if="isEmpty"
+      v-else-if="isEmpty"
       icon="i-lucide-briefcase"
       :title="t('projects.emptyStateTitle')"
       :message="t('projects.emptyState')"

@@ -1,6 +1,7 @@
 {
   "common": {
-    "openCalendar": "Open calendar"
+    "openCalendar": "Open calendar",
+    "retryLoading": "Retry loading"
   },
   "auth": {
     "emailLabel": "Email",
@@ -189,6 +190,7 @@
   "trackers": {
     "pageTitle": "Trackers",
     "newButton": "New tracker",
+    "loadError": "The trackers could not be loaded.",
     "columnName": "Name",
     "columnSystemType": "Tracker type",
     "columnBaseUrl": "Base URL",
@@ -294,6 +296,7 @@
   "projects": {
     "pageTitle": "Projects",
     "newButton": "New project",
+    "loadError": "The projects could not be loaded.",
     "columnName": "Name",
     "columnTracker": "Tracker",
     "columnRecent": "Last 30 days",
@@ -339,6 +342,7 @@
   "timerView": {
     "columns": { "task": "Task", "project": "Project", "issue": "Issue", "duration": "Duration" },
     "pageTitle": "Timer",
+    "loadError": "The time entries could not be loaded.",
     "neverTrackedTitle": "No time entries yet",
     "neverTrackedMessage": "Start in the timer field at the top. Add past entries with “New entry”.",
     "neverTrackedCta": "Type what you're working on",

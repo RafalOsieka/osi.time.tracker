@@ -25,6 +25,11 @@ The system SHALL show the authenticated user only their own non-deleted trackers
 - **WHEN** an authenticated user has no trackers
 - **THEN** the Trackers page SHALL render a dedicated empty state with a create call-to-action instead of an empty table
 
+#### Scenario: A failed load says so and offers a retry
+
+- **WHEN** the tracker list fails to load
+- **THEN** the Trackers page SHALL show the failure with a retry action instead of the empty state, and a successful retry SHALL show the list
+
 #### Scenario: Response never exposes a credential
 
 - **WHEN** a user lists or reads a tracker
