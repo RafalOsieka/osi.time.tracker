@@ -13,6 +13,7 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 ## Shape
 
 - Layouts: `layouts/default.vue` (sidebar, the top bar with the timer, the page on the canvas) for every signed-in page; `layouts/auth.vue` through `definePageMeta({ layout: 'auth' })` for signed-out pages (`pages/login.vue`).
+- A new page gets its navigation item in `components/AppSidebar.vue` (`nav.<area>`) and its scenarios in `docs/behavior/ui-shell.md` and `docs/behavior/ui-routing.md`. Its route and its icon are a question for the developer; `EmptyState` reuses the navigation's icon.
 - A page is one column with `gap-6` between its blocks (`grid gap-6` in `pages/projects.vue`; the Dashboard and the reports use `space-y-6`) that opens with `PageHeader` (`TableHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
 - Content sits on one surface per block, on the canvas:
   - Data (a `UTable`, a `ColumnList`, a Dashboard panel): `rounded-xl bg-default ring ring-default dark:bg-muted`, on a `UTable` through `:ui.root` (`pages/projects.vue`, `components/DashboardTasks.vue`).
@@ -44,7 +45,7 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 | `UButton` + `UPopover :modal="false"` | A picker inside a row (Project, activity) | `USelect` in a row: its overlay swallows the first click | `components/TimerTaskGroup.vue` |
 | `USelect`, `USelectMenu` `searchable` | A choice in a form; `USelectMenu` for long lists | A picker inside a row | `pages/profile.vue` |
 | `UTooltip` | The name of an icon-only control; why a control is disabled | The `title` attribute; repeating a visible label | `components/RowActions.vue` |
-| `OverflowTooltip` | Text that may be cut short | Text that always fits | `components/OverflowTooltip.vue` |
+| `OverflowTooltip` | Text that may be cut short: a long value in a cell is one line with `truncate` inside it, never shortened by hand | Text that always fits | `components/OverflowTooltip.vue` |
 | `TrackerTypeMark` | Before a Tracker's or Project's name ("OP", "RM", a laptop for a local Project) | The extension: `TrackerMark` | `components/TrackerTypeMark.vue` |
 | `TimeZoneNote` | The zone a form's clock times are in |  | `components/TimeZoneNote.vue` |
 | `AlertBody` (extension) | An alert message whose line breaks start short paragraphs |  | `apps/extension/src/ui/AlertBody.vue` |
@@ -96,7 +97,7 @@ Not to copy:
 
 ## Content and translations
 
-- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*`, and a few under `errors.*` (`errors.unexpected`, `errors.auth.*`); the client translates them; each area words its own buttons (`trackers.cancelButton`).
+- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*`, and a few under `errors.*` (`errors.unexpected`, `errors.auth.*`); the client translates them; each area words its own buttons (`trackers.cancelButton`). A page's failed load is `<area>.loadError` (`dashboard.loadError`).
 - Use the `GLOSSARY.md` terms, and in Polish their `_Polish_` words, inflected. English copy writes them in lowercase mid-sentence ("No projects yet").
 - Counts: `t(key, params, count)`; Polish messages have three forms, `one | few | many` (`apps/web/i18n/plural-rules.ts`).
 - Labels name the action ("New project"); an empty state gives a title, one line saying what the thing is, and the action; a `\n` in a message starts a new line (`EmptyState`, `AlertBody`).
