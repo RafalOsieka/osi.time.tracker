@@ -1,5 +1,10 @@
 <script setup lang="ts">
-const { pressed = undefined } = defineProps<{
+const {
+  extraIcon = undefined,
+  extraLabel = undefined,
+  extraTestid = undefined,
+  pressed = undefined,
+} = defineProps<{
   editLabel: string;
   deleteLabel: string;
   editTestid: string;

@@ -6,6 +6,7 @@ import vueA11y from 'eslint-plugin-vuejs-accessibility';
 import vueI18n from '@intlify/eslint-plugin-vue-i18n';
 import tsParser from '@typescript-eslint/parser';
 import viteConfig from './vite.config.ts';
+import { themeColours } from './tools/eslint/theme-colours.mjs';
 
 export default withNuxt()
   .prepend({
@@ -114,6 +115,22 @@ export default withNuxt()
       ],
     },
   })
+  .append(
+    // The theme files are where the palette is mapped onto Nuxt UI's components.
+    themeColours({
+      files: ['apps/web/app/**/*.{vue,ts}', 'packages/ui-theme/src/**/*.{vue,ts}'],
+      ignores: ['apps/web/app/app.config.ts', 'packages/ui-theme/src/nuxt-ui.ts'],
+      cwd: new URL('./apps/web/', import.meta.url),
+      entryPoint: new URL('./apps/web/app/assets/css/main.css', import.meta.url),
+    }),
+  )
+  .append({
+    // Nuxt names pages and layouts after their route or role (`index`, `default`).
+    files: ['apps/web/app/pages/**/*.vue', 'apps/web/app/layouts/**/*.vue'],
+    rules: {
+      'vue/multi-word-component-names': 'off',
+    },
+  })
   .override('nuxt/typescript/rules', {
     rules: {
       // Enforce no-explicit-any rule to guarantee boundary types and avoid type erosion.
@@ -135,7 +152,5 @@ export default withNuxt()
       'apps/migrator/migrations',
       'packages/*/dist',
       'apps/extension/dist',
-      'apps/web/app/pages/**/*.vue',
-      'apps/web/app/layouts/**/*.vue',
     ],
   });

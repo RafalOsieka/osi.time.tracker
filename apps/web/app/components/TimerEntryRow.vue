@@ -100,7 +100,7 @@ async function commitTitle() {
       emit('changed');
     }
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
     titleValue.value = entry.taskName ?? '';
   }
@@ -131,7 +131,7 @@ async function commitTimes() {
     });
     emit('changed');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
     // KNOWN LIMITATION (accepted, not fixed): this correctly resets the
     // underlying value, but reka-ui 2.10.4's range TimeRangeFieldRoot seeds
@@ -150,7 +150,7 @@ async function onDelete() {
     title: t('timerView.entryRow.deleteConfirmHeader'),
     description: t('timerView.entryRow.deleteConfirmMessage'),
     confirmLabel: t('timerView.entryRow.deleteConfirmAccept'),
-    cancelLabel: t('timerView.entryRow.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   deleting.value = true;
@@ -158,7 +158,7 @@ async function onDelete() {
     await $csrfFetch(`/api/time-entries/${entry.id}`, { method: 'DELETE' });
     emit('deleted');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   } finally {
     deleting.value = false;
@@ -176,7 +176,7 @@ async function onDelete() {
         :field-label="t('timerView.entryRow.titleLabel')"
         :display-testid="`timer-entry-title-${entry.id}`"
         :input-testid="`timer-entry-title-input-${entry.id}`"
-        display-class="text-[0.8125rem] text-muted"
+        display-class="text-caption text-muted"
         @edit="startEditTitle"
         @commit="commitTitle"
         @cancel="cancelEdit"
@@ -278,7 +278,7 @@ async function onDelete() {
           square
           size="sm"
           color="error"
-          class="size-7 justify-center dark:text-red-300"
+          class="size-7 justify-center"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="t('timerView.entryRow.deleteLabel')"
           :loading="deleting"

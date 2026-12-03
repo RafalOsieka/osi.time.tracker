@@ -112,7 +112,7 @@ async function commitTitle() {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -141,7 +141,7 @@ async function commitProject(value: string | null) {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -193,7 +193,7 @@ async function linkRemoteIssue(payload: {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -208,7 +208,7 @@ async function unlinkRemoteIssue() {
     });
     emit('entry-changed');
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 </script>
@@ -239,7 +239,7 @@ async function unlinkRemoteIssue() {
         color="neutral"
         variant="soft"
         size="sm"
-        class="w-5 shrink-0 justify-center rounded-full px-0 text-[0.6875rem] font-semibold text-muted tabular-nums"
+        class="w-5 shrink-0 justify-center rounded-full px-0 text-xs font-semibold text-muted tabular-nums"
         :class="isLive && 'bg-primary/10 text-primary'"
         :aria-label="countLabel"
         :data-testid="`timer-group-count-${group.key}`"
@@ -252,7 +252,7 @@ async function unlinkRemoteIssue() {
         v-model="titleValue"
         :editing="editingTitle"
         :display-value="titleDisplayValue"
-        :field-label="t('timerView.editLabel')"
+        :field-label="t('common.edit')"
         :display-testid="`timer-group-title-${group.key}`"
         :input-testid="`timer-group-title-input-${group.key}`"
         :placeholder="t('timerView.noTask')"
@@ -276,7 +276,7 @@ async function unlinkRemoteIssue() {
               color="neutral"
               size="xs"
               disabled
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-[0.8125rem] font-normal text-muted disabled:opacity-40"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted disabled:opacity-40"
               :label="projectDisplayValue"
               :aria-label="t('timerView.projectRequiresTitle')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -295,7 +295,7 @@ async function unlinkRemoteIssue() {
               variant="ghost"
               color="neutral"
               size="xs"
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-[0.8125rem] font-normal text-muted"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted"
               :label="projectDisplayValue"
               :aria-label="t('timerView.editor.projectLabel')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -398,10 +398,6 @@ async function unlinkRemoteIssue() {
           size="md"
           :color="isLive ? 'error' : 'primary'"
           class="size-8 justify-center"
-          :class="
-            isLive &&
-            'dark:bg-(--ui-color-error-600) dark:hover:bg-(--ui-color-error-500) dark:active:bg-(--ui-color-error-500)'
-          "
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="actionLabel"
           :aria-pressed="isLive"

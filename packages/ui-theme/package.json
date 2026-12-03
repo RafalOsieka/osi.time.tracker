@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@osi/time-tracker-ui-theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": "./src/theme.css",
+    "./nuxt-ui": "./src/nuxt-ui.ts",
+    "./BrandMark.vue": "./src/BrandMark.vue",
+    "./TrackerTypeMark.vue": "./src/TrackerTypeMark.vue"
+  },
+  "dependencies": {
+    "@osi/time-tracker-remote-trackers": "workspace:*",
+    "vue": "^3.5.45"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

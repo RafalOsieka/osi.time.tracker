@@ -14,7 +14,7 @@ import type { DestinationApproval, WebsiteApproval } from '../approvals/approval
 import { displayDestination, displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
  * The setup page's approved OSI websites: the list first, the approve form behind "Add website"
@@ -75,8 +75,7 @@ const pendingTrackers = computed(() =>
 );
 const confirmOpen = shallowRef(false);
 /** The remove tile stays pressed while its confirmation is open, like the web app's tiles. */
-const PRESSED =
-  'bg-error/20 ring-1 ring-error/40 ring-inset dark:bg-red-900/85 dark:ring-red-400/60';
+const PRESSED = 'ring ring-inset ring-error/50';
 
 function requestRevoke(website: string): void {
   if (!destinations.some((item) => item.websiteOrigin === website)) {
@@ -141,7 +140,7 @@ function closeForm(): void {
         class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-6"
       >
         <span
-          class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-100/50 text-primary dark:bg-primary/10"
+          class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-wash/60 text-primary"
           aria-hidden="true"
         >
           <UIcon name="i-lucide-globe" class="size-3.5" />
@@ -291,7 +290,7 @@ function closeForm(): void {
               :key="`${item.provider}${item.origin}${item.basePath}`"
               class="flex items-center gap-2 font-medium text-highlighted"
             >
-              <TrackerMark :provider="item.provider" />
+              <TrackerTypeMark :system-type="item.provider" />
               <span class="truncate">{{ displayDestination(item) }}</span>
             </li>
           </ul>

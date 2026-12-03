@@ -505,7 +505,7 @@ async function linkRemoteIssue(
       void ensureRemoteLogsLoaded(toPickerConfig(row.config), [payload.remoteIssueId], true);
     }
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   }
 }
 
@@ -852,7 +852,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
       count: row.entries.length,
     }),
     confirmLabel: t('remoteSync.linkRemoteEntry'),
-    cancelLabel: t('remoteSync.exportDialog.cancel'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   reconciling.value = true;
@@ -874,7 +874,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
     await retryRemoteLogs(row);
     toast.success(t('remoteSync.linkSuccessToast'));
   } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
   } finally {
     reconciling.value = false;
   }
@@ -895,7 +895,7 @@ async function deleteLinkedEntry(
       issue: issueRefFor(row)?.remoteIssueId ?? log.remoteIssueId,
     }),
     confirmLabel: t('remoteSync.deleteRemoteEntry'),
-    cancelLabel: t('remoteSync.exportDialog.cancel'),
+    cancelLabel: t('common.cancel'),
     confirmColor: 'error',
     onConfirm: async () => {
       reconciling.value = true;
@@ -913,7 +913,7 @@ async function deleteLinkedEntry(
         }
         toast.error(t(outcome.messageKey));
       } catch (err) {
-        toast.error(t(extractCaughtMessageKey(err, 'errors.unexpected')));
+        toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
       } finally {
         reconciling.value = false;
       }
@@ -972,7 +972,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 </script>
 
 <template>
-  <section class="grid gap-6" data-testid="remote-sync-page">
+  <section class="space-y-6" data-testid="remote-sync-page">
     <SyncDayHeader
       :date="date"
       :date-label="dayLabels.long"
@@ -1093,7 +1093,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           color="neutral"
           variant="outline"
           icon="i-lucide-refresh-cw"
-          :label="t('remoteSync.retryLoading')"
+          :label="t('common.retryLoading')"
           data-testid="remote-sync-retry-failed"
           @click="retryFailedLoads"
         />

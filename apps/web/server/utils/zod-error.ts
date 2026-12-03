@@ -5,13 +5,13 @@ import type { MessageParams } from '../../shared/types/message-params';
 export function mapZodError(error: ZodError): ApiMessage {
   const issue = error.issues[0];
   if (!issue) {
-    return { messageKey: 'errors.unexpected' };
+    return { messageKey: 'error.unexpected' };
   }
 
   // A message key starts with alphanumeric characters and has at least one dot, with no spaces
   const isMessageKey = /^[a-z0-9]+(?:\.[a-z0-9_]+)+$/i.test(issue.message);
   if (!isMessageKey) {
-    return { messageKey: 'errors.unexpected' };
+    return { messageKey: 'error.unexpected' };
   }
 
   const messageKey = issue.message;

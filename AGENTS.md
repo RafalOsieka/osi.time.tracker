@@ -100,6 +100,7 @@ apps/dev-seed/                Seeds local OpenProject/Redmine (`pnpm trackers:se
 apps/screenshots/             Screenshot set for design reviews (see docs/development.md)
 packages/remote-trackers/     Provider adapters behind a neutral contract
 packages/extension-protocol/  Message protocol shared by web app and extension
+packages/ui-theme/            Design tokens, Nuxt UI theme and marks shared by web app and extension (source, no build)
 tools/oxlint/anti-slop/       Vendored Oxlint plugin (frozen, see below)
 deploy/osieka-dev/            Compose template and runbook of the one private instance
 docs/                         Connecting trackers, development, coding standards, e2e guideline
@@ -143,6 +144,12 @@ Dependencies move in a deliberate agent session, not through bot PRs: Vite+ move
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repository root, created lazily. See `docs/agents/domain.md`.
+
+### UI
+
+- Read `docs/agents/ui-guidelines.md` before building or changing UI, in `apps/web` or `apps/extension`.
+- A change to a shared component or a new pattern updates the guidelines in the same pull request.
+- A correction from the developer about UI becomes a rule in the guidelines.
 
 ### Roadmap
 

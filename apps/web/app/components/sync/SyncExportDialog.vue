@@ -97,7 +97,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
              chip, then exactly what goes out. -->
         <div v-else class="flex items-start gap-3" data-testid="remote-sync-export-intro">
           <span
-            class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+            class="flex size-9 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-upload" class="size-5" />
@@ -183,7 +183,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
           color="neutral"
           variant="outline"
           :disabled="isRunning"
-          :label="t('remoteSync.exportDialog.cancel')"
+          :label="t('common.cancel')"
           data-testid="remote-sync-export-cancel"
           @click="dialogOpen = false"
         />

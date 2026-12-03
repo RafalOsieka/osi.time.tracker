@@ -16,7 +16,7 @@ const { size = 'md' } = defineProps<{ size?: 'sm' | 'md' }>();
   >
     <span
       data-testid="stop-glyph"
-      class="timer-stop-icon block origin-center rounded-[3px] bg-current text-white motion-reduce:animate-none"
+      class="timer-stop-icon block origin-center rounded-[3px] bg-current motion-reduce:animate-none"
       :class="size === 'sm' ? 'size-2.5' : 'size-3'"
     />
   </span>

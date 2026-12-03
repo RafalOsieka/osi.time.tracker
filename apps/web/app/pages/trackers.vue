@@ -27,12 +27,20 @@ onMounted(() => {
 const {
   data: trackersData,
   pending: trackersPending,
+  error: trackersError,
   refresh: fetchTrackers,
 } = useAsyncData('trackers', () => requestFetch<TrackerDto[]>('/api/trackers'));
 
 const trackers = computed(() => trackersData.value ?? []);
-// Only once the list has loaded, so the empty state never flashes while it is in flight.
-const isEmpty = computed(() => !trackersPending.value && trackers.value.length === 0);
+// The last error stays until the next answer, so a retry keeps it on screen while it loads.
+const loadErrorKey = computed(() =>
+  trackersError.value ? extractCaughtMessageKey(trackersError.value, 'trackers.loadError') : null,
+);
+// Only once the list has loaded, so the empty state never flashes while it is in flight, and
+// never for a list that failed to load.
+const isEmpty = computed(
+  () => !trackersPending.value && !loadErrorKey.value && trackers.value.length === 0,
+);
 const dialogOpen = ref(false);
 const editingTracker = ref<TrackerDto | null>(null);
 const importDialogOpen = ref(false);
@@ -69,7 +77,7 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
     emphasis: tracker.name,
     icon: 'i-lucide-trash-2',
     confirmLabel: t('trackers.deleteConfirmAccept'),
-    cancelLabel: t('trackers.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   }).finally(() => {
     pressedAction.value = null;
   });
@@ -82,7 +90,7 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
     await fetchTrackers();
     toast.success(t('trackers.toastDeletedSummary'), t('trackers.toastDeletedDetail'));
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   }
 }
@@ -165,8 +173,8 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       cell: ({ row }) => {
         const hasSecret = ready && Boolean(getSecret(row.original.id));
         return h(resolveComponent('RowActions'), {
-          editLabel: t('trackers.editButton'),
-          deleteLabel: t('trackers.deleteButton'),
+          editLabel: t('common.edit'),
+          deleteLabel: t('common.delete'),
           editTestid: `edit-tracker-${row.original.id}`,
           deleteTestid: `delete-tracker-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,
@@ -185,12 +193,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
 </script>
 
 <template>
-  <div data-testid="trackers-page" class="grid gap-6">
+  <div data-testid="trackers-page" class="space-y-6">
     <!--
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.
     -->
-    <TableHeader
+    <ListHeader
       :title="t('trackers.pageTitle')"
       :new-label="t('trackers.newButton')"
       new-testid="new-tracker-button"
@@ -199,8 +207,16 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       @create="openCreate"
     />
 
+    <LoadError
+      v-if="loadErrorKey"
+      :message="t(loadErrorKey)"
+      :retrying="trackersPending"
+      testid="trackers-load-error"
+      @retry="fetchTrackers()"
+    />
+
     <EmptyState
-      v-if="isEmpty"
+      v-else-if="isEmpty"
       icon="i-lucide-cable"
       :title="t('trackers.emptyStateTitle')"
       :message="t('trackers.emptyState')"
@@ -217,7 +233,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       data-testid="trackers-table"
       class="w-full"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
     >

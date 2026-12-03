@@ -122,6 +122,16 @@ describe('monthly report page loading state', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="reports-monthly-error"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid^="reports-monthly-table"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-monthly-error-retry"]').exists()).toBe(true);
+  });
+
+  it('offers no retry when the month in the URL is invalid', async () => {
+    const invalid = Object.assign(new Error('422'), { statusCode: 422 });
+    harness.report = { data: null, pending: false, error: invalid };
+    const wrapper = await mountSuspended(MonthlyReportPage, { global: { stubs } });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="reports-monthly-error"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-monthly-error-retry"]').exists()).toBe(false);
   });
 });
 

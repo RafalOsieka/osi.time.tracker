@@ -12,14 +12,14 @@ export const TIME_ZONES: readonly string[] = ['UTC', ...Intl.supportedValuesOf('
 const supportedTimeZones = new Set(TIME_ZONES);
 
 export const displayNameSchema = z
-  .string({ error: 'errors.profile.displayNameRequired' })
+  .string({ error: 'error.profileDisplayNameRequired' })
   .trim()
-  .min(1, { error: 'errors.profile.displayNameRequired' })
-  .max(DISPLAY_NAME_MAX_LENGTH, { error: 'errors.profile.displayNameTooLong' });
+  .min(1, { error: 'error.profileDisplayNameRequired' })
+  .max(DISPLAY_NAME_MAX_LENGTH, { error: 'error.profileDisplayNameTooLong' });
 
 export const timezoneSchema = z
-  .string({ error: 'errors.profile.invalidTimezone' })
-  .refine((value) => supportedTimeZones.has(value), { error: 'errors.profile.invalidTimezone' });
+  .string({ error: 'error.profileInvalidTimezone' })
+  .refine((value) => supportedTimeZones.has(value), { error: 'error.profileInvalidTimezone' });
 
 /** Partial `PATCH /api/user/profile` body; unknown keys such as `weekStart` are stripped. */
 export const profileSchema = z

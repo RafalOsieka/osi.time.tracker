@@ -49,6 +49,7 @@ WORKDIR /app
 COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --chown=vp:vp packages/remote-trackers/package.json packages/remote-trackers/
 COPY --chown=vp:vp packages/extension-protocol/package.json packages/extension-protocol/
+COPY --chown=vp:vp packages/ui-theme/package.json packages/ui-theme/
 COPY --chown=vp:vp apps/web/package.json apps/web/
 # The web e2e harness depends on the migrator, so its manifest is part of the
 # filtered install even though the image never runs it.

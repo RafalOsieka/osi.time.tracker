@@ -85,17 +85,24 @@ mockNuxtImport('useAsyncData', () => {
   return (key: string, fetcher: () => Promise<Feed | ProjectDto[]>) => {
     if (key === 'timer-view-feed') {
       entryFetches.count += 1;
-      const data = ref(mockState.feed);
+      const data = ref<Feed | null>(mockState.feedStatus === 'success' ? mockState.feed : null);
+      const status = ref(mockState.feedStatus);
+      const error = ref<Error | null>(
+        mockState.feedStatus === 'error' ? new Error('feed failed') : null,
+      );
       const refresh = vi.fn(async () => {
+        status.value = 'pending';
         try {
           const next = await fetcher();
           if (!Array.isArray(next) && 'entries' in next) data.value = next;
+          error.value = null;
+          status.value = 'success';
         } catch {
           /* keep previous */
+          status.value = 'error';
         }
       });
-      const status = ref(mockState.feedStatus);
-      return { data: mockState.feedStatus === 'success' ? data : ref(null), status, refresh };
+      return { data, status, error, refresh };
     }
     const data = ref(mockState.projects);
     const refresh = vi.fn(async () => {
@@ -202,7 +209,7 @@ const TimerAddEntryDialogStub = {
 
 const commonStubs = {
   UButton: ButtonStub,
-  TableHeader: {
+  ListHeader: {
     template:
       '<div data-testid="timer-view-header"><button data-testid="timer-view-add-entry" :data-pressed="pressed" @click="$emit(\'create\')" /></div>',
     props: ['title', 'newLabel', 'newTestid', 'quiet', 'pressed'],
@@ -571,6 +578,34 @@ describe('timer view page', () => {
 
     expect(wrapper.find('[data-testid="timer-view-loading"]').attributes('aria-busy')).toBe('true');
     expect(wrapper.find('[data-testid="timer-view-never-tracked"]').exists()).toBe(false);
+  });
+
+  it('shows a failed load with Retry, not the never-tracked state, and loads again on Retry', async () => {
+    mockState.feedStatus = 'error';
+    const wrapper = await mountSuspended(TimerPage, { global: { stubs: commonStubs } });
+
+    expect(wrapper.find('[data-testid="timer-view-never-tracked"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="timer-view-load-error"]').text()).toContain(
+      'timerView.loadError',
+    );
+
+    mockState.feed = {
+      entries: [
+        entry({
+          id: 'today',
+          taskId: 'today-task',
+          startedAt: '2024-06-15T09:00:00.000Z',
+          stoppedAt: '2024-06-15T10:00:00.000Z',
+        }),
+      ],
+      hasMore: false,
+      nextBefore: null,
+    };
+    await wrapper.find('[data-testid="timer-view-load-error-retry"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="timer-view-load-error"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="timer-day-2024-06-15"]').exists()).toBe(true);
   });
 
   it('places multiple days and their totals in one column list', async () => {

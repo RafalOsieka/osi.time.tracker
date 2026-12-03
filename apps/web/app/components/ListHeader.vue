@@ -17,15 +17,14 @@ const emit = defineEmits<{ create: [] }>();
 
 /**
  * Pressed looks like the button held down, and stays clear under a dialog's scrim: the solid fill
- * deeper (cyan-900 with a lighter cyan-300 inset ring in light; cyan-600 with a dark cyan-900
- * inset ring in dark, so it stays a filled button under the scrim), the outline one filled with a
+ * deeper with an inset ring (the `pressed` tokens in `main.css`), the outline one filled with a
  * cyan inset ring.
  */
 const pressedClass = computed(() => {
   if (!pressed) return undefined;
   return quiet
     ? 'bg-accented ring-2 ring-inset ring-primary'
-    : 'bg-(--ui-color-primary-900) ring-2 ring-inset ring-(--ui-color-primary-300) hover:bg-(--ui-color-primary-900) dark:bg-(--ui-color-primary-600) dark:ring-(--ui-color-primary-900) dark:hover:bg-(--ui-color-primary-600)';
+    : 'bg-pressed ring-2 ring-inset ring-pressed-ring hover:bg-pressed';
 });
 </script>
 

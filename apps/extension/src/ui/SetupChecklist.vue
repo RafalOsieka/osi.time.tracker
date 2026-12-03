@@ -118,7 +118,7 @@ const stateKeys = {
       <h2 id="setup-checklist-title" class="text-base font-semibold text-highlighted">
         {{ t('app.checklistTitle') }}
       </h2>
-      <p class="text-[13px] text-balance text-muted">{{ t('app.purpose') }}</p>
+      <p class="text-caption text-balance text-muted">{{ t('app.purpose') }}</p>
     </div>
 
     <ol class="flex flex-col" :class="mode === 'popup' ? 'gap-3' : 'gap-2.5'">
@@ -188,7 +188,7 @@ const stateKeys = {
               />
               <span class="truncate">{{ displayUrl(offer) }}</span>
             </p>
-            <p class="text-[13px] text-muted">
+            <p class="text-caption text-muted">
               {{ t(step.id === 'website' ? 'app.checklistOfferHelp' : 'app.checklistActionHelp') }}
             </p>
             <UButton
@@ -217,7 +217,7 @@ const stateKeys = {
       data-state="info"
     >
       <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0 text-dimmed" aria-hidden="true" />
-      <p class="text-muted" :class="mode === 'popup' ? 'text-[13px] text-balance' : 'text-sm'">
+      <p class="text-muted" :class="mode === 'popup' ? 'text-caption text-balance' : 'text-sm'">
         <span class="font-medium text-toned">{{ t('app.checklistDirectLabel') }}</span>
         {{ t('app.checklistDirect') }}
       </p>

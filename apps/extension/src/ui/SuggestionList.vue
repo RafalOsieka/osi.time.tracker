@@ -8,7 +8,7 @@ import { displayDestination, displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { canonicalizeDestination, isHttpCredentialRisk } from '../security/canonicalize.js';
 import { suggestionId, type DestinationSuggestion } from '../suggestions/suggestions.js';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
  * Trackers that approved websites asked the user to approve, as a titled section with
@@ -148,14 +148,7 @@ onMounted(() =>
 
     <!-- On the setup page the rows sit 8px inside the card, so the raised reviewed row keeps an
       inset from the card edges instead of running flush into them. -->
-    <ul
-      class="divide-y divide-default"
-      :class="
-        mode === 'popup'
-          ? 'overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted'
-          : 'p-2'
-      "
-    >
+    <ul class="divide-y divide-default" :class="mode === 'popup' ? 'panel overflow-hidden' : 'p-2'">
       <li
         v-for="item in suggestions"
         :key="suggestionId(item)"
@@ -168,10 +161,10 @@ onMounted(() =>
         :data-testid="`suggestion-${suggestionId(item)}`"
       >
         <div class="flex min-w-0 items-start gap-3" :class="mode === 'setup' ? 'flex-1' : ''">
-          <TrackerMark :provider="item.provider" :class="mode === 'popup' ? '' : 'mt-0.5'" />
+          <TrackerTypeMark :system-type="item.provider" :class="mode === 'popup' ? '' : 'mt-0.5'" />
           <div
             class="flex min-w-0 flex-col gap-0.5"
-            :class="mode === 'popup' ? 'text-[13px]' : 'text-sm'"
+            :class="mode === 'popup' ? 'text-caption' : 'text-sm'"
           >
             <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span

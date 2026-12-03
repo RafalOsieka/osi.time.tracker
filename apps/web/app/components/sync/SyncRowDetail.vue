@@ -229,9 +229,7 @@ const displayedRemoteLogs = computed(() => {
             variant="outline"
             size="xs"
             icon="i-lucide-refresh-cw"
-            :label="
-              t(extensionLogsErrorKey ? 'trackers.extensionRecheckButton' : 'remoteSync.retry')
-            "
+            :label="t(extensionLogsErrorKey ? 'trackers.extensionRecheckButton' : 'common.retry')"
             :aria-label="extensionLogsErrorKey ? undefined : t('remoteSync.remoteLogsRetry')"
             :data-testid="`remote-sync-remote-logs-retry-${taskId}`"
             @click="emit('retryRemoteLogs')"

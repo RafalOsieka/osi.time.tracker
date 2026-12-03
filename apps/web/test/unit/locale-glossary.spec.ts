@@ -13,8 +13,11 @@ type CatalogNode = string | { readonly [key: string]: CatalogNode };
 
 const glossary = readFileSync(new URL('../../../../GLOSSARY.md', import.meta.url), 'utf8');
 
+/** A field's value in every entry: an entry is one line, its fields run up to the next `_Label_:`. */
 function glossaryLines(label: string): string[] {
-  return [...glossary.matchAll(new RegExp(`^${label}: (.+)$`, 'gm'))].map(([, list]) => list ?? '');
+  return [...glossary.matchAll(new RegExp(`${label}: (.+?)(?= _[A-Z][a-z ]*_: |$)`, 'gm'))].map(
+    ([, list]) => list ?? '',
+  );
 }
 
 // Every canonical Polish name, e.g. "Aktywny wpis czasu". Lowercase pieces are notes
@@ -51,7 +54,7 @@ function phrase(words: string): RegExp {
 const WEB_PLAIN_SENSE = new Set([
   'auth.passwordLabel: hasło', // the login password
   'auth.showPassword: hasło',
-  'errors.auth.credentialsRequired: hasło',
+  'error.authCredentialsRequired: hasło',
   'trackers.secretHelp: serwer', // OSI's own server
   'trackerImport.unscopedHelp: strona', // a page of the app
   'clientReport.contractorDetailsHelp: strona', // a page of the PDF

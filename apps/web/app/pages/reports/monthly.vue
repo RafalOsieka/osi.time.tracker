@@ -41,6 +41,7 @@ const {
   data: reportData,
   pending: reportPending,
   error: reportError,
+  refresh: refreshReport,
 } = await useAsyncData(
   () => `reports-monthly:${monthQuery.value ?? 'default'}`,
   () => {
@@ -279,13 +280,8 @@ function flaggedDuration(input: {
   return h(
     'span',
     {
-      // Zeros recede by weight and by a quiet neutral grey one step below the dimmed tone (about
-      // 4.7:1 in both themes, still AA), so the grid stops reading as a sea of zeros. Dark mode
-      // uses a near-neutral slate: the ramp's bluer grey read as accent at this size.
-      class:
-        input.dimZero && input.zero
-          ? 'font-light text-neutral-500 dark:font-[270] dark:text-[oklch(64%_0.012_262)]'
-          : undefined,
+      // Zeros recede by weight and by the dimmed tone, so the grid stops reading as a sea of zeros.
+      class: input.dimZero && input.zero ? 'font-light text-dimmed dark:font-[270]' : undefined,
       'data-testid': input.testId,
     },
     input.text,
@@ -405,7 +401,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         // Aligned to its group's start, after the group divider, like a section label over its
         // three columns. The table is fixed-layout (Date and Local fixed, every Tracker column
         // an equal share of the rest), so numbers hold their place whatever the headings.
-        th: `py-2 ps-2 text-start text-[0.8125rem] text-highlighted border-b ${GROUP_DIVIDER}`,
+        th: `py-2 ps-2 text-start text-caption text-highlighted border-b ${GROUP_DIVIDER}`,
       },
     },
     columns: [
@@ -471,9 +467,14 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       </PeriodStepper>
     </PageHeader>
 
-    <p v-if="reportErrorKey" data-testid="reports-monthly-error" class="text-error" role="alert">
-      {{ t(reportErrorKey) }}
-    </p>
+    <LoadError
+      v-if="reportErrorKey"
+      :message="t(reportErrorKey)"
+      :retrying="reportPending"
+      :retryable="reportError?.statusCode !== 422"
+      testid="reports-monthly-error"
+      @retry="refreshReport()"
+    />
 
     <!-- Month totals: the shared stat cards, side by side across the content width. -->
     <div
@@ -545,7 +546,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       :meta="tableMeta"
       :loading="reportPending"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
       :data-testid="remotesReady ? 'reports-monthly-table-ready' : 'reports-monthly-table'"

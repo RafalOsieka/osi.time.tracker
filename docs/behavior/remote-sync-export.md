@@ -86,8 +86,7 @@ The page SHALL fetch only the credential's own logs for the date and linked issu
 #### Scenario: Remote-log fetch fails
 
 - **WHEN** remote-log context cannot be loaded
-- **THEN** the row SHALL show an accessible retryable error without claiming no logs exist or blocking an
-  otherwise valid export
+- **THEN** the row SHALL show an accessible retryable error without claiming no logs exist or blocking an otherwise valid export
 
 ### Requirement: Refreshing the day's remote logs
 
@@ -134,11 +133,7 @@ For every remote log created, matched and finalized, the application SHALL persi
 
 ### Requirement: Export reports per-task outcomes without claiming strict idempotency
 
-The page SHALL create at most one remote log for each included Ready task. After all scheduled tasks reach
-a terminal outcome, the confirmation dialog SHALL close and the day review SHALL refresh. A success toast
-SHALL be shown only when every included task finalized locally; otherwise a warning toast SHALL be shown.
-Successfully finalized rows SHALL become Sent, while failed or unattempted rows SHALL remain actionable.
-A known finalized remote log ID SHALL never be recreated automatically.
+The page SHALL create at most one remote log for each included Ready task. After all scheduled tasks reach a terminal outcome, the confirmation dialog SHALL close and the day review SHALL refresh. A success toast SHALL be shown only when every included task finalized locally; otherwise a warning toast SHALL be shown. Successfully finalized rows SHALL become Sent, while failed or unattempted rows SHALL remain actionable. A known finalized remote log ID SHALL never be recreated automatically.
 
 #### Scenario: Entire batch succeeds
 
@@ -148,8 +143,7 @@ A known finalized remote log ID SHALL never be recreated automatically.
 #### Scenario: Mixed batch outcomes remain visible
 
 - **WHEN** at least one included task does not finalize successfully
-- **THEN** the dialog SHALL close, successful rows SHALL be Sent, remaining rows SHALL be actionable, and a
-  warning toast SHALL appear
+- **THEN** the dialog SHALL close, successful rows SHALL be Sent, remaining rows SHALL be actionable, and a warning toast SHALL appear
 
 #### Scenario: Excluded tasks are not sent
 
@@ -192,8 +186,7 @@ The browser SHALL orchestrate remote reads, at most one remote creation per incl
 
 ### Requirement: Export runs through a review, running and report dialog
 
-Activating Export SHALL open a confirmation listing only the included tasks, each with its title, destination and export duration.
-Export SHALL include every Ready row with non-zero duration and a selected activity. No remote request SHALL occur before confirmation. Cancelling SHALL close the dialog without changing page state or tracker data. While export is running, duplicate confirmation SHALL be prevented.
+Activating Export SHALL open a confirmation listing only the included tasks, each with its title, destination and export duration. Export SHALL include every Ready row with non-zero duration and a selected activity. No remote request SHALL occur before confirmation. Cancelling SHALL close the dialog without changing page state or tracker data. While export is running, duplicate confirmation SHALL be prevented.
 
 #### Scenario: Review lists exactly what will be sent
 

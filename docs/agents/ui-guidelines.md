@@ -1,0 +1,97 @@
+# UI guidelines
+
+Read in full before building or changing a screen. Paths start at `apps/web/app/` unless they start with `apps/`, `packages/` or `docs/`. Component behavior is in `docs/behavior/ui-*.md`; this file says what to pick and how a screen is put together.
+
+## Before you start
+
+- Two apps have a UI, both Nuxt UI 4, Tailwind 4 and Lucide: `apps/web` (Nuxt, auto-imports components, composables and `utils/`) and `apps/extension` (plain Vue: import each Nuxt UI component, `@nuxt/ui/components/Button.vue`, and mount pages with `mountPage`). What both show is in `packages/ui-theme` (`@osi/time-tracker-ui-theme/<file>`): tokens (`theme.css`), the shared Nuxt UI theme (`nuxt-ui.ts`), `BrandMark`, `TrackerTypeMark`. A package component imports nothing from Nuxt UI (it would load a second copy).
+- Use an existing component and copy markup only from the model screens named here. A missing component, variant, colour, size or spacing is a question for the developer, never a one-off in the screen.
+- Every string goes through `t(...)` in both locales in the same commit (web `apps/web/i18n/locales`, extension `useExtensionI18n()` and `apps/extension/src/i18n`); every web page sets `usePageTitle`.
+- Check the result in a browser. With `docs/development.md`'s environment running, `pnpm --filter @osi/time-tracker-screenshots capture <outDir>` shoots every page in both themes (seeded users, faked trackers); add `--set features` for dialogs, menus, empty and error states, `--viewport phone`, `--locale pl`, or `capture:extension`. A new screen or state gets an entry in `apps/screenshots/src/screens.ts`. Restart `pnpm dev` after a new icon or style change. Without the environment, say the screen is unchecked.
+
+## Shape
+
+- Layouts: `default` for signed-in pages, `auth` (`definePageMeta({ layout: 'auth' })`) for signed-out ones (`pages/login.vue`).
+- A new page gets a navigation item in `components/AppSidebar.vue` (`nav.<area>`) and scenarios in `docs/behavior/ui-shell.md` and `ui-routing.md`; its route and icon are the developer's call, and its `EmptyState` reuses that icon.
+- A page is a `space-y-6` column (block flow, so a wide table or heatmap scrolls inside its panel instead of widening the page) opening with `PageHeader`, or `ListHeader` on a list page; page controls (period stepper, toggle group) go in its slot (`pages/index.vue`).
+- Each block is one surface on the canvas, all one look: `panel` (`packages/ui-theme/src/theme.css`) for data, on a `UTable` as `:ui="{ root: 'panel' }"` (`pages/projects.vue`) and built into `ColumnList` and `StatCard`; `UCard` for a group of form fields (`pages/profile.vue`); `StatCard`s in a `grid gap-4 sm:grid-cols-3` for summary figures (`pages/index.vue`).
+- Two columns split at `lg:` (`pages/reports/client.vue`, `pages/profile.vue`); a `ColumnList` reflows through its `narrow` tracks instead.
+- Extension: the popup is a `w-90 max-h-150` column of header, scrolling canvas and footer (`PopupPage.vue`); the options page one `max-w-2xl` column (`OptionsPage.vue`), both in `apps/extension/src/ui/`.
+
+## Components
+
+| Component | Use for | Not for | Source |
+| --- | --- | --- | --- |
+| `PageHeader` | The `h1` row a page opens with; controls in its slot | A list page: `ListHeader` | `components/PageHeader.vue` |
+| `ListHeader` | A list page's title and create button; `quiet` while `EmptyState` shows, `pressed` while its dialog is open | Other header actions | `components/ListHeader.vue` |
+| `EmptyState` | Nothing made yet (no Projects, never tracked): a card with one call to action | An empty period or day: a `text-muted` line | `components/EmptyState.vue` |
+| `UTable` | A flat list of records in fixed columns | Rows that group, expand or edit in place: `ColumnList` | `pages/projects.vue` |
+| `ColumnList`, `ColumnRow`, `ColumnCell`, `ColumnDetail` | Rows that group, expand and edit in place, columns aligned | A flat list: `UTable` | `components/ColumnList.vue` |
+| `RowActions` | Edit, Delete and one extra action at a table row's end | Actions outside a row | `components/RowActions.vue` |
+| `useAppConfirm()` | Asking before a delete or anything irreversible | A `UModal` of the screen's own | `composables/use-app-confirm.ts` |
+| `useAppToast()` | An action's outcome: `success(...)`, `error(t(messageKey))` | What must stay on screen; `useToast()` | `composables/use-app-toast.ts` |
+| `UModal` + `UForm` + `FormDialogFooter` | Creating or editing a record | A confirmation | `components/TrackerFormDialog.vue` |
+| `LoadError` | A failed load, in place of what it could not load, with Retry | An action's failure: a toast | `components/LoadError.vue` |
+| `UAlert` `warning` `subtle` | A condition the page must explain (Trackers that did not answer, a preset's removed Trackers) | A failed load | `pages/sync/[date].vue` |
+| `StatCard` | One summary figure with label and optional caption | Any other card | `components/StatCard.vue` |
+| `PeriodStepper` + `PeriodLabel` | Stepping days, months or periods in a page header |  | `pages/reports/monthly.vue` |
+| `UInputDate` (`range`), `TimeField`, `DurationInput` | Dates, clock times, durations typed as text | `<input type="date">`, `UInputTime` | `components/TimerAddEntryDialog.vue` |
+| `InlineEditText` | Click-to-edit text in a row | A `UButton` styled as text | `components/InlineEditText.vue` |
+| `UButton` + `UPopover :modal="false"` | A picker inside a row (Project, activity) | `USelect` in a row: its overlay eats the first click | `components/TimerTaskGroup.vue` |
+| `USelect`, `USelectMenu` `searchable` | A choice in a form; `USelectMenu` for long lists | A picker inside a row | `pages/profile.vue` |
+| `UTooltip` | Naming an icon-only control (with a matching `aria-label`); why a control is disabled | The `title` attribute; repeating a visible label | `components/RowActions.vue` |
+| `OverflowTooltip` | A value that may be cut short: one line with `truncate` inside, never shortened by hand | Text that always fits | `components/OverflowTooltip.vue` |
+| `TrackerTypeMark`, `BrandMark` | "OP", "RM" or a laptop before a Tracker's or Project's name; the app's mark, with `label` when no name sits beside it |  | `packages/ui-theme/src/` |
+| `TimeZoneNote` | The zone of a form's clock times |  | `components/TimeZoneNote.vue` |
+| `AlertBody` (extension) | An alert message whose line breaks start short paragraphs |  | `apps/extension/src/ui/AlertBody.vue` |
+
+Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `TaskTitleInput`, `RemoteIssuePicker`, the dialogs, `App*`); reuse one only for what it already shows.
+
+## How to choose
+
+- Buttons: the main action is `primary` solid, one per view (`ListHeader`'s create, a dialog's submit, `EmptyState`'s call to action, which makes the header button `quiet`). Cancel, Retry and other secondary actions are `neutral` `outline`; quiet and icon-only actions in a header, toolbar or row `neutral` `ghost` (the day's Remote Sync link in `pages/timer.vue`). Row actions are `RowActions`' soft tiles, and a lone icon-only Delete elsewhere the same `error` `soft` `square` tile (`pages/reports/client.vue`). A trigger looks pressed while its dialog or popover is open (`:pressed`, `aria-expanded`).
+- Delete: `RowActions` → `useAppConfirm({ title, description, emphasis: <name>, icon: 'i-lucide-trash-2', confirmLabel, cancelLabel })` (red confirm by default) → `$csrfFetch` `DELETE` → refresh → `toast.success`, or `toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')))` (`pages/projects.vue`).
+- Data loads with `useAsyncData` and `useRequestFetch()`, so server rendering sends the session; changes go through `useNuxtApp().$csrfFetch`.
+- Errors: a field's own problem under the field (`UFormField :error`, a server error tied to it too), an action's failure in a toast, a failed load in `LoadError`.
+- Nothing to show: `EmptyState` when the user has never made one, naming its action as the header button does; one `text-muted` line in place of the content when only the chosen period or day is empty.
+
+## Styles
+
+- Text: `text-highlighted` titles, values, a table's first column; `text-default` body; `text-toned` a confirmation's description; `text-muted` secondary lines, help, captions; `text-dimmed` zeros, placeholders.
+- Surfaces: the layout sets the canvas; blocks are `panel` or `UCard`; `bg-wash` marks a selected item or an icon chip (`rounded-md`, `components/StatCard.vue`), `bg-wash/60` a list mark; `bg-elevated` and `bg-accented` are for floating surfaces, already styled by the theme. `border-default` / `ring-default` for dividers and edges, `border-accented` for control outlines (3:1).
+- Meaning: `primary` (cyan) the main action, links, selection, focus; `success` done or working (a Sent row, a linked Remote log, the extension connected); `error` destructive and refused; `warning` (amber) needs attention, a failed load; `neutral` the rest. Charts `chart-1`…`chart-6`, `chart-other`, `chart-no-project`; heatmaps `heat-0`…`heat-4`.
+- Colours only from tokens: no palette shade (`bg-cyan-100`, `bg-(--ui-color-primary-900)`), `white`, `black`, hex or `oklch(...)`. ESLint fails them and any disable comment for the rule (`tools/eslint/theme-colours.mjs`); a missing colour is a new token, asked for first.
+- Sizes: the Tailwind scale plus `text-caption` (13 px: captions, figure labels, secondary row text) and `text-title` (a page's `h1`). No arbitrary `text-[…]`; a new size is a `--text-*` token in `theme.css` and in `tv` in `nuxt-ui.ts`, or Nuxt UI components drop it. Durations and figures are `font-mono tabular-nums`. Icons are Lucide, through an `icon` prop or `UIcon` at `size-4` or `size-5`.
+- Don't repeat what the theme sets: control corners, the table's header and rows, the dialog footer, the alert look, button tints, dark mode's lighter weights. A token or Nuxt UI setting both apps use goes in `packages/ui-theme`; one app's own in its `main.css` and `app.config.ts` (`apps/extension/nuxt-ui.options.ts`).
+
+## Patterns and states
+
+- List page: `pages/projects.vue` (`pages/trackers.vue` adds an Import tile). `ListHeader`, then `LoadError`, `EmptyState` or the `UTable` with `RowActions`; the form dialog; `useAppConfirm()`. `isEmpty` waits for the load and stays false after a failed one.
+- Form dialog: `components/TrackerFormDialog.vue`. `UModal` with `title`, `v-model:open`, `@saved`; focus on the first field (`:content="{ onOpenAutoFocus }"`); `UForm :validate` with `validateSchemaWithI18n(state, <shared zod schema>, t)`; `class="w-full"` controls; "optional" in a field's `hint`; `FormDialogFooter` inside the form; a toast after saving.
+- Settings page: `pages/profile.vue`. Rows of a heading and one description line beside a `UCard` of fields; each field saves on blur or change, and only a failure toasts.
+- Grouped list: `pages/timer.vue`, a `ColumnList` of days and Task groups edited in place. Period overview: `pages/index.vue`, a `UFieldGroup` toggle and `PeriodStepper` in the header, a `StatCard` grid, then panels.
+- Loading: a `USkeleton` in the content's shape in a container with `aria-busy="true"` and an `aria-label` (`timer-view-loading`, `pages/timer.vue`); a `UTable` takes `:loading` and an empty `#empty` slot; an action in progress is `:loading` on its button.
+- Failed load: `LoadError` with `t(extractCaughtMessageKey(error, '<area>.loadError'))` and `retrying` while it reloads (`pages/projects.vue`); `:retryable="false"` for a request refused as invalid (422), such as a bad period in the URL (`pages/index.vue`). The extension builds the same `UAlert` by hand (`apps/extension/src/ui/OptionsPage.vue`).
+- No results: no list is filtered or searched yet; ask before adding it. Inside a picker, one muted line (`components/RemoteIssuePicker.vue`).
+
+Not to copy: `pages/sync/[date].vue` beyond its `UAlert` (1,200 lines of Remote Sync rules); `TrackerImportDialog`, `RemoteIssuePicker`, `TaskTitleInput` and `ProjectFormDialog`'s catalog fallback (one-of-a-kind flows); `pages/reports/monthly.vue`'s grouped header lifted with `-top-[1.125rem]`.
+
+## Content and translations
+
+- Keys are `<area>.<camelCase>` by page or feature (`projects.deleteConfirmHeader`); a page's failed load is `<area>.loadError`. Server `messageKey`s live under `error.*`, translated by the client with `error.unexpected` as the fallback. Cancel, Save, Edit, Delete, Close, Retry and "optional" come from `common.*`; an area words only labels that name their subject ("New project").
+- Use `GLOSSARY.md`'s terms, in Polish its `_Polish_` words, inflected; English writes them lowercase mid-sentence ("No projects yet"). Counts use `t(key, params, count)`, with three Polish forms, `one | few | many` (`apps/web/i18n/plural-rules.ts`).
+- An empty state gives a title, one line saying what the thing is, and the action; `\n` in a message starts a new line (`EmptyState`, `AlertBody`). Elements a test touches get a `data-testid`.
+
+## What to avoid
+
+- Raw text in a template (ESLint `@intlify/vue-i18n/no-raw-text`); a native `<input>`, `<select>` or `<form @submit.prevent>` where Nuxt UI has one.
+- The generic AI look:
+  - Gradients (`bg-linear-*`, `bg-gradient-*`), glass and glow (`backdrop-blur-*`, a coloured `shadow-*`, `drop-shadow`): none, but the running Time entry's dot (`components/AppTimer.vue`).
+  - Emoji: none; icons are Lucide.
+  - A card per row in a `v-for`: records share one `UTable` or `ColumnList`; the `StatCard` grids are the one row of cards.
+  - A surface inside a surface, or one drawn by hand (`rounded-* bg-default ring`) instead of `panel`.
+  - Centred content (`text-center`, `mx-auto … items-center`): only `EmptyState`, the auth layout's heading, and a label centred in a fixed slot (`components/TimerEntryRow.vue`'s "now").
+
+## Keeping this file current
+
+Update it in the same pull request when a shared component, pattern, model screen or token changes, or the developer corrects how a screen is built. A line belongs here only if it changes how the next screen is built; behavior goes in `docs/behavior/`, a component's internals in its doc comment.

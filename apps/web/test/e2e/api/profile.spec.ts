@@ -50,11 +50,11 @@ describeProfile('user profile API integration', async () => {
   });
 
   it.each<{ body: JsonObject; messageKey: string }>([
-    { body: { displayName: '   ' }, messageKey: 'errors.profile.displayNameRequired' },
-    { body: { displayName: 'x'.repeat(101) }, messageKey: 'errors.profile.displayNameTooLong' },
-    { body: { timezone: 'Not/A_Timezone' }, messageKey: 'errors.profile.invalidTimezone' },
-    { body: { displayName: null }, messageKey: 'errors.profile.displayNameRequired' },
-    { body: { timezone: null }, messageKey: 'errors.profile.invalidTimezone' },
+    { body: { displayName: '   ' }, messageKey: 'error.profileDisplayNameRequired' },
+    { body: { displayName: 'x'.repeat(101) }, messageKey: 'error.profileDisplayNameTooLong' },
+    { body: { timezone: 'Not/A_Timezone' }, messageKey: 'error.profileInvalidTimezone' },
+    { body: { displayName: null }, messageKey: 'error.profileDisplayNameRequired' },
+    { body: { timezone: null }, messageKey: 'error.profileInvalidTimezone' },
   ])('rejects $body with 422 and persists nothing', async ({ body, messageKey }) => {
     const { jar, token } = await seedAndLogin(databaseUrl, {
       displayName: 'Kept',

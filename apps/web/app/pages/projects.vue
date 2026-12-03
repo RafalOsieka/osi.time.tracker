@@ -12,12 +12,20 @@ const requestFetch = useRequestFetch();
 const {
   data: projectsData,
   pending: projectsPending,
+  error: projectsError,
   refresh: fetchProjects,
 } = useAsyncData('projects', () => requestFetch<ProjectDto[]>('/api/projects'));
 
 const projects = computed(() => projectsData.value ?? []);
-// Only once the list has loaded, so the empty state never flashes while it is in flight.
-const isEmpty = computed(() => !projectsPending.value && projects.value.length === 0);
+// The last error stays until the next answer, so a retry keeps it on screen while it loads.
+const loadErrorKey = computed(() =>
+  projectsError.value ? extractCaughtMessageKey(projectsError.value, 'projects.loadError') : null,
+);
+// Only once the list has loaded, so the empty state never flashes while it is in flight, and
+// never for a list that failed to load.
+const isEmpty = computed(
+  () => !projectsPending.value && !loadErrorKey.value && projects.value.length === 0,
+);
 const dialogOpen = ref(false);
 const editingProject = ref<ProjectDto | null>(null);
 /** The row tile whose dialog is open, so it shows as pressed behind the scrim. */
@@ -48,7 +56,7 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
     emphasis: project.name,
     icon: 'i-lucide-trash-2',
     confirmLabel: t('projects.deleteConfirmAccept'),
-    cancelLabel: t('projects.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   }).finally(() => {
     pressedAction.value = null;
   });
@@ -59,7 +67,7 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
     await fetchProjects();
     toast.success(t('projects.toastDeletedSummary'), t('projects.toastDeletedDetail'));
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     toast.error(t(key));
   }
 }
@@ -129,8 +137,8 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       },
       cell: ({ row }) =>
         h(resolveComponent('RowActions'), {
-          editLabel: t('projects.editButton'),
-          deleteLabel: t('projects.deleteButton'),
+          editLabel: t('common.edit'),
+          deleteLabel: t('common.delete'),
           editTestid: `edit-project-${row.original.id}`,
           deleteTestid: `delete-project-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,
@@ -143,12 +151,12 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
 </script>
 
 <template>
-  <div data-testid="projects-page" class="grid gap-6">
+  <div data-testid="projects-page" class="space-y-6">
     <!--
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.
     -->
-    <TableHeader
+    <ListHeader
       :title="t('projects.pageTitle')"
       :new-label="t('projects.newButton')"
       new-testid="new-project-button"
@@ -157,8 +165,16 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       @create="openCreate"
     />
 
+    <LoadError
+      v-if="loadErrorKey"
+      :message="t(loadErrorKey)"
+      :retrying="projectsPending"
+      testid="projects-load-error"
+      @retry="fetchProjects()"
+    />
+
     <EmptyState
-      v-if="isEmpty"
+      v-else-if="isEmpty"
       icon="i-lucide-briefcase"
       :title="t('projects.emptyStateTitle')"
       :message="t('projects.emptyState')"
@@ -175,7 +191,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       data-testid="projects-table"
       class="w-full"
       :ui="{
-        root: 'rounded-xl bg-default ring ring-default dark:bg-muted',
+        root: 'panel',
         base: 'w-full table-fixed',
       }"
     >

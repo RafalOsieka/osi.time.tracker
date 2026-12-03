@@ -19,12 +19,12 @@ import { useTrackerActivity } from '../composables/use-tracker-activity.js';
 import ActivityLine from './ActivityLine.vue';
 import AlertBody from './AlertBody.vue';
 import { errorTitleKey, missingAccessAlert } from './alerts.js';
-import BrandMark from './BrandMark.vue';
+import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
 import { extensionStatus, missingAccessItems, type ExtensionStatus } from './extension-status.js';
 import { openWebsite } from './open-website.js';
 import SetupChecklist from './SetupChecklist.vue';
 import SuggestionList from './SuggestionList.vue';
-import TrackerMark from './TrackerMark.vue';
+import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 import { currentWebsiteOffer, openSetupPage, type SetupStep } from './open-setup.js';
 
 const { t, localeErrorKey } = useExtensionI18n();
@@ -131,7 +131,7 @@ const errorActions = computed(() => [
     label: t.value(
       errorKey.value === 'approvals.loadFailed' ? 'approvals.retryLoad' : 'approvals.retry',
     ),
-    icon: 'i-lucide-rotate-cw',
+    icon: 'i-lucide-refresh-cw',
     color: 'neutral' as const,
     variant: 'outline' as const,
     size: 'md' as const,
@@ -177,7 +177,7 @@ function openOptions(): void {
   <!-- At most the browser's 600px popup: header and footer stay, the content scrolls. -->
   <main class="flex max-h-150 w-90 flex-col text-sm text-default">
     <header class="flex shrink-0 items-center gap-3 border-b border-default bg-default px-4 py-3">
-      <BrandMark :size="28" />
+      <BrandMark class="size-7" label="OSI Time Tracker" />
       <div class="flex min-w-0 grow flex-col">
         <h1 class="text-sm font-semibold text-highlighted">OSI Time Tracker</h1>
         <span class="text-xs text-muted">{{ t('app.popupTitle') }}</span>
@@ -238,7 +238,7 @@ function openOptions(): void {
         >
           <div class="flex items-start gap-3">
             <span
-              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-100/80 text-primary dark:bg-primary/16"
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
               aria-hidden="true"
             >
               <UIcon name="i-lucide-globe" class="size-4" />
@@ -247,7 +247,7 @@ function openOptions(): void {
               <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('app.currentWebsiteTitle') }}
               </h2>
-              <p class="text-[13px] text-muted">{{ t('app.currentWebsiteHelp') }}</p>
+              <p class="text-caption text-muted">{{ t('app.currentWebsiteHelp') }}</p>
               <UButton
                 class="mt-2"
                 trailing-icon="i-lucide-arrow-up-right"
@@ -288,16 +288,14 @@ function openOptions(): void {
             <h2 id="saved-websites-title" class="px-1 text-xs font-medium text-muted">
               {{ t('approvals.websitesTitle') }}
             </h2>
-            <ul
-              class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted"
-            >
+            <ul class="panel divide-y divide-default overflow-hidden">
               <li
                 v-for="website in websites"
                 :key="website.origin"
                 class="flex min-h-11 items-center gap-3 px-4 py-2"
               >
                 <span
-                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-100/50 text-primary dark:bg-primary/10"
+                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-wash/60 text-primary"
                   aria-hidden="true"
                 >
                   <UIcon name="i-lucide-globe" class="size-3.5" />
@@ -339,16 +337,14 @@ function openOptions(): void {
             <h2 id="saved-trackers-title" class="px-1 text-xs font-medium text-muted">
               {{ t('approvals.destinationsTitle') }}
             </h2>
-            <ul
-              class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default dark:bg-muted"
-            >
+            <ul class="panel divide-y divide-default overflow-hidden">
               <li
                 v-for="destination in destinations"
                 :key="destinationKey(destination)"
                 class="flex items-start gap-3 px-4 py-2.5"
                 data-testid="popup-tracker"
               >
-                <TrackerMark :provider="destination.provider" class="mt-px" />
+                <TrackerTypeMark :system-type="destination.provider" class="mt-px" />
                 <span class="flex min-w-0 grow flex-col gap-0.5">
                   <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <ULink
@@ -380,14 +376,14 @@ function openOptions(): void {
                   </span>
                   <span
                     v-if="isPlainHttp(destination)"
-                    class="flex items-center gap-1 text-[13px] text-warning"
+                    class="flex items-center gap-1 text-caption text-warning"
                   >
                     <UIcon name="i-lucide-lock-open" class="size-3.5" aria-hidden="true" />
                     {{ t('approvals.httpShort') }}
                   </span>
                   <span
                     v-if="showsWebsite"
-                    class="truncate text-[13px] text-muted"
+                    class="truncate text-caption text-muted"
                     data-testid="popup-tracker-website"
                   >
                     {{
@@ -395,7 +391,7 @@ function openOptions(): void {
                     }}
                   </span>
                   <ActivityLine
-                    class="text-[13px]"
+                    class="text-caption"
                     :record="activity[destinationKey(destination)]"
                     :now="now"
                     :access-missing="missingOrigins.includes(destination.origin)"

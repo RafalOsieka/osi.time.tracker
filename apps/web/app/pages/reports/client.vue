@@ -279,8 +279,8 @@ async function onDelete() {
   const accepted = await confirm({
     title: t('clientReport.deleteConfirmTitle', { client: preset.clientName }),
     description: t('clientReport.deleteConfirmMessage'),
-    confirmLabel: t('clientReport.deleteConfirmAccept'),
-    cancelLabel: t('clientReport.deleteConfirmReject'),
+    confirmLabel: t('common.delete'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   try {
@@ -349,16 +349,19 @@ async function onExport() {
       </PeriodStepper>
     </PageHeader>
 
-    <p v-if="monthInvalid" class="text-error" role="alert" data-testid="client-report-month-error">
-      {{ t('clientReport.invalidMonth') }}
-    </p>
+    <LoadError
+      v-if="monthInvalid"
+      :message="t('clientReport.invalidMonth')"
+      :retryable="false"
+      testid="client-report-month-error"
+    />
 
     <!-- Desktop split: configuration and the summary in two equal columns (the form never the
          narrower one), on the stat-card grids' 16px gutter; stacked below lg. -->
     <div class="grid gap-4 lg:grid-cols-2">
       <div
         v-if="!formReady"
-        class="grid content-start gap-5 rounded-lg border border-default p-6"
+        class="panel grid content-start gap-5 p-6"
         aria-busy="true"
         :aria-label="t('clientReport.loading')"
         data-testid="client-report-loading"
@@ -377,14 +380,12 @@ async function onExport() {
         @submit="onExport"
       >
         <UCard :ui="{ body: 'space-y-5', footer: 'space-y-3' }">
-          <p
+          <LoadError
             v-if="presetsStatus === 'error'"
-            class="text-sm text-error"
-            role="alert"
-            data-testid="client-report-presets-error"
-          >
-            {{ t('clientReport.presetsLoadFailed') }}
-          </p>
+            :message="t('clientReport.presetsLoadFailed')"
+            testid="client-report-presets-error"
+            @retry="refreshPresets()"
+          />
 
           <!-- Who the report is for and from. -->
           <div class="space-y-4">
@@ -406,10 +407,9 @@ async function onExport() {
                   <UButton
                     type="button"
                     icon="i-lucide-trash-2"
-                    color="neutral"
-                    variant="ghost"
+                    color="error"
+                    variant="soft"
                     square
-                    class="text-muted hover:bg-error/10 hover:text-error focus-visible:text-error"
                     :aria-label="t('clientReport.deletePreset')"
                     data-testid="client-report-delete-preset"
                     @click="onDelete"
@@ -477,7 +477,7 @@ async function onExport() {
                   />
                 </UTooltip>
                 <span class="ms-auto" data-testid="client-report-contractor-details-optional">
-                  {{ t('clientReport.optionalHint') }}
+                  {{ t('common.optional') }}
                 </span>
               </template>
               <UTextarea
@@ -569,13 +569,13 @@ async function onExport() {
         icon chip, a title and one line, then the report's facts as a definition list.
       -->
       <section
-        class="grid content-start gap-5 self-start rounded-lg border border-default bg-default p-6 dark:bg-muted"
+        class="panel grid content-start gap-5 self-start p-6"
         aria-labelledby="client-report-preview-title"
         data-testid="client-report-preview"
       >
         <div class="flex items-start gap-3">
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />

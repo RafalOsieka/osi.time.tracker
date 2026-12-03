@@ -264,6 +264,7 @@ describe('client report page — month', () => {
     expect(wrapper.get('[data-testid="client-report-month-error"]').text()).toBe(
       'clientReport.invalidMonth',
     );
+    expect(wrapper.find('[data-testid="client-report-month-error-retry"]').exists()).toBe(false);
     expect(
       wrapper.get('[data-testid="client-report-export"]').attributes('disabled'),
     ).toBeDefined();

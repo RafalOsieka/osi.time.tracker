@@ -23,12 +23,23 @@ const { effective } = useProfile();
 const requestFetch = useRequestFetch();
 
 // Lazy: client navigation renders at once with a skeleton; SSR still waits for the feed.
-const { data: feedData, status: feedStatus } = await useAsyncData(
+const {
+  data: feedData,
+  status: feedStatus,
+  error: feedError,
+  refresh: refreshFeed,
+} = await useAsyncData(
   'timer-view-feed',
   () => requestFetch<TimerViewFeedDto>('/api/time-entries/feed'),
   { lazy: true },
 );
 const feedSettled = computed(() => feedStatus.value === 'success' || feedStatus.value === 'error');
+/** A first load that failed with nothing to show; a retry keeps it on screen while it loads. */
+const feedLoadErrorKey = computed(() =>
+  feedError.value && entries.value.length === 0
+    ? extractCaughtMessageKey(feedError.value, 'timerView.loadError')
+    : null,
+);
 
 const { data: projectsData, refresh: refreshProjectOptions } = useAsyncData(
   'projects-for-timer-view',
@@ -206,6 +217,7 @@ const days = computed(() => groupTimeEntriesByDay(displayEntries.value, effectiv
 const isNeverTracked = computed(
   () =>
     feedSettled.value &&
+    !feedLoadErrorKey.value &&
     !refreshing.value &&
     entries.value.length === 0 &&
     !running.value &&
@@ -323,8 +335,8 @@ async function onEntryDeleted() {
 </script>
 
 <template>
-  <section class="grid gap-6" data-testid="timer-view-page">
-    <TableHeader
+  <section class="space-y-6" data-testid="timer-view-page">
+    <ListHeader
       :title="t('timerView.pageTitle')"
       :new-label="t('timerView.addEntry.buttonLabel')"
       new-testid="timer-view-add-entry"
@@ -333,8 +345,16 @@ async function onEntryDeleted() {
       @create="openAddEntry"
     />
 
+    <LoadError
+      v-if="feedLoadErrorKey"
+      :message="t(feedLoadErrorKey)"
+      :retrying="feedStatus === 'pending'"
+      testid="timer-view-load-error"
+      @retry="refreshFeed()"
+    />
+
     <EmptyState
-      v-if="isNeverTracked"
+      v-else-if="isNeverTracked"
       icon="i-lucide-timer"
       :title="t('timerView.neverTrackedTitle')"
       :message="t('timerView.neverTrackedMessage')"
@@ -359,7 +379,7 @@ async function onEntryDeleted() {
               :narrow="{ col: [1, 5], row: 1 }"
               class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
             >
-              <h2 class="m-0 min-w-0 truncate text-[0.9375rem]">
+              <h2 class="m-0 min-w-0 truncate text-sm">
                 {{ formatDayHeading(day.dayKey, locale) }}
               </h2>
               <!--
@@ -430,7 +450,7 @@ async function onEntryDeleted() {
         />
       </div>
       <p class="sr-only" aria-live="polite" data-testid="timer-view-load-more-status">
-        {{ loadingMore ? t('timerView.loadingMore') : '' }}
+        <template v-if="loadingMore">{{ t('timerView.loadingMore') }}</template>
       </p>
     </div>
 

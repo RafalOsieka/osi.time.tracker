@@ -86,7 +86,7 @@ describeAuth('authentication integration', async () => {
     });
     expect(wrongPass.status).toBe(401);
     const wrongPassBody = await wrongPass.json();
-    expect(wrongPassBody?.data?.messageKey).toBe('errors.auth.invalidCredentials');
+    expect(wrongPassBody?.data?.messageKey).toBe('error.authInvalidCredentials');
     expect(JSON.stringify(wrongPassBody)).not.toMatch(/Invalid credentials/);
 
     // Error path: unknown email is rejected indistinguishably with a 401
@@ -103,7 +103,7 @@ describeAuth('authentication integration', async () => {
     });
     expect(unknown.status).toBe(401);
     const unknownBody = await unknown.json();
-    expect(unknownBody?.data?.messageKey).toBe('errors.auth.invalidCredentials');
+    expect(unknownBody?.data?.messageKey).toBe('error.authInvalidCredentials');
 
     // Error path: missing password is rejected with a 400 and returns a messageKey
     const jar2 = new CookieJar();
@@ -119,7 +119,7 @@ describeAuth('authentication integration', async () => {
     });
     expect(bad.status).toBe(400);
     const badBody = await bad.json();
-    expect(badBody?.data?.messageKey).toBe('errors.auth.credentialsRequired');
+    expect(badBody?.data?.messageKey).toBe('error.authCredentialsRequired');
     expect(JSON.stringify(badBody)).not.toMatch(/Email and password are required/);
   });
 

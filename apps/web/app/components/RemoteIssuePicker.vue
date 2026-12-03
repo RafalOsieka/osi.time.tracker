@@ -95,8 +95,7 @@ const MODE_UI = {
   item: [
     'relative flex h-8 cursor-pointer items-center border-accented px-3 py-0 text-muted',
     'first-of-type:rounded-s-md last-of-type:rounded-e-md',
-    'has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary-100 has-data-[state=checked]:text-primary',
-    'dark:has-data-[state=checked]:bg-primary/20',
+    'has-data-[state=checked]:border-primary has-data-[state=checked]:bg-wash has-data-[state=checked]:text-primary',
   ].join(' '),
   base: 'not-sr-only absolute inset-0 z-[3] size-auto cursor-pointer rounded-none opacity-0 ring-0',
   label: 'text-xs font-medium text-current',
@@ -355,7 +354,7 @@ onBeforeUnmount(() => {
         variant="link"
         color="neutral"
         size="xs"
-        class="h-6 min-h-6 min-w-6 justify-start px-0 font-mono text-[0.8125rem] leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
+        class="h-6 min-h-6 min-w-6 justify-start px-0 font-mono text-caption leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
         :label="`#${currentRef.remoteIssueId}`"
         :aria-label="linkedTooltip(currentRef)"
         :data-testid="linkTestid"
@@ -364,7 +363,7 @@ onBeforeUnmount(() => {
     <UTooltip v-else-if="currentRef" :text="linkedTooltip(currentRef)" :content="{ side: 'top' }">
       <span
         tabindex="0"
-        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start font-mono text-[0.8125rem] leading-none tabular-nums text-default"
+        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start font-mono text-caption leading-none tabular-nums text-default"
         :data-testid="cachedTestid"
       >
         #{{ currentRef.remoteIssueId }}
@@ -378,7 +377,7 @@ onBeforeUnmount(() => {
           color="neutral"
           variant="ghost"
           class="w-full justify-start"
-          :label="t('timerView.editLabel')"
+          :label="t('common.edit')"
           :aria-label="t('timerView.remoteIssue.editLabel')"
           data-testid="remote-issue-picker-trigger"
           @click.stop="onTriggerClick"
@@ -595,10 +594,7 @@ onBeforeUnmount(() => {
                       v-for="(part, partIndex) in titleParts(result.title)"
                       :key="partIndex"
                     >
-                      <mark
-                        v-if="part.match"
-                        class="rounded-[3px] bg-primary-100 text-highlighted dark:bg-primary/20"
-                      >
+                      <mark v-if="part.match" class="rounded-[3px] bg-wash text-highlighted">
                         {{ part.text }}
                       </mark>
                       <template v-else>{{ part.text }}</template>

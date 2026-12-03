@@ -227,7 +227,7 @@ function openDetails() {
           >
             <!-- The extension's cyan icon chip, as on its own pages. -->
             <span
-              class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-100/80 text-primary dark:bg-primary/12"
+              class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
               aria-hidden="true"
             >
               <UIcon name="i-lucide-puzzle" class="size-3.5" />

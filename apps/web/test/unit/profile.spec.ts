@@ -30,20 +30,20 @@ describe('profileSchema', () => {
 
   it.each([{ displayName: '' }, { displayName: '   ' }])('rejects a blank display name', (body) => {
     expect(errorOf(body)).toEqual({
-      messageKey: 'errors.profile.displayNameRequired',
+      messageKey: 'error.profileDisplayNameRequired',
       params: { min: 1 },
     });
   });
 
   it('rejects a display name over 100 characters with max', () => {
     expect(errorOf({ displayName: 'x'.repeat(101) })).toEqual({
-      messageKey: 'errors.profile.displayNameTooLong',
+      messageKey: 'error.profileDisplayNameTooLong',
       params: { max: 100 },
     });
   });
 
   it('rejects an unknown timezone', () => {
-    expect(errorOf({ timezone: 'Mars/Olympus' }).messageKey).toBe('errors.profile.invalidTimezone');
+    expect(errorOf({ timezone: 'Mars/Olympus' }).messageKey).toBe('error.profileInvalidTimezone');
   });
 
   it.each([{ displayName: null }, { timezone: null }])('rejects null fields', (body) => {

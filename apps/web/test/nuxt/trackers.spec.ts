@@ -57,6 +57,8 @@ type Tracker = {
 const useAsyncDataTrackers: Tracker[] = [];
 /** When true, the trackers list mock reports pending with no data (loading gate tests). */
 let trackersListPending = false;
+/** When set, the trackers list mock reports this load error with no data. */
+let trackersListError: Error | null = null;
 
 mockNuxtImport('$fetch', () => fetchMock);
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
@@ -64,16 +66,19 @@ mockNuxtImport('useRequestFetch', () => () => fetchMock);
 mockNuxtImport('useAsyncData', () => {
   return (_key: string, fetcher: () => Promise<Tracker[]>) => {
     // SSR path: resolve the list during setup (no server:false / onMounted bootstrap).
-    const data = ref<Tracker[] | null>(trackersListPending ? null : useAsyncDataTrackers);
+    const data = ref<Tracker[] | null>(
+      trackersListPending || trackersListError ? null : useAsyncDataTrackers,
+    );
     const pending = ref(trackersListPending);
-    if (!trackersListPending) {
+    const error = ref(trackersListError);
+    if (!trackersListPending && !trackersListError) {
       fetcher()
         .then((result) => {
           data.value = result;
         })
         .catch(() => {});
     }
-    return { data, pending, refresh: refreshTrackersMock };
+    return { data, pending, error, refresh: refreshTrackersMock };
   };
 });
 
@@ -162,7 +167,7 @@ const commonStubs = {
     template: '<span :data-tooltip-text="text"><slot /></span>',
   },
   USeparator: { template: '<hr />' },
-  TableHeader: {
+  ListHeader: {
     props: ['title', 'newLabel', 'newTestid'],
     emits: ['create'],
     template:
@@ -187,6 +192,7 @@ describe('trackers page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     trackersListPending = false;
+    trackersListError = null;
     useAsyncDataTrackers.length = 0;
     getSecretMock.mockReturnValue('');
     try {
@@ -221,6 +227,21 @@ describe('trackers page', () => {
 
     expect(wrapper.find('[data-testid="trackers-empty-state"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="trackers-table"]').attributes('data-loading')).toBe('true');
+  });
+
+  it('shows a failed load with Retry instead of the empty state', async () => {
+    trackersListError = new Error('offline');
+    const wrapper = await mountSuspended(TrackersPage, {
+      global: { stubs: commonStubs },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="trackers-empty-state"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="trackers-load-error"]').text()).toContain(
+      'trackers.loadError',
+    );
+    await wrapper.find('[data-testid="trackers-load-error-retry"]').trigger('click');
+    expect(refreshTrackersMock).toHaveBeenCalled();
   });
 
   it('renders tracker rows when trackers exist (SSR async-data path)', async () => {
@@ -359,6 +380,7 @@ describe('trackers page import action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     trackersListPending = false;
+    trackersListError = null;
     useAsyncDataTrackers.length = 0;
     getSecretMock.mockReturnValue('');
     fetchMock.mockResolvedValue([tracker]);

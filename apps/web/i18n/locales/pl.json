@@ -1,6 +1,14 @@
 ﻿{
   "common": {
-    "openCalendar": "Otwórz kalendarz"
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "delete": "Usuń",
+    "edit": "Edytuj",
+    "openCalendar": "Otwórz kalendarz",
+    "optional": "opcjonalnie",
+    "retry": "Ponów",
+    "retryLoading": "Ponów wczytywanie",
+    "save": "Zapisz"
   },
   "auth": {
     "emailLabel": "E-mail",
@@ -189,6 +197,7 @@
   "trackers": {
     "pageTitle": "Trackery",
     "newButton": "Nowy tracker",
+    "loadError": "Nie udało się wczytać trackerów.",
     "columnName": "Nazwa",
     "columnSystemType": "Typ trackera",
     "columnBaseUrl": "Adres URL",
@@ -212,16 +221,10 @@
     "secretLabel": "Klucz API",
     "showSecret": "Pokaż klucz API",
     "secretHelp": "Zostaje tylko w tej przeglądarce, nie trafia na serwer.\nMożesz dodać go później.",
-    "optionalHint": "opcjonalnie",
-    "saveButton": "Zapisz",
     "createButton": "Utwórz tracker",
-    "cancelButton": "Anuluj",
-    "editButton": "Edytuj",
-    "deleteButton": "Usuń",
     "deleteConfirmHeader": "Usunąć tracker?",
     "deleteConfirmMessage": "Tracker „{name}” zniknie razem z kluczem API.\nJego projekty i wpisy czasu zostaną, ale łączenie zgłoszeń i wysyłka czasu do niego będą wyłączone.",
     "deleteConfirmAccept": "Usuń tracker",
-    "deleteConfirmReject": "Anuluj",
     "toastCreatedSummary": "Tracker utworzony",
     "toastCreatedDetail": "„{name}” został utworzony.",
     "toastUpdatedSummary": "Tracker zaktualizowany",
@@ -259,12 +262,8 @@
     "unknownRemoteProject": "Nieznany zdalny projekt",
     "scanButton": "Skanuj historię",
     "scanNote": "Skanowanie tylko odczytuje historię.\nNic nie zostanie zaimportowane przed podglądem.",
-    "cancelButton": "Anuluj",
-    "cancelScanButton": "Anuluj",
     "backButton": "Wstecz",
     "continueButton": "Dalej",
-    "closeButton": "Zamknij",
-    "retryButton": "Spróbuj ponownie",
     "scanningProgress": "Skanowanie… ({completed} / {total})",
     "importingProgress": "Importowanie… ({completed} / {total})",
     "mappingDescription": "Wybierz, do którego projektu mają trafić zdalne wpisy z każdego zdalnego projektu. Projekty z zakresem są wybrane domyślnie; możesz zmienić każdy wybór.",
@@ -294,6 +293,7 @@
   "projects": {
     "pageTitle": "Projekty",
     "newButton": "Nowy projekt",
+    "loadError": "Nie udało się wczytać projektów.",
     "columnName": "Nazwa",
     "columnTracker": "Tracker",
     "columnRecent": "Ostatnie 30 dni",
@@ -311,7 +311,6 @@
     "remoteProjectPlaceholder": "Cały tracker",
     "remoteProjectHelpWhole": "Wyszukiwanie zgłoszeń obejmuje wszystkie projekty tego trackera.",
     "remoteProjectHelpScoped": "Wyszukiwanie zgłoszeń obejmuje tylko ten projekt i jego podprojekty. Import historii kieruje tu jego zdalne wpisy.",
-    "remoteProjectRetry": "Ponów",
     "remoteProjectNone": "Nie wybrano",
     "remoteProjectClear": "Wyczyść",
     "remoteProjectExtensionUnsupported": "Zainstalowane rozszerzenie nie obsługuje jeszcze przeglądania zdalnych projektów.",
@@ -319,16 +318,10 @@
     "detachConfirmHeader": "Zmienić tracker?",
     "detachConfirmMessage": "Zmiana lub wyczyszczenie trackera zachowuje historyczne powiązania zgłoszeń, ale blokuje nowe łączenie i wysyłkę do czasu przypisania aktywnego trackera.",
     "detachConfirmAccept": "Zmień tracker",
-    "detachConfirmReject": "Anuluj",
-    "saveButton": "Zapisz",
     "createButton": "Utwórz projekt",
-    "cancelButton": "Anuluj",
-    "editButton": "Edytuj",
-    "deleteButton": "Usuń",
     "deleteConfirmHeader": "Usunąć projekt?",
     "deleteConfirmMessage": "„{name}” zniknie z wyboru dla nowych wpisów.\nJego wpisy czasu zostaną zachowane bez zmian.",
     "deleteConfirmAccept": "Usuń projekt",
-    "deleteConfirmReject": "Anuluj",
     "toastCreatedSummary": "Projekt utworzony",
     "toastCreatedDetail": "„{name}” został utworzony.",
     "toastUpdatedSummary": "Projekt zaktualizowany",
@@ -344,6 +337,7 @@
       "duration": "Czas"
     },
     "pageTitle": "Stoper",
+    "loadError": "Nie udało się wczytać wpisów czasu.",
     "neverTrackedTitle": "Brak wpisów czasu",
     "neverTrackedMessage": "Zacznij od pola stopera u góry. Wpisy z przeszłości dodasz przez „Nowy wpis”.",
     "neverTrackedCta": "Wpisz, nad czym pracujesz",
@@ -356,7 +350,6 @@
     "projectRequiresTitle": "Najpierw dodaj tytuł, aby przypisać projekt",
     "entryCount": "{count} wpis | {count} wpisy | {count} wpisów",
     "continueLabel": "Kontynuuj",
-    "editLabel": "Edytuj",
     "expandLabel": "Rozwiń",
     "collapseLabel": "Zwiń",
     "entryRangeLabel": "{start} – {end}",
@@ -368,8 +361,6 @@
       "namePlaceholder": "Nazwa zadania",
       "projectLabel": "Projekt",
       "projectPlaceholder": "Wybierz projekt (opcjonalnie)",
-      "saveButton": "Zapisz",
-      "cancelButton": "Anuluj",
       "nameRequiredError": "Nazwa jest wymagana.",
       "toastUpdatedSummary": "Zadanie zaktualizowane",
       "toastUpdatedDetail": "\"{name}\" zostało zaktualizowane."
@@ -378,7 +369,6 @@
       "buttonLabel": "Nowy wpis",
       "dialogTitle": "Nowy wpis czasu",
       "titleLabel": "Tytuł zadania",
-      "optionalHint": "opcjonalnie",
       "titleHelp": "Wpisz tytuł lub wybierz istniejące zadanie. Wpisz {'@'}, aby wybrać projekt.",
       "dateLabel": "Data",
       "timesLabel": "Od – do",
@@ -390,7 +380,6 @@
       "newTaskNoProject": "Bez projektu. Wpisz {'@'}, aby wybrać projekt.",
       "rangeError": "Czas zakończenia nie może być wcześniejszy niż czas rozpoczęcia.",
       "saveButton": "Dodaj wpis",
-      "cancelButton": "Anuluj",
       "toastSuccessSummary": "Wpis dodany"
     },
     "entryRow": {
@@ -402,8 +391,7 @@
       "deleteLabel": "Usuń wpis",
       "deleteConfirmHeader": "Usuń wpis",
       "deleteConfirmMessage": "Czy na pewno chcesz usunąć ten wpis czasu?",
-      "deleteConfirmAccept": "Usuń wpis",
-      "deleteConfirmReject": "Anuluj"
+      "deleteConfirmAccept": "Usuń wpis"
     },
     "remoteIssue": {
       "unlinked": "To zadanie nie jest połączone ze zdalnym zgłoszeniem",
@@ -433,9 +421,7 @@
       "dateLabel": "Data",
       "timeLabel": "Godzina",
       "timeZoneHint": "Strefa czasowa: {zone}",
-      "timeZoneLabel": "Strefa czasowa:",
-      "saveButton": "Zapisz",
-      "cancelButton": "Anuluj"
+      "timeZoneLabel": "Strefa czasowa:"
     }
   },
   "remoteSync": {
@@ -448,7 +434,6 @@
     "inTrackerAwaitingActivity": "({count} bez czynności)",
     "inTrackerUnavailable": "Suma niedostępna – nie udało się wczytać zdalnych wpisów",
     "unknownDuration": "--:--:--",
-    "retry": "Ponów",
     "shortReason": {
       "noProject": "Brak projektu",
       "localProject": "Projekt lokalny",
@@ -539,7 +524,6 @@
     "remoteLogsError": "Nie udało się wczytać zdalnych wpisów.",
     "remoteLogsRetry": "Ponów wczytywanie zdalnych wpisów",
     "remoteLogsAndActivitiesError": "Nie udało się wczytać zdalnych wpisów ani czynności.",
-    "retryLoading": "Ponów wczytywanie",
     "remoteLogItem": "{duration} · czynność {activity} · zdalny wpis {id}",
     "remoteLogComment": "{comment}",
     "remoteLogNoComment": "Brak komentarza",
@@ -554,7 +538,6 @@
     "repeatConfirmHeader": "Wyeksportować wcześniej eksportowane wpisy?",
     "repeatConfirmMessage": "Co najmniej jeden zaznaczony wpis był już eksportowany ({tasks}). Ponowny eksport może utworzyć duplikaty zdalnych wpisów.",
     "repeatConfirmAccept": "Eksportuj mimo to",
-    "repeatConfirmReject": "Anuluj",
     "outcomeSuccess": "Wyeksportowano pomyślnie (zdalny wpis {remoteLogId}).",
     "outcomeRemoteFailure": "Utworzenie zdalnego wpisu nie powiodło się.",
     "outcomeUncertain": "Zdalny wpis mógł powstać, ale lokalna finalizacja nie powiodła się. Ponowienie może utworzyć duplikat.",
@@ -583,10 +566,7 @@
       "titleRunning": "Eksportowanie\u2026",
       "titleReport": "Raport eksportu",
       "confirm": "Eksportuj",
-      "cancel": "Anuluj",
       "stop": "Zatrzymaj po bieżącym zadaniu",
-      "close": "Zamknij",
-      "retry": "Ponów",
       "progress": "{completed} z {total} zadania ukończonego | {completed} z {total} zadań ukończonych | {completed} z {total} zadań ukończonych",
       "columnTask": "Zadanie",
       "columnIssue": "Zgłoszenie",
@@ -613,14 +593,7 @@
       "statusNotAttempted": "Niepodjęte",
       "remoteLogLink": "Otwórz zdalny wpis {id}",
       "uncertainHint": "Zdalny wpis {id} mógł już powstać. Ponowienie finalizuje ten sam eksport; w razie wątpliwości sprawdź w trackerze.",
-      "unknownCreateHint": "Zdalny wpis mógł już powstać, ale nie otrzymano jego identyfikatora. Ponowienie może utworzyć duplikat. Sprawdź tracker przed potwierdzeniem ponowienia.",
-      "unknownCreateRetryTitle": "Ponowić tworzenie zdalnego wpisu?",
-      "unknownCreateRetryMessage": "Rozszerzenie nie potwierdziło, czy zdalny wpis powstał. Ponowienie może utworzyć duplikat. Potwierdź dopiero po sprawdzeniu w trackerze.",
-      "unknownCreateRetryAccept": "Ponów tworzenie",
-      "unknownCreateRetryReject": "Anuluj",
-      "existingLogId": "Identyfikator istniejącego zdalnego wpisu",
-      "existingLogHint": "Zdalny wpis istnieje w trackerze? Podaj jego identyfikator. Sprawdzimy konto, zgłoszenie, datę, czas, czynność i komentarz względem pierwotnego eksportu, a następnie sfinalizujemy go lokalnie bez tworzenia kolejnego zdalnego wpisu.",
-      "useExistingLog": "Użyj istniejącego zdalnego wpisu"
+      "unknownCreateHint": "Zdalny wpis mógł już powstać, ale nie otrzymano jego identyfikatora. Ponowienie może utworzyć duplikat. Sprawdź tracker przed potwierdzeniem ponowienia."
     },
     "state": {
       "noProject": "To zadanie nie ma projektu, więc nie może być sprawdzone pod kątem wysyłki zdalnej.",
@@ -680,15 +653,12 @@
     "deletePreset": "Usuń szablon",
     "deleteConfirmTitle": "Usunąć szablon dla {client}?",
     "deleteConfirmMessage": "Szablon zostanie trwale usunięty. Pobrane pliki PDF pozostaną bez zmian.",
-    "deleteConfirmAccept": "Usuń",
-    "deleteConfirmReject": "Anuluj",
     "deleteFailed": "Nie udało się usunąć szablonu.",
     "inactiveTrackers": "{count} tracker z tego szablonu został usunięty i nie jest już uwzględniany. | {count} trackery z tego szablonu zostały usunięte i nie są już uwzględniane. | {count} trackerów z tego szablonu zostało usuniętych i nie jest już uwzględnianych.",
     "clientNameLabel": "Nazwa klienta",
     "contractorDetailsLabel": "Dane wykonawcy",
     "contractorDetailsHelp": "Ten tekst pojawi się na stronie tytułowej PDF, pod Twoim imieniem i emailem, np. NIP. Nowe linie zostaną zachowane.",
     "contractorDetailsHelpAria": "Informacje o danych wykonawcy",
-    "optionalHint": "opcjonalnie",
     "trackersLabel": "Trackery",
     "noTrackers": "Najpierw dodaj tracker, aby utworzyć raport dla klienta.",
     "hoursFormatLabel": "Format godzin",
@@ -839,18 +809,12 @@
     "extensionOriginUnapproved": "Ta Time Tracker App nie jest zatwierdzona w rozszerzeniu OSI.",
     "reportMonthInvalid": "Wprowadź prawidłowy miesiąc.",
     "dashboardPeriodInvalid": "Wybierz tydzień, miesiąc lub rok.",
-    "dashboardDateInvalid": "Wprowadź prawidłową datę."
-  },
-  "errors": {
-    "auth": {
-      "credentialsRequired": "E-mail i hasło są wymagane.",
-      "invalidCredentials": "Nieprawidłowe dane logowania."
-    },
-    "profile": {
-      "invalidTimezone": "Wybierz prawidłową strefę czasową.",
-      "displayNameRequired": "Podaj nazwę wyświetlaną.",
-      "displayNameTooLong": "Nazwa wyświetlana może mieć maksymalnie {max} znaków."
-    },
+    "dashboardDateInvalid": "Wprowadź prawidłową datę.",
+    "authCredentialsRequired": "E-mail i hasło są wymagane.",
+    "authInvalidCredentials": "Nieprawidłowe dane logowania.",
+    "profileInvalidTimezone": "Wybierz prawidłową strefę czasową.",
+    "profileDisplayNameRequired": "Podaj nazwę wyświetlaną.",
+    "profileDisplayNameTooLong": "Nazwa wyświetlana może mieć maksymalnie {max} znaków.",
     "unexpected": "Wystąpił nieoczekiwany błąd."
   }
 }

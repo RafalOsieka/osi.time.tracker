@@ -164,7 +164,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
     closeDialog();
     emit('saved');
   } catch (err) {
-    const key = extractCaughtMessageKey(err, 'errors.unexpected');
+    const key = extractCaughtMessageKey(err, 'error.unexpected');
     if (
       key === 'error.trackerNameRequired' ||
       key === 'error.trackerNameDuplicate' ||
@@ -279,7 +279,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
           <!-- The browser-only promise is help text, so it stays visible while typing. -->
           <UFormField
             :label="t('trackers.secretLabel')"
-            :hint="t('trackers.optionalHint')"
+            :hint="t('common.optional')"
             :help="t('trackers.secretHelp')"
             :ui="{ help: 'mt-1 whitespace-pre-line' }"
             name="secret"
@@ -345,8 +345,8 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
           </UFormField>
 
           <FormDialogFooter
-            :cancel-label="t('trackers.cancelButton')"
-            :save-label="tracker ? t('trackers.saveButton') : t('trackers.createButton')"
+            :cancel-label="t('common.cancel')"
+            :save-label="tracker ? t('common.save') : t('trackers.createButton')"
             :saving="saving"
             @cancel="closeDialog"
           />

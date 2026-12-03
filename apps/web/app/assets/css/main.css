@@ -3,115 +3,37 @@
 /* Bundled with the app, so the fonts work offline and no font host sees the visitor. */
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+/* The tokens the extension shares. */
+@import '@osi/time-tracker-ui-theme/theme.css';
 
 /*
- * Theme additions: the typefaces (Geist for text, Geist Mono for durations), and
- * running controls that pulse the icon (color + scale + glow), not the button chrome.
+ * The sidebar sits a shade below the page in both themes. The top-bar timer's field takes a light
+ * cyan tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
+ * button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays
+ * clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and in
+ * dark mode a deeper fill with a dark ring, so it still reads as a filled button.
  */
-@theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --animate-timer-stop-icon: timer-stop-icon 1.4s ease-in-out infinite;
-  --animate-timer-live-icon: timer-live-icon 1.4s ease-in-out infinite;
+@theme inline {
+  --color-running: var(--app-running);
+  --color-running-ring: var(--app-running-ring);
+  --color-pressed: var(--app-pressed);
+  --color-pressed-ring: var(--app-pressed-ring);
 }
 
-@keyframes timer-stop-icon {
-  0%,
-  100% {
-    color: var(--ui-error);
-    transform: scale(1);
-    filter: drop-shadow(0 0 0 transparent);
-  }
-  40% {
-    color: color-mix(in oklab, var(--ui-error) 55%, white);
-    transform: scale(1.28);
-    filter: drop-shadow(0 0 0.45rem color-mix(in oklab, var(--ui-error) 75%, transparent));
-  }
-  70% {
-    transform: scale(0.94);
-  }
-}
-
-@keyframes timer-live-icon {
-  0%,
-  100% {
-    color: var(--ui-success);
-    transform: scale(1);
-    filter: drop-shadow(0 0 0 transparent);
-  }
-  40% {
-    color: color-mix(in oklab, var(--ui-success) 55%, white);
-    transform: scale(1.28);
-    filter: drop-shadow(0 0 0.45rem color-mix(in oklab, var(--ui-success) 75%, transparent));
-  }
-  70% {
-    transform: scale(0.94);
-  }
-}
-
-/*
- * Surface and accent tokens. Light mode takes the accent one step darker than the framework
- * default so white text on primary fills meets WCAG AA; dark mode keeps the lighter
- * shade. Neutrals are cool slate. Light mode puts white cards and controls on a light slate
- * canvas; dark mode is layered blue-charcoal, never near-black and never the saturated navy of
- * the slate ramp's dark end: the sidebar a shade below the page, cards a shade above it,
- * popovers and hovers above that.
- */
 :root {
-  --ui-radius: 0.375rem;
-  --ui-primary: var(--ui-color-primary-700);
-  /* Status colors one step darker in light mode, so status text stays AA on white. */
-  --ui-success: var(--ui-color-success-700);
-  --ui-info: var(--ui-color-info-600);
-  --ui-warning: var(--ui-color-warning-700);
-  --ui-error: var(--ui-color-error-600);
-  /* A darker text ramp: even dimmed text (zeros, placeholders) stays readable. */
-  --ui-text-dimmed: color-mix(
-    in oklab,
-    var(--ui-color-neutral-500) 80%,
-    var(--ui-color-neutral-600)
-  );
-  --ui-text-muted: var(--ui-color-neutral-600);
-  --ui-text-toned: var(--ui-color-neutral-700);
-  --ui-text: var(--ui-color-neutral-800);
-  --ui-text-highlighted: var(--ui-color-neutral-950);
-  /*
-   * Control outlines (inputs, selects, radios, checkboxes, outline buttons) are essential
-   * non-text UI: at least 3:1 against the page (WCAG 1.4.11). Dividers use the lighter border.
-   */
-  --ui-border-accented: color-mix(
-    in oklab,
-    var(--ui-color-neutral-400) 50%,
-    var(--ui-color-neutral-500)
-  );
-  --app-canvas: oklch(97.1% 0.007 255);
   --app-surface-sidebar: oklch(94.9% 0.011 255);
+  --app-pressed: var(--ui-color-primary-900);
+  --app-pressed-ring: var(--ui-color-primary-300);
+  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 55%, transparent);
+  --app-running-ring: var(--ui-color-primary-200);
 }
 
 .dark {
-  --ui-primary: var(--ui-color-primary-400);
-  --ui-success: var(--ui-color-success-400);
-  --ui-info: var(--ui-color-info-400);
-  --ui-warning: var(--ui-color-warning-400);
-  --ui-error: var(--ui-color-error-400);
-  --ui-text-dimmed: color-mix(
-    in oklab,
-    var(--ui-color-neutral-400) 75%,
-    var(--ui-color-neutral-500)
-  );
-  --ui-text-muted: var(--ui-color-neutral-400);
-  --ui-text-toned: var(--ui-color-neutral-300);
-  --ui-text: color-mix(in oklab, var(--ui-color-neutral-200) 50%, var(--ui-color-neutral-300));
-  --ui-text-highlighted: var(--ui-color-neutral-200);
-  --ui-bg: oklch(22% 0.018 262);
-  --ui-bg-muted: oklch(25% 0.02 262);
-  --ui-bg-elevated: oklch(28.5% 0.022 262);
-  --ui-bg-accented: oklch(35% 0.026 262);
-  --ui-border: oklch(31.5% 0.022 262);
-  --ui-border-muted: oklch(28.5% 0.022 262);
-  --ui-border-accented: var(--ui-color-neutral-500);
-  --app-canvas: var(--ui-bg);
   --app-surface-sidebar: oklch(19.2% 0.017 262);
+  --app-pressed: var(--ui-color-primary-600);
+  --app-pressed-ring: var(--ui-color-primary-900);
+  --app-running: color-mix(in oklab, var(--ui-color-primary-950) 30%, transparent);
+  --app-running-ring: color-mix(in oklab, var(--ui-color-primary-800) 70%, transparent);
 }
 
 /*

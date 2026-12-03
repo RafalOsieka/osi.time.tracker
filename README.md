@@ -6,9 +6,7 @@
 
 **A self-hosted personal time tracker for IT consultants who log work across several clients' issue trackers.**
 
-[![CI](https://github.com/RafalOsieka/osi.time.tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/RafalOsieka/osi.time.tracker/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/RafalOsieka/osi.time.tracker/branch/main/graph/badge.svg)](https://codecov.io/gh/RafalOsieka/osi.time.tracker)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![CI](https://github.com/RafalOsieka/osi.time.tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/RafalOsieka/osi.time.tracker/actions/workflows/ci.yml) [![codecov](https://codecov.io/gh/RafalOsieka/osi.time.tracker/branch/main/graph/badge.svg)](https://codecov.io/gh/RafalOsieka/osi.time.tracker) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 [Features](#features) · [Getting started](#getting-started) · [Documentation](#documentation)
 
@@ -61,12 +59,12 @@ docs/behavior/                How every feature behaves, one file per capability
 
 ## Documentation
 
-| Document                                             | What it covers                                     |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| [Connecting trackers](./docs/connecting-trackers.md) | Reaching your trackers, the browser extension      |
-| [Development](./docs/development.md)                 | Local environment, local trackers and fixture data |
-| [Coding standards](./docs/coding-standards.md)       | Code style and conventions                         |
-| [E2E guideline](./docs/e2e-guideline.md)             | End-to-end test suites and troubleshooting         |
-| [Roadmap](./ROADMAP.md)                              | What is planned next                               |
-| [Behavior](./docs/behavior/)                         | How every feature behaves, one file per capability |
-| [`AGENTS.md`](./AGENTS.md)                           | Instructions for AI coding agents                  |
+| Document | What it covers |
+| --- | --- |
+| [Connecting trackers](./docs/connecting-trackers.md) | Reaching your trackers, the browser extension |
+| [Development](./docs/development.md) | Local environment, local trackers and fixture data |
+| [Coding standards](./docs/coding-standards.md) | Code style and conventions |
+| [E2E guideline](./docs/e2e-guideline.md) | End-to-end test suites and troubleshooting |
+| [Roadmap](./ROADMAP.md) | What is planned next |
+| [Behavior](./docs/behavior/) | How every feature behaves, one file per capability |
+| [`AGENTS.md`](./AGENTS.md) | Instructions for AI coding agents |

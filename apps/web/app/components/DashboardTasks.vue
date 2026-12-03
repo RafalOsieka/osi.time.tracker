@@ -19,7 +19,7 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
 
 <template>
   <section
-    class="grid content-start gap-4 rounded-xl bg-default p-4 ring ring-default dark:bg-muted"
+    class="panel grid content-start gap-4 p-4"
     aria-labelledby="dashboard-tasks-heading"
     :aria-busy="loading"
     data-testid="dashboard-tasks"

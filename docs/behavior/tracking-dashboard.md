@@ -450,7 +450,7 @@ The page SHALL offer week, month and year, and SHALL show the period in the user
 #### Scenario: Invalid period in the URL
 
 - **WHEN** the URL holds an invalid `period` or `date`
-- **THEN** the page SHALL show a translated error instead of a summary, and choosing a kind SHALL lead to a valid period
+- **THEN** the page SHALL show a translated error instead of a summary, without a retry action, and choosing a kind SHALL lead to a valid period
 
 ### Requirement: Stepping between periods
 
@@ -610,7 +610,7 @@ Loading, a failed load, a period without entries and an account without entries 
 #### Scenario: Failed load
 
 - **WHEN** the request fails
-- **THEN** the page SHALL show a translated error instead of the summary, the chart, the groups and the Tasks, and choosing the selected kind again SHALL retry
+- **THEN** the page SHALL show a translated error with a retry action instead of the summary, the chart, the groups and the Tasks; the retry, or choosing the selected kind again, SHALL load the period again
 
 #### Scenario: Period without entries
 

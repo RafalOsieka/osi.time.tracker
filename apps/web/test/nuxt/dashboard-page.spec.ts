@@ -276,22 +276,33 @@ describe('Dashboard states', () => {
   it('shows the translated reason when the period in the URL is invalid', async () => {
     route.query = { period: 'decade' };
     const invalid = Object.assign(new Error('422'), {
+      statusCode: 422,
       data: { data: { messageKey: 'error.dashboardPeriodInvalid' } },
     });
     harness.fetch.mockRejectedValue(invalid);
     await mountPage();
     expect(visibleStates()).toEqual(['error']);
-    expect(byTestId('dashboard-error').text()).toBe('Choose a week, a month or a year.');
+    expect(byTestId('dashboard-error').find('[data-slot="title"]').text()).toBe(
+      'Choose a week, a month or a year.',
+    );
     expect(byTestId('dashboard-error').attributes('role')).toBe('alert');
+    // Loading the same URL again cannot fix it, so there is nothing to retry.
+    expect(byTestId('dashboard-error-retry').exists()).toBe(false);
   });
 
   it('shows a general error when the load fails', async () => {
     harness.fetch.mockRejectedValue(new Error('boom'));
     await mountPage();
     expect(visibleStates()).toEqual(['error']);
-    expect(byTestId('dashboard-error').text()).toBe('The Dashboard could not be loaded.');
+    expect(byTestId('dashboard-error').find('[data-slot="title"]').text()).toBe(
+      'The dashboard could not be loaded.',
+    );
     expect(byTestId('dashboard-groups').exists()).toBe(false);
     expect(byTestId('dashboard-tasks').exists()).toBe(false);
+
+    const calls = harness.fetch.mock.calls.length;
+    await byTestId('dashboard-error-retry').trigger('click');
+    expect(harness.fetch.mock.calls.length).toBe(calls + 1);
   });
 });
 
@@ -347,7 +358,7 @@ describe('Dashboard time per group', () => {
       ['Site', '1:15', '17%'],
     ]);
     const table = byTestId('dashboard-groups-table');
-    expect(table.find('caption').text()).toBe('Time by Project');
+    expect(table.find('caption').text()).toBe('Time by project');
     expect(table.findAll('[scope="row"]').map((header) => header.text())).toEqual([
       'Site deleted',
       'No project',
@@ -369,7 +380,7 @@ describe('Dashboard time per group', () => {
       ['No project', '2:30', '33%'],
       ['Local', '1:15', '17%'],
     ]);
-    expect(byTestId('dashboard-groups-table').find('caption').text()).toBe('Time by Tracker');
+    expect(byTestId('dashboard-groups-table').find('caption').text()).toBe('Time by tracker');
     expect(byTestId('dashboard-grouping-project').attributes('aria-pressed')).toBe('false');
     expect(byTestId('dashboard-grouping-tracker').attributes('aria-pressed')).toBe('true');
     expect(harness.fetch).toHaveBeenCalledOnce();
@@ -634,7 +645,7 @@ describe('Dashboard chart', () => {
       wrapper.findAll('[data-testid="dashboard-chart-tick"]').map((tick) => tick.text()),
     ).toEqual(['0 h', '1 h', '2 h', '3 h']);
     expect(byTestId('dashboard-chart').find('[role="grid"]').attributes('aria-label')).toBe(
-      'Time by Project per day',
+      'Time by project per day',
     );
   });
 
@@ -751,7 +762,7 @@ describe('Dashboard chart', () => {
       wrapper.findAll('[data-testid="dashboard-chart-tick"]').map((tick) => tick.text()),
     ).toEqual(['0 h', '50 h', '100 h', '150 h']);
     expect(byTestId('dashboard-chart').find('[role="grid"]').attributes('aria-label')).toBe(
-      'Time by Project per month',
+      'Time by project per month',
     );
   });
 
