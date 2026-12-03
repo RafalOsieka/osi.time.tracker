@@ -144,6 +144,12 @@ Dependencies move in a deliberate agent session, not through bot PRs: Vite+ move
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repository root, created lazily. See `docs/agents/domain.md`.
 
+### UI
+
+- Read `docs/agents/ui-guidelines.md` before building or changing UI, in `apps/web` or `apps/extension`.
+- A change to a shared component or a new pattern updates the guidelines in the same pull request.
+- A correction from the developer about UI becomes a rule in the guidelines.
+
 ### Roadmap
 
 `ROADMAP.md` lists what is planned but not yet picked up. When a spec or a wayfinder map postpones a topic, add it there; remove it once the topic is picked up or ships.
