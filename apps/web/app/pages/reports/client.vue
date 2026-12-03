@@ -349,9 +349,12 @@ async function onExport() {
       </PeriodStepper>
     </PageHeader>
 
-    <p v-if="monthInvalid" class="text-error" role="alert" data-testid="client-report-month-error">
-      {{ t('clientReport.invalidMonth') }}
-    </p>
+    <LoadError
+      v-if="monthInvalid"
+      :message="t('clientReport.invalidMonth')"
+      :retryable="false"
+      testid="client-report-month-error"
+    />
 
     <!-- Desktop split: configuration and the summary in two equal columns (the form never the
          narrower one), on the stat-card grids' 16px gutter; stacked below lg. -->
