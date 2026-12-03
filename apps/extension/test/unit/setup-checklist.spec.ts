@@ -30,7 +30,7 @@ describe('setup checklist', () => {
     expect(stepState(html, 'direct')).toBe('info');
     // The popup names the step by its subject and keeps the verb for the button.
     expect(html).toMatch(
-      /Current step:<\/span>[\s\S]*?Time Tracker App[\s\S]*?Approve Time Tracker App/,
+      /Current step:<\/span>[\s\S]*?Time tracker app[\s\S]*?Approve time tracker app/,
     );
     expect(html).toContain('data-testid="checklist-action-website"');
     expect(html).not.toContain('data-testid="checklist-action-tracker"');
@@ -62,7 +62,7 @@ describe('setup checklist', () => {
     expect(html).not.toContain('data-testid="checklist-action-website"');
     // The open tab's address sits on its own line above a short "Approve this website" button.
     expect(html).toMatch(/data-testid="current-website-host"[\s\S]*?time\.example\.com/);
-    expect(html).toMatch(/aria-label="Approve this Time Tracker App time\.example\.com"/);
+    expect(html).toMatch(/aria-label="Approve this time tracker app time\.example\.com"/);
   });
 
   it('names the approved website in the done step', async () => {
@@ -73,7 +73,7 @@ describe('setup checklist', () => {
       mode: 'popup',
       website: 'https://time.example.com',
     });
-    expect(html).toContain('Time Tracker App approved');
+    expect(html).toContain('Time tracker app approved');
     expect(html).toMatch(/data-testid="checklist-website-link"[\s\S]*?time\.example\.com/);
   });
 

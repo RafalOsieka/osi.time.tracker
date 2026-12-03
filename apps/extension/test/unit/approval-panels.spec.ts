@@ -119,7 +119,7 @@ it('offers no tracker form, only what to do first, while no website is approved'
     website: '',
   });
   expect(html).not.toContain('data-testid="add-destination"');
-  expect(html).toContain('Approve a Time Tracker App first.');
+  expect(html).toContain('Approve a time tracker app first.');
 });
 
 it('approves trackers for the only website without asking which one', async () => {

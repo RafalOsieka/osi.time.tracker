@@ -248,7 +248,7 @@ describeChromium('extension options UI', () => {
     await page.getByTestId('add-website').press('Enter');
     await expect
       .poll(() => toasts(page).textContent())
-      .toMatch(/Time Tracker App approved\..*localhost:3000/);
+      .toMatch(/Time tracker app approved\..*localhost:3000/);
 
     await page.reload();
     await expect
@@ -356,7 +356,7 @@ describeChromium('extension options UI', () => {
     await chooseOption(page, 'language', optionNames.en);
     await expect
       .poll(() => other.getByTestId('add-website').textContent())
-      .toMatch(/Approve Time Tracker App/);
+      .toMatch(/Approve time tracker app/);
     for (const [index, origin] of ['http://localhost:3100', 'http://localhost:3101'].entries()) {
       await openAddForm(page, 'website');
       await page.getByTestId('website-origin').fill(origin);
