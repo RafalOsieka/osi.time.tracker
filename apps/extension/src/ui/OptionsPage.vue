@@ -232,7 +232,7 @@ onMounted(async () => {
           data-testid="retry-setup"
           color="neutral"
           variant="outline"
-          icon="i-lucide-rotate-cw"
+          icon="i-lucide-refresh-cw"
           :disabled="busy"
           :label="
             t(errorKey === 'approvals.loadFailed' ? 'approvals.retryLoad' : 'approvals.retry')

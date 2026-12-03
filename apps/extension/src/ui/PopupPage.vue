@@ -131,7 +131,7 @@ const errorActions = computed(() => [
     label: t.value(
       errorKey.value === 'approvals.loadFailed' ? 'approvals.retryLoad' : 'approvals.retry',
     ),
-    icon: 'i-lucide-rotate-cw',
+    icon: 'i-lucide-refresh-cw',
     color: 'neutral' as const,
     variant: 'outline' as const,
     size: 'md' as const,
