@@ -8,32 +8,45 @@
 @source '.';
 
 /*
- * A block of content on the canvas: a table, a list, a Dashboard panel, a summary figure.
- * `UCard` (form fields, an empty state) has the same look from `nuxt-ui.ts`.
+ * A block of content on the canvas: a table, a list, a Dashboard panel, a summary figure. A white
+ * card (raised in dark mode) with a hairline edge and a faint shadow, 18 px corners. `UCard` (form
+ * fields, an empty state) has the same look from `nuxt-ui.ts`.
  */
 @utility panel {
-  @apply rounded-xl bg-default ring ring-default dark:bg-muted;
+  border-radius: var(--radius-xl);
+  background-color: var(--ui-bg);
+  box-shadow: var(--app-shadow-card);
 }
 
 /*
- * The cyan wash of a selected item and an icon chip (`bg-wash`; a list mark takes `bg-wash/60`):
- * cyan-100 in light mode, which reads as colour on white where a thin primary tint reads grey, and
- * a thin primary tint in dark mode.
+ * The wash of a selected item and of a primary icon chip (`bg-wash`): a quiet, low-chroma primary,
+ * a pale sage on the light canvas and cards and a restrained deep green in dark mode, under
+ * primary text and icon.
  */
 @theme inline {
   --color-wash: var(--app-wash);
 }
 
 :root {
-  --app-wash: color-mix(in oklab, var(--ui-color-primary-100) 80%, transparent);
+  --app-wash: color-mix(in oklab, var(--ui-color-primary-100) 60%, var(--ui-color-neutral-200));
 }
 
 .dark {
-  --app-wash: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  --app-wash: color-mix(in oklab, var(--ui-color-primary-800) 32%, transparent);
 }
 
-/* The two text sizes off the Tailwind scale, and the typefaces: Geist for text, Geist Mono for
- * durations (each app bundles the font files). */
+/*
+ * The brand mark's dark-mode colour (`dark:text-brand-dark`): the solid primary button's green
+ * (`nuxt-ui.ts`) rather than the brighter text shade, so the mark and the buttons read as one green.
+ * In light mode the mark is the primary itself.
+ */
+@theme inline {
+  --color-brand-dark: var(--ui-color-primary-700);
+}
+
+/* The two text sizes off the Tailwind scale, and the typefaces: Geist for text, durations and
+ * figures (with tabular figures), Geist Mono kept as the bundled monospace family (each app
+ * bundles the font files). */
 @theme {
   /* `text-caption` (13 px): captions, figure labels, secondary row text and popup help lines. */
   --text-caption: 0.8125rem;
@@ -44,63 +57,65 @@
 }
 
 /*
- * Surface and accent tokens. Light mode takes the accent one step darker than the framework
- * default so white text on primary fills meets WCAG AA; dark mode keeps the lighter
- * shade. Neutrals are cool slate. Light mode puts white cards and controls on a light slate
- * canvas; dark mode is layered blue-charcoal, never near-black and never the saturated navy of
- * the slate ramp's dark end: cards a shade above the page, popovers and hovers above that.
+ * The look: deep emerald on warm stone. Light mode puts white cards on a soft stone canvas; dark
+ * mode puts raised warm-grey cards on a near-black canvas, never blue charcoal. The primary is deep
+ * enough for white text on it (4.5:1 and up) in light mode; dark mode keeps a brighter shade for
+ * text and marks, and solid buttons stay deep green with white text (`nuxt-ui.ts`). Red is a deep,
+ * quiet red, warnings one golden amber, success the primary itself, and dark mode takes red a
+ * notch quieter for late-night use. Corners: 12 px fields (`rounded-lg`), 18 px cards (`rounded-xl`), pill buttons.
  */
 :root {
   --ui-radius: 0.375rem;
+  --app-canvas: var(--ui-color-neutral-100);
+  --app-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 1px var(--ui-border);
   --ui-primary: var(--ui-color-primary-700);
-  /* Status colors one step darker in light mode, so status text stays AA on white. */
-  --ui-success: var(--ui-color-success-700);
+  --ui-success: var(--ui-primary);
   --ui-info: var(--ui-color-info-600);
-  --ui-warning: var(--ui-color-warning-700);
-  --ui-error: var(--ui-color-error-600);
-  /* A darker text ramp: even dimmed text (zeros, placeholders) stays readable. */
-  --ui-text-dimmed: color-mix(
+  /* A golden amber, the same hue in both themes, dark enough for text (4.5:1 on white). */
+  --ui-warning: oklch(0.52 0.12 68);
+  --ui-error: var(--ui-color-error-700);
+  --ui-border: color-mix(in oklab, var(--ui-color-neutral-200) 80%, transparent);
+  /* Secondary text and placeholders stay readable on the canvas and cards (4.5:1 and up). */
+  --ui-text-muted: color-mix(
     in oklab,
-    var(--ui-color-neutral-500) 80%,
+    var(--ui-color-neutral-500) 55%,
     var(--ui-color-neutral-600)
   );
-  --ui-text-muted: var(--ui-color-neutral-600);
-  --ui-text-toned: var(--ui-color-neutral-700);
-  --ui-text: var(--ui-color-neutral-800);
-  --ui-text-highlighted: var(--ui-color-neutral-950);
+  --ui-text-dimmed: var(--ui-color-neutral-500);
   /*
    * Control outlines (inputs, selects, radios, checkboxes, outline buttons) are essential
-   * non-text UI: at least 3:1 against the page (WCAG 1.4.11). Dividers use the lighter border.
+   * non-text UI: at least 3:1 against the card (WCAG 1.4.11). Dividers use the lighter border.
    */
   --ui-border-accented: color-mix(
     in oklab,
     var(--ui-color-neutral-400) 50%,
     var(--ui-color-neutral-500)
   );
-  --app-canvas: oklch(97.1% 0.007 255);
 }
 
 .dark {
-  --ui-primary: var(--ui-color-primary-400);
-  --ui-success: var(--ui-color-success-400);
+  --app-canvas: var(--ui-color-neutral-950);
+  --app-shadow-card: 0 1px 2px rgb(0 0 0 / 0.2), 0 0 0 1px var(--ui-border);
+  /* Cards a step above the canvas; popovers, hovers and tracks above that. */
+  --ui-bg: color-mix(in oklab, var(--ui-color-neutral-900) 85%, var(--ui-color-neutral-800));
+  --ui-bg-muted: color-mix(in oklab, var(--ui-color-neutral-900) 50%, var(--ui-color-neutral-800));
+  --ui-bg-elevated: var(--ui-color-neutral-800);
+  --ui-bg-accented: var(--ui-color-neutral-700);
+  --ui-primary: var(--ui-color-primary-500);
+  --ui-success: var(--ui-primary);
   --ui-info: var(--ui-color-info-400);
-  --ui-warning: var(--ui-color-warning-400);
-  --ui-error: var(--ui-color-error-400);
+  --ui-warning: oklch(0.8 0.14 72);
+  /* Red a notch quieter than its 400 shade, for late-night use. */
+  --ui-error: color-mix(in oklab, var(--ui-color-error-400) 65%, var(--ui-color-neutral-400));
+  --ui-border: color-mix(in oklab, var(--ui-color-neutral-800) 80%, transparent);
+  --ui-border-muted: var(--ui-color-neutral-800);
+  /* Field outlines: clear on the raised dark cards. */
+  --ui-border-accented: var(--ui-color-neutral-500);
+  /* Set again here: the light values above come later than Nuxt UI's dark ones. */
+  --ui-text-muted: var(--ui-color-neutral-400);
   --ui-text-dimmed: color-mix(
     in oklab,
     var(--ui-color-neutral-400) 75%,
     var(--ui-color-neutral-500)
   );
-  --ui-text-muted: var(--ui-color-neutral-400);
-  --ui-text-toned: var(--ui-color-neutral-300);
-  --ui-text: color-mix(in oklab, var(--ui-color-neutral-200) 50%, var(--ui-color-neutral-300));
-  --ui-text-highlighted: var(--ui-color-neutral-200);
-  --ui-bg: oklch(22% 0.018 262);
-  --ui-bg-muted: oklch(25% 0.02 262);
-  --ui-bg-elevated: oklch(28.5% 0.022 262);
-  --ui-bg-accented: oklch(35% 0.026 262);
-  --ui-border: oklch(31.5% 0.022 262);
-  --ui-border-muted: oklch(28.5% 0.022 262);
-  --ui-border-accented: var(--ui-color-neutral-500);
-  --app-canvas: var(--ui-bg);
 }

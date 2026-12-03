@@ -10,55 +10,91 @@
  */
 export const tv = { twMergeConfig: { extend: { theme: { text: ['caption', 'title'] } } } };
 
-/** Cyan accent, cool slate neutrals, amber for warnings. */
-export const colors = { primary: 'cyan', neutral: 'slate', warning: 'amber' } as const;
+/**
+ * Deep emerald accent, warm stone neutrals, a deep red and a golden amber. Success is the primary
+ * emerald: done and working states (a Sent row, a linked Remote log) are told apart by their icon
+ * and word, not by a second green.
+ */
+export const colors = {
+  primary: 'emerald',
+  success: 'emerald',
+  neutral: 'stone',
+  error: 'red',
+  warning: 'amber',
+} as const;
+
+/** The scrim behind a dialog or a slideover: a light stone veil, a deeper one in dark mode. */
+const SCRIM = 'bg-stone-950/15 dark:bg-black/60';
 
 /**
- * Floating surfaces rise above the cards in dark mode (the elevated layer), the scrim behind a
- * dialog dims the page in both themes rather than washing it out, and its footer puts the actions
- * at the end.
+ * Dialogs have rounder corners than the cards on the page and no ring, float on the elevated layer
+ * in dark mode, and put their footer's actions at the end.
  */
 export const modal = {
-  slots: { content: 'dark:bg-elevated', footer: 'justify-end gap-2' },
-  variants: { overlay: { true: { overlay: 'bg-neutral-900/35 dark:bg-black/55' } } },
+  slots: {
+    content: 'rounded-3xl ring-0 dark:bg-elevated',
+    footer: 'justify-end gap-2',
+  },
+  variants: { overlay: { true: { overlay: SCRIM } } },
+};
+
+export const slideover = { slots: { overlay: SCRIM, content: 'dark:bg-elevated' } };
+
+/**
+ * Buttons are semibold pills at the framework's desktop sizes. A solid primary button is the same
+ * deep green with white text in both themes (the brighter dark-mode primary stays for text and
+ * marks), and a destructive one a deep red with white text. A disabled solid button greys out, so
+ * it can't pass for a live one. Soft tiles and chips carry real colour in both themes: a pale wash
+ * in light mode, a stronger tint with an inset edge in dark mode, where a thin tint sinks into the
+ * card.
+ */
+export const button = {
+  slots: { base: 'rounded-full font-semibold' },
+  compoundVariants: [
+    {
+      color: 'primary',
+      variant: 'solid',
+      class:
+        'dark:bg-primary-700 dark:text-white dark:hover:bg-primary-600 dark:active:bg-primary-600',
+    },
+    {
+      color: 'error',
+      variant: 'solid',
+      class:
+        'bg-error-800 text-white hover:bg-error-700 active:bg-error-700 dark:bg-error-800 dark:text-white dark:hover:bg-error-700 dark:active:bg-error-700',
+    },
+    {
+      variant: 'solid',
+      class:
+        'disabled:bg-accented disabled:text-muted disabled:opacity-100 aria-disabled:bg-accented aria-disabled:text-muted aria-disabled:opacity-100',
+    },
+    {
+      color: 'primary',
+      variant: 'soft',
+      class:
+        'bg-primary-100/80 hover:bg-primary-100 active:bg-primary-100 disabled:bg-primary-100/60 aria-disabled:bg-primary-100/60 dark:bg-primary/16 dark:hover:bg-primary/24 dark:active:bg-primary/24 dark:disabled:bg-primary/10 dark:aria-disabled:bg-primary/10 dark:ring-1 dark:ring-primary/25 dark:ring-inset',
+    },
+    {
+      color: 'error',
+      variant: 'soft',
+      class:
+        'dark:bg-error-900/50 dark:hover:bg-error-900/75 dark:active:bg-error-900/75 dark:disabled:bg-error-900/25 dark:aria-disabled:bg-error-900/25',
+    },
+  ],
 };
 
 /**
- * Tinted tiles and chips (soft buttons) carry real colour in both themes: a cyan-100 wash in
- * light mode, a stronger tint in dark mode, where 10% reads as grey. In dark mode red tiles sit on
- * a deep red-900 (a thin bright-red wash over blue slate mixes to maroon), and solid red is a
- * deeper red-600 with white text (red-400 read salmon).
- */
-export const buttonCompoundVariants = [
-  {
-    color: 'primary',
-    variant: 'soft',
-    class:
-      'bg-primary-100/80 hover:bg-primary-100 active:bg-primary-100 disabled:bg-primary-100/60 aria-disabled:bg-primary-100/60 dark:bg-primary/16 dark:hover:bg-primary/24 dark:active:bg-primary/24 dark:disabled:bg-primary/10 dark:aria-disabled:bg-primary/10',
-  },
-  {
-    color: 'error',
-    variant: 'soft',
-    class:
-      'dark:bg-red-900/60 dark:hover:bg-red-900/85 dark:active:bg-red-900/85 dark:disabled:bg-red-900/30 dark:aria-disabled:bg-red-900/30',
-  },
-  {
-    color: 'error',
-    variant: 'solid',
-    class:
-      'dark:bg-red-600 dark:text-white dark:hover:bg-red-700 dark:active:bg-red-700 dark:disabled:bg-red-600 dark:aria-disabled:bg-red-600',
-  },
-] as const;
-
-/**
- * Cards sit one layer above the page in dark mode (layered greys), white on slate in light, with
- * the corners of `panel` (`theme.css`), so a card and a table read as the same surface.
+ * Cards match `panel` (`theme.css`): white on the stone canvas, raised in dark mode, a hairline
+ * edge and a faint shadow and 18px corners, so a card and a table read as the same surface. The
+ * root's own corner class is replaced, not left beside `panel`: the card's `rounded-lg` would
+ * otherwise win over the utility.
  */
 export const card = {
+  slots: { root: 'rounded-xl' },
   variants: {
     variant: {
       outline: {
-        root: 'rounded-xl bg-default dark:bg-muted ring ring-default divide-y divide-default',
+        root: 'panel divide-y divide-default',
       },
     },
   },
@@ -67,11 +103,20 @@ export const card = {
 /** Pretty wrapping keeps a single word from ending a short help or description alone. */
 export const formField = { slots: { help: 'text-pretty', description: 'text-pretty' } };
 
-/** Tooltips and select menus float on the elevated layer in dark mode, items on the accented one. */
-export const tooltip = { slots: { content: 'dark:bg-elevated' } };
+/** Fields have 12 px corners, between the pill buttons and the 18 px cards. */
+export const input = { slots: { base: 'rounded-lg' } };
+export const textarea = { slots: { base: 'rounded-lg' } };
+
+/**
+ * Tooltips, popovers and menus float on the elevated layer in dark mode, with rounder corners than
+ * the fields; items inside highlight on the accented layer, since the elevated one is their ground.
+ */
+export const tooltip = { slots: { content: 'rounded-lg dark:bg-elevated' } };
+export const popover = { slots: { content: 'rounded-xl dark:bg-elevated' } };
 export const select = {
   slots: {
-    content: 'dark:bg-elevated',
+    base: 'rounded-lg',
+    content: 'rounded-xl dark:bg-elevated',
     item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
   },
 };

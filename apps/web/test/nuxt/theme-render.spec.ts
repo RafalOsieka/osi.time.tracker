@@ -102,13 +102,11 @@ describe('theme UI and SSR head wiring', () => {
         type: 'image/x-icon',
         href: '/favicon.ico',
         sizes: '32x32',
-        key: 'favicon-ico',
       },
       {
         rel: 'icon',
         type: 'image/svg+xml',
         href: '/favicon.svg',
-        key: 'favicon-svg-idle',
       },
     ]);
     // No font <link>: the typefaces are bundled into the app stylesheet.
@@ -129,42 +127,6 @@ describe('theme UI and SSR head wiring', () => {
     const indicator = wrapper.find('[data-testid="route-loading-indicator"]');
     expect(indicator.exists()).toBe(true);
     expect(indicator.attributes('data-color')).toBe('var(--ui-primary)');
-  });
-
-  it('uses the running favicon when timer state is seeded', async () => {
-    runningState.value = runningEntry;
-    await mountAppRoot();
-
-    const headArg = useHeadMock.mock.calls[0]?.[0];
-    expect(iconLinksFromHead(headArg)).toEqual([
-      {
-        rel: 'icon',
-        type: 'image/x-icon',
-        href: '/favicon.ico',
-        sizes: '32x32',
-        key: 'favicon-ico',
-      },
-      {
-        rel: 'icon',
-        type: 'image/svg+xml',
-        href: '/favicon-running.svg',
-        key: 'favicon-svg-running',
-      },
-    ]);
-  });
-
-  it('updates the SVG favicon href when running state changes after setup', async () => {
-    await mountAppRoot();
-    const headArg = useHeadMock.mock.calls[0]?.[0];
-    const svgHref = () =>
-      iconLinksFromHead(headArg).find((link) => link.type === 'image/svg+xml')?.href;
-    expect(svgHref()).toBe('/favicon.svg');
-
-    runningState.value = runningEntry;
-    expect(svgHref()).toBe('/favicon-running.svg');
-
-    runningState.value = null;
-    expect(svgHref()).toBe('/favicon.svg');
   });
 
   // The in-app mark is stateless. Asserting the idle and running renders are

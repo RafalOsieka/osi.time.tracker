@@ -135,7 +135,7 @@ describe('RowActions', () => {
 });
 
 describe('DurationInput', () => {
-  function mount(modelValue = '00:50:00') {
+  function mount(modelValue = '0:50') {
     return mountSuspended(DurationInput, {
       props: { modelValue, label: 'Export duration', testid: 'duration-input' },
       global: { stubs: { UInput: InputStub } },
@@ -150,8 +150,8 @@ describe('DurationInput', () => {
     await input.setValue('45');
     await input.trigger('blur');
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([['00:45:00']]);
-    expect(input.element.value).toBe('00:45:00');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['0:45']]);
+    expect(input.element.value).toBe('0:45');
   });
 
   it('commits a normalized H:MM value on Enter', async () => {
@@ -161,7 +161,19 @@ describe('DurationInput', () => {
     await input.setValue('1:5');
     await input.trigger('keydown.enter');
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([['01:05:00']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([['1:05']]);
+  });
+
+  it('still accepts H:MM:SS and keeps seconds only when the value has them', async () => {
+    const wrapper = await mount();
+    const input = wrapper.find('[data-testid="duration-input"]');
+
+    await input.setValue('01:07:30');
+    await input.trigger('keydown.enter');
+    await input.setValue('2:15:00');
+    await input.trigger('keydown.enter');
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['1:07:30'], ['2:15']]);
   });
 
   it('does not bound hours, so a duration may exceed 24 hours', async () => {
@@ -171,7 +183,7 @@ describe('DurationInput', () => {
     await input.setValue('26:15');
     await input.trigger('keydown.enter');
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([['26:15:00']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([['26:15']]);
   });
 
   it('silently reverts invalid input without updating the model', async () => {
@@ -182,22 +194,22 @@ describe('DurationInput', () => {
     await input.trigger('blur');
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
-    expect(input.element.value).toBe('00:50:00');
+    expect(input.element.value).toBe('0:50');
   });
 
   it('reverts on Escape without updating the model', async () => {
     const wrapper = await mount();
     const input = wrapper.find<HTMLInputElement>('[data-testid="duration-input"]');
 
-    await input.setValue('12:30:00');
+    await input.setValue('12:30');
     await input.trigger('keydown.esc');
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
-    expect(input.element.value).toBe('00:50:00');
+    expect(input.element.value).toBe('0:50');
   });
 
-  it('reserves compact width for a full HH:MM:SS plus input chrome', async () => {
-    const wrapper = await mount('01:30:00');
+  it('reserves compact width for an H:MM:SS value plus input chrome', async () => {
+    const wrapper = await mount('1:30');
     const root = wrapper.find('.time-input--compact');
     expect(root.exists()).toBe(true);
     // `ui` is a plain object prop, not a DOM attribute Vue merges into HTML,
@@ -206,7 +218,7 @@ describe('DurationInput', () => {
     const ui = wrapper.findComponent(InputStub).vm.$attrs.ui as { root?: string };
     expect(ui.root).toContain('8ch');
     expect(wrapper.find<HTMLInputElement>('[data-testid="duration-input"]').element.value).toBe(
-      '01:30:00',
+      '1:30',
     );
   });
 });

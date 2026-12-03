@@ -17,7 +17,7 @@ const {
   linkTestid = undefined,
   cachedTestid = undefined,
   unlinkedTestid = undefined,
-  linkLabel = undefined,
+  pill = false,
   contextLabel = undefined,
   dayLabel = undefined,
   alignTo = null,
@@ -29,8 +29,11 @@ const {
   linkTestid?: string;
   cachedTestid?: string;
   unlinkedTestid?: string;
-  /** Shows the unlinked trigger as a labelled button (Remote Sync) instead of an icon. */
-  linkLabel?: string;
+  /**
+   * The unlinked trigger as an outlined pill (Remote Sync) instead of a quiet text action (the
+   * Timer); both say "Link issue".
+   */
+  pill?: boolean;
   /** What is being linked (the Task title), shown under the popover's heading. */
   contextLabel?: string;
   /**
@@ -87,7 +90,7 @@ const editMenuClass = computed(() => [
 ]);
 
 /**
- * The radio group drawn as a compact segmented control: joined cells, the checked one cyan. Each
+ * The radio group drawn as a compact segmented control: joined cells, the checked one primary. Each
  * radio is stretched, transparent, over its whole cell, so the cell is the radio itself.
  */
 const MODE_UI = {
@@ -192,7 +195,7 @@ function focusQueryInput(event?: Event) {
   input?.focus();
 }
 
-// Shared by every path that opens the popover (the unlinked icon, the Edit
+// Shared by every path that opens the popover (the unlinked trigger, the Edit
 // menu item, and the popover's own controlled reopen) so state — including
 // the scope toggle — resets the same way regardless of entry point.
 async function resetForOpen() {
@@ -354,7 +357,7 @@ onBeforeUnmount(() => {
         variant="link"
         color="neutral"
         size="xs"
-        class="h-6 min-h-6 min-w-6 justify-start px-0 font-mono text-caption leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
+        class="h-6 min-h-6 min-w-6 justify-start px-0 text-caption font-normal leading-none tabular-nums text-default hover:text-primary hover:underline focus-visible:text-primary"
         :label="`#${currentRef.remoteIssueId}`"
         :aria-label="linkedTooltip(currentRef)"
         :data-testid="linkTestid"
@@ -363,7 +366,7 @@ onBeforeUnmount(() => {
     <UTooltip v-else-if="currentRef" :text="linkedTooltip(currentRef)" :content="{ side: 'top' }">
       <span
         tabindex="0"
-        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start font-mono text-caption leading-none tabular-nums text-default"
+        class="inline-flex h-6 min-h-6 min-w-6 items-center justify-start text-caption leading-none tabular-nums text-default"
         :data-testid="cachedTestid"
       >
         #{{ currentRef.remoteIssueId }}
@@ -395,40 +398,36 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <UButton
-      v-else-if="!currentRef && linkLabel"
+      v-else-if="!currentRef && pill"
       icon="i-lucide-link"
-      color="primary"
-      variant="soft"
+      color="neutral"
+      variant="outline"
       size="xs"
       :active="open"
-      active-variant="subtle"
+      active-variant="soft"
       class="text-sm font-normal"
-      :label="linkLabel"
+      :label="t('remoteIssuePicker.linkAction')"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
     />
-    <UTooltip
+    <!--
+      A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
+      hover, on focus and while its picker is open.
+    -->
+    <UButton
       v-else-if="!currentRef"
-      :text="t('timerView.remoteIssue.unlinked')"
-      :content="{ side: 'top' }"
-    >
-      <!-- A 28px cyan tile like the row actions, pressed (ringed) while its picker is open. -->
-      <UButton
-        icon="i-lucide-link"
-        color="primary"
-        variant="soft"
-        :active="open"
-        active-variant="subtle"
-        square
-        size="sm"
-        class="size-7 shrink-0 justify-center"
-        :ui="{ leadingIcon: 'size-4' }"
-        :aria-label="t('timerView.remoteIssue.unlinked')"
-        :aria-expanded="open"
-        :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
-        @click.stop="onTriggerClick"
-      />
-    </UTooltip>
+      icon="i-lucide-link"
+      color="neutral"
+      variant="link"
+      size="xs"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline"
+      :class="open ? 'text-primary underline' : 'text-muted'"
+      :ui="{ leadingIcon: 'size-3.5' }"
+      :label="t('remoteIssuePicker.linkAction')"
+      :aria-expanded="open"
+      :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
+      @click.stop="onTriggerClick"
+    />
 
     <UPopover
       :open="open"
@@ -516,7 +515,7 @@ onBeforeUnmount(() => {
             <!--
               The search submit is the input's own quiet trailing icon. Enter searches, and on an
               unchanged query picks the active result; the down arrow moves into the results. Its
-              cyan ring shows on any focus, also when a search hands focus back to it.
+              primary ring shows on any focus, also when a search hands focus back to it.
             -->
             <UInput
               id="remote-issue-query"
@@ -560,7 +559,7 @@ onBeforeUnmount(() => {
           <!--
             Full-width option rows, aligned with the input: its edges and its text inset. The
             active row (the first after a search) carries a neutral 3:1 outline rather than only a
-            wash, quieter than the query's cyan focus ring: Enter in the query picks it.
+            wash, quieter than the query's primary focus ring: Enter in the query picks it.
           -->
           <ul
             v-if="hasSearched && results.length > 0"
@@ -600,9 +599,10 @@ onBeforeUnmount(() => {
                       <template v-else>{{ part.text }}</template>
                     </template>
                   </span>
-                  <!-- The id in the table's mono face; one separator glyph (·) across the app. -->
+                  <!-- The id with tabular figures, as in the rows; one separator glyph (·) across
+                       the app. -->
                   <span class="flex w-full min-w-0 items-baseline gap-1.5 text-xs text-muted">
-                    <span class="shrink-0 font-mono text-toned tabular-nums">
+                    <span class="shrink-0 text-toned tabular-nums">
                       #{{ result.remoteIssueId }}
                     </span>
                     <span

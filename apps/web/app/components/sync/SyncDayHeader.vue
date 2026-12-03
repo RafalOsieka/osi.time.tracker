@@ -55,9 +55,10 @@ function onCalendarSelect(value: CalendarDate | null) {
 </script>
 
 <template>
-  <!-- The header row, then one reserved line (from md up) for Export's unavailable reason, so the
-       reason has its own place: the stepper and Export never move, and the content below keeps
-       the standard 24px gap whether a reason shows or not. -->
+  <!-- The header row, then one reserved sub-row (from md up) for Export's unavailable reason, a
+       quiet line with the amber icon right under Export, where the user looks for why it is
+       disabled: the stepper and Export never move, and the content below keeps the standard 24px
+       gap whether a reason shows or not. -->
   <div class="grid gap-1">
     <PageHeader
       :title="t('remoteSync.pageTitle')"
@@ -73,12 +74,13 @@ function onCalendarSelect(value: CalendarDate | null) {
         @next="shift(1)"
       >
         <UPopover v-model:open="calendarOpen">
-          <!-- Wide enough for most full dates, so stepping days rarely changes the stepper's width. -->
+          <!-- Hugs its date, as the month steppers hug their month. -->
           <UButton
             color="neutral"
-            variant="outline"
+            variant="ghost"
             icon="i-lucide-calendar"
-            class="justify-center font-medium text-highlighted sm:min-w-68"
+            class="justify-center font-medium text-highlighted"
+            :ui="{ leadingIcon: 'text-muted' }"
             :aria-label="t('remoteSync.calendarLabel')"
             data-testid="remote-sync-date-label"
           >
@@ -99,9 +101,9 @@ function onCalendarSelect(value: CalendarDate | null) {
           </template>
         </UPopover>
       </PeriodStepper>
-      <!-- Export is the page's primary action. Unavailable, it turns neutral (no cyan, so it never
-         reads as enabled) on one slate fill that shows in both themes, and says why: in the line
-         under the header and in the tooltip on its focusable host. -->
+      <!-- Export is the page's primary action. Unavailable, it turns neutral (no primary, so it
+         never reads as enabled) on one stone fill that shows in both themes, and says why: in the line
+         under it and in the tooltip on its focusable host. -->
       <UTooltip :text="exportDisabledReason ?? ''" :disabled="!exportDisabledReason">
         <span
           :tabindex="exportDisabledReason ? 0 : undefined"
@@ -126,10 +128,19 @@ function onCalendarSelect(value: CalendarDate | null) {
     </PageHeader>
     <p
       :id="reasonId"
-      class="m-0 hidden min-h-4 text-end text-xs/4 text-muted md:block"
+      class="m-0 hidden min-h-5 justify-end text-sm/5 text-muted md:flex"
       data-testid="remote-sync-export-reason-slot"
     >
-      <span v-if="exportDisabledReason" data-testid="remote-sync-export-reason">
+      <span
+        v-if="exportDisabledReason"
+        class="inline-flex items-center gap-1.5"
+        data-testid="remote-sync-export-reason"
+      >
+        <UIcon
+          name="i-lucide-triangle-alert"
+          class="size-4 shrink-0 text-warning"
+          aria-hidden="true"
+        />
         {{ exportDisabledReason }}
       </span>
     </p>

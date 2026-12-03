@@ -53,23 +53,28 @@ const isEmpty = computed(
 );
 
 /**
- * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada 2026"),
- * a short form for phones, and the plain date the export review names ("7 listopada 2026").
+ * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"), a
+ * short form for phones, and the plain date the export review names ("7 listopada"); a day of
+ * the user's current year leaves the year out, as every single day the app names does.
  * SSR and hydration keep the ISO date so Node vs browser `toLocaleDateString` cannot mismatch;
  * format after mount.
  */
 const dayLabels = ref({ long: date.value, short: date.value, plain: date.value });
 function refreshDayLabels() {
+  const currentYear = Number(
+    localDayKeyFromInstant(new Date().toISOString(), effective.value.timeZone).slice(0, 4),
+  );
+  const sameYear = Number(date.value.slice(0, 4)) === currentYear;
   dayLabels.value = {
-    long: formatDayHeading(date.value, locale.value),
+    long: formatDayHeading(date.value, locale.value, { currentYear }),
     short: new Date(`${date.value}T12:00:00Z`).toLocaleDateString(locale.value, {
       weekday: 'short',
-      year: 'numeric',
+      year: sameYear ? undefined : 'numeric',
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
     }),
-    plain: formatDayHeading(date.value, locale.value, { weekday: false }),
+    plain: formatDayHeading(date.value, locale.value, { weekday: false, currentYear }),
   };
 }
 watch([date, locale], refreshDayLabels);
@@ -127,20 +132,21 @@ const columns = computed(
       { key: 'state', track: '1.5rem', header: t('remoteSync.columns.state'), headerSrOnly: true },
       // Title, issue and activity share the flexible width, sized to what each holds at desktop
       // width: the activity column fits its "Wybierz czynność" select (160px) and no more, and
-      // the title and issue split the rest almost evenly: a long Task title (about 220px) fits
-      // in both themes and a typical issue title shows in full; longer ones give way with an
-      // ellipsis (the issue number never truncates).
-      { key: 'title', track: { fr: 1.15, min: '8rem' }, header: t('remoteSync.columns.title') },
-      { key: 'issue', track: { fr: 1, min: '6rem' }, header: t('remoteSync.columns.issue') },
+      // the export comment and the issue split the rest about evenly: the issue keeps room for a
+      // usual title, and a Task-length comment fits its field with room to spare. Longer ones give
+      // way with an ellipsis (the issue number never truncates).
+      { key: 'title', track: { fr: 1, min: '8rem' }, header: t('remoteSync.columns.title') },
+      { key: 'issue', track: { fr: 1.12, min: '6rem' }, header: t('remoteSync.columns.issue') },
       {
         key: 'activity',
         track: { fr: 0.5, min: '10rem' },
         header: t('remoteSync.columns.activity'),
       },
-      // The duration columns fit an HH:MM:SS value (the to-send frame hangs into the gap) and
-      // their 12px headers, no wider, so the text columns keep the room.
+      // Tracked time fits its header; the Export duration column is wider than its header by
+      // the list's 24px gutter less the 12px column gap, so the two end-aligned headers stand
+      // 24px apart (its frame hangs into the gap). The room comes from the text columns.
       { key: 'tracked', track: '4.75rem', header: t('remoteSync.columns.tracked'), align: 'end' },
-      { key: 'toSend', track: '5rem', header: t('remoteSync.columns.toSend'), align: 'end' },
+      { key: 'toSend', track: '6.5rem', header: t('remoteSync.columns.toSend'), align: 'end' },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
       // 8px end inset, so the tile never sits flush on the inset's edge.
       { key: 'actions', track: '2.25rem' },
@@ -299,17 +305,21 @@ function isExcluded(row: RemoteSyncDayRowDto): boolean {
 }
 
 /**
- * The row's state indicator kind. A row the user can fix (no Project, a missing
- * Tracker, no issue, a failed load) needs attention, in amber; a deliberate exclusion is neutral.
+ * The row's state indicator kind. A row the user can fix (no Project, a missing Tracker, a failed
+ * load) needs attention, in amber; a deliberate exclusion is neutral. A gap the row's own field
+ * shows (the "Link issue" picker, an empty Activity) is pending, with no mark of its own: the
+ * header's reason line counts it.
  */
 function stateKindFor(row: RemoteSyncDayRowDto): SyncRowKind {
   switch (stateFor(row)) {
     case 'manageable':
-      return awaitsActivity(row) ? 'blocked' : 'ready';
+      return awaitsActivity(row) ? 'pending' : 'ready';
     case 'sent':
       return 'sent';
     case 'activity_loading':
       return 'loading';
+    case 'unlinked':
+      return row.config ? 'pending' : 'blocked';
     default:
       return isExcluded(row) ? 'excluded' : 'blocked';
   }
@@ -329,8 +339,8 @@ function canEditRow(row: RemoteSyncDayRowDto): boolean {
 }
 
 /**
- * A Ready row with time to send but no activity chosen yet: a fixable gap, so its state icon is
- * the amber needs-attention kind, like a row without an issue.
+ * A Ready row with time to send but no activity chosen yet: a fixable gap its empty Activity field
+ * shows, like a row without an issue shows its "Link issue" picker.
  */
 function awaitsActivity(row: RemoteSyncDayRowDto): boolean {
   return canEditRow(row) && !isZeroDuration(row) && !selectedActivity(row);
@@ -347,7 +357,7 @@ function roundedSecondsFor(row: RemoteSyncDayRowDto): number {
 }
 
 function displayedRoundedInput(row: RemoteSyncDayRowDto): string {
-  if (!row.config) return formatDuration(selectedSecondsFor(row));
+  if (!row.config) return formatDurationValue(selectedSecondsFor(row));
   return roundedDisplayedInput(row.taskId, selectedSecondsFor(row), row.config.roundingRule);
 }
 
@@ -382,7 +392,7 @@ function cancelEditToSend(row: RemoteSyncDayRowDto) {
   if (row.config) {
     setRoundedInput(
       row.taskId,
-      formatDuration(
+      formatDurationValue(
         roundedComputedSeconds(row.taskId, selectedSecondsFor(row), row.config.roundingRule),
       ),
     );
@@ -622,11 +632,10 @@ const exportDisabledReason = computed(() => {
   if (rows.value.some((row) => stateFor(row) === 'activity_error')) {
     return t('remoteSync.exportTrackersUnreachable');
   }
-  return t(
-    rows.value.some(awaitsActivity)
-      ? 'remoteSync.exportNeedsActivity'
-      : 'remoteSync.exportNothingReady',
-  );
+  const awaiting = awaitingActivityCount.value;
+  return awaiting > 0
+    ? t('remoteSync.exportNeedsActivity', { count: awaiting }, awaiting)
+    : t('remoteSync.exportNothingReady');
 });
 
 /**
@@ -644,6 +653,13 @@ function retryFailedLoads() {
 
 /** Ready rows whose to-send time waits for an activity, which the forecast still counts. */
 const awaitingActivityCount = computed(() => rows.value.filter(awaitsActivity).length);
+/** The export duration of Ready rows still waiting for an activity, and of the rest. */
+const awaitingActivitySeconds = computed(() =>
+  rows.value.filter(awaitsActivity).reduce((sum, row) => sum + toSendSecondsFor(row), 0),
+);
+const readyToSendSeconds = computed(() =>
+  Math.max(0, dayTotalsSafe.value.toSend - awaitingActivitySeconds.value),
+);
 
 function trackedSecondsFor(row: RemoteSyncDayRowDto): number {
   return selectedSecondsFor(row);
@@ -846,7 +862,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
   const accepted = await confirm({
     title: t('remoteSync.linkConfirmTitle'),
     description: t('remoteSync.linkConfirmMessage', {
-      duration: formatDuration(log.durationSeconds),
+      duration: formatReportDuration(log.durationSeconds),
       comment: log.comment?.trim() || t('remoteSync.remoteLogNoComment'),
       task: row.taskName,
       count: row.entries.length,
@@ -891,7 +907,7 @@ async function deleteLinkedEntry(
     title: t('remoteSync.deleteConfirmTitle'),
     description: t('remoteSync.deleteConfirmMessage', {
       id: log.remoteLogId,
-      duration: formatDuration(log.durationSeconds),
+      duration: formatReportDuration(log.durationSeconds),
       issue: issueRefFor(row)?.remoteIssueId ?? log.remoteIssueId,
     }),
     confirmLabel: t('remoteSync.deleteRemoteEntry'),
@@ -992,19 +1008,19 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         icon="i-lucide-clock"
         data-testid="remote-sync-total-day"
       >
-        {{ formatDuration(dayTotalShown) }}
+        {{ formatReportDuration(dayTotalShown) }}
         <template #caption>
           <!-- While a Time entry runs, the total (like the Timer's) includes it: the caption splits
                it into the completed part, which the rows add up to, and the running part, in the
                in-tracker card's "value word + value word" form. -->
           <span v-if="runningInDay" data-testid="remote-sync-total-day-parts">
             <span class="tabular-nums">
-              {{ formatDuration(dayTotalsSafe.dayTotal) }}
+              {{ formatReportDuration(dayTotalsSafe.dayTotal) }}
             </span>
             {{ t('remoteSync.dayTotalCompleted') }}
             <span class="me-1 text-dimmed">+</span>
             <span class="tabular-nums">
-              {{ formatDuration(runningSeconds) }}
+              {{ formatReportDuration(runningSeconds) }}
             </span>
             {{ t('remoteSync.dayTotalRunning') }}
           </span>
@@ -1029,7 +1045,8 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         <span v-else-if="inTrackerSummary.status === 'unavailable'" class="text-dimmed">
           {{ t('remoteSync.unknownDuration') }}
         </span>
-        <template v-else>{{ formatDuration(inTrackerSummary.totalSeconds) }}</template>
+        <!-- What is true now leads: the time already in the trackers. -->
+        <template v-else>{{ formatReportDuration(inTrackerSummary.logsSeconds) }}</template>
         <template #caption>
           <span
             v-if="inTrackerSummary.status === 'loading'"
@@ -1042,26 +1059,37 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           <span v-else-if="inTrackerSummary.status === 'unavailable'">
             {{ t('remoteSync.inTrackerUnavailable') }}
           </span>
-          <!-- One line at desktop width, value before its word: "03:00:00 w trackerach +
-               06:00:00 do wysłania (w tym bez czynności)". The figures are caption text (sans,
-               tabular, 400, the caption's colour), never heavier than the words around them;
-               the "+" joins them quietly. -->
+          <!-- The forecast, a subordinate line that says what it assumes: "6:00 awaiting an
+               activity · 9:00 if exported", with the Ready time "to export" first when there is
+               any. The header's reason line already counts the Tasks, so this line gives time
+               only. The figures are caption text (tabular, 400, the caption's colour), never
+               heavier than the words around them. -->
           <span v-else data-testid="remote-sync-total-in-tracker-parts">
-            <span class="tabular-nums">
-              {{ formatDuration(inTrackerSummary.logsSeconds) }}
+            <span v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0">
+              <span class="tabular-nums">{{ formatReportDuration(readyToSendSeconds) }}</span>
+              {{ t('remoteSync.inTrackerToSend') }}
             </span>
-            {{ t('remoteSync.inTrackersLogs') }}
-            <!-- The space after "+" is a margin: the template drops whitespace between tags. -->
-            <span class="me-1 text-dimmed">+</span>
-            <span class="tabular-nums">
-              {{ formatDuration(inTrackerSummary.toSendSeconds) }}
-            </span>
-            {{ t('remoteSync.inTrackerToSend') }}
-            <!-- A forecast: the to-send part still counts Ready time whose activity is not
-                 chosen yet, and says how many Tasks that is ("4 bez czynności", the export
-                 review's wording). -->
-            <template v-if="awaitingActivityCount > 0">
-              {{ t('remoteSync.inTrackerAwaitingActivity', { count: awaitingActivityCount }) }}
+            <template v-if="awaitingActivitySeconds > 0">
+              <span
+                v-if="readyToSendSeconds > 0"
+                class="mx-1.5 text-dimmed before:content-['·']"
+                aria-hidden="true"
+              />
+              <span>
+                <span class="tabular-nums">
+                  {{ formatReportDuration(awaitingActivitySeconds) }}
+                </span>
+                {{ t('remoteSync.inTrackerAwaitingActivity') }}
+              </span>
+            </template>
+            <template v-if="inTrackerSummary.toSendSeconds > 0">
+              <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
+              <span>
+                <span class="tabular-nums">
+                  {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
+                </span>
+                {{ t('remoteSync.inTrackerIfExported') }}
+              </span>
             </template>
           </span>
         </template>
@@ -1129,8 +1157,12 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         :day-label="dayLabels.plain"
         :comment="commentFor(row)"
         :editing-title="editingTitleTaskId === row.taskId"
-        :tracked-label="formatDuration(trackedSecondsFor(row))"
-        :to-send-label="formatDuration(toSendSecondsFor(row))"
+        :tracked-label="formatReportDuration(trackedSecondsFor(row))"
+        :to-send-label="
+          showEditorsFor(row)
+            ? formatDurationValue(toSendSecondsFor(row))
+            : formatReportDuration(toSendSecondsFor(row))
+        "
         :delta-label="formatSignedDuration(rowDeltaSeconds(row))"
         :editing-to-send="editingToSendTaskId === row.taskId"
         :to-send-input="displayedRoundedInput(row)"
@@ -1192,10 +1224,10 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           col="tracked"
           :narrow="{ col: [4, 5], row: 1 }"
           align="end"
-          class="font-mono text-sm tabular-nums text-muted"
+          class="text-sm tabular-nums text-muted"
           data-testid="remote-sync-untitled-duration"
         >
-          {{ formatDuration(untitledCompleted) }}
+          {{ formatReportDuration(untitledCompleted) }}
         </ColumnCell>
       </ColumnRow>
     </ColumnList>

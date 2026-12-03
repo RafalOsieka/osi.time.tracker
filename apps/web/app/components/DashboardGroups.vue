@@ -33,7 +33,11 @@ const SLOT_COLORS = [
 const OTHER_COLOR: ChartColor = 'bg-chart-other';
 
 const groupings = computed(() =>
-  DASHBOARD_GROUPINGS.map((value) => ({ value, label: t(`dashboard.grouping.${value}`) })),
+  DASHBOARD_GROUPINGS.map((value) => ({
+    value,
+    label: t(`dashboard.grouping.${value}`),
+    testid: `dashboard-grouping-${value}`,
+  })),
 );
 
 const percent = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent' }));
@@ -97,25 +101,17 @@ const series = computed(() => {
       <h2 id="dashboard-groups-heading" class="m-0 text-base font-semibold text-highlighted">
         {{ t('dashboard.timeInPeriod') }}
       </h2>
-      <UFieldGroup role="group" :aria-label="t('dashboard.groupBy')">
-        <UButton
-          v-for="option in groupings"
-          :key="option.value"
-          :label="option.label"
-          color="neutral"
-          variant="outline"
-          :active="option.value === grouping"
-          active-color="primary"
-          active-variant="subtle"
-          active-class="font-semibold"
-          :aria-pressed="option.value === grouping"
-          :data-testid="`dashboard-grouping-${option.value}`"
-          @click="grouping = option.value"
-        />
-      </UFieldGroup>
+      <SegmentedControl
+        :options="groupings"
+        :selected="grouping"
+        :label="t('dashboard.groupBy')"
+        @select="(value) => (grouping = value)"
+      />
     </div>
 
-    <div class="flex min-w-0 flex-wrap items-start gap-4">
+    <!-- Side by side, the table's card takes the chart card's height, so the two read as one
+         block. -->
+    <div class="flex min-w-0 flex-wrap items-stretch gap-4">
       <!-- The chart's placeholder has its size, so the chart does not move on arrival. -->
       <template v-if="loading || !dashboard">
         <USkeleton class="h-72 min-w-0 flex-[3_1_26rem] rounded-xl" aria-hidden="true" />
@@ -167,10 +163,10 @@ const series = computed(() => {
                     :label="t('dashboard.deleted')"
                   />
                 </th>
-                <td class="text-end font-mono tabular-nums">
+                <td class="text-end font-medium tabular-nums text-highlighted">
                   {{ formatReportDuration(group.totalSeconds) }}
                 </td>
-                <td class="text-end font-mono text-muted tabular-nums">
+                <td class="text-end text-muted tabular-nums">
                   {{ percent.format(group.totalSeconds / dashboard.summary.totalSeconds) }}
                 </td>
               </tr>

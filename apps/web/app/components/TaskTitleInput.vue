@@ -27,6 +27,7 @@ const {
   bare = false,
   chipTestid,
   textMaxWidth = undefined,
+  strong = false,
 } = defineProps<{
   /** Load the mention project list on mount instead of on first focus. */
   eager?: boolean;
@@ -45,6 +46,8 @@ const {
    * widths happen to run out of room.
    */
   textMaxWidth?: string;
+  /** The bare field's text in medium weight, its sizing copy too (the top bar's running Task). */
+  strong?: boolean;
 }>();
 
 /**
@@ -229,7 +232,11 @@ function removeChip() {
  * the last letter; the overlay keeps a usable width however short the title is. A title with no
  * room left ends in an ellipsis at rest rather than a glyph cut in half.
  */
-const BARE_UI = { trailing: 'hidden', base: 'w-full pe-1 text-ellipsis', content: 'min-w-80' };
+const bareUi = computed(() => ({
+  trailing: 'hidden',
+  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''}`,
+  content: 'min-w-80',
+}));
 
 /** The free space after a bare field's text and chip still belongs to the field. */
 function focusInput() {
@@ -302,6 +309,7 @@ defineExpose({ resolveCommit });
       <span
         v-if="bare"
         class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 text-base/5 whitespace-pre md:text-sm/5"
+        :class="strong && 'font-medium'"
         aria-hidden="true"
       >
         {{ text || placeholder }}
@@ -321,7 +329,7 @@ defineExpose({ resolveCommit });
         mode="autocomplete"
         ignore-filter
         :class="bare ? 'col-start-1 row-start-1 min-w-0' : 'min-w-0 flex-1'"
-        :ui="bare ? BARE_UI : undefined"
+        :ui="bare ? bareUi : undefined"
         @update:model-value="onModelUpdate"
         @update:search-term="onSearchTerm"
         @focus="loadMentionProjects"
@@ -333,7 +341,8 @@ defineExpose({ resolveCommit });
     </div>
     <TaskProjectChip
       v-if="project && bare"
-      class="ms-1 shrink-0"
+      class="ms-1.5 shrink-0"
+      plain
       :name="project.name"
       :testid="chipTestid"
       @remove="removeChip"

@@ -74,6 +74,7 @@ const kinds = computed(() =>
   dashboardPeriodKindSchema.options.map((value) => ({
     value,
     label: t(`dashboard.kind.${value}`),
+    testid: `dashboard-kind-${value}`,
   })),
 );
 /** The kind the URL asks for; none when it is invalid. */
@@ -107,7 +108,6 @@ async function openPeriod(target: DashboardQuery): Promise<void> {
 }
 
 const pageElement = useTemplateRef('page');
-const kindGroup = useTemplateRef('kindGroup');
 
 /**
  * Opens the week of a day picked lower down, and shows it from the top, with the focus on the
@@ -120,8 +120,9 @@ async function openWeek(day: string): Promise<void> {
   }
   await openPeriod({ period: 'week', date: day });
   await nextTick();
-  const group: unknown = kindGroup.value?.$el;
-  const selected = group instanceof Element ? group.querySelector('[aria-pressed="true"]') : null;
+  const selected = pageElement.value?.querySelector(
+    '[data-testid^="dashboard-kind-"][aria-pressed="true"]',
+  );
   if (selected instanceof HTMLElement) selected.focus();
 }
 
@@ -157,22 +158,12 @@ function selectKind(kind: DashboardPeriodKind): void {
 <template>
   <div ref="page" class="space-y-6" data-testid="dashboard-page">
     <PageHeader :title="t('dashboard.pageTitle')">
-      <UFieldGroup ref="kindGroup" role="group" :aria-label="t('dashboard.periodKind')">
-        <UButton
-          v-for="kind in kinds"
-          :key="kind.value"
-          :label="kind.label"
-          color="neutral"
-          variant="outline"
-          :active="kind.value === selectedKind"
-          active-color="primary"
-          active-variant="subtle"
-          active-class="font-semibold"
-          :aria-pressed="kind.value === selectedKind"
-          :data-testid="`dashboard-kind-${kind.value}`"
-          @click="selectKind(kind.value)"
-        />
-      </UFieldGroup>
+      <SegmentedControl
+        :options="kinds"
+        :selected="selectedKind"
+        :label="t('dashboard.periodKind')"
+        @select="selectKind"
+      />
       <PeriodStepper
         :prev-label="t('dashboard.previousPeriod')"
         :next-label="t('dashboard.nextPeriod')"
@@ -245,17 +236,22 @@ function selectKind(kind: DashboardPeriodKind): void {
         :loading="loading"
       />
       <!-- The heatmaps are the same whatever the period, so they stay while another period loads.
-           A new window starts one afresh. Without the Tasks, the rhythm takes the whole row. -->
-      <div class="flex flex-wrap gap-6">
+           A new window starts one afresh. Without the Tasks, the rhythm takes the whole row. From
+           lg up the two sections share their rows (subgrid), so both headings and hints sit on one
+           row and both cards start on one line; the rhythm's card takes the Tasks card's height,
+           its grid and legend centred in it. The rhythm's share fits all 24 hours and its legend
+           on one line at desktop width. -->
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,24fr)_minmax(0,28fr)] lg:gap-y-3">
         <DashboardTasks
           v-if="!emptyPeriod"
-          class="min-w-0 flex-[3_1_28rem]"
+          class="min-w-0 lg:row-span-2 lg:grid-rows-subgrid"
           :tasks="data?.topTasks"
           :loading="loading"
         />
         <DashboardWeekdayHours
           :key="data?.weekdayHours.firstDay"
-          class="min-w-0 flex-[2_1_20rem]"
+          class="min-w-0 lg:row-span-2 lg:grid-rows-subgrid"
+          :class="emptyPeriod && 'lg:col-span-2'"
           :weekday-hours="data?.weekdayHours"
           :first-day-of-week="data?.firstDayOfWeek ?? 1"
         />

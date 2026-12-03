@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { calendarFormat } from '~/utils/calendar-format';
 
-/** The days of the Export backlog, each a link to its Remote Sync page. */
+/**
+ * The days of the Export backlog as a quiet attention note: a soft amber surface with the amber
+ * icon, the label and each day as a link to its Remote Sync page, joined by " · ".
+ */
 const { days } = defineProps<{
   /** Calendar days, oldest first. */
   days: string[];
@@ -15,15 +18,19 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+    class="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg bg-attention px-4 py-2.5 text-sm ring ring-attention-edge ring-inset"
     data-testid="dashboard-export-backlog"
   >
     <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0 text-warning" aria-hidden="true" />
     <span :id="labelId" class="font-medium text-highlighted">
       {{ t('dashboard.exportBacklog') }}:
     </span>
-    <ul class="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0" :aria-labelledby="labelId">
-      <li v-for="day in days" :key="day">
+    <ul class="m-0 flex list-none flex-wrap gap-y-1 p-0" :aria-labelledby="labelId">
+      <li
+        v-for="day in days"
+        :key="day"
+        class="not-first:before:px-2 not-first:before:text-muted not-first:before:content-['·'_/_'']"
+      >
         <ULink
           :to="`/sync/${day}`"
           class="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"

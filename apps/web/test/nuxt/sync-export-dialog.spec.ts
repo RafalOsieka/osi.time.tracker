@@ -50,7 +50,7 @@ describe('SyncExportDialog', () => {
     expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain(
       'Override for Alpha',
     );
-    expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain('00:30:00');
+    expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain('0:30');
     // The destination reads as separate pieces: Tracker, issue and activity.
     expect(wrapper.get('[data-testid="remote-sync-export-destination-tracker-a"]').text()).toBe(
       'Acme OpenProject',
@@ -66,7 +66,7 @@ describe('SyncExportDialog', () => {
     );
     expect(wrapper.find('[data-testid="remote-sync-export-destination-b"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="remote-sync-export-dialog-to-send"]').text()).toContain(
-      '00:45:00',
+      '0:45',
     );
     expect(wrapper.find('[data-testid="remote-sync-export-not-ready"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="remote-sync-export-confirm"]').exists()).toBe(true);

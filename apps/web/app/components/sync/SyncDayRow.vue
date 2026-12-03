@@ -9,10 +9,11 @@ import type { TrackerDto } from '~~/shared/types/tracker';
 import type { ColumnDefinition } from '../ColumnList.vue';
 
 /**
- * A row's state kind: Ready, Sent, Loading while activities load, blocked by something
- * the user can fix (no issue, a failed load), or excluded by design (a local Project).
+ * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
+ * can fix (no Project, a failed load), excluded by design (a local Project), or pending: a gap its
+ * own field already shows (the "Link issue" picker, an empty Activity), which needs no state mark.
  */
-export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded';
+export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
 
 const {
   columns = [
@@ -123,33 +124,43 @@ const suggestion = useExtensionSuggestion(() => emit('retry-activity'));
 const hasGuidance = computed(() => activityError && !!extensionActivityErrorKey.value);
 
 /**
- * Ready titles read as primary text in the quiet editable frame the Timer's time editors use, so
- * they look editable at rest. While activities load they keep that shape, inactive.
+ * Ready export comments read as body text in the quiet editable frame the Timer's time editors
+ * use, so they look editable at rest. While activities load they keep that shape, inactive.
  */
-const titleDisplayClass = computed(() =>
-  canEdit ? 'font-medium text-highlighted' : 'font-medium text-default',
+const titleDisplayClass = computed(() => (canEdit ? 'text-highlighted' : 'text-default'));
+/**
+ * Export durations sit at the body weight and tone, editable or not (valid data, never
+ * disabled-looking), so none reads like a total. Only a zero, an export that cannot happen, recedes.
+ */
+const toSendClass = computed(() =>
+  toSendLabel === formatReportDuration(0) ? 'text-dimmed' : 'text-default',
 );
 /**
- * An editable to send is a row value (500, the body tone: in the mono face the darkest tone read
- * heavier than 500); a Sent row's exported value and the
- * local time sit at the body weight and tone (valid data, never disabled-looking), so neither
- * reads like a total. Only a zero, an export that cannot happen, recedes.
+ * The Export duration at rest: a quiet row field (`row-field`) like the Export comment, sized like
+ * the duration field it turns into, so the value does not move when editing starts.
  */
-const toSendClass = computed(() => {
-  if (toSendLabel === formatDuration(0)) return 'font-normal text-dimmed';
-  return showEditors ? 'font-medium text-default' : 'font-normal text-default';
-});
+const TO_SEND_FRAME = 'row-field w-[calc(8ch+1rem)] px-2 py-2';
 /**
- * The to-send editor at rest: the same frame as the title to send (card tone, 3:1 outline),
- * sized like the duration field it turns into, so the value does not move when editing starts.
+ * The Activity select's trigger as a row field: the button's pill corner, hover fill and focus
+ * outline give way to the field's 12px corner, hairline, outline and ring.
  */
-const TO_SEND_FRAME =
-  'w-[calc(8ch+1rem)] rounded-md bg-muted px-2 py-1.5 ring ring-inset ring-accented transition-colors';
+const ACTIVITY_FIELD =
+  'row-field rounded-lg hover:bg-transparent active:bg-transparent focus-visible:outline-none';
 
-const rowDeltaTooltip = computed(() => t('remoteSync.rowDeltaTooltip', { delta: deltaLabel }));
+/**
+ * A row outside the export (a local Project's, an unlinked one, any other that cannot go) has no
+ * Export duration: a muted dash named "not in this export", with no delta.
+ */
+const outsideExport = computed(() => !showEditors && kind !== 'sent');
+const rowDeltaTooltip = computed(() =>
+  outsideExport.value
+    ? t('remoteSync.notInExport')
+    : t('remoteSync.rowDeltaTooltip', { delta: deltaLabel }),
+);
 /**
  * A distinct shape per kind, so states never rely on color alone. Each kind also carries its
- * meaning color: cyan for Ready (it can go), green for Sent, amber only for what the user can fix;
+ * meaning color: primary for Ready (it can go) and Sent (a different glyph, the same emerald), amber
+ * only for what the user can fix;
  * Loading and a deliberate exclusion (a local Project) are neutral.
  */
 const stateIcons = {
@@ -163,7 +174,7 @@ const stateIcons = {
   blocked: { icon: 'i-lucide-circle-alert', color: 'warning', iconClass: '' },
   excluded: { icon: 'i-lucide-circle-minus', color: 'neutral', iconClass: 'text-dimmed' },
 } as const satisfies Record<
-  SyncRowKind,
+  Exclude<SyncRowKind, 'pending'>,
   { icon: string; color: 'primary' | 'neutral' | 'success' | 'warning'; iconClass: string }
 >;
 const activityOpen = ref(false);
@@ -177,7 +188,7 @@ const activityDisplayValue = computed(() => {
 
 /**
  * The option the keyboard is on: marked with the neutral 3:1 outline (as in the issue picker), so
- * the open trigger's cyan ring stays the only cyan frame; picked by Enter.
+ * the open trigger's primary ring stays the only primary frame; picked by Enter.
  */
 const activeOptionId = ref<string | null>(null);
 
@@ -263,7 +274,7 @@ function onEditToSend() {
       />
     </ColumnCell>
     <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
-      <UPopover mode="hover" enable-touch :content="{ side: 'top' }">
+      <UPopover v-if="kind !== 'pending'" mode="hover" enable-touch :content="{ side: 'top' }">
         <UButton
           :icon="stateIcons[kind].icon"
           :color="stateIcons[kind].color"
@@ -282,6 +293,17 @@ function onEditToSend() {
           </p>
         </template>
       </UPopover>
+      <!-- A pending row shows its gap in its own field, so it has no visible mark; screen
+           readers still get its state and reason in this cell. -->
+      <span
+        v-else
+        role="img"
+        class="sr-only"
+        :aria-label="`${kindLabel}: ${reason}`"
+        :data-testid="`remote-sync-state-${row.taskId}`"
+      >
+        {{ kindLabel }}
+      </span>
     </ColumnCell>
     <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
       <InlineEditText
@@ -299,9 +321,12 @@ function onEditToSend() {
         @commit="emit('commit-title')"
         @cancel="emit('cancel-title')"
       />
+      <!-- A row without editors names its Task in body weight; a Local project's row, which never
+           exports, is muted like its other cells. -->
       <span
         v-else
-        class="block truncate text-sm font-medium text-default"
+        class="block truncate text-sm"
+        :class="kind === 'excluded' ? 'text-muted' : 'text-default'"
         :data-testid="`remote-sync-task-name-${row.taskId}`"
       >
         {{ row.taskName }}
@@ -318,7 +343,7 @@ function onEditToSend() {
             class="flex min-w-0 items-baseline gap-1.5 text-sm/5"
             :data-testid="`remote-sync-issue-${row.taskId}`"
           >
-            <span class="shrink-0 font-mono text-xs tabular-nums text-dimmed">#{{ issueId }}</span>
+            <span class="shrink-0 text-xs tabular-nums text-muted">#{{ issueId }}</span>
             <span class="truncate text-default">
               {{ issueTitle }}
             </span>
@@ -338,7 +363,7 @@ function onEditToSend() {
           :config="pickerConfig"
           :scope="pickerScope"
           :day-label="dayLabel"
-          :link-label="t('remoteSync.linkAction')"
+          pill
           :data-testid="`remote-sync-link-${row.taskId}`"
           @link="(payload) => emit('link', payload)"
         />
@@ -381,8 +406,8 @@ function onEditToSend() {
                 </p>
               </template>
             </UPopover>
-            <!-- The extension check keeps its labelled button; the plain retry is the agreed row
-                 action, a cyan tinted tile at the row controls' 28px, named by its tooltip, so a day of failed rows does
+            <!-- The extension check keeps its labelled button; the plain retry is a quiet row
+                 action, a round 28px ghost icon named by its tooltip, so a day of failed rows does
                  not repeat "Ponów" down the column. -->
             <UButton
               v-if="extensionActivityErrorKey"
@@ -398,11 +423,11 @@ function onEditToSend() {
             />
             <UTooltip v-else :text="t('remoteSync.activityRetry')" :content="{ side: 'top' }">
               <UButton
-                color="primary"
-                variant="soft"
+                color="neutral"
+                variant="ghost"
                 square
                 icon="i-lucide-refresh-cw"
-                class="size-7 justify-center rounded-md"
+                class="size-7 justify-center text-muted hover:text-primary focus-visible:text-primary"
                 :ui="{ leadingIcon: 'size-4' }"
                 :aria-label="t('remoteSync.activityRetry')"
                 :data-testid="`remote-sync-activity-retry-${row.taskId}`"
@@ -421,12 +446,13 @@ function onEditToSend() {
         <UTooltip v-else-if="showEditors && !canEdit" :text="reason" :content="{ side: 'top' }">
           <span tabindex="0" class="flex w-full min-w-0">
             <UButton
-              variant="outline"
+              variant="ghost"
               color="neutral"
               size="xs"
               disabled
               trailing-icon="i-lucide-chevron-down"
-              class="w-full justify-between text-sm font-normal text-dimmed disabled:opacity-100"
+              class="h-8 w-full justify-between text-sm font-normal text-dimmed disabled:opacity-100"
+              :class="ACTIVITY_FIELD"
               :ui="{ label: 'truncate', trailingIcon: 'size-3.5 text-dimmed' }"
               :label="activityDisplayValue"
               :loading="activityLoading"
@@ -453,27 +479,24 @@ function onEditToSend() {
           @update:open="onActivityOpen"
         >
           <OverflowTooltip :text="activityDisplayValue">
-            <!-- The outlined control language of the row's other editors: a rounded-md select
-                 with the 3:1 outline at rest, filling its column at their 28px height (inside it,
-                 so the issue column keeps the full 12px gutter), a muted
-                 placeholder until an activity is chosen, and a cyan ring while its menu is open.
-                 The row's amber state, not a loud fill, says the activity is still missing. -->
+            <!-- A quiet row field (`row-field`) like the Export comment and Export duration beside
+                 it, filling its column at their 32px height (inside it, so the issue column keeps
+                 the full 12px gutter), with a muted placeholder until an activity is chosen; the
+                 field's primary ring shows while it has focus or its menu is open. -->
             <UButton
-              variant="outline"
+              variant="ghost"
               color="neutral"
               size="xs"
               trailing-icon="i-lucide-chevron-down"
-              class="w-full max-w-full justify-between text-sm font-normal"
-              :class="[
-                selectedActivityName ? 'text-default' : 'text-dimmed',
-                activityOpen && 'ring-primary',
-              ]"
+              class="h-8 w-full max-w-full justify-between text-sm font-normal"
+              :class="[ACTIVITY_FIELD, selectedActivityName ? 'text-default' : 'text-dimmed']"
               :ui="{
                 label: 'truncate',
                 trailingIcon: `size-3.5 text-dimmed transition-transform ${activityOpen ? 'rotate-180' : ''}`,
               }"
               :label="activityDisplayValue"
               :aria-label="t('remoteSync.activityLabel')"
+              :aria-expanded="activityOpen"
               :data-testid="`remote-sync-activity-select-${row.taskId}`"
             />
           </OverflowTooltip>
@@ -532,10 +555,10 @@ function onEditToSend() {
     </ColumnCell>
 
     <ColumnCell :columns="columns" col="tracked" align="end" :narrow="{ col: [4, 5], row: 2 }">
-      <!-- Local time is valid local data on every row, never shown as disabled: the body tone,
-           a step below the editable to-send value. -->
+      <!-- Tracked time is valid local data on every row, never shown as disabled: the body tone,
+           a step below the editable export duration. -->
       <span
-        class="font-mono text-sm tabular-nums text-default"
+        class="text-sm tabular-nums text-default"
         :data-testid="`remote-sync-tracked-${row.taskId}`"
       >
         {{ trackedLabel }}
@@ -544,7 +567,7 @@ function onEditToSend() {
     <ColumnCell :columns="columns" col="toSend" align="end" :narrow="{ col: [4, 5], row: 3 }">
       <UTooltip :text="rowDeltaTooltip" :disabled="editingToSend" :content="{ side: 'top' }">
         <div
-          class="flex w-full items-baseline justify-end gap-1 font-mono text-sm tabular-nums"
+          class="flex w-full items-baseline justify-end gap-1 text-sm tabular-nums"
           :class="toSendClass"
           :data-testid="`remote-sync-row-duration-${row.taskId}`"
         >
@@ -561,18 +584,14 @@ function onEditToSend() {
             @commit="emit('commit-to-send')"
             @cancel="emit('cancel-to-send')"
           />
-          <!-- The frame holds the value's own fixed width (every to-send value is HH:MM:SS, so
-               the frames still line up), on the card's quietest fill: the 3:1 edge stays, the
-               column no longer stacks into a dark block. Its padding hangs past the column
-               edge, so the digits keep the edge the other rows' values sit on. -->
+          <!-- The frame holds a fixed width (an `H:MM:SS` value fits), so the frames line up down
+               the column. Its padding hangs past the column edge, so the digits keep the edge the
+               other rows' values sit on. -->
           <button
             v-else-if="showEditors"
             type="button"
             class="-me-2 shrink-0 text-end font-[inherit] text-[length:inherit] leading-4"
-            :class="[
-              TO_SEND_FRAME,
-              canEdit ? 'cursor-pointer hover:bg-elevated' : 'cursor-default',
-            ]"
+            :class="[TO_SEND_FRAME, canEdit ? 'cursor-pointer' : 'cursor-default']"
             :disabled="!canEdit"
             :aria-label="t('remoteSync.roundedDurationLabel')"
             :data-testid="`remote-sync-to-send-${row.taskId}`"
@@ -580,10 +599,23 @@ function onEditToSend() {
           >
             {{ toSendLabel }}
           </button>
+          <span
+            v-else-if="outsideExport"
+            tabindex="0"
+            class="rounded-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
+            :data-testid="`remote-sync-to-send-${row.taskId}`"
+          >
+            <span aria-hidden="true">{{ t('remoteSync.emptyCell') }}</span>
+            <span class="sr-only">{{ t('remoteSync.notInExport') }}</span>
+          </span>
           <span v-else :data-testid="`remote-sync-to-send-${row.taskId}`">
             {{ toSendLabel }}
           </span>
-          <span class="sr-only" :data-testid="`remote-sync-row-delta-${row.taskId}`">
+          <span
+            v-if="!outsideExport"
+            class="sr-only"
+            :data-testid="`remote-sync-row-delta-${row.taskId}`"
+          >
             {{ t('remoteSync.deltaLabel') }}: {{ deltaLabel }}
           </span>
         </div>

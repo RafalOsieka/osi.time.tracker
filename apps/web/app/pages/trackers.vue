@@ -108,55 +108,87 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       accessorKey: 'name',
       header: t('trackers.columnName'),
-      cell: ({ row }) => h('span', { class: 'font-medium text-highlighted' }, row.original.name),
-      meta: { class: { th: 'w-[22%]', td: 'truncate' } },
+      // Led by the type mark, as on Projects.
+      cell: ({ row }) =>
+        h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+          h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
+          h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+        ]),
+      meta: { class: { th: 'w-[12.25rem]' } },
     },
     {
       accessorKey: 'systemType',
       header: t('trackers.columnSystemType'),
-      // The type's name alone: a mark here would only repeat it (Projects keeps the marks).
       cell: ({ row }) =>
         h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
-      meta: { class: { th: 'w-36', td: 'truncate' } },
+      meta: { class: { th: 'w-28', td: 'truncate' } },
     },
     {
       accessorKey: 'baseUrl',
       header: t('trackers.columnBaseUrl'),
+      // The column takes the room the others spare, so the longest host shows whole at desktop
+      // width. The arrow sits outside the truncating text and always shows; a longer address loses
+      // its end (a path before the host) to an ellipsis, with the full URL in a tooltip.
       cell: ({ row }) =>
-        h(resolveComponent('UButton'), {
-          to: row.original.baseUrl,
-          target: '_blank',
-          external: true,
-          variant: 'link',
-          color: 'neutral',
-          label: row.original.baseUrl.replace(/^https?:\/\//, ''),
-          trailingIcon: 'i-lucide-arrow-up-right',
-          class: 'max-w-full px-0 py-0 font-normal text-muted hover:text-highlighted',
-          ui: { label: 'truncate', trailingIcon: 'size-3.5 text-dimmed' },
-          'data-testid': `tracker-base-url-${row.original.id}`,
-        }),
+        h(
+          resolveComponent('OverflowTooltip'),
+          { text: row.original.baseUrl },
+          {
+            default: () =>
+              h(
+                resolveComponent('ULink'),
+                {
+                  to: row.original.baseUrl,
+                  target: '_blank',
+                  external: true,
+                  // Reads as a link: primary with the external arrow, underlined on hover and
+                  // focus.
+                  class:
+                    'inline-flex max-w-full items-center gap-0.5 rounded-sm align-middle text-primary hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary',
+                  'data-testid': `tracker-base-url-${row.original.id}`,
+                },
+                {
+                  default: () => [
+                    h(
+                      'span',
+                      { class: 'min-w-0 truncate', 'data-overflow-text': '' },
+                      row.original.baseUrl.replace(/^https?:\/\//, ''),
+                    ),
+                    h(resolveComponent('UIcon'), {
+                      name: 'i-lucide-arrow-up-right',
+                      class: 'size-3.5 shrink-0',
+                      'aria-hidden': 'true',
+                    }),
+                  ],
+                },
+              ),
+          },
+        ),
+      // An 8px end inset: the Access icon after it still stands 24px off.
+      meta: { class: { th: 'pe-2', td: 'pe-2' } },
     },
     {
       // How the browser reaches the tracker: directly, or through the OSI extension.
       accessorKey: 'directBrowserAccess',
-      header: t('trackers.columnConnection'),
+      header: t('trackers.columnAccess'),
       cell: ({ row }) => {
         const direct = row.original.directBrowserAccess;
-        return h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+        // A muted value beside the emerald link, its icon in the same tone.
+        return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
           h(resolveComponent('UIcon'), {
             name: direct ? 'i-lucide-globe' : 'i-lucide-puzzle',
-            class: 'size-4 shrink-0 text-dimmed',
+            class: 'size-4 shrink-0',
             'aria-hidden': 'true',
           }),
           h(
             'span',
-            { class: 'truncate' },
-            direct ? t('trackers.connectionDirect') : t('trackers.connectionExtension'),
+            { class: 'min-w-0' },
+            direct ? t('trackers.accessDirect') : t('trackers.accessExtension'),
           ),
         ]);
       },
-      // As wide as its longest label ("Przez rozszerzenie"), so no dead band opens before the tiles.
-      meta: { class: { th: 'w-44' } },
+      // Wide enough for "Direct browser access"; the longer Polish label wraps instead of hiding.
+      meta: { class: { th: 'w-[12.5rem]', td: 'whitespace-normal' } },
     },
     {
       id: 'actions',
@@ -165,9 +197,13 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       enableSorting: false,
       meta: {
         class: {
-          // Fixed widths (the table is fixed-layout): three 32px tiles plus the cell padding.
-          th: 'w-36 text-end',
-          td: 'whitespace-nowrap py-1.5 text-end',
+          // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
+          // cell padding; the rest goes to the Tracker URL column.
+          th: 'w-[13.25rem] text-end',
+          // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
+          // starts 16px from the other one (the icon button pads its glyph by 8px); the start
+          // inset gives the pill a 24px gutter after Access.
+          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end',
         },
       },
       cell: ({ row }) => {
@@ -178,6 +214,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           editTestid: `edit-tracker-${row.original.id}`,
           deleteTestid: `delete-tracker-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,
+          extraText: t('trackers.importButton'),
           extraIcon: 'i-lucide-import',
           extraLabel: hasSecret ? t('trackers.importButton') : t('trackers.importNoSecretHint'),
           extraTestid: `import-tracker-${row.original.id}`,

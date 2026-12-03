@@ -187,31 +187,40 @@ const remoteSummaryText = computed(() => {
 });
 
 /**
- * Duration cells share the report's numeric face. Plain values sit at 400 so a flagged value
- * (600, warning) differs by weight as well as colour; the totals row is 600.
+ * Duration cells share tabular figures. Plain values sit at 400 so a flagged value (600, warning)
+ * differs by weight as well as colour; the totals row is 600.
  */
 function durationTd(isTotal: boolean, extra = ''): string {
   const weight = isTotal ? 'font-semibold text-highlighted' : 'font-normal';
-  return `text-end font-mono tabular-nums ${weight} ${extra}`;
+  return `text-end tabular-nums ${weight} ${extra}`;
 }
 
 /**
- * A legend entry's key: a sample duration in the flag's look, in miniature (12px mono, the
- * dotted amber underline), so the legend shows the mark it explains without reading as an
- * ellipsis or as a row of data.
+ * The two underline looks. Amber (needs review): a Local value whose time reached no tracker, and
+ * the other attention flags, in warning colour and semibold. Neutral: a Direct value, in the
+ * tracker but matched to no export from this app, in body colour and weight. The dotted underline
+ * is the cue that survives without colour (WCAG 1.4.1), the usual sign that a value explains
+ * itself on hover.
  */
-const LEGEND_SAMPLE =
-  'me-1.5 font-mono text-xs font-semibold text-warning underline decoration-warning/70 decoration-dotted decoration-2 underline-offset-[3px]';
-const LEGEND_SAMPLES = { local: formatReportDuration(26_100), direct: formatReportDuration(8100) };
+const FLAG_AMBER =
+  'font-semibold text-warning underline decoration-warning/70 decoration-dotted decoration-2';
+const FLAG_NEUTRAL =
+  'font-normal text-default underline decoration-current/60 decoration-dotted decoration-2';
+
+/**
+ * A legend entry's key: a format sample ("h:mm", never a figure that could pass for table data)
+ * in its flag's look, in miniature (12px, tabular).
+ */
+const LEGEND_SAMPLE = 'me-1.5 text-xs tabular-nums underline-offset-[3px]';
 
 /** Each tracker group opens with the same quiet divider, in both header rows and the body. */
 const GROUP_DIVIDER = 'border-s border-default';
 
-// The totals row closes the table with a divider-weight rule and its semibold figures, on the
-// same untinted ground as every other table.
+// The totals row reads as the table's footer: a divider-weight rule, a soft neutral fill and
+// semibold label and figures.
 const tableMeta: TableProps<TimesheetRow>['meta'] = {
   class: {
-    tr: (row) => (row.original.isTotal ? 'border-t border-default' : ''),
+    tr: (row) => (row.original.isTotal ? 'border-t border-default bg-elevated/50' : ''),
   },
 };
 
@@ -243,14 +252,6 @@ function dayParts(date: string) {
   };
 }
 
-/**
- * Date and Local have no group above them, so their headings sit in the lower header row under
- * an empty cell. Lifting the label by half a header row centres it across both rows.
- */
-function spanningHeader(label: string) {
-  return () => h('span', { class: 'relative -top-[1.125rem]' }, label);
-}
-
 function flaggedDuration(input: {
   text: string;
   testId: string;
@@ -258,18 +259,18 @@ function flaggedDuration(input: {
   warningTestId?: string;
   dimZero?: boolean;
   zero?: boolean;
+  /** A day row's zero: a muted dash, so the grid stops reading as a sea of zeros. */
+  dashZero?: boolean;
 }) {
   if (input.warning) {
     const reason = t(ATTENTION_I18N[input.warning]);
-    // Colour, weight and a dotted underline: the underline is the cue that survives without
-    // colour (WCAG 1.4.1), and it is the usual sign that a value explains itself on hover.
+    const look = input.warning === 'direct' ? FLAG_NEUTRAL : FLAG_AMBER;
     return h(resolveComponent('UTooltip'), { text: reason, content: { side: 'bottom' } }, () =>
       h(
         'span',
         {
           tabindex: 0,
-          class:
-            'rounded-sm font-semibold text-warning underline decoration-warning/70 decoration-dotted decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary',
+          class: `rounded-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary ${look}`,
           'data-testid': input.warningTestId ?? input.testId,
           'aria-label': `${input.text}. ${reason}`,
         },
@@ -277,11 +278,17 @@ function flaggedDuration(input: {
       ),
     );
   }
+  if (input.dashZero && input.zero) {
+    return h('span', { class: 'text-muted', 'data-testid': input.testId }, [
+      h('span', { 'aria-hidden': 'true' }, t('reports.monthly.zeroDash')),
+      h('span', { class: 'sr-only' }, input.text),
+    ]);
+  }
   return h(
     'span',
     {
-      // Zeros recede by weight and by the dimmed tone, so the grid stops reading as a sea of zeros.
-      class: input.dimZero && input.zero ? 'font-light text-dimmed dark:font-[270]' : undefined,
+      // The Total row's zeros recede by weight and by the dimmed tone.
+      class: input.dimZero && input.zero ? 'font-light text-dimmed' : undefined,
       'data-testid': input.testId,
     },
     input.text,
@@ -332,6 +339,7 @@ function durationCell(
     testId,
     warning: null,
     dimZero: true,
+    dashZero: !row.isTotal,
     zero: seconds === 0,
   });
 }
@@ -341,7 +349,9 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
   const trackers = report?.trackers ?? [];
   const dateCol: TableColumn<TimesheetRow> = {
     accessorKey: 'date',
-    header: spanningHeader(t('reports.monthly.columnDate')),
+    // Date and Local have no group above them: their headings sit on the lower header row, level
+    // with the other column headings.
+    header: t('reports.monthly.columnDate'),
     meta: {
       class: {
         th: 'w-28 align-bottom',
@@ -363,10 +373,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
   };
   const localCol: TableColumn<TimesheetRow> = {
     accessorKey: 'localSeconds',
-    header: spanningHeader(t('reports.monthly.columnLocal')),
+    header: t('reports.monthly.columnTracked'),
     meta: {
       class: {
-        th: 'w-24 text-end align-bottom',
+        // Wide enough for "Czas zarejestrowany" on two lines.
+        th: 'w-32 text-end align-bottom',
         td: ({ row }) => durationTd(row.original.isTotal),
       },
     },
@@ -388,6 +399,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         testId,
         warning: null,
         dimZero: true,
+        dashZero: !row.original.isTotal,
         zero: row.original.localSeconds === 0,
       });
     },
@@ -398,10 +410,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     enableSorting: false,
     meta: {
       class: {
-        // Aligned to its group's start, after the group divider, like a section label over its
-        // three columns. The table is fixed-layout (Date and Local fixed, every Tracker column
-        // an equal share of the rest), so numbers hold their place whatever the headings.
-        th: `py-2 ps-2 text-start text-caption text-highlighted border-b ${GROUP_DIVIDER}`,
+        // Centred over its three columns, whose end-aligned headings leave no common start edge,
+        // in the section-label style (12px, medium, muted). The table is fixed-layout (Date and
+        // Local fixed, every Tracker column an equal share of the rest), so numbers hold their
+        // place whatever the headings.
+        th: `py-2 text-center text-xs font-medium text-muted border-b ${GROUP_DIVIDER}`,
       },
     },
     columns: [
@@ -538,39 +551,42 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       {{ t('reports.monthly.empty') }}
     </p>
 
-    <!-- The shared table style: 44px rows, quiet headers on the card's own ground. -->
-    <UTable
-      v-if="!reportErrorKey && !showEmpty"
-      :data="rows"
-      :columns="columns"
-      :meta="tableMeta"
-      :loading="reportPending"
-      :ui="{
-        root: 'panel',
-        base: 'w-full table-fixed',
-      }"
-      :data-testid="remotesReady ? 'reports-monthly-table-ready' : 'reports-monthly-table'"
-      class="w-full"
-    />
-    <!-- The legend: what an underlined value means in each column (a flag meaning, never
-         a column definition), read at a glance, then how to see each value's own reason. Helper
-         text, so 14px. -->
-    <div
-      v-if="!reportErrorKey && !showEmpty"
-      class="-mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 text-sm text-muted"
-      data-testid="reports-monthly-legend"
-    >
-      <span>
-        <span :class="LEGEND_SAMPLE" aria-hidden="true">{{ LEGEND_SAMPLES.local }}</span>
-        {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnLocal') }) }}
-        {{ t('reports.monthly.legendLocal') }}
-      </span>
-      <span>
-        <span :class="LEGEND_SAMPLE" aria-hidden="true">{{ LEGEND_SAMPLES.direct }}</span>
-        {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnDirect') }) }}
-        {{ t('reports.monthly.legendDirect') }}
-      </span>
-      <span class="w-full">{{ t('reports.monthly.legend') }}</span>
+    <!-- The shared table style: 44px rows, quiet headers on the card's own ground. The legend is
+         the card's footer: what an underlined value means, each key led by what it flags (a flag
+         meaning, never a column definition), the two joined by " · ", then how to see each
+         value's own reason. -->
+    <div v-if="!reportErrorKey && !showEmpty" class="panel overflow-hidden">
+      <UTable
+        :data="rows"
+        :columns="columns"
+        :meta="tableMeta"
+        :loading="reportPending"
+        :ui="{ base: 'w-full table-fixed' }"
+        :data-testid="remotesReady ? 'reports-monthly-table-ready' : 'reports-monthly-table'"
+        class="w-full"
+      />
+      <div
+        class="grid gap-0.5 border-t border-default px-4 py-3 text-caption text-muted"
+        data-testid="reports-monthly-legend"
+      >
+        <p class="m-0">
+          <span>
+            <span :class="[LEGEND_SAMPLE, FLAG_AMBER]" aria-hidden="true">
+              {{ t('reports.monthly.legendSample') }}
+            </span>
+            {{ t('reports.monthly.legendUnexported') }}
+          </span>
+          <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
+          <span>
+            <span :class="[LEGEND_SAMPLE, FLAG_NEUTRAL]" aria-hidden="true">
+              {{ t('reports.monthly.legendSample') }}
+            </span>
+            {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnDirect') }) }}
+            {{ t('reports.monthly.legendDirect') }}
+          </span>
+        </p>
+        <p class="m-0">{{ t('reports.monthly.legend') }}</p>
+      </div>
     </div>
   </div>
 </template>

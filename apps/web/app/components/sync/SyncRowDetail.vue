@@ -152,17 +152,18 @@ const displayedRemoteLogs = computed(() => {
       v-for="entry in entriesLatestFirst"
       :key="entry.id"
       kind="sub"
+      class="py-1"
       :data-testid="`remote-sync-entry-${entry.id}`"
     >
       <!-- The entry's clock range leads on the title edge, under its section label, set like the
-           Timer's ranges (12px, medium, tabular) in the secondary tone; its duration sits in the
-           tracked column in the mono face, in the same muted tone as the row's own tracked value
-           above it, so a child never reads stronger than its parent. -->
+           Timer view's entry rows (body text, tabular, the same row height); its duration sits in
+           the tracked column in the muted tone of the Timer's stopped entries, so a child never
+           reads stronger than its parent. -->
       <ColumnCell
         :columns="columns"
         col="title"
         :narrow="{ col: [3, 4], row: 1 }"
-        class="text-xs font-medium tabular-nums text-muted"
+        class="tabular-nums text-default"
       >
         {{ formatEntryStart(entry.startedAt) }}
         <span class="px-0.5">{{ t('timerView.entryRow.separator') }}</span>
@@ -173,15 +174,31 @@ const displayedRemoteLogs = computed(() => {
         col="tracked"
         :narrow="{ col: [4, 5], row: 1 }"
         align="end"
-        class="font-mono tabular-nums text-muted"
+        class="tabular-nums text-muted"
       >
-        {{ formatDuration(entry.durationSeconds) }}
+        {{ formatReportDuration(entry.durationSeconds) }}
       </ColumnCell>
     </ColumnRow>
     <template v-if="showRemoteLogs">
-      <ColumnRow kind="label" :data-testid="`remote-sync-remote-logs-${taskId}`">
-        <ColumnCell :columns="columns" col="title" to="actions" :narrow="{ col: [3, 6], row: 1 }">
+      <!-- A hairline from the title edge, like the block's own opening line, parts the two
+           sections. Over the Remote logs' durations, on the Export duration edge, a caption says
+           they are time already logged, not time to export. -->
+      <ColumnRow
+        kind="label"
+        class="relative mt-1.5 before:absolute before:start-(--text-start) before:end-0 before:top-0 before:border-t before:border-default @max-[40rem]/list:before:start-0"
+        :data-testid="`remote-sync-remote-logs-${taskId}`"
+      >
+        <ColumnCell :columns="columns" col="title" to="tracked" :narrow="{ col: [3, 4], row: 1 }">
           {{ t('remoteSync.remoteLogsHeading') }}
+        </ColumnCell>
+        <ColumnCell
+          :columns="columns"
+          col="toSend"
+          :narrow="{ col: [4, 5], row: 1 }"
+          align="end"
+          :data-testid="`remote-sync-remote-logs-duration-caption-${taskId}`"
+        >
+          {{ t('remoteSync.remoteLogsDurationCaption') }}
         </ColumnCell>
       </ColumnRow>
       <ColumnRow v-if="remoteLogsLoading" kind="sub">
@@ -262,7 +279,7 @@ const displayedRemoteLogs = computed(() => {
       >
         <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
           <!-- The one "already in the tracker" mark: a cloud. Linked, the cloud carries a check
-               in green (counted as this Task's export); unlinked, a plain neutral cloud (in the
+               in the success colour (counted as this Task's export); unlinked, a plain neutral cloud (in the
                tracker, not counted yet). Neither reads as pending or loading. -->
           <UTooltip :text="linkStateText(log)" :content="{ side: 'top' }">
             <span
@@ -289,7 +306,7 @@ const displayedRemoteLogs = computed(() => {
           :narrow="{ col: [3, 4], row: 1 }"
           class="flex min-w-0 items-baseline gap-1.5"
         >
-          <span class="shrink-0 font-mono text-xs tabular-nums">
+          <span class="shrink-0 text-xs tabular-nums">
             {{ `#${log.remoteLogId}` }}
           </span>
           <OverflowTooltip :text="commentText(log)">
@@ -310,31 +327,26 @@ const displayedRemoteLogs = computed(() => {
         >
           {{ log.activityName ?? t('remoteSync.emptyCell') }}
         </ColumnCell>
-        <!-- Time already in the tracker sits on the to-send edge in the row's one muted
-             tone, labelled in place ("w trackerze") so it never reads as time to send; the label
-             runs into the empty local-time column. The cell's accessible name carries the scope. -->
+        <!-- Time already in the tracker sits on the Export duration edge in the row's one muted
+             tone, under its "Logged" caption; the cell's accessible name carries the scope. -->
         <ColumnCell
           :columns="columns"
-          col="tracked"
-          to="toSend"
+          col="toSend"
           :narrow="{ col: [4, 5], row: 1 }"
           align="end"
           class="whitespace-nowrap"
-          :aria-label="`${t('remoteSync.remoteLogDurationLabel')}: ${formatDuration(log.durationSeconds)}`"
+          :aria-label="`${t('remoteSync.remoteLogDurationLabel')}: ${formatReportDuration(log.durationSeconds)}`"
           :data-testid="`remote-sync-remote-log-duration-${log.remoteLogId}`"
         >
-          <span class="me-2 text-xs text-dimmed" aria-hidden="true">
-            {{ t('remoteSync.remoteLogValueLabel') }}
-          </span>
-          <span class="font-mono tabular-nums">{{ formatDuration(log.durationSeconds) }}</span>
+          <span class="tabular-nums">{{ formatReportDuration(log.durationSeconds) }}</span>
         </ColumnCell>
-        <!-- The denser rows' 28px tinted tile, square like every row action, inset from the
-             band's edge like the row content on its start side. -->
+        <!-- The denser rows' quiet 28px round icon, like every row action: neutral at rest, the
+             match turning primary and the delete red on hover and focus. -->
         <ColumnCell
           :columns="columns"
           col="actions"
           :narrow="{ col: [5, 6], row: 1 }"
-          class="flex justify-end pe-2"
+          class="flex justify-end"
         >
           <UTooltip
             v-if="canReconcile && !isLinked(log) && !hasFinalizedExport"
@@ -343,11 +355,11 @@ const displayedRemoteLogs = computed(() => {
           >
             <UButton
               icon="i-lucide-link"
-              color="primary"
-              variant="soft"
+              color="neutral"
+              variant="ghost"
               square
               size="sm"
-              class="size-7 justify-center rounded-md"
+              class="size-7 justify-center text-muted hover:text-primary focus-visible:text-primary"
               :ui="{ leadingIcon: 'size-4' }"
               :disabled="busy"
               :aria-label="t('remoteSync.linkRemoteEntry')"
@@ -362,11 +374,11 @@ const displayedRemoteLogs = computed(() => {
           >
             <UButton
               icon="i-lucide-trash-2"
-              color="error"
-              variant="soft"
+              color="neutral"
+              variant="ghost"
               square
               size="sm"
-              class="size-7 justify-center rounded-md"
+              class="size-7 justify-center text-muted hover:bg-error/10 hover:text-error focus-visible:text-error"
               :ui="{ leadingIcon: 'size-4' }"
               :disabled="busy"
               :aria-label="t('remoteSync.deleteRemoteEntry')"

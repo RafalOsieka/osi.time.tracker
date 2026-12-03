@@ -10,13 +10,14 @@ const columns = computed(
       { key: 'count', track: '1.25rem' },
       { key: 'title', track: { fr: 3, min: '8rem' }, header: t('timerView.columns.task') },
       { key: 'project', track: { fr: 1.2, min: '7rem' }, header: t('timerView.columns.project') },
-      { key: 'issue', track: '4.5rem', header: t('timerView.columns.issue') },
-      { key: 'duration', track: '5rem', header: t('timerView.columns.duration'), align: 'end' },
+      // The issue column fits a "Link issue" action; the durations need less than their 5rem.
+      { key: 'issue', track: '5rem', header: t('timerView.columns.issue') },
+      { key: 'duration', track: '4.5rem', header: t('timerView.columns.duration'), align: 'end' },
       { key: 'action', track: '2rem' },
     ] as const satisfies readonly ColumnDefinition[],
 );
 /** Narrow layout: toggle, count, text, issue, duration, action. */
-const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 4.5rem 5rem 2rem';
+const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 5rem 4.5rem 2rem';
 usePageTitle(() => t('timerView.pageTitle'));
 const { running, elapsedSeconds, start, stop, fetchRunning } = useTimer();
 const { effective } = useProfile();
@@ -213,6 +214,10 @@ watch(
 );
 
 const days = computed(() => groupTimeEntriesByDay(displayEntries.value, effective.value));
+/** Days of this year are named without the year (the headings and the issue picker's day). */
+const currentYear = computed(() =>
+  Number(localDayKeyFromInstant(new Date().toISOString(), effective.value.timeZone).slice(0, 4)),
+);
 
 const isNeverTracked = computed(
   () =>
@@ -365,11 +370,17 @@ async function onEntryDeleted() {
     />
 
     <div v-else-if="hasEntries" class="grid min-w-0 gap-6">
-      <ColumnList :columns="columns" :narrow="narrowColumns" class="timer-list">
-        <template v-for="day in days" :key="day.dayKey">
+      <!--
+        One list across days on the canvas: per day a heading on the canvas (date, Remote Sync link,
+        day total) over a card of its Task groups, the column captions once, atop the first card.
+      -->
+      <ColumnList :columns="columns" :narrow="narrowColumns" surface="canvas" class="timer-list">
+        <template v-for="(day, dayIndex) in days" :key="day.dayKey">
           <ColumnRow
+            kind="heading"
             :data-testid="`timer-day-${day.dayKey}`"
-            class="border-default pt-6 font-semibold text-highlighted @max-[40rem]/list:pt-5"
+            class="pb-2 font-semibold text-highlighted"
+            :class="dayIndex === 0 ? 'pt-1' : 'pt-6 @max-[40rem]/list:pt-5'"
           >
             <ColumnCell
               :columns="columns"
@@ -377,10 +388,10 @@ async function onEntryDeleted() {
               to="issue"
               role="rowheader"
               :narrow="{ col: [1, 5], row: 1 }"
-              class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+              class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             >
               <h2 class="m-0 min-w-0 truncate text-sm">
-                {{ formatDayHeading(day.dayKey, locale) }}
+                {{ formatDayHeading(day.dayKey, locale, { currentYear }) }}
               </h2>
               <!--
                 A quiet link-style action, not a chip (chips only display), at 14px and at the end of
@@ -404,34 +415,37 @@ async function onEntryDeleted() {
               :narrow="{ col: [5, 6], row: 1 }"
             >
               <span
-                class="font-mono text-sm font-semibold tabular-nums text-highlighted"
+                class="text-sm font-semibold tabular-nums text-highlighted"
                 :data-testid="`timer-day-total-${day.dayKey}`"
               >
-                {{ formatDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
+                {{ formatReportDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
               </span>
             </ColumnCell>
             <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }" />
           </ColumnRow>
-          <TimerTaskGroup
-            v-for="group in day.groups"
-            :key="group.key"
-            :columns="columns"
-            :editor-key="`${day.dayKey}:${group.key}`"
-            :group="group"
-            :is-live="isGroupLive(group)"
-            :now="group.liveStartedAt ? now : 0"
-            :time-zone="effective.timeZone"
-            :active-editor-key="activeEditorKey"
-            :project-options="projectOptions"
-            :tracker="trackerForGroup(group)"
-            :scope="scopeForGroup(group)"
-            :day-label="formatDayHeading(day.dayKey, locale, { weekday: false })"
-            @editing-started="startGroupEditing(`${day.dayKey}:${group.key}`)"
-            @continue="onContinue(group)"
-            @stop="onStop"
-            @entry-changed="onEntryChanged"
-            @entry-deleted="onEntryDeleted"
-          />
+          <ColumnSection :data-testid="`timer-day-groups-${day.dayKey}`">
+            <ColumnHeaderRow v-if="dayIndex === 0" :columns="columns" />
+            <TimerTaskGroup
+              v-for="group in day.groups"
+              :key="group.key"
+              :columns="columns"
+              :editor-key="`${day.dayKey}:${group.key}`"
+              :group="group"
+              :is-live="isGroupLive(group)"
+              :now="group.liveStartedAt ? now : 0"
+              :time-zone="effective.timeZone"
+              :active-editor-key="activeEditorKey"
+              :project-options="projectOptions"
+              :tracker="trackerForGroup(group)"
+              :scope="scopeForGroup(group)"
+              :day-label="formatDayHeading(day.dayKey, locale, { weekday: false, currentYear })"
+              @editing-started="startGroupEditing(`${day.dayKey}:${group.key}`)"
+              @continue="onContinue(group)"
+              @stop="onStop"
+              @entry-changed="onEntryChanged"
+              @entry-deleted="onEntryDeleted"
+            />
+          </ColumnSection>
         </template>
       </ColumnList>
 

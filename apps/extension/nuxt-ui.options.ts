@@ -1,11 +1,14 @@
 import type ui from '@nuxt/ui/vite';
 import {
-  buttonCompoundVariants,
+  button,
   card,
   colors,
   formField,
+  input,
   modal,
+  popover,
   select,
+  textarea,
   tooltip,
   tv,
 } from '@osi/time-tracker-ui-theme/nuxt-ui';
@@ -32,8 +35,9 @@ export const nuxtUiOptions = {
     modal: { ...modal, slots: { ...modal.slots, title: 'text-base' } },
     // A warning outline reaches the 3:1 control outline.
     button: {
+      ...button,
       compoundVariants: [
-        ...buttonCompoundVariants,
+        ...button.compoundVariants,
         { color: 'warning', variant: 'outline', class: 'ring-warning dark:ring-warning/70' },
       ],
     },
@@ -68,6 +72,9 @@ export const nuxtUiOptions = {
       ],
     },
     formField,
+    input,
+    textarea,
+    popover,
     // Badges and count chips are fully rounded pills, so a status never looks like a button.
     // Warning badges use the same amber ramp as warning alerts.
     badge: {

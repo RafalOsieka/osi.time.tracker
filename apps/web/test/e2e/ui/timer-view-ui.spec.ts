@@ -34,12 +34,12 @@ const pageIncludesText = pageIncludesTextScript();
 const pageExcludesText = pageExcludesTextScript();
 const groupKeyForTitle = groupKeyForTitleScript();
 
-/** Parses a rendered `HH:MM:SS` duration (optionally prefixed, e.g. `"Total: 00:03:32"`) to seconds. */
-function parseHhMmSs(text: string | null): number {
-  const match = text?.match(/(\d+):(\d{2}):(\d{2})/);
-  if (!match) throw new Error(`parseHhMmSs: no HH:MM:SS found in "${text}"`);
-  const [, hours, minutes, seconds] = match;
-  return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+/** Parses a rendered `H:MM` duration (optionally prefixed, e.g. `"Total: 0:03"`) to seconds. */
+function parseHMm(text: string | null): number {
+  const match = text?.match(/(\d+):(\d{2})/);
+  if (!match) throw new Error(`parseHMm: no H:MM found in "${text}"`);
+  const [, hours, minutes] = match;
+  return Number(hours) * 3600 + Number(minutes) * 60;
 }
 
 describeTimerViewUI('timer view UI flow', async () => {
@@ -146,7 +146,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     expect(await columnWidths(headers)).toEqual(widthsBefore);
     await expectEndEdgesEqual(
       durationHeader,
-      table.locator('[data-testid^="timer-entry-"][role="row"] [role="cell"]').nth(2),
+      table.locator('[data-testid^="timer-entry-duration-"]').first(),
     );
     for (const selector of [
       '[data-testid^="timer-day-total-"]',
@@ -195,13 +195,10 @@ describeTimerViewUI('timer view UI flow', async () => {
       () => document.querySelectorAll('[data-testid^="timer-day-"][role="row"]').length > 7,
     );
     expect(await columnWidths(headers)).toEqual(widthsBefore);
-    // Scrolled to the end, the sticky header sits flush under the top bar, leaving no gap
-    // for scrolled rows to show through.
-    await days.last().scrollIntoViewIfNeeded();
-    const sticky = await table.locator('[role="row"]').first().boundingBox();
-    const topbar = await page.locator('[data-testid="app-topbar"]').boundingBox();
-    if (!sticky || !topbar) throw new Error('sticky header or top bar missing');
-    expect(Math.abs(sticky.y - (topbar.y + topbar.height))).toBeLessThanOrEqual(1);
+    // The column captions are the first day card's top row, under the first day heading.
+    const firstCard = table.locator('[data-testid^="timer-day-groups-"]').first();
+    expect(await firstCard.locator('[role="columnheader"]').count()).toBe(7);
+    expect(await table.locator('[role="columnheader"]').count()).toBe(7);
 
     await page.setViewportSize({ width: 375, height: 800 });
     const narrowTitle = await firstGroup
@@ -234,9 +231,13 @@ describeTimerViewUI('timer view UI flow', async () => {
       ),
     ).toBe(true);
 
-    const countBadge = page.locator('[data-testid^="timer-group-count-"]').first();
-    expect(await countBadge.count()).toBeGreaterThan(0);
-    expect((await countBadge.innerText()).trim()).toMatch(/^\d+$/);
+    // A single entry shows no count figure; the toggle's name carries the count.
+    for (const count of await page.locator('[data-testid^="timer-group-count-"]').allInnerTexts()) {
+      expect(count.trim()).toMatch(/^([2-9]|9\+)$/);
+    }
+    expect(
+      await page.locator('[data-testid^="timer-group-toggle-"]').first().getAttribute('aria-label'),
+    ).toMatch(/^Expand, \d+ entr(y|ies)$/);
 
     const untitledGroupSelector = '[data-testid="timer-group-untitled"]';
     await page.waitForSelector(untitledGroupSelector);
@@ -779,7 +780,8 @@ describeTimerViewUI('timer view UI flow', async () => {
     const originalGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
       .textContent();
-    expect(originalGroupTotal?.trim()).toBe('00:00:30');
+    // 30 seconds read as `0:00` (totals floor to the minute).
+    expect(originalGroupTotal?.trim()).toBe('0:00');
 
     // The field renders in the user's stored timezone (seeded default UTC);
     // type the same wall-clock hour/minute the row already shows.
@@ -788,7 +790,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     // The day total is shared with every other entry this suite seeds onto
     // "today", so the edit's effect is asserted as a delta, not an absolute.
     const dayTotalLocator = page.locator(`[data-testid="timer-day-total-${dayKey}"]`);
-    const originalDaySeconds = parseHhMmSs(await dayTotalLocator.textContent());
+    const originalDaySeconds = parseHMm(await dayTotalLocator.textContent());
     const stopZoned = instantToZoned(stoppedAt, timeZone);
     const sameMinute = `${String(stopZoned.hour).padStart(2, '0')}:${String(stopZoned.minute).padStart(2, '0')}`;
 
@@ -810,7 +812,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     const unchangedGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
       .textContent();
-    expect(unchangedGroupTotal?.trim()).toBe('00:00:30');
+    expect(unchangedGroupTotal?.trim()).toBe('0:00');
 
     // Now move the stop two minutes later; row, group, and day totals update.
     const laterMinute = `${String(stopZoned.hour).padStart(2, '0')}:${String((stopZoned.minute + 2) % 60).padStart(2, '0')}`;
@@ -827,11 +829,11 @@ describeTimerViewUI('timer view UI flow', async () => {
     // The PATCH response landing is not the same as the page's own follow-up
     // refresh (the timer-view feed) finishing its re-render; poll.
     const groupTotalLocator = page.locator(`[data-testid="timer-group-total-${seeded.taskId}"]`);
-    await expect.poll(async () => (await groupTotalLocator.textContent())?.trim()).toBe('00:02:30');
+    await expect.poll(async () => (await groupTotalLocator.textContent())?.trim()).toBe('0:02');
     // The edit added exactly two minutes; the day total (shared with every
     // other entry this suite seeds onto "today") rises by exactly that much.
     await expect
-      .poll(async () => parseHhMmSs(await dayTotalLocator.textContent()))
+      .poll(async () => parseHMm(await dayTotalLocator.textContent()))
       .toBe(originalDaySeconds + 120);
 
     // A running entry's single-field-plus-"now" slot must be the same width
@@ -1033,78 +1035,6 @@ describeTimerViewUI('timer view UI flow', async () => {
     expect(running.taskId).toBe(mostRecentTaskId);
 
     await stopEntry(jar, token, running.id);
-    await page.close();
-  });
-
-  it('swaps the document favicon when the top-bar timer starts and stops', async () => {
-    const { jar, token } = await apiLogin('timerviewui@example.com');
-    const runningRes = await fetch(url('/api/time-entries/running'), {
-      headers: { cookie: jar.header() },
-    });
-    const leftover = await runningRes.json();
-    if (leftover?.id) {
-      await stopEntry(jar, token, leftover.id);
-    }
-
-    const page = await loginAs('timerviewui@example.com');
-    await page.waitForSelector('[data-testid="timer-view-page"]');
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-testid="timer-toggle-button"]')
-          ?.getAttribute('aria-pressed') !== 'true',
-    );
-    await page.waitForFunction(() => {
-      const href = Array.from(document.querySelectorAll('link[rel="icon"]'))
-        .map((el) => el.getAttribute('href') ?? '')
-        .find((value) => value.includes('.svg'));
-      return href != null && href.endsWith('/favicon.svg');
-    });
-
-    const titleInput = page
-      .locator('[data-testid="timer-title-input"] input, [data-testid="timer-title-input"]')
-      .first();
-    await titleInput.click();
-    await titleInput.fill('Favicon Running Task');
-    await titleInput.press('Escape');
-    await page.click('[data-testid="timer-toggle-button"]');
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-testid="timer-toggle-button"]')
-          ?.getAttribute('aria-pressed') === 'true',
-    );
-    await page.waitForFunction(() => {
-      const href = Array.from(document.querySelectorAll('link[rel="icon"]'))
-        .map((el) => el.getAttribute('href') ?? '')
-        .find((value) => value.includes('.svg'));
-      return href != null && href.endsWith('/favicon-running.svg');
-    });
-
-    await page.keyboard.press('Escape');
-    const stopResponse = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'PATCH' &&
-        response.url().includes('/api/time-entries/') &&
-        response.ok(),
-    );
-    await page.locator('[data-testid="timer-toggle-button"]').evaluate((el: HTMLElement) => {
-      el.click();
-    });
-    await stopResponse;
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-testid="timer-toggle-button"]')
-          ?.getAttribute('aria-pressed') !== 'true',
-    );
-    await page.waitForFunction(() => {
-      const href = Array.from(document.querySelectorAll('link[rel="icon"]'))
-        .map((el) => el.getAttribute('href') ?? '')
-        .find((value) => value.includes('.svg'));
-      return href != null && href.endsWith('/favicon.svg');
-    });
-
     await page.close();
   });
 

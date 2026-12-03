@@ -17,7 +17,7 @@ const isCollapsed = computed(() => collapsed || iconOnly);
  * current route's own link, which Remote sync does not have.
  */
 const onRemoteSync = computed(() => route.path.startsWith('/sync/'));
-const PARENT_ACTIVE_CLASS = 'text-primary before:bg-wash';
+const PARENT_ACTIVE_CLASS = 'text-primary before:bg-selected';
 
 /** A small, even gap between items, so a selected tile never touches its neighbour. */
 const NAV_UI = { list: 'flex flex-col gap-1', childList: 'flex flex-col gap-1' };
@@ -100,7 +100,7 @@ const navItems = computed<NavigationMenuItem[]>(() => [
           />
           <span
             v-if="isCollapsed"
-            class="absolute -end-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-(--app-surface-sidebar) text-default ring-1 ring-accented"
+            class="absolute -end-1.5 -bottom-1.5 flex size-3 items-center justify-center rounded-full bg-(--app-canvas) text-default ring-1 ring-accented"
             aria-hidden="true"
             data-testid="nav-reports-disclosure"
           >

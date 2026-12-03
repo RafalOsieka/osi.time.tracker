@@ -29,6 +29,10 @@ onMounted(() => {
 
 <template>
   <UDashboardGroup unit="rem" storage="cookie" storage-key="osi-dashboard" class="min-h-screen">
+    <!--
+      The shell is one surface: the sidebar and the top bar sit on the canvas, split from the
+      content by hairlines, so only the content's cards lift.
+    -->
     <UDashboardSidebar
       id="osi-sidebar"
       v-model:collapsed="collapsed"
@@ -39,7 +43,7 @@ onMounted(() => {
       :max-size="20"
       :collapsed-size="4"
       :toggle="sidebarToggle"
-      :ui="{ root: 'bg-(--app-surface-sidebar)' }"
+      :ui="{ root: 'bg-(--app-canvas)' }"
       data-testid="app-sidebar"
     >
       <template #header="{ collapsed: isCollapsed }">
@@ -84,7 +88,7 @@ onMounted(() => {
           data-testid="app-topbar"
           :toggle="sidebarToggle"
           :ui="{
-            root: 'relative z-20 min-h-(--ui-header-height) h-auto bg-default py-2',
+            root: 'relative z-20 min-h-(--ui-header-height) h-auto bg-(--app-canvas) py-2',
             center: 'flex flex-1 min-w-0 px-2',
             left: 'flex items-center gap-1.5 shrink-0',
             right: 'flex items-center shrink-0 gap-1.5',

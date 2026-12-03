@@ -11,6 +11,7 @@ const {
   columns,
   narrow,
   stickyHeader = true,
+  surface = 'card',
 } = defineProps<{
   columns: readonly ColumnDefinition<Key>[];
   /**
@@ -18,8 +19,18 @@ const {
    * shared columns and each cell takes its `narrow` placement.
    */
   narrow: string;
+  /** Keeps the `card` list's captions in view while it scrolls. */
   stickyHeader?: boolean;
+  /**
+   * `card`: the whole list is one card, its captions on top. `canvas`: the list sits on the canvas
+   * and each run of rows wrapped in a `ColumnSection` is a card of its own; the page puts the
+   * captions (`ColumnHeaderRow`) at the top of the first one.
+   */
+  surface?: 'card' | 'canvas';
 }>();
+
+/** The column gap (`gap-x-3`), in rem. */
+const GAP_REM = 0.75;
 
 const template = computed(() =>
   columns
@@ -30,35 +41,38 @@ const template = computed(() =>
     )
     .join(' '),
 );
+
+/**
+ * Where the first text column starts (`--text-start`): the fixed tracks before it and their gaps.
+ * A detail block's inset hairline starts there.
+ */
+const textStart = computed(() => {
+  const first = columns.findIndex((column) => column.track instanceof Object);
+  const fixed = columns
+    .slice(0, Math.max(first, 0))
+    .reduce((sum, column) => sum + Number.parseFloat(String(column.track)) + GAP_REM, 0);
+  return `${fixed}rem`;
+});
 </script>
 
 <template>
-  <div class="@container/list panel min-w-0 px-4">
+  <div class="@container/list min-w-0 px-4" :class="surface === 'card' && 'panel'">
     <!--
-      The list sits on a card: white on the light canvas, one layer up in dark. The card's edge
-      closes the list, so the last row or detail block drops its own divider.
+      As one card the list sits white on the light canvas, one layer up in dark, and the card's edge
+      closes the list, so the last row or detail block drops its own divider. On the canvas, each
+      `ColumnSection` draws its own card and closes its rows the same way.
     -->
     <div
       role="table"
       class="grid gap-x-3 *:last:border-b-0 @max-[40rem]/list:block"
-      :style="{ gridTemplateColumns: template, '--narrow-cols': narrow }"
+      :style="{ gridTemplateColumns: template, '--narrow-cols': narrow, '--text-start': textStart }"
     >
-      <div
-        role="row"
-        class="col-span-full grid min-h-8 grid-cols-subgrid items-center border-b border-default bg-default dark:bg-muted @max-[40rem]/list:sr-only"
+      <ColumnHeaderRow
+        v-if="surface === 'card'"
+        :columns="columns"
+        class="bg-default"
         :class="stickyHeader && 'sticky top-0 z-10'"
-      >
-        <div
-          v-for="(column, index) in columns"
-          :key="column.key"
-          role="columnheader"
-          class="min-w-0 text-xs font-medium text-muted"
-          :class="column.align === 'end' && 'text-end'"
-          :style="{ gridColumn: index + 1 }"
-        >
-          <span :class="column.headerSrOnly && 'sr-only'">{{ column.header }}</span>
-        </div>
-      </div>
+      />
       <slot />
     </div>
   </div>

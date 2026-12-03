@@ -154,6 +154,6 @@ describeSsrShell('SSR shell and list pages', async () => {
     expect(await elapsed.isVisible()).toBe(true);
     // Elapsed may start at zero then tick; just assert the control is present.
     const label = await elapsed.textContent();
-    expect(label).toMatch(/\d{2}:\d{2}:\d{2}/);
+    expect(label).toMatch(/\d+:\d{2}:\d{2}/);
   });
 });

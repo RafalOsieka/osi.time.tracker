@@ -24,7 +24,7 @@ describeI18nLogin('i18n login page locale rendering', async () => {
 
     expect(emailLabel?.trim()).toBe('Email');
     expect(passwordLabel?.trim()).toBe('Password');
-    expect(loginButton?.trim()).toContain('Log in');
+    expect(loginButton?.trim()).toContain('Sign in');
   });
 
   it('renders Polish labels when locale cookie is set to pl', async () => {

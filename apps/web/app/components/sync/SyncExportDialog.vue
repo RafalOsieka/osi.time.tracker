@@ -60,10 +60,10 @@ const title = computed(() =>
 
 /** The destination as separate pieces (Tracker, issue, activity), so each scans on its own. */
 function destinationOf(item: ExportDialogIncludedRow) {
-  const parts: { key: 'tracker' | 'issue' | 'activity'; text: string; mono: boolean }[] = [];
-  if (item.trackerName) parts.push({ key: 'tracker', text: item.trackerName, mono: false });
-  if (item.issueId) parts.push({ key: 'issue', text: `#${item.issueId}`, mono: true });
-  if (item.activityName) parts.push({ key: 'activity', text: item.activityName, mono: false });
+  const parts: { key: 'tracker' | 'issue' | 'activity'; text: string; figure: boolean }[] = [];
+  if (item.trackerName) parts.push({ key: 'tracker', text: item.trackerName, figure: false });
+  if (item.issueId) parts.push({ key: 'issue', text: `#${item.issueId}`, figure: true });
+  if (item.activityName) parts.push({ key: 'activity', text: item.activityName, figure: false });
   return parts;
 }
 </script>
@@ -93,7 +93,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
             )
           }}
         </div>
-        <!-- The confirmation anatomy: what this is (the day being exported) beside the cyan icon
+        <!-- The confirmation anatomy: what this is (the day being exported) beside the primary icon
              chip, then exactly what goes out. -->
         <div v-else class="flex items-start gap-3" data-testid="remote-sync-export-intro">
           <span
@@ -123,8 +123,8 @@ function destinationOf(item: ExportDialogIncludedRow) {
             <span class="min-w-0 truncate text-sm font-medium text-highlighted">
               {{ item.comment }}
             </span>
-            <span class="font-mono text-sm tabular-nums text-default">
-              {{ formatDuration(item.toSendSeconds) }}
+            <span class="text-sm tabular-nums text-default">
+              {{ formatReportDuration(item.toSendSeconds) }}
             </span>
             <span
               v-if="destinationOf(item).length"
@@ -138,7 +138,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
                   aria-hidden="true"
                 />
                 <span
-                  :class="part.mono && 'font-mono text-xs tabular-nums text-dimmed'"
+                  :class="part.figure && 'text-xs tabular-nums text-dimmed'"
                   :data-testid="`remote-sync-export-destination-${part.key}-${item.taskId}`"
                 >
                   {{ part.text }}
@@ -155,8 +155,8 @@ function destinationOf(item: ExportDialogIncludedRow) {
           data-testid="remote-sync-export-dialog-to-send"
         >
           <span class="text-sm font-semibold">{{ t('remoteSync.toSendLabel') }}</span>
-          <span class="font-mono text-base font-semibold tabular-nums">
-            {{ formatDuration(toSendSeconds) }}
+          <span class="text-base font-semibold tabular-nums">
+            {{ formatReportDuration(toSendSeconds) }}
           </span>
         </div>
 

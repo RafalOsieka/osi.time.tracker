@@ -225,7 +225,7 @@ function openDetails() {
             class="m-0 flex items-center gap-2 text-sm font-semibold"
             data-testid="extension-status-title"
           >
-            <!-- The extension's cyan icon chip, as on its own pages. -->
+            <!-- The extension's primary icon chip, as on its own pages. -->
             <span
               class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
               aria-hidden="true"

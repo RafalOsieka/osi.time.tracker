@@ -4,7 +4,8 @@ const { t } = useI18n();
 
 <template>
   <div class="grid min-h-dvh place-items-center bg-(--app-canvas) p-6">
-    <section class="grid w-full max-w-sm gap-8">
+    <!-- The intro sits 24px above the card, so the two read as one unit. -->
+    <section class="grid w-full max-w-sm gap-6">
       <div class="grid justify-items-center gap-1.5 text-center">
         <h1
           class="m-0 grid justify-items-center gap-3 text-xl font-semibold tracking-tight text-highlighted"

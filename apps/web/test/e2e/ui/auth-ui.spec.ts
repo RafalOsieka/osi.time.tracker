@@ -22,7 +22,7 @@ describeAuthUI('authentication UI flow', async () => {
     const heading = page.getByRole('heading', { name: 'OSI Time Tracker' });
     expect(await heading.isVisible()).toBe(true);
     expect(await heading.locator('[data-testid="app-brand-mark"]').isVisible()).toBe(true);
-    expect(await page.title()).toBe('Log in | OSI Time Tracker');
+    expect(await page.title()).toBe('Sign in | OSI Time Tracker');
   });
 
   it('5.1 login flow logs the user in and the UI reflects it', async () => {

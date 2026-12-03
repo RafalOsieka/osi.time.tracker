@@ -474,7 +474,7 @@ describe('Dashboard top Tasks', () => {
   it('lists each Task with its Project, Remote issue and time', async () => {
     await mountPage();
     expect(tasksText()).toEqual([
-      ['Task', 'Remote issue', 'Time'],
+      ['Task', 'Issue', 'Time'],
       ['Checkout Site deleted', '#42: Fix the checkout', '2:30'],
       ['Checkout Site', '', '1:30'],
       ['Admin No project', '#7: Bookkeeping', '0:30'],
@@ -864,6 +864,26 @@ describe('Dashboard past year', () => {
     await cell?.trigger('keydown', { key });
   }
 
+  it('names the first column by its month when no month starts near it', async () => {
+    harness.fetch.mockResolvedValue({
+      ...november,
+      pastYear: {
+        firstDay: '2025-12-04',
+        lastDay: '2026-12-03',
+        daySeconds: Array.from({ length: 365 }, () => 0),
+      },
+    });
+    await mountPage();
+    const months = byTestId('dashboard-past-year-columns')
+      .findAll('span')
+      .filter((month) => month.text());
+    expect(months.map((month) => month.text()).slice(0, 2)).toEqual(['Dec 2025', 'Jan']);
+    // The last label carries its year too.
+    expect(months.at(-1)?.text()).toBe('Dec 2026');
+    // The first track holds the row labels, so the first week is grid column 2.
+    expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
+  });
+
   it('shows every day of the year up to today in weekday rows, with a legend', async () => {
     harness.fetch.mockResolvedValue({
       ...november,
@@ -886,12 +906,13 @@ describe('Dashboard past year', () => {
       'Sat',
       'Sun',
     ]);
-    // Row by row: Monday's first day is in the second week, Tuesday's in the first.
+    // Row by row: Monday's first day is in the second week, Tuesday's in the first. Days of
+    // today's year are named without it.
     expect(days()[0]!.attributes('aria-label')).toBe('Mon, Dec 1, 2025: 0:00');
     expect(days()[52]!.attributes('aria-label')).toBe('Tue, Nov 25, 2025: 0:00');
     const months = byTestId('dashboard-past-year-columns').findAll('span');
     expect(months.map((month) => month.text()).filter(Boolean)).toEqual([
-      'Dec',
+      'Dec 2025',
       'Jan',
       'Feb',
       'Mar',
@@ -902,7 +923,7 @@ describe('Dashboard past year', () => {
       'Aug',
       'Sep',
       'Oct',
-      'Nov',
+      'Nov 2026',
     ]);
 
     const level = (date: string) =>
@@ -917,9 +938,9 @@ describe('Dashboard past year', () => {
         'Fri, Nov 20',
         'Thu, Nov 19',
         'Wed, Nov 18',
-      ].map((date) => level(`${date}, 2026`)),
+      ].map((date) => level(date)),
     ).toEqual(['bg-heat-0', 'bg-heat-1', 'bg-heat-2', 'bg-heat-2', 'bg-heat-3', 'bg-heat-4']);
-    expect(day('Thu, Nov 19, 2026').attributes('aria-label')).toBe('Thu, Nov 19, 2026: 8:00');
+    expect(day('Thu, Nov 19').attributes('aria-label')).toBe('Thu, Nov 19: 8:00');
     expect(
       byTestId('dashboard-past-year-legend')
         .findAll('li')
@@ -948,30 +969,28 @@ describe('Dashboard past year', () => {
   it('is one tab stop, on today, that arrow keys, Home and End move by day and week', async () => {
     await mountPage();
     const tabStops = days().filter((cell) => cell.attributes('tabindex') === '0');
-    expect(tabStops.map((cell) => cell.attributes('aria-label'))).toEqual([
-      'Tue, Nov 24, 2026: 0:00',
-    ]);
+    expect(tabStops.map((cell) => cell.attributes('aria-label'))).toEqual(['Tue, Nov 24: 0:00']);
 
     const today = tabStops[0]!.element;
     if (!(today instanceof HTMLElement)) throw new Error('A day is an element');
     today.focus();
     await press('ArrowUp');
-    expect(focused()).toBe('Mon, Nov 23, 2026: 0:00');
+    expect(focused()).toBe('Mon, Nov 23: 0:00');
     await press('ArrowLeft');
-    expect(focused()).toBe('Mon, Nov 16, 2026: 0:00');
+    expect(focused()).toBe('Mon, Nov 16: 0:00');
     await press('ArrowRight');
     await press('ArrowDown');
-    expect(focused()).toBe('Tue, Nov 24, 2026: 0:00');
+    expect(focused()).toBe('Tue, Nov 24: 0:00');
     await press('ArrowDown');
     await press('ArrowRight');
-    expect(focused()).toBe('Tue, Nov 24, 2026: 0:00');
+    expect(focused()).toBe('Tue, Nov 24: 0:00');
     await press('Home');
     expect(focused()).toBe('Tue, Nov 25, 2025: 0:00');
     await press('ArrowUp');
     await press('ArrowLeft');
     expect(focused()).toBe('Tue, Nov 25, 2025: 0:00');
     await press('End');
-    expect(focused()).toBe('Tue, Nov 24, 2026: 0:00');
+    expect(focused()).toBe('Tue, Nov 24: 0:00');
   });
 
   it('shows the date and time of a day on hover and on focus', async () => {
@@ -979,15 +998,15 @@ describe('Dashboard past year', () => {
     const tooltip = () => byTestId('dashboard-past-year-tooltip');
     expect(tooltip().exists()).toBe(false);
 
-    await day('Mon, Nov 2, 2026').trigger('mouseover');
+    await day('Mon, Nov 2').trigger('mouseover');
     const parts = tooltip().findAll('span');
-    expect(parts.map((part) => part.text())).toEqual(['Mon, Nov 2, 2026', '1:00']);
+    expect(parts.map((part) => part.text())).toEqual(['Mon, Nov 2', '1:00']);
     await byTestId('dashboard-total').trigger('pointerover');
     expect(tooltip().exists()).toBe(false);
 
-    await day('Tue, Nov 3, 2026').trigger('focusin');
-    expect(tooltip().text()).toContain('Tue, Nov 3, 2026');
-    await day('Tue, Nov 3, 2026').trigger('keydown', { key: 'Escape' });
+    await day('Tue, Nov 3').trigger('focusin');
+    expect(tooltip().text()).toContain('Tue, Nov 3');
+    await day('Tue, Nov 3').trigger('keydown', { key: 'Escape' });
     expect(tooltip().exists()).toBe(false);
   });
 
@@ -1005,7 +1024,7 @@ describe('Dashboard past year', () => {
     if (!scroller) throw new Error('The page is attached');
     scroller.scrollTop = 500;
 
-    const cell = day('Thu, Nov 19, 2026');
+    const cell = day('Thu, Nov 19');
     if (!(cell.element instanceof HTMLElement)) throw new Error('A day is an element');
     cell.element.focus();
     await activate(cell);
@@ -1027,7 +1046,7 @@ describe('Dashboard past year', () => {
     route.query = { period: 'week', date: '2026-11-02' };
     await flushPromises();
     expect(visibleStates()).toEqual(['loading']);
-    expect(day('Mon, Nov 2, 2026').attributes('aria-label')).toBe('Mon, Nov 2, 2026: 1:00');
+    expect(day('Mon, Nov 2').attributes('aria-label')).toBe('Mon, Nov 2: 1:00');
   });
 
   it('is absent when the load fails and for an account without entries', async () => {
@@ -1048,7 +1067,7 @@ describe('Dashboard past year', () => {
     try {
       await mountPage();
       expect(texts('dashboard-past-year-row')[0]).toBe('pon.');
-      expect(day('wt., 24 lis 2026').attributes('tabindex')).toBe('0');
+      expect(day('wt., 24 lis').attributes('tabindex')).toBe('0');
       expect(
         byTestId('dashboard-past-year-legend')
           .findAll('li')
@@ -1114,20 +1133,18 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     ]);
     const hours = byTestId('dashboard-weekday-hours-columns').findAll('span');
     expect(hours.map((hour) => hour.text()).filter(Boolean)).toEqual([
-      '12 AM',
-      '3 AM',
-      '6 AM',
-      '9 AM',
-      '12 PM',
-      '3 PM',
-      '6 PM',
-      '9 PM',
+      '0:00',
+      '3:00',
+      '6:00',
+      '9:00',
+      '12:00',
+      '15:00',
+      '18:00',
+      '21:00',
     ]);
-    expect(cells()[0]!.attributes('aria-label')).toBe('Mon, 12:00 AM–1:00 AM: 0:00');
-    expect(cells()[24]!.attributes('aria-label')).toBe('Tue, 12:00 AM–1:00 AM: 0:00');
-    expect(cell('Fri, 11:00 PM–12:00 AM').attributes('aria-label')).toBe(
-      'Fri, 11:00 PM–12:00 AM: 1:00',
-    );
+    expect(cells()[0]!.attributes('aria-label')).toBe('Mon, 0:00–1:00: 0:00');
+    expect(cells()[24]!.attributes('aria-label')).toBe('Tue, 0:00–1:00: 0:00');
+    expect(cell('Fri, 23:00–0:00').attributes('aria-label')).toBe('Fri, 23:00–0:00: 1:00');
 
     const level = (hours: string) =>
       cell(hours)
@@ -1135,16 +1152,16 @@ describe('Dashboard weekday-by-hour heatmap', () => {
         .find((name) => name.startsWith('bg-heat-'));
     expect(
       [
-        'Mon, 8:00 AM–9:00 AM',
-        'Mon, 9:00 AM–10:00 AM',
-        'Mon, 10:00 AM–11:00 AM',
-        'Mon, 11:00 AM–12:00 PM',
-        'Mon, 12:00 PM–1:00 PM',
-        'Mon, 1:00 PM–2:00 PM',
-        'Fri, 11:00 PM–12:00 AM',
+        'Mon, 8:00–9:00',
+        'Mon, 9:00–10:00',
+        'Mon, 10:00–11:00',
+        'Mon, 11:00–12:00',
+        'Mon, 12:00–13:00',
+        'Mon, 13:00–14:00',
+        'Fri, 23:00–0:00',
         // Shown as 0:15 and 0:00: the level follows the time shown.
-        'Mon, 2:00 PM–3:00 PM',
-        'Mon, 3:00 PM–4:00 PM',
+        'Mon, 14:00–15:00',
+        'Mon, 15:00–16:00',
       ].map(level),
     ).toEqual([
       'bg-heat-0',
@@ -1181,15 +1198,15 @@ describe('Dashboard weekday-by-hour heatmap', () => {
       'Fri',
       'Sat',
     ]);
-    expect(cells()[0]!.attributes('aria-label')).toBe('Sun, 12:00 AM–1:00 AM: 0:00');
-    expect(cells()[24 + 9]!.attributes('aria-label')).toBe('Mon, 9:00 AM–10:00 AM: 0:42');
+    expect(cells()[0]!.attributes('aria-label')).toBe('Sun, 0:00–1:00: 0:00');
+    expect(cells()[24 + 9]!.attributes('aria-label')).toBe('Mon, 9:00–10:00: 0:42');
   });
 
   it('is one tab stop that arrow keys, Home and End move by hour and weekday', async () => {
     await mountPage();
     const tabStops = cells().filter((element) => element.attributes('tabindex') === '0');
     expect(tabStops.map((element) => element.attributes('aria-label'))).toEqual([
-      'Mon, 12:00 AM–1:00 AM: 0:00',
+      'Mon, 0:00–1:00: 0:00',
     ]);
 
     const first = tabStops[0]!.element;
@@ -1197,24 +1214,24 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     first.focus();
     await press('ArrowUp');
     await press('ArrowLeft');
-    expect(focused()).toBe('Mon, 12:00 AM–1:00 AM: 0:00');
+    expect(focused()).toBe('Mon, 0:00–1:00: 0:00');
     await press('ArrowRight');
-    expect(focused()).toBe('Mon, 1:00 AM–2:00 AM: 0:00');
+    expect(focused()).toBe('Mon, 1:00–2:00: 0:00');
     await press('ArrowDown');
-    expect(focused()).toBe('Tue, 1:00 AM–2:00 AM: 0:00');
+    expect(focused()).toBe('Tue, 1:00–2:00: 0:00');
     await press('ArrowLeft');
     await press('ArrowLeft');
-    expect(focused()).toBe('Mon, 11:00 PM–12:00 AM: 0:00');
+    expect(focused()).toBe('Mon, 23:00–0:00: 0:00');
     await press('End');
-    expect(focused()).toBe('Sun, 11:00 PM–12:00 AM: 0:00');
+    expect(focused()).toBe('Sun, 23:00–0:00: 0:00');
     await press('ArrowRight');
     await press('ArrowDown');
-    expect(focused()).toBe('Sun, 11:00 PM–12:00 AM: 0:00');
+    expect(focused()).toBe('Sun, 23:00–0:00: 0:00');
     await press('Home');
-    expect(focused()).toBe('Mon, 12:00 AM–1:00 AM: 0:00');
+    expect(focused()).toBe('Mon, 0:00–1:00: 0:00');
 
     await press('Enter');
-    await cell('Mon, 12:00 AM–1:00 AM').trigger('click');
+    await cell('Mon, 0:00–1:00').trigger('click');
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -1223,15 +1240,15 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     const tooltip = () => byTestId('dashboard-weekday-hours-tooltip');
     expect(tooltip().exists()).toBe(false);
 
-    await cell('Mon, 9:00 AM–10:00 AM').trigger('mouseover');
+    await cell('Mon, 9:00–10:00').trigger('mouseover');
     const parts = tooltip().findAll('span');
-    expect(parts.map((part) => part.text())).toEqual(['Mon, 9:00 AM–10:00 AM', '0:42']);
+    expect(parts.map((part) => part.text())).toEqual(['Mon, 9:00–10:00', '0:42']);
     await byTestId('dashboard-total').trigger('pointerover');
     expect(tooltip().exists()).toBe(false);
 
-    await cell('Tue, 3:00 PM–4:00 PM').trigger('focusin');
-    expect(tooltip().text()).toContain('Tue, 3:00 PM–4:00 PM');
-    await cell('Tue, 3:00 PM–4:00 PM').trigger('keydown', { key: 'Escape' });
+    await cell('Tue, 15:00–16:00').trigger('focusin');
+    expect(tooltip().text()).toContain('Tue, 15:00–16:00');
+    await cell('Tue, 15:00–16:00').trigger('keydown', { key: 'Escape' });
     expect(tooltip().exists()).toBe(false);
   });
 
@@ -1245,7 +1262,7 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     route.query = { period: 'week', date: '2026-11-02' };
     await flushPromises();
     expect(visibleStates()).toEqual(['loading']);
-    expect(cells()[9]!.attributes('aria-label')).toBe('Mon, 9:00 AM–10:00 AM: 0:42');
+    expect(cells()[9]!.attributes('aria-label')).toBe('Mon, 9:00–10:00: 0:42');
   });
 
   it('is absent when the load fails and for an account without entries', async () => {

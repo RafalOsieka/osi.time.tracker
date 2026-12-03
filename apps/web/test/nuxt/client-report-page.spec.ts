@@ -238,16 +238,14 @@ describe('client report page — month', () => {
     });
   });
 
-  it('says in the preview placeholder what export produces for the selected month', async () => {
+  it('says in the summary what the report includes', async () => {
     const wrapper = await mountPage();
 
     const preview = wrapper.get('[data-testid="client-report-preview"]');
     expect(preview.get('h2').text()).toBe('clientReport.previewTitle');
-    expect(preview.get('p').text()).toBe(
-      'clientReport.previewPlaceholder {"month":"September 2026"}',
-    );
+    expect(preview.get('p').text()).toBe('clientReport.previewDescription');
     // The summary reads the report's facts from the form as it stands.
-    expect(preview.findAll('dt')).toHaveLength(5);
+    expect(preview.findAll('dt')).toHaveLength(6);
     expect(preview.get('[data-testid="client-report-summary-month"]').text()).toBe(
       'September 2026',
     );
@@ -255,6 +253,22 @@ describe('client report page — month', () => {
     expect(preview.get('[data-testid="client-report-summary-client"]').text()).toBe(
       'Helios Energy',
     );
+    // The contractor block stands in the summary by its first line, with the rest counted.
+    const contractor = () => preview.get('[data-testid="client-report-summary-contractor"]');
+    await wrapper
+      .get('textarea[data-testid="client-report-contractor-details"]')
+      .setValue('\nAda Kowalska');
+    expect(contractor().text()).toBe('Ada Kowalska');
+    await wrapper
+      .get('textarea[data-testid="client-report-contractor-details"]')
+      .setValue('\nAda Kowalska\nVAT ID: PL1234567890\nul. Długa 1');
+    const lines = contractor().findAll('span');
+    expect(lines.map((line) => line.text())).toEqual([
+      'Ada Kowalska',
+      expect.stringContaining('clientReport.summaryMoreLines'),
+    ]);
+    expect(lines[1]?.text()).toContain('"count":2');
+    expect(lines[1]?.classes()).toContain('text-muted');
   });
 
   it('shows an error and disables export for an invalid month', async () => {
@@ -356,15 +370,11 @@ describe('client report page — presets', () => {
     expect(exportLabel(wrapper)).toBe('clientReport.saveAndExportButton');
   });
 
-  it('names the contractor details help button for assistive technology', async () => {
+  it('says under the contractor details where they are printed', async () => {
     const wrapper = await mountPage();
 
-    const help = wrapper.get('[data-testid="client-report-contractor-details-help"]');
-    expect(help.element.tagName).toBe('BUTTON');
-    expect(help.attributes('aria-label')).toBe('clientReport.contractorDetailsHelpAria');
-    expect(help.element.closest('label')).toBeNull();
-    expect(help.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
-      'clientReport.contractorDetailsHelp',
+    expect(wrapper.get('[data-testid="client-report-contractor-details-field"]').text()).toContain(
+      'clientReport.contractorDetailsHint',
     );
   });
 

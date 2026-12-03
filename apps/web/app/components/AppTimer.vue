@@ -93,14 +93,7 @@ function onPickTask(task: TitleTask) {
   }
 }
 
-const elapsedLabel = computed(() => {
-  const total = elapsedSeconds.value;
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-});
+const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
 
 async function onToggle() {
   if (isRunning.value) {
@@ -208,24 +201,20 @@ async function onSaveStartedAt() {
 
 <template>
   <div
-    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] ps-3 pe-1.5 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
-    :class="isRunning ? 'bg-running ring-running-ring' : 'bg-default ring-accented'"
+    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
+    :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
   >
     <!--
-      One card frames the whole timer. Idle: a neutral field. Running: a light cyan card with a
-      live dot (solid, with a soft borderless glow, not a radio-like ring), the Task, its Project
-      as a cyan pill after it, cyan time and a round red stop.
-      The running fill stays a quiet wash: the card sits in view all day.
+      One pill frames the whole timer, its round start or stop nested in the right cap. Idle: a
+      field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
+      on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
+      elapsed time in the highlighted text colour.
     -->
-    <span
-      v-if="isRunning"
-      class="size-2 shrink-0 rounded-full bg-primary shadow-[0_0_6px_2px] shadow-primary/45"
-      aria-hidden="true"
-    />
+    <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
     <!--
       While the start editor is open the title area stops short of it (the editor's width plus a
-      gap), so the editor covers no part of the Task or its Project pill, and the title text is
+      gap), so the editor covers no part of the Task or its Project, and the title text is
       capped at a fixed 12rem, so it ends in the same ellipsis in both themes.
     -->
     <div class="flex min-w-0 flex-1 self-stretch" :class="startEditorOpen && 'me-[22.5rem]'">
@@ -238,6 +227,7 @@ async function onSaveStartedAt() {
         :placeholder="isRunning ? undefined : t('timer.titlePlaceholder')"
         :aria-label="t('timer.titleLabel')"
         bare
+        :strong="isRunning"
         :text-max-width="startEditorOpen ? '12rem' : undefined"
         chip-testid="timer-project"
         data-testid="timer-title-input"
@@ -250,7 +240,7 @@ async function onSaveStartedAt() {
     </div>
 
     <!--
-      Always UButton for consistent mono size. Idle: disabled (no popover).
+      Always UButton for a consistent size, with tabular figures so a ticking time never shifts. Idle: disabled (no popover).
       Running: opens the start-time editor 4px to its left (the picker's gap too), its top 4px
       inside the timer card's top edge (the 28px time chip sits 6px inside it), so it floats over
       the card without its edge running into the card's border. Kept short (the timezone shares
@@ -270,9 +260,11 @@ async function onSaveStartedAt() {
       <UButton
         color="neutral"
         variant="link"
-        class="h-7 min-w-[5.5rem] justify-center rounded-md font-mono text-sm font-semibold tabular-nums disabled:opacity-100"
+        class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
-          isRunning ? 'text-primary hover:text-primary active:text-primary' : 'text-dimmed',
+          isRunning
+            ? 'text-highlighted hover:text-highlighted active:text-highlighted'
+            : 'text-dimmed',
           startEditorOpen && 'bg-wash',
         ]"
         role="timer"
@@ -371,19 +363,20 @@ async function onSaveStartedAt() {
     </UPopover>
 
     <!--
-      A 28px round control in the 40px card: the same 6px inset from the card's top, bottom and
-      right edges, running (red stop) or idle (play).
+      A 32px round solid primary control, the Timer view's running-row Stop, in the 40px pill: the
+      same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Stopping
+      is not destructive, so it is never red.
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton
         square
-        size="sm"
+        size="md"
         variant="solid"
-        class="size-7 justify-center rounded-full"
+        class="size-8 justify-center rounded-full"
         :ui="{ leadingIcon: 'size-4' }"
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"
-        :color="isRunning ? 'error' : 'primary'"
+        color="primary"
         :loading="starting || stopping"
         :disabled="isLoading"
         :aria-pressed="isRunning"
@@ -391,7 +384,7 @@ async function onSaveStartedAt() {
         @click="onToggle"
       >
         <template v-if="isRunning && !starting && !stopping" #leading>
-          <StopGlyph size="sm" />
+          <StopGlyph />
         </template>
       </UButton>
     </UTooltip>

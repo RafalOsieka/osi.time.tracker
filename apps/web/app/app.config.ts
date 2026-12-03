@@ -1,10 +1,14 @@
 import {
-  buttonCompoundVariants,
+  button,
   card,
   colors,
   formField,
+  input,
   modal,
+  popover,
   select,
+  slideover,
+  textarea,
   tooltip,
   tv,
 } from '@osi/time-tracker-ui-theme/nuxt-ui';
@@ -14,7 +18,7 @@ const DATE_SEGMENT =
   'data-[segment=day]:w-auto data-[segment=month]:w-auto data-[segment=year]:w-auto';
 const TIME_SEGMENT = 'not-data-[segment=literal]:w-auto';
 
-/** The segment being typed in carries one cyan wash in both themes (the framework's grey focus
+/** The segment being typed in carries one primary wash in both themes (the framework's grey focus
  * fill is invisible on a white field). */
 const FOCUSED_SEGMENT = {
   variant: ['outline', 'soft', 'subtle', 'ghost', 'none'],
@@ -34,12 +38,13 @@ export default defineAppConfig({
   ui: {
     tv,
     colors,
-    // The selected navigation item sits on a cyan wash rather than a grey one.
+    // The selected navigation item sits on the selection wash (`bg-selected`, `main.css`) rather
+    // than a grey one, as the account control does on Profile.
     navigationMenu: {
       variants: {
         active: {
           true: {
-            childLink: 'before:bg-wash text-primary',
+            childLink: 'before:bg-selected text-primary',
             childLinkIcon: 'text-primary',
           },
         },
@@ -49,7 +54,7 @@ export default defineAppConfig({
           variant: 'pill',
           active: true,
           highlight: false,
-          class: { link: 'before:bg-wash' },
+          class: { link: 'before:bg-selected' },
         },
       ],
     },
@@ -67,13 +72,11 @@ export default defineAppConfig({
         },
       ],
     },
-    slideover: {
-      slots: { overlay: 'bg-neutral-900/35 dark:bg-black/55', content: 'dark:bg-elevated' },
-    },
-    button: { compoundVariants: [...buttonCompoundVariants] },
+    slideover,
+    button,
     // Warning and error alerts share one recipe in both themes: a neutral surface and body text,
     // with the status colour only on the edge and the icon (an amber wash read beige over white
-    // and brown over slate).
+    // and brown over stone).
     alert: {
       // Pretty wrapping keeps a single word from ending a short help or alert text alone.
       slots: { description: 'text-pretty' },
@@ -99,10 +102,10 @@ export default defineAppConfig({
       ],
     },
     formField,
-    popover: { slots: { content: 'dark:bg-elevated' } },
+    popover,
     tooltip,
     dropdownMenu: {
-      slots: { content: 'dark:bg-elevated' },
+      slots: { content: 'rounded-xl dark:bg-elevated' },
       variants: {
         active: {
           false: {
@@ -112,15 +115,19 @@ export default defineAppConfig({
       },
     },
     select,
+    input,
+    textarea,
     selectMenu: {
       slots: {
-        content: 'dark:bg-elevated',
+        base: 'rounded-lg',
+        content: 'rounded-xl dark:bg-elevated',
         item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
       },
     },
     inputMenu: {
       slots: {
-        content: 'dark:bg-elevated',
+        base: 'rounded-lg',
+        content: 'rounded-xl dark:bg-elevated',
         item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
       },
     },
@@ -128,6 +135,7 @@ export default defineAppConfig({
     // the field: segments take their own width with tabular figures and literals sit tight.
     inputDate: {
       slots: {
+        base: 'rounded-lg',
         segment:
           'px-0.5 tabular-nums data-[segment=literal]:px-0 data-[segment=literal]:text-current',
       },
@@ -136,6 +144,7 @@ export default defineAppConfig({
     },
     inputTime: {
       slots: {
+        base: 'rounded-lg',
         segment:
           'px-0.5 tabular-nums data-[segment=literal]:px-0 data-[segment=literal]:text-current',
       },

@@ -249,11 +249,12 @@ describeDashboardUi('Dashboard journey', async () => {
       ((await response?.text()) ?? '').match(/data-testid="dashboard-past-year-cell"/g),
     ).toHaveLength(firstDay.until(today).days + 1);
 
+    // A day of today's year is named without the year.
     const dayName = new Intl.DateTimeFormat('en', {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
-      year: 'numeric',
+      year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
       timeZone: 'UTC',
     }).format(new Date(`${day}T00:00:00Z`));
     const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
@@ -313,15 +314,15 @@ describeDashboardUi('Dashboard journey', async () => {
     const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
     // A twelfth of each hour: 60, 60 and 30 minutes.
     await page.focus(
-      `[data-testid="dashboard-weekday-hours-cell"][aria-label="${weekday}, 1:00 AM–2:00 AM: 0:05"]`,
+      `[data-testid="dashboard-weekday-hours-cell"][aria-label="${weekday}, 1:00–2:00: 0:05"]`,
     );
     await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe(`${weekday}, 2:00 AM–3:00 AM: 0:05`);
+    expect(await focused()).toBe(`${weekday}, 2:00–3:00: 0:05`);
     await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe(`${weekday}, 3:00 AM–4:00 AM: 0:02`);
+    expect(await focused()).toBe(`${weekday}, 3:00–4:00: 0:02`);
     await page
       .locator('[data-testid="dashboard-weekday-hours-tooltip"]', {
-        hasText: `${weekday}, 3:00 AM–4:00 AM`,
+        hasText: `${weekday}, 3:00–4:00`,
       })
       .waitFor();
     await page.close();

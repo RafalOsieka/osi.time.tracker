@@ -7,40 +7,88 @@
 @import '@osi/time-tracker-ui-theme/theme.css';
 
 /*
- * The sidebar sits a shade below the page in both themes. The top-bar timer's field takes a light
- * cyan tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
- * button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays
- * clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and in
- * dark mode a deeper fill with a dark ring, so it still reads as a filled button.
+ * A solid primary button held down while the dialog it opened is open (`bg-pressed`,
+ * `ring-pressed-ring`) stays clear under the dialog's scrim: a deeper fill with a lighter inset ring
+ * in light mode, and in dark mode a deeper fill with a dark ring, so it still reads as a filled
+ * button. A note that needs attention sits on a soft amber surface (`bg-attention`) inside a
+ * slightly deeper amber hairline (`ring-attention-edge`): in light mode a pale golden amber, the
+ * hue of its icon rather than a peach; in dark mode the warning colour mixed into the card,
+ * opaque, with no edge.
+ */
+/*
+ * The selected item (`bg-selected`): the navigation's current page and the account control on
+ * Profile share one surface under emerald text and icon. In light mode the primary wash as a tint
+ * on the canvas; in dark mode a warm grey one step above the canvas, the dark cards' surface, so
+ * emerald stays on the icon and label only.
  */
 @theme inline {
-  --color-running: var(--app-running);
-  --color-running-ring: var(--app-running-ring);
-  --color-pressed: var(--app-pressed);
-  --color-pressed-ring: var(--app-pressed-ring);
+  --color-selected: var(--app-selected);
 }
 
 :root {
-  --app-surface-sidebar: oklch(94.9% 0.011 255);
-  --app-pressed: var(--ui-color-primary-900);
-  --app-pressed-ring: var(--ui-color-primary-300);
-  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 55%, transparent);
-  --app-running-ring: var(--ui-color-primary-200);
+  --app-selected: color-mix(in oklab, var(--app-wash) 60%, transparent);
 }
 
 .dark {
-  --app-surface-sidebar: oklch(19.2% 0.017 262);
+  --app-selected: var(--ui-bg);
+}
+
+@theme inline {
+  --color-pressed: var(--app-pressed);
+  --color-pressed-ring: var(--app-pressed-ring);
+  --color-attention: var(--app-attention);
+  --color-attention-edge: var(--app-attention-edge);
+}
+
+:root {
+  --app-pressed: var(--ui-color-primary-900);
+  --app-pressed-ring: var(--ui-color-primary-300);
+  --app-attention: color-mix(in oklab, var(--ui-color-warning-100) 65%, var(--ui-bg));
+  --app-attention-edge: color-mix(in oklab, var(--ui-color-warning-300) 70%, var(--ui-bg));
+}
+
+.dark {
   --app-pressed: var(--ui-color-primary-600);
   --app-pressed-ring: var(--ui-color-primary-900);
-  --app-running: color-mix(in oklab, var(--ui-color-primary-950) 30%, transparent);
-  --app-running-ring: color-mix(in oklab, var(--ui-color-primary-800) 70%, transparent);
+  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
+  --app-attention-edge: transparent;
 }
 
 /*
- * Chart palette of the Dashboard: six slots for groups, then two neutrals that end a stack,
- * "Other" and "No project". A slot keeps its hue in both modes. Every slot reaches 3:1 on the
- * card. Simulated with protan and deutan vision (Machado, severity 1), every pair of the eight,
- * neutrals included, stays at least 0.10 apart in OKLab in both modes.
+ * A field inside a table row (`row-field`): the Timer view's entry times, Remote sync's Export
+ * comment, Activity and Export duration. Quiet at rest, a hairline edge in the divider colour, so a column of
+ * them reads as values that can be changed, not as a form; the 3:1 control outline on hover and the
+ * fields' 2px primary ring while it has focus, with the fields' 12px corners. Form fields (dialogs,
+ * Profile, Client report, Sign in) keep the 3:1 outline at rest.
+ */
+@utility row-field {
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  transition: box-shadow 150ms;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--ui-border-accented);
+  }
+
+  /* A select's trigger keeps the ring while its menu is open and holds the focus. */
+  &:focus-within,
+  &[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 2px var(--ui-primary);
+  }
+}
+
+/*
+ * Chart palette of the Dashboard: six muted slots that belong with emerald and warm stone (sage,
+ * slate blue, dusty plum, warm taupe, ochre, olive), then two neutrals that end a stack, "Other"
+ * and "No project". No red or amber, which mean error and attention, and no strong emerald, which
+ * is the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode; in light
+ * mode the six sit at one mid lightness (0.51 to 0.63 in OKLCH), so adjacent stack segments part
+ * by hue rather than one reading near-black, and the blue is a greyed slate at the others' chroma,
+ * so no series stands out of the muted family. Every slot reaches 3:1 on the card; the neutrals are
+ * keyed by the table beside the chart and need not ("Other" is the light stone-400 in both modes,
+ * since a mid grey falls between the taupe and the sage). Simulated with protan and deutan vision
+ * (Machado, severity 1, in linear RGB), every pair of the eight, neutrals included, stays at least
+ * 0.069 apart in OKLab in both modes.
  */
 @theme inline {
   --color-chart-1: var(--chart-1);
@@ -54,32 +102,33 @@
 }
 
 :root {
-  --chart-1: var(--color-blue-800);
-  --chart-2: var(--color-orange-700);
-  --chart-3: var(--color-sky-600);
-  --chart-4: var(--color-red-800);
-  --chart-5: var(--color-amber-600);
-  --chart-6: var(--color-indigo-600);
-  --chart-other: var(--ui-color-neutral-500);
+  --chart-1: oklch(0.59 0.038 135);
+  --chart-2: oklch(0.6 0.055 250);
+  --chart-3: oklch(0.51 0.073 325);
+  --chart-4: oklch(0.51 0.04 55);
+  --chart-5: oklch(0.56 0.12 68);
+  --chart-6: oklch(0.63 0.095 117);
+  --chart-other: var(--ui-color-neutral-400);
   --chart-no-project: var(--ui-color-neutral-300);
 }
 
 .dark {
-  --chart-1: var(--color-blue-400);
-  --chart-2: var(--color-orange-400);
-  --chart-3: var(--color-sky-300);
-  --chart-4: var(--color-red-500);
-  --chart-5: var(--color-amber-300);
-  --chart-6: var(--color-indigo-500);
+  --chart-1: oklch(0.6 0.055 135);
+  --chart-2: oklch(0.72 0.085 252);
+  --chart-3: oklch(0.64 0.085 322);
+  --chart-4: oklch(0.53 0.035 55);
+  --chart-5: oklch(0.78 0.08 66);
+  --chart-6: oklch(0.68 0.085 102);
   --chart-other: var(--ui-color-neutral-400);
   --chart-no-project: var(--ui-color-neutral-600);
 }
 
 /*
- * Sequential scale of the Dashboard's heatmaps: none, then four steps of one hue that grow
- * darker in light mode and lighter in dark mode, about evenly apart in lightness. The palest
- * steps miss 3:1 on the card, so every cell's time is also in text and the legend names each
- * level.
+ * Sequential scale of the Dashboard's heatmaps: a warm stone "none", then four steps from sage to
+ * emerald that grow darker in light mode and lighter in dark mode, about 0.14 apart in OKLab
+ * lightness (in dark mode the first two sit a little higher, about 0.15 above none, the top steps
+ * unchanged), the first a clear step from none. The palest steps miss 3:1 on the card, so
+ * every cell's time is also in text and the legend names each level.
  */
 @theme inline {
   --color-heat-0: var(--heat-0);
@@ -91,18 +140,18 @@
 
 :root {
   --heat-0: var(--ui-color-neutral-200);
-  --heat-1: var(--color-cyan-300);
-  --heat-2: var(--color-cyan-500);
-  --heat-3: var(--color-cyan-700);
-  --heat-4: var(--color-cyan-900);
+  --heat-1: oklch(0.84 0.05 150);
+  --heat-2: oklch(0.7 0.08 158);
+  --heat-3: oklch(0.56 0.1 162);
+  --heat-4: oklch(0.42 0.085 165);
 }
 
 .dark {
   --heat-0: color-mix(in oklab, var(--ui-bg-elevated) 50%, var(--ui-bg-accented));
-  --heat-1: var(--color-cyan-900);
-  --heat-2: var(--color-cyan-700);
-  --heat-3: var(--color-cyan-500);
-  --heat-4: var(--color-cyan-300);
+  --heat-1: oklch(0.47 0.05 150);
+  --heat-2: oklch(0.58 0.075 158);
+  --heat-3: oklch(0.68 0.095 162);
+  --heat-4: oklch(0.81 0.1 163);
 }
 
 html,
@@ -119,49 +168,4 @@ body,
  */
 [data-slot='thead'] tr:nth-child(2) th:empty {
   display: none;
-}
-
-/*
- * Light text on a dark surface renders about one weight heavier (Windows ignores font
- * smoothing hints), which flattens the weight ramp. Geist is variable, so dark mode steps
- * every weight down by about 100 to look like the same ramp as light mode.
- */
-.dark {
-  font-weight: 310;
-  --font-weight-normal: 310;
-  --font-weight-medium: 400;
-  --font-weight-semibold: 500;
-  --font-weight-bold: 600;
-}
-
-/*
- * Text on a solid fill (primary buttons, solid badges). Dark text on the bright dark-mode fill
- * does not bloom, so it keeps the regular weights; white text on the saturated light-mode fill
- * reads bolder, so it steps down a little. Both then look the same weight.
- */
-.dark .text-inverted {
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-}
-
-html:not(.dark) .text-inverted {
-  --font-weight-medium: 440;
-  --font-weight-semibold: 540;
-}
-
-/*
- * Geist Mono's even strokes bloom a little more than Geist on dark surfaces, so durations step
- * down further: their weight utilities through the variables, unweighted ones through the base
- * rule (which any utility still overrides).
- */
-.dark .font-mono {
-  --font-weight-medium: 370;
-  --font-weight-semibold: 470;
-}
-
-@layer base {
-  .dark .font-mono {
-    font-weight: 290;
-  }
 }

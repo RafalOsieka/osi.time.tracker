@@ -150,9 +150,12 @@ const projectDisplayValue = computed(() => contextLabel.value ?? t('timerView.no
 const canAssignProject = computed(() => !!(group.taskId || group.taskName));
 
 const entryCount = computed(() => group.entries.length);
-const countLabel = computed(() => {
+/** The toggle's name carries the entry count, which shows only from two entries up. */
+const toggleLabel = computed(() => {
   const count = entryCount.value;
-  return t('timerView.entryCount', { count }, count);
+  return expanded.value
+    ? t('timerView.collapseEntriesLabel', { count }, count)
+    : t('timerView.expandEntriesLabel', { count }, count);
 });
 const countDisplay = computed(() => (entryCount.value > 9 ? '9+' : String(entryCount.value)));
 
@@ -226,7 +229,7 @@ async function unlinkRemoteIssue() {
           color="neutral"
           square
           size="xs"
-          :aria-label="expanded ? t('timerView.collapseLabel') : t('timerView.expandLabel')"
+          :aria-label="toggleLabel"
           :aria-expanded="expanded"
           :aria-controls="entriesId"
           :data-testid="`timer-group-toggle-${group.key}`"
@@ -235,17 +238,18 @@ async function unlinkRemoteIssue() {
       </UTooltip>
     </ColumnCell>
     <ColumnCell :columns="columns" col="count" :narrow="{ col: [2, 3], row: 1 }">
-      <UBadge
-        color="neutral"
-        variant="soft"
-        size="sm"
-        class="w-5 shrink-0 justify-center rounded-full px-0 text-xs font-semibold text-muted tabular-nums"
-        :class="isLive && 'bg-primary/10 text-primary'"
-        :aria-label="countLabel"
+      <!--
+        Small muted figures, no box: the count is context, not a control. A single entry shows none,
+        and the toggle's name says the count, so the figure is hidden from assistive technology.
+      -->
+      <span
+        v-if="entryCount > 1"
+        class="block w-5 text-center text-xs tabular-nums text-muted"
+        aria-hidden="true"
         :data-testid="`timer-group-count-${group.key}`"
       >
         {{ countDisplay }}
-      </UBadge>
+      </span>
     </ColumnCell>
     <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
       <InlineEditText
@@ -276,7 +280,7 @@ async function unlinkRemoteIssue() {
               color="neutral"
               size="xs"
               disabled
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted disabled:opacity-40"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted disabled:opacity-40"
               :label="projectDisplayValue"
               :aria-label="t('timerView.projectRequiresTitle')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -295,7 +299,7 @@ async function unlinkRemoteIssue() {
               variant="ghost"
               color="neutral"
               size="xs"
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate text-caption font-normal text-muted"
+              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted"
               :label="projectDisplayValue"
               :aria-label="t('timerView.editor.projectLabel')"
               :data-testid="`timer-group-project-${group.key}`"
@@ -352,52 +356,47 @@ async function unlinkRemoteIssue() {
         @unlink="unlinkRemoteIssue"
       />
       <!--
-        Untinted in the link tile's 28px box, so it shares the slot yet recedes; with no tile edge
-        to show, its glyph starts on the column edge like the issue ids do.
+        A Local project's Task (or one in a Project without a Tracker) has no Remote issue to link:
+        a muted dash, with the reason in a tooltip and in visually hidden text.
       -->
       <UTooltip v-else :text="remoteIssueUnavailableLabel" :content="{ side: 'top' }">
-        <span tabindex="0" class="inline-flex">
-          <UButton
-            icon="i-lucide-link-2-off"
-            color="neutral"
-            variant="ghost"
-            square
-            size="sm"
-            disabled
-            class="size-7 shrink-0 justify-start px-0 text-dimmed disabled:opacity-30"
-            :ui="{ leadingIcon: 'size-4' }"
-            :aria-label="remoteIssueUnavailableLabel"
-            :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
-          />
+        <span
+          tabindex="0"
+          class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
+          :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
+        >
+          <span aria-hidden="true">{{ t('timerView.remoteIssue.none') }}</span>
+          <span class="sr-only">{{ remoteIssueUnavailableLabel }}</span>
         </span>
       </UTooltip>
     </ColumnCell>
 
     <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [5, 6], row: 1 }">
+      <!-- Neutral on the running group too: emerald marks only the running entry and Stop. -->
       <span
         ref="durationCell"
-        class="block text-right font-mono text-sm tabular-nums"
-        :class="isLive ? 'font-medium text-primary' : 'text-default'"
+        class="block text-right text-sm tabular-nums text-default"
         :data-testid="`timer-group-total-${group.key}`"
       >
-        {{ formatDuration(group.totalSeconds + liveSeconds(group.liveStartedAt, now)) }}
+        {{ formatReportDuration(group.totalSeconds + liveSeconds(group.liveStartedAt, now)) }}
       </span>
     </ColumnCell>
 
     <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }">
       <!--
-        The row-action tile: a 32px cyan soft tile to continue, or on the running group a 32px
-        solid red tile with the shell timer's animated stop glyph; in dark mode the fill
-        is a deeper red under a white glyph, like the top bar's stop, not a bright salmon block.
+        A 32px round action: continue is a quiet neutral ghost icon that turns primary on hover and
+        focus; the running group's stop is a solid primary button with the shell timer's animated
+        stop glyph.
       -->
       <UTooltip :text="actionLabel" :content="{ side: 'top' }">
         <UButton
           :icon="isLive ? undefined : 'i-lucide-play'"
-          :variant="isLive ? 'solid' : 'soft'"
+          :variant="isLive ? 'solid' : 'ghost'"
           square
           size="md"
-          :color="isLive ? 'error' : 'primary'"
+          :color="isLive ? 'primary' : 'neutral'"
           class="size-8 justify-center"
+          :class="!isLive && 'text-muted hover:text-primary focus-visible:text-primary'"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="actionLabel"
           :aria-pressed="isLive"

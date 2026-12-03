@@ -1,14 +1,18 @@
 <script setup lang="ts">
 /**
- * The title input's Project chip: the Project's name as a small cyan pill with a
- * keyboard-operable remove control that appears on hover or focus, and stays shown on a touch
- * screen, which cannot hover. `TaskTitleInput` places it
- * before the text, or after it in the top-bar timer.
+ * The title input's Project chip: the Project's name with a keyboard-operable remove control that
+ * appears on hover or focus, and stays shown on a touch screen, which cannot hover. A small primary
+ * pill before the text, or `plain` after it in the top-bar timer: muted text after a " · ".
  */
-const { name, testid } = defineProps<{
+const {
+  name,
+  testid,
+  plain = false,
+} = defineProps<{
   name: string;
   /** Prefix for the test ids: `${testid}-chip` and `${testid}-chip-remove`. */
   testid: string;
+  plain?: boolean;
 }>();
 
 const emit = defineEmits<{ remove: [] }>();
@@ -17,7 +21,25 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <span class="flex shrink-0 items-center" :data-testid="`${testid}-chip`">
+  <span
+    v-if="plain"
+    class="group/chip flex min-w-0 items-center text-sm text-muted before:me-1.5 before:content-['·'_/_'']"
+    :data-testid="`${testid}-chip`"
+  >
+    <span class="max-w-48 truncate">{{ name }}</span>
+    <UButton
+      square
+      color="neutral"
+      variant="link"
+      size="xs"
+      icon="i-lucide-x"
+      class="ms-0 w-0 overflow-hidden p-0 text-muted opacity-0 group-hover/chip:ms-1 group-hover/chip:w-3.5 group-hover/chip:opacity-100 hover:text-highlighted focus-visible:ms-1 focus-visible:w-3.5 focus-visible:opacity-100 pointer-coarse:ms-1 pointer-coarse:w-3.5 pointer-coarse:opacity-100"
+      :aria-label="t('timer.mention.removeProject', { project: name })"
+      :data-testid="`${testid}-chip-remove`"
+      @click="emit('remove')"
+    />
+  </span>
+  <span v-else class="flex shrink-0 items-center" :data-testid="`${testid}-chip`">
     <UBadge
       color="primary"
       variant="soft"

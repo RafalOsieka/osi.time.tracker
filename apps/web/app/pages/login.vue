@@ -43,10 +43,9 @@ const errorText = computed(
 </script>
 
 <template>
-  <UCard
-    data-testid="login-card"
-    :ui="{ root: 'shadow-sm dark:bg-muted dark:shadow-none', body: 'p-6 sm:p-7' }"
-  >
+  <!-- The shared card (18px corners, hairline, faint shadow); the auth page alone takes its fields
+       and button a size up, with a little more room above the button than between the fields. -->
+  <UCard data-testid="login-card" :ui="{ body: 'p-6 sm:p-7' }">
     <UForm
       :schema="loginSchema"
       :state="state"
@@ -65,7 +64,7 @@ const errorText = computed(
           v-model="state.email"
           type="email"
           autocomplete="email"
-          size="md"
+          size="lg"
           class="w-full"
           data-testid="email"
           :aria-invalid="showError || undefined"
@@ -83,7 +82,7 @@ const errorText = computed(
           v-model="state.password"
           :type="passwordVisible ? 'text' : 'password'"
           autocomplete="current-password"
-          size="md"
+          size="lg"
           class="w-full"
           :ui="{ trailing: 'pe-1' }"
           data-testid="password"
@@ -109,8 +108,8 @@ const errorText = computed(
       <UButton
         type="submit"
         block
-        size="md"
-        class="mt-1"
+        size="lg"
+        class="mt-3"
         data-testid="login-button"
         :label="t('auth.loginButton')"
         :loading="pending"

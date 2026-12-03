@@ -108,7 +108,7 @@ describeTopbarStartEdit('5.5 topbar running-entry start edit', async () => {
 
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="timer-elapsed"]');
-      return el?.textContent && !el.textContent.includes('00:00:0');
+      return el?.textContent && !el.textContent.startsWith('0:00:0');
     });
 
     const runningRes = await fetch(url('/api/time-entries/running'), {

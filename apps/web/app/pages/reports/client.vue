@@ -224,8 +224,19 @@ const localeItems = computed(
 );
 
 /** The report as the form stands, for the summary beside it; an empty fact reads "not set". */
-/** One summary value; a Tracker carries its OP/RM mark, as in the checkbox list. */
-type SummaryValue = { text: string; systemType?: TrackerItem['systemType'] };
+/** One summary value; a `muted` one is a quiet note on the value above it. */
+type SummaryValue = { text: string; muted?: boolean };
+
+function contractorSummary(details: string): SummaryValue[] {
+  const [first, ...rest] = details
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!first) return [];
+  if (rest.length === 0) return [{ text: first }];
+  const more = t('clientReport.summaryMoreLines', { count: rest.length }, rest.length);
+  return [{ text: first }, { text: more, muted: true }];
+}
 
 const summaryFacts = computed(() => {
   const trackersById = new Map(trackerItems.value.map((item) => [item.value, item]));
@@ -238,6 +249,13 @@ const summaryFacts = computed(() => {
       values: plain(clientName ? [clientName] : []),
     },
     {
+      // The contractor block's first line stands for it, as its name usually leads, and a muted
+      // note counts the rest, so the summary reads the whole block as included.
+      key: 'contractor',
+      label: t('clientReport.contractorDetailsLabel'),
+      values: contractorSummary(state.contractorDetails),
+    },
+    {
       key: 'month',
       label: t('clientReport.summaryMonth'),
       values: plain(monthLabel.value ? [monthLabel.value] : []),
@@ -247,7 +265,7 @@ const summaryFacts = computed(() => {
       label: t('clientReport.trackersLabel'),
       values: state.trackerIds.flatMap((id): SummaryValue[] => {
         const tracker = trackersById.get(id);
-        return tracker ? [{ text: tracker.label, systemType: tracker.systemType }] : [];
+        return tracker ? [{ text: tracker.label }] : [];
       }),
     },
     {
@@ -356,9 +374,9 @@ async function onExport() {
       testid="client-report-month-error"
     />
 
-    <!-- Desktop split: configuration and the summary in two equal columns (the form never the
-         narrower one), on the stat-card grids' 16px gutter; stacked below lg. -->
-    <div class="grid gap-4 lg:grid-cols-2">
+    <!-- Desktop split: the form and the summary at 3:2, the form the wider, on the stat-card
+         grids' 16px gutter; stacked below lg. -->
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div
         v-if="!formReady"
         class="panel grid content-start gap-5 p-6"
@@ -379,7 +397,7 @@ async function onExport() {
         data-testid="client-report-form"
         @submit="onExport"
       >
-        <UCard :ui="{ body: 'space-y-5', footer: 'space-y-3' }">
+        <UCard :ui="{ body: 'space-y-6', footer: 'space-y-3' }">
           <LoadError
             v-if="presetsStatus === 'error'"
             :message="t('clientReport.presetsLoadFailed')"
@@ -387,7 +405,9 @@ async function onExport() {
             @retry="refreshPresets()"
           />
 
-          <!-- Who the report is for and from. -->
+          <!-- Who the report is for and from, then what goes into the PDF and how it reads, at the
+               form's one field gap and with no rule between: the footer band is the card's one
+               divider. -->
           <div class="space-y-4">
             <UFormField :label="t('clientReport.presetLabel')" name="preset">
               <div class="flex items-center gap-1">
@@ -447,36 +467,17 @@ async function onExport() {
               />
             </UFormField>
 
-            <!-- The help button sits in the hint slot, beside (not inside) the field's <label>;
-                 the optional note follows on the hint's usual right edge. -->
+            <!-- A quiet hint close under the field says where the text goes; the optional note
+                 sits on the hint's usual right edge. -->
             <UFormField
               :label="t('clientReport.contractorDetailsLabel')"
               name="contractorDetails"
-              :ui="{ labelWrapper: 'justify-start', hint: 'flex flex-1 items-center' }"
+              :help="t('clientReport.contractorDetailsHint')"
+              :ui="{ help: 'mt-0.5' }"
+              data-testid="client-report-contractor-details-field"
             >
               <template #hint>
-                <UTooltip
-                  :text="t('clientReport.contractorDetailsHelp')"
-                  :delay-duration="0"
-                  :ui="{
-                    content: 'h-auto max-w-xs whitespace-normal',
-                    text: 'whitespace-normal',
-                  }"
-                >
-                  <UButton
-                    type="button"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    square
-                    icon="i-lucide-circle-help"
-                    class="text-muted"
-                    :ui="{ leadingIcon: 'size-3.5' }"
-                    :aria-label="t('clientReport.contractorDetailsHelpAria')"
-                    data-testid="client-report-contractor-details-help"
-                  />
-                </UTooltip>
-                <span class="ms-auto" data-testid="client-report-contractor-details-optional">
+                <span data-testid="client-report-contractor-details-optional">
                   {{ t('common.optional') }}
                 </span>
               </template>
@@ -490,12 +491,7 @@ async function onExport() {
                 data-testid="client-report-contractor-details"
               />
             </UFormField>
-          </div>
 
-          <USeparator />
-
-          <!-- What goes into the PDF and how it reads. -->
-          <div class="space-y-4">
             <UFormField :label="t('clientReport.trackersLabel')" name="trackerIds">
               <UCheckboxGroup
                 v-if="trackerItems.length > 0"
@@ -565,8 +561,8 @@ async function onExport() {
 
       <!--
         The report summary: what the PDF will hold, read live from the form, so the
-        user checks the output before downloading. A card beside the form with the shared cyan
-        icon chip, a title and one line, then the report's facts as a definition list.
+        user checks the output before downloading. A card beside the form with a stone icon chip, a
+        title and one line, then the report's facts as a definition list.
       -->
       <section
         class="panel grid content-start gap-5 self-start p-6"
@@ -575,7 +571,7 @@ async function onExport() {
       >
         <div class="flex items-start gap-3">
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted dark:bg-accented/60"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />
@@ -587,13 +583,7 @@ async function onExport() {
             >
               {{ t('clientReport.previewTitle') }}
             </h2>
-            <p class="m-0 text-sm text-muted">
-              {{
-                monthLabel
-                  ? t('clientReport.previewPlaceholder', { month: monthLabel })
-                  : t('clientReport.previewPlaceholderNoMonth')
-              }}
-            </p>
+            <p class="m-0 text-sm text-muted">{{ t('clientReport.previewDescription') }}</p>
           </div>
         </div>
         <USeparator />
@@ -612,9 +602,9 @@ async function onExport() {
                 <span
                   v-for="value in fact.values"
                   :key="value.text"
-                  class="flex items-center gap-2 break-words"
+                  class="break-words"
+                  :class="value.muted && 'font-normal text-muted'"
                 >
-                  <TrackerTypeMark v-if="value.systemType" :system-type="value.systemType" />
                   {{ value.text }}
                 </span>
               </template>

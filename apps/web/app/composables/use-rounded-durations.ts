@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { applyRoundingRule } from '~~/shared/utils/rounding';
 import type { TrackerRoundingRule } from '../../shared/types/tracker';
-import { formatDuration } from '~/utils/format-duration';
+import { formatDurationValue } from '~/utils/format-duration';
 import { normalizeDurationInput } from '~/utils/normalize-duration-input';
 
 /**
@@ -29,7 +29,7 @@ export function useRoundedDurations() {
   ): string {
     return (
       inputText.value[taskId] ??
-      formatDuration(computedSeconds(taskId, selectedSeconds, roundingRule))
+      formatDurationValue(computedSeconds(taskId, selectedSeconds, roundingRule))
     );
   }
 
@@ -44,17 +44,17 @@ export function useRoundedDurations() {
   ): void {
     const raw =
       inputText.value[taskId] ??
-      formatDuration(computedSeconds(taskId, selectedSeconds, roundingRule));
+      formatDurationValue(computedSeconds(taskId, selectedSeconds, roundingRule));
     const seconds = normalizeDurationInput(raw);
     if (seconds === null) {
       inputText.value = {
         ...inputText.value,
-        [taskId]: formatDuration(computedSeconds(taskId, selectedSeconds, roundingRule)),
+        [taskId]: formatDurationValue(computedSeconds(taskId, selectedSeconds, roundingRule)),
       };
       return;
     }
     overrides.value = { ...overrides.value, [taskId]: seconds };
-    inputText.value = { ...inputText.value, [taskId]: formatDuration(seconds) };
+    inputText.value = { ...inputText.value, [taskId]: formatDurationValue(seconds) };
   }
 
   /**
@@ -64,7 +64,7 @@ export function useRoundedDurations() {
   function applyOverride(taskId: string, seconds: number): void {
     const safe = Math.max(0, Math.floor(seconds));
     overrides.value = { ...overrides.value, [taskId]: safe };
-    inputText.value = { ...inputText.value, [taskId]: formatDuration(safe) };
+    inputText.value = { ...inputText.value, [taskId]: formatDurationValue(safe) };
   }
 
   function reset(taskId: string) {

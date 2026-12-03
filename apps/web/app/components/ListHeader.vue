@@ -18,7 +18,7 @@ const emit = defineEmits<{ create: [] }>();
 /**
  * Pressed looks like the button held down, and stays clear under a dialog's scrim: the solid fill
  * deeper with an inset ring (the `pressed` tokens in `main.css`), the outline one filled with a
- * cyan inset ring.
+ * primary inset ring.
  */
 const pressedClass = computed(() => {
   if (!pressed) return undefined;
