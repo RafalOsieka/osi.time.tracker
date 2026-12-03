@@ -38,6 +38,9 @@ catalog:
 overrides:
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
+  # oxc-parser >=0.160 crashes with SIGILL on x86-64 CPUs without BMI2, and `nuxt prepare` loads it.
+  # https://github.com/oxc-project/oxc/issues/30164. Drop with the nuxt holds in update.ignoreDeps.
+  oxc-parser: 0.159.0
 peerDependencyRules:
   allowAny:
     - vitest
