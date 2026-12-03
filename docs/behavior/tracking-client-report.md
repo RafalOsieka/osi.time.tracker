@@ -49,6 +49,11 @@ The page SHALL load the user's presets (`workspace-report-presets`), preselectin
 - **WHEN** the user has presets A and B and B was used last
 - **THEN** the page SHALL open with B selected and its values in the form
 
+#### Scenario: Presets that fail to load can be retried
+
+- **WHEN** the presets request fails
+- **THEN** the form SHALL say so with a retry action that requests the presets again, and SHALL still allow an export with a new preset
+
 #### Scenario: First visit
 
 - **WHEN** the user has no presets and the UI locale is `en`

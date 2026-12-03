@@ -377,14 +377,12 @@ async function onExport() {
         @submit="onExport"
       >
         <UCard :ui="{ body: 'space-y-5', footer: 'space-y-3' }">
-          <p
+          <LoadError
             v-if="presetsStatus === 'error'"
-            class="text-sm text-error"
-            role="alert"
-            data-testid="client-report-presets-error"
-          >
-            {{ t('clientReport.presetsLoadFailed') }}
-          </p>
+            :message="t('clientReport.presetsLoadFailed')"
+            testid="client-report-presets-error"
+            @retry="refreshPresets()"
+          />
 
           <!-- Who the report is for and from. -->
           <div class="space-y-4">

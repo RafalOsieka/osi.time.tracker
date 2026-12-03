@@ -610,7 +610,7 @@ Loading, a failed load, a period without entries and an account without entries 
 #### Scenario: Failed load
 
 - **WHEN** the request fails
-- **THEN** the page SHALL show a translated error instead of the summary, the chart, the groups and the Tasks, and choosing the selected kind again SHALL retry
+- **THEN** the page SHALL show a translated error with a retry action instead of the summary, the chart, the groups and the Tasks; the retry, or choosing the selected kind again, SHALL load the period again
 
 #### Scenario: Period without entries
 

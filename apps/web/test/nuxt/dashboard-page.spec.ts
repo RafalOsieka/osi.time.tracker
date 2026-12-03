@@ -281,7 +281,9 @@ describe('Dashboard states', () => {
     harness.fetch.mockRejectedValue(invalid);
     await mountPage();
     expect(visibleStates()).toEqual(['error']);
-    expect(byTestId('dashboard-error').text()).toBe('Choose a week, a month or a year.');
+    expect(byTestId('dashboard-error').find('[data-slot="title"]').text()).toBe(
+      'Choose a week, a month or a year.',
+    );
     expect(byTestId('dashboard-error').attributes('role')).toBe('alert');
   });
 
@@ -289,9 +291,15 @@ describe('Dashboard states', () => {
     harness.fetch.mockRejectedValue(new Error('boom'));
     await mountPage();
     expect(visibleStates()).toEqual(['error']);
-    expect(byTestId('dashboard-error').text()).toBe('The Dashboard could not be loaded.');
+    expect(byTestId('dashboard-error').find('[data-slot="title"]').text()).toBe(
+      'The Dashboard could not be loaded.',
+    );
     expect(byTestId('dashboard-groups').exists()).toBe(false);
     expect(byTestId('dashboard-tasks').exists()).toBe(false);
+
+    const calls = harness.fetch.mock.calls.length;
+    await byTestId('dashboard-error-retry').trigger('click');
+    expect(harness.fetch.mock.calls.length).toBe(calls + 1);
   });
 });
 

@@ -44,6 +44,11 @@ The application SHALL expose a private `/reports/monthly` page for one calendar 
 - **WHEN** the query is `month=2026-13`, `month=13`, or another non-`YYYY-MM` calendar month
 - **THEN** the API SHALL reject the request with status 422 and a `{ messageKey, params }` body, and the page SHALL show a translated error rather than an empty fake month
 
+#### Scenario: A failed load offers a retry
+
+- **WHEN** the monthly report request fails
+- **THEN** the page SHALL show the translated reason with a retry action that requests the month again
+
 #### Scenario: Unauthenticated access is redirected
 
 - **WHEN** an unauthenticated visitor requests `/reports/monthly`

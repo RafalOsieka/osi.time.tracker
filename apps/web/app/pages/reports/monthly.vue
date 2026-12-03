@@ -41,6 +41,7 @@ const {
   data: reportData,
   pending: reportPending,
   error: reportError,
+  refresh: refreshReport,
 } = await useAsyncData(
   () => `reports-monthly:${monthQuery.value ?? 'default'}`,
   () => {
@@ -471,9 +472,13 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       </PeriodStepper>
     </PageHeader>
 
-    <p v-if="reportErrorKey" data-testid="reports-monthly-error" class="text-error" role="alert">
-      {{ t(reportErrorKey) }}
-    </p>
+    <LoadError
+      v-if="reportErrorKey"
+      :message="t(reportErrorKey)"
+      :retrying="reportPending"
+      testid="reports-monthly-error"
+      @retry="refreshReport()"
+    />
 
     <!-- Month totals: the shared stat cards, side by side across the content width. -->
     <div
