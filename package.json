@@ -30,10 +30,12 @@
     "format:check": "vp fmt --check"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
     "@typescript-eslint/parser": "^8.72.1",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-better-tailwindcss": "^4.11.0",
     "eslint-plugin-oxlint": "^1.92.0",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "typescript": "^6.0.3",

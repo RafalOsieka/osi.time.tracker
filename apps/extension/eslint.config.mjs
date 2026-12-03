@@ -6,6 +6,7 @@ import oxlint from 'eslint-plugin-oxlint';
 import vue from 'eslint-plugin-vue';
 import vueA11y from 'eslint-plugin-vuejs-accessibility';
 import viteConfig from '../../vite.config.ts';
+import { themeColours } from '../../tools/eslint/theme-colours.mjs';
 
 export default [
   { ignores: ['dist/**', 'node_modules/**'] },
@@ -49,6 +50,11 @@ export default [
       },
     },
   },
+  themeColours({
+    files: ['src/**/*.{vue,ts}'],
+    cwd: new URL('./', import.meta.url),
+    entryPoint: new URL('./src/assets/css/main.css', import.meta.url),
+  }),
   ...oxlint.buildFromOxlintConfig(viteConfig.lint),
   prettier,
 ];
