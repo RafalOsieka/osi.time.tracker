@@ -7,13 +7,13 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 - Two apps have a UI: `apps/web` (Nuxt 4, server-rendered) and `apps/extension` (its popup and options page, plain Vue). Both use Nuxt UI 4 (`U*`), Tailwind 4 and Lucide icons. There is no shared UI package: the web app's components are in `components/`, the extension's in `apps/extension/src/ui/`.
 - Web: components, composables and `utils/` are auto-imported. Extension: everything is imported, Nuxt UI components one by one (`import UButton from '@nuxt/ui/components/Button.vue'`, `apps/extension/src/ui/PopupPage.vue`), and each page mounts through `mountPage` inside `ExtensionApp`.
 - Use an existing component; copy markup only from the model screens named here. A missing component, variant, colour, size or spacing value is a question for the developer or a change to the shared component, never a one-off in the screen.
-- Every string goes through `t(...)`, in both locales in the same commit: web `useI18n()` with `apps/web/i18n/locales/{en,pl}.json`, extension `useExtensionI18n()` with `apps/extension/src/i18n/{en,pl}.json`. Every web page sets its tab title with `usePageTitle(() => t('<area>.pageTitle'))`.
-- Check the result in a browser, not from the source. With the local environment of `docs/development.md` running, `pnpm --filter @osi/time-tracker-screenshots capture <outDir> --set features` captures every page and state in both themes from seeded users (one with data, one empty) and faked trackers; add `--viewport phone` and `--locale pl` for the other slices, and `capture:extension <outDir>` for the extension. A new screen or state gets an entry in `apps/screenshots/src/screens.ts`. Restart `pnpm dev` after adding an icon or changing styles. When the environment is not running, say the screen is unchecked.
+- Every string goes through `t(...)`, in both locales in the same commit: web `useI18n()` with `apps/web/i18n/locales/{en,pl}.json`, extension `useExtensionI18n()` with `apps/extension/src/i18n/{en,pl}.json`. Every web page sets its tab title with `usePageTitle(() => t(...))`.
+- Check the result in a browser, not from the source. With the local environment of `docs/development.md` running, `pnpm --filter @osi/time-tracker-screenshots capture <outDir>` captures every page in both themes from seeded users (one with data, one empty) and faked trackers, and a second run with `--set features` the dialogs, menus, empty and error states; add `--viewport phone` and `--locale pl` for the other slices, and `capture:extension <outDir>` for the extension. A new screen or state gets an entry in `apps/screenshots/src/screens.ts`. Restart `pnpm dev` after adding an icon or changing styles. When the environment is not running, say the screen is unchecked.
 
 ## Shape
 
 - Layouts: `layouts/default.vue` (sidebar, the top bar with the timer, the page on the canvas) for every signed-in page; `layouts/auth.vue` through `definePageMeta({ layout: 'auth' })` for signed-out pages (`pages/login.vue`).
-- A page is a `grid gap-6` column that opens with `PageHeader` (`TableHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
+- A page is one column with `gap-6` between its blocks (`grid gap-6` in `pages/projects.vue`; the Dashboard and the reports use `space-y-6`) that opens with `PageHeader` (`TableHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
 - Content sits on one surface per block, on the canvas:
   - Data (a `UTable`, a `ColumnList`, a Dashboard panel): `rounded-xl bg-default ring ring-default dark:bg-muted`, on a `UTable` through `:ui.root` (`pages/projects.vue`, `components/DashboardTasks.vue`).
   - A group of form fields: `UCard` (`pages/profile.vue`).
@@ -70,7 +70,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 - Surfaces: the canvas `bg-(--app-canvas)` comes from the layout; `bg-default dark:bg-muted` data surfaces and cards; `bg-elevated` and `bg-accented` belong to floating surfaces, which `app.config.ts` already styles. `border-default` / `ring-default` for dividers and surface edges, `border-accented` for control outlines (3:1).
 - Meaning: `primary` (cyan) the main action, links, selection and focus; `success` what is done or working (a Sent row, a linked Remote log, the extension connected); `error` destructive actions and refusals; `warning` (amber) what needs attention and failed loads; `neutral` everything else. Charts take `chart-1`…`chart-6`, `chart-other`, `chart-no-project`; heatmaps `heat-0`…`heat-4` (`assets/css/main.css`).
 - Colours come only from these tokens: no palette shade (`bg-cyan-100`, `text-red-600`, `bg-(--ui-color-primary-900)`), `white`, `black`, hex or `oklch(...)` in a class. The ones in `components/AppTimer.vue`, `TableHeader`, `SyncDayHeader` and `pages/reports/monthly.vue` predate this rule; don't copy them.
-- Sizes come from the Tailwind scale; durations and figures are `font-mono tabular-nums`. Don't add an arbitrary `text-[…]`: the existing ones (`text-[0.8125rem]` eight times) wait for a decision.
+- Sizes come from the Tailwind scale; durations and figures are `font-mono tabular-nums`. Don't add an arbitrary `text-[…]`: the existing ones (`text-[0.8125rem]` eight times, `text-[0.9375rem]`, `text-[0.6875rem]`, `text-[11px]`, and the page title's `text-[1.375rem]` in `PageHeader`) wait for a decision.
 - Don't repeat what `app.config.ts` and `main.css` set: control corners (`--ui-radius`), the table's header and row style, the dialog footer, the alert look, the soft and solid button tints, and the lighter font weights of dark mode.
 - Icons: Lucide (`i-lucide-*`), through a component's `icon` prop or `UIcon` at `size-4` or `size-5`.
 - Extension: the same tokens, mirrored by hand in `apps/extension/src/assets/css/main.css` and `apps/extension/nuxt-ui.options.ts`. A token change lands in both apps in the same commit.
@@ -92,11 +92,11 @@ Not to copy:
 - `pages/sync/[date].vue` beyond its `UAlert`: 1,200 lines shaped by Remote Sync's rules.
 - `components/TrackerImportDialog.vue`, `components/RemoteIssuePicker.vue`, `components/TaskTitleInput.vue`, `components/ProjectFormDialog.vue`'s catalog fallback: one-of-a-kind flows.
 - `components/AppTimer.vue` and the pressed recipe of `TableHeader` / `SyncDayHeader`: palette colours outside the tokens.
-- `pages/reports/monthly.vue`: a raw colour for zeros and CSS for grouped table headers.
+- `pages/reports/monthly.vue`: a raw colour for zeros and a grouped header lifted into place with `-top-[1.125rem]`.
 
 ## Content and translations
 
-- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*` and the client translates them; each area words its own buttons (`trackers.cancelButton`).
+- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*`, and a few under `errors.*` (`errors.unexpected`, `errors.auth.*`); the client translates them; each area words its own buttons (`trackers.cancelButton`).
 - Use the `GLOSSARY.md` terms, and in Polish their `_Polish_` words, inflected. English copy writes them in lowercase mid-sentence ("No projects yet").
 - Counts: `t(key, params, count)`; Polish messages have three forms, `one | few | many` (`apps/web/i18n/plural-rules.ts`).
 - Labels name the action ("New project"); an empty state gives a title, one line saying what the thing is, and the action; a `\n` in a message starts a new line (`EmptyState`, `AlertBody`).
@@ -108,11 +108,11 @@ Not to copy:
 - A native `<input>`, `<select>` or `<form @submit.prevent>` where a Nuxt UI component exists; the `title` attribute for a hint; a `UModal` of the screen's own for a confirmation.
 - The generic AI look:
   - Gradients (`bg-linear-*`, `bg-gradient-*`): none in the app.
-  - Glass and glow (`backdrop-blur-*`, a coloured `shadow-*` or `drop-shadow`): only the running Time entry's dot (`components/AppTimer.vue`) and the Stop button's pulse (`components/StopGlyph.vue`).
+  - Glass and glow (`backdrop-blur-*`, a coloured `shadow-*` or `drop-shadow`): only the running Time entry's dot (`components/AppTimer.vue`).
   - Emoji: none; icons are Lucide.
-  - A card per row in a `v-for`: records share one `UTable` or `ColumnList`. The `StatCard` grid is the one row of cards.
+  - A card per row in a `v-for`: records share one `UTable` or `ColumnList`. The `StatCard` grids (Dashboard, Monthly, Remote Sync) are the one row of cards.
   - A surface inside a surface: a `UCard` or `rounded-xl … ring` block inside another.
-  - Centred content (`text-center`, `mx-auto … items-center`): only `EmptyState` and the auth layout's heading.
+  - Centred content (`text-center`, `mx-auto … items-center`): only `EmptyState`, the auth layout's heading, and a label centred in a fixed slot (the running entry's "now" in `components/TimerEntryRow.vue`).
 
 ## Keeping this file current
 
