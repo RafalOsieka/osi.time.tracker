@@ -1,6 +1,6 @@
 <!--
   The current period between a PeriodStepper's arrows, when it is plain text, in medium weight. It
-  matches the day stepper's calendar button on Remote sync (same width, icon and type), so every
+  matches the day stepper's calendar button on Remote sync (same icon, type and padding), so every
   stepper's middle reads alike.
 -->
 <template>

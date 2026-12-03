@@ -575,7 +575,6 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
               {{ t('reports.monthly.legendSample') }}
             </span>
             {{ t('reports.monthly.legendUnexported') }}
-            {{ t('reports.monthly.legendLocal') }}
           </span>
           <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
           <span>

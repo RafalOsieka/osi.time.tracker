@@ -176,10 +176,11 @@ async function onDelete() {
 <template>
   <ColumnRow kind="sub" class="py-1" :data-testid="`timer-entry-${entry.id}`">
     <!--
-      The row leads with its times in a fixed-width slot on the title column's edge: a stopped
-      entry's range field, or a running entry's start field with a separator and "now" in a box
-      sized by an invisible `00:00`, so starts, dashes and ends line up. The title editor's pencil
-      follows the times, and while the title is edited, its editor follows the pencil.
+      The row leads with its times in a fixed-width slot whose frame starts 8px in from the Task
+      title's text, so the entries read as nested under their group: a stopped entry's range field,
+      or a running entry's start field with a separator and "now" in a box sized by an invisible
+      `00:00`, so starts, dashes and ends line up. The title editor's pencil follows the times, and
+      while the title is edited, its editor follows the pencil.
     -->
     <ColumnCell
       :columns="columns"
@@ -188,7 +189,7 @@ async function onDelete() {
       :narrow="{ col: [3, 4], row: 1 }"
       class="flex min-w-0 items-center gap-2"
     >
-      <div data-entry-times-slot class="-ms-2 flex w-32 shrink-0">
+      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0">
         <TimeField
           v-if="entry.stoppedAt"
           v-model="timesModel"

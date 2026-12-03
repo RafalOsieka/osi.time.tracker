@@ -363,7 +363,7 @@ function onEditToSend() {
           :config="pickerConfig"
           :scope="pickerScope"
           :day-label="dayLabel"
-          :link-label="t('remoteSync.linkAction')"
+          pill
           :data-testid="`remote-sync-link-${row.taskId}`"
           @link="(payload) => emit('link', payload)"
         />

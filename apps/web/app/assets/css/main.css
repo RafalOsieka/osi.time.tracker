@@ -17,8 +17,9 @@
  */
 /*
  * The selected item (`bg-selected`): the navigation's current page and the account control on
- * Profile share one wash under emerald text and icon. In light mode the primary wash as a tint on
- * the canvas; in dark mode a low-alpha emerald, quieter than the wash's green fill.
+ * Profile share one surface under emerald text and icon. In light mode the primary wash as a tint
+ * on the canvas; in dark mode a warm grey one step above the canvas, the dark cards' surface, so
+ * emerald stays on the icon and label only.
  */
 @theme inline {
   --color-selected: var(--app-selected);
@@ -29,7 +30,7 @@
 }
 
 .dark {
-  --app-selected: color-mix(in oklab, var(--ui-color-primary-500) 12%, transparent);
+  --app-selected: var(--ui-bg);
 }
 
 @theme inline {
@@ -78,11 +79,12 @@
 
 /*
  * Chart palette of the Dashboard: six muted slots that belong with emerald and warm stone (sage,
- * ink blue, dusty plum, warm taupe, ochre, olive), then two neutrals that end a stack, "Other" and
- * "No project". No red or amber, which mean error and attention, and no strong emerald, which is
- * the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode; in light
+ * slate blue, dusty plum, warm taupe, ochre, olive), then two neutrals that end a stack, "Other"
+ * and "No project". No red or amber, which mean error and attention, and no strong emerald, which
+ * is the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode; in light
  * mode the six sit at one mid lightness (0.51 to 0.63 in OKLCH), so adjacent stack segments part
- * by hue rather than one reading near-black. Every slot reaches 3:1 on the card; the neutrals are
+ * by hue rather than one reading near-black, and the blue is a greyed slate at the others' chroma,
+ * so no series stands out of the muted family. Every slot reaches 3:1 on the card; the neutrals are
  * keyed by the table beside the chart and need not ("Other" is the light stone-400 in both modes,
  * since a mid grey falls between the taupe and the sage). Simulated with protan and deutan vision
  * (Machado, severity 1, in linear RGB), every pair of the eight, neutrals included, stays at least
@@ -101,7 +103,7 @@
 
 :root {
   --chart-1: oklch(0.59 0.038 135);
-  --chart-2: oklch(0.55 0.1 255);
+  --chart-2: oklch(0.6 0.055 250);
   --chart-3: oklch(0.51 0.073 325);
   --chart-4: oklch(0.51 0.04 55);
   --chart-5: oklch(0.56 0.12 68);

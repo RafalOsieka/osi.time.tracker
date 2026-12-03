@@ -143,7 +143,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <!-- The heading and hint sit on the canvas above the card, as every Dashboard section's; the
-       legend closes the card, under the cells it keys. -->
+       legend follows the cells it keys, one gap under them. -->
   <section
     class="grid content-start items-start gap-3"
     :aria-labelledby="`${id}-heading`"
@@ -162,9 +162,9 @@ function onKeydown(event: KeyboardEvent): void {
     <!-- A narrow screen scrolls the columns here, never the page, under fixed row labels. A
          reversed row starts scrolled to its end, already in the server's HTML. -->
     <!-- `min-w-0`: the card, not its scroller, is now the grid item, and must not grow to the cells. -->
-    <!-- The card fills its row when a neighbour in a shared row (subgrid) is taller, with the
-         legend at its foot. -->
-    <div v-else class="panel flex min-w-0 flex-col self-stretch p-4">
+    <!-- The card fills its row when a neighbour in a shared row (subgrid) is taller, the grid and
+         its legend centred in it as one group. -->
+    <div v-else class="panel flex min-w-0 flex-col justify-center self-stretch p-4">
       <div
         class="overflow-x-auto pb-1"
         :class="{ 'flex flex-row-reverse': startAtEnd }"
@@ -241,7 +241,7 @@ function onKeydown(event: KeyboardEvent): void {
         </div>
       </div>
       <ul
-        class="m-0 mt-auto flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted"
+        class="m-0 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted"
         :aria-label="t('dashboard.heatmap.legend')"
         :data-testid="`${id}-legend`"
       >

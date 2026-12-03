@@ -181,14 +181,24 @@ const displayedRemoteLogs = computed(() => {
     </ColumnRow>
     <template v-if="showRemoteLogs">
       <!-- A hairline from the title edge, like the block's own opening line, parts the two
-           sections. -->
+           sections. Over the Remote logs' durations, on the Export duration edge, a caption says
+           they are time already logged, not time to export. -->
       <ColumnRow
         kind="label"
         class="relative mt-1.5 before:absolute before:start-(--text-start) before:end-0 before:top-0 before:border-t before:border-default @max-[40rem]/list:before:start-0"
         :data-testid="`remote-sync-remote-logs-${taskId}`"
       >
-        <ColumnCell :columns="columns" col="title" to="actions" :narrow="{ col: [3, 6], row: 1 }">
+        <ColumnCell :columns="columns" col="title" to="tracked" :narrow="{ col: [3, 4], row: 1 }">
           {{ t('remoteSync.remoteLogsHeading') }}
+        </ColumnCell>
+        <ColumnCell
+          :columns="columns"
+          col="toSend"
+          :narrow="{ col: [4, 5], row: 1 }"
+          align="end"
+          :data-testid="`remote-sync-remote-logs-duration-caption-${taskId}`"
+        >
+          {{ t('remoteSync.remoteLogsDurationCaption') }}
         </ColumnCell>
       </ColumnRow>
       <ColumnRow v-if="remoteLogsLoading" kind="sub">
@@ -318,8 +328,7 @@ const displayedRemoteLogs = computed(() => {
           {{ log.activityName ?? t('remoteSync.emptyCell') }}
         </ColumnCell>
         <!-- Time already in the tracker sits on the Export duration edge in the row's one muted
-             tone; its section caption ("Already in the tracker") says what it is, and the cell's
-             accessible name carries the scope. -->
+             tone, under its "Logged" caption; the cell's accessible name carries the scope. -->
         <ColumnCell
           :columns="columns"
           col="toSend"

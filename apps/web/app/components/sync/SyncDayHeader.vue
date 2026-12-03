@@ -74,12 +74,12 @@ function onCalendarSelect(value: CalendarDate | null) {
         @next="shift(1)"
       >
         <UPopover v-model:open="calendarOpen">
-          <!-- Wide enough for most full dates, so stepping days rarely changes the stepper's width. -->
+          <!-- Hugs its date, as the month steppers hug their month. -->
           <UButton
             color="neutral"
             variant="ghost"
             icon="i-lucide-calendar"
-            class="justify-center font-medium text-highlighted sm:min-w-68"
+            class="justify-center font-medium text-highlighted"
             :ui="{ leadingIcon: 'text-muted' }"
             :aria-label="t('remoteSync.calendarLabel')"
             data-testid="remote-sync-date-label"

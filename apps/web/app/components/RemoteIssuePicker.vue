@@ -17,7 +17,7 @@ const {
   linkTestid = undefined,
   cachedTestid = undefined,
   unlinkedTestid = undefined,
-  linkLabel = undefined,
+  pill = false,
   contextLabel = undefined,
   dayLabel = undefined,
   alignTo = null,
@@ -29,8 +29,11 @@ const {
   linkTestid?: string;
   cachedTestid?: string;
   unlinkedTestid?: string;
-  /** Shows the unlinked trigger as a labelled button (Remote Sync) instead of an icon. */
-  linkLabel?: string;
+  /**
+   * The unlinked trigger as an outlined pill (Remote Sync) instead of a quiet text action (the
+   * Timer); both say "Link issue".
+   */
+  pill?: boolean;
   /** What is being linked (the Task title), shown under the popover's heading. */
   contextLabel?: string;
   /**
@@ -192,7 +195,7 @@ function focusQueryInput(event?: Event) {
   input?.focus();
 }
 
-// Shared by every path that opens the popover (the unlinked icon, the Edit
+// Shared by every path that opens the popover (the unlinked trigger, the Edit
 // menu item, and the popover's own controlled reopen) so state — including
 // the scope toggle — resets the same way regardless of entry point.
 async function resetForOpen() {
@@ -395,7 +398,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <UButton
-      v-else-if="!currentRef && linkLabel"
+      v-else-if="!currentRef && pill"
       icon="i-lucide-link"
       color="neutral"
       variant="outline"
@@ -403,35 +406,28 @@ onBeforeUnmount(() => {
       :active="open"
       active-variant="soft"
       class="text-sm font-normal"
-      :label="linkLabel"
+      :label="t('remoteIssuePicker.linkAction')"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
     />
-    <UTooltip
+    <!--
+      A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
+      hover, on focus and while its picker is open.
+    -->
+    <UButton
       v-else-if="!currentRef"
-      :text="t('timerView.remoteIssue.unlinked')"
-      :content="{ side: 'top' }"
-    >
-      <!--
-        A quiet 28px round ghost icon like the row actions, turning primary on hover and focus and
-        filled while its picker is open; pulled 6px left so its glyph starts on the column edge.
-      -->
-      <UButton
-        icon="i-lucide-link"
-        color="neutral"
-        variant="ghost"
-        :active="open"
-        active-variant="soft"
-        square
-        size="sm"
-        class="-ms-1.5 size-7 shrink-0 justify-center text-muted hover:text-primary focus-visible:text-primary"
-        :ui="{ leadingIcon: 'size-4' }"
-        :aria-label="t('timerView.remoteIssue.unlinked')"
-        :aria-expanded="open"
-        :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
-        @click.stop="onTriggerClick"
-      />
-    </UTooltip>
+      icon="i-lucide-link"
+      color="neutral"
+      variant="link"
+      size="xs"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline"
+      :class="open ? 'text-primary underline' : 'text-muted'"
+      :ui="{ leadingIcon: 'size-3.5' }"
+      :label="t('remoteIssuePicker.linkAction')"
+      :aria-expanded="open"
+      :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
+      @click.stop="onTriggerClick"
+    />
 
     <UPopover
       :open="open"

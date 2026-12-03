@@ -132,11 +132,11 @@ const columns = computed(
       { key: 'state', track: '1.5rem', header: t('remoteSync.columns.state'), headerSrOnly: true },
       // Title, issue and activity share the flexible width, sized to what each holds at desktop
       // width: the activity column fits its "Wybierz czynność" select (160px) and no more, and
-      // the issue takes a little more of the rest than the export comment, since an issue title
-      // tells more than the comment, which usually repeats the Task; longer ones give way with an
-      // ellipsis (the issue number never truncates).
-      { key: 'title', track: { fr: 0.95, min: '8rem' }, header: t('remoteSync.columns.title') },
-      { key: 'issue', track: { fr: 1.25, min: '6rem' }, header: t('remoteSync.columns.issue') },
+      // the export comment and the issue split the rest about evenly: the issue keeps room for a
+      // usual title, and a Task-length comment fits its field with room to spare. Longer ones give
+      // way with an ellipsis (the issue number never truncates).
+      { key: 'title', track: { fr: 1, min: '8rem' }, header: t('remoteSync.columns.title') },
+      { key: 'issue', track: { fr: 1.12, min: '6rem' }, header: t('remoteSync.columns.issue') },
       {
         key: 'activity',
         track: { fr: 0.5, min: '10rem' },

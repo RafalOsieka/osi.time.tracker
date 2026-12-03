@@ -124,7 +124,10 @@ function testI18n() {
   return createI18n({
     legacy: false,
     locale: 'en',
-    messages: { en: { remoteIssuePicker: { headingFor: 'Link an issue: {task}' } }, pl: {} },
+    messages: {
+      en: { remoteIssuePicker: { headingFor: 'Link an issue: {task}', linkAction: 'Link issue' } },
+      pl: {},
+    },
     missingWarn: false,
     fallbackWarn: false,
   });
@@ -202,18 +205,16 @@ describe('RemoteIssuePicker', () => {
     expect(trigger.classes()).not.toContain('absolute');
   });
 
-  it('keeps the unlinked trigger in flow and leaves the popover open after click', async () => {
+  it('shows the unlinked trigger as a labelled text action and leaves the popover open after click', async () => {
     const wrapper = await mount();
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
-    expect(trigger.classes()).toContain('shrink-0');
-    expect(trigger.classes()).toContain('size-7');
+    expect(trigger.text()).toBe('Link issue');
+    expect(trigger.classes()).toContain('whitespace-nowrap');
     expect(wrapper.find('.group\\/ri').classes()).toContain('h-7');
     expect(wrapper.find('.group\\/ri').classes()).toContain('justify-start');
     expect(trigger.classes()).not.toContain('absolute');
     expect(trigger.attributes('data-icon')).toBe('i-lucide-link');
-    expect(trigger.attributes('data-size')).toBe('sm');
     expect(trigger.attributes('title')).toBeUndefined();
-    expect(hintFor(wrapper, 'remote-issue-picker-trigger')).toBe('timerView.remoteIssue.unlinked');
 
     await trigger.trigger('click');
     await flushPromises();

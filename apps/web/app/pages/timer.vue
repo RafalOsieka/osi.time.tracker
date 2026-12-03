@@ -10,13 +10,14 @@ const columns = computed(
       { key: 'count', track: '1.25rem' },
       { key: 'title', track: { fr: 3, min: '8rem' }, header: t('timerView.columns.task') },
       { key: 'project', track: { fr: 1.2, min: '7rem' }, header: t('timerView.columns.project') },
-      { key: 'issue', track: '4.5rem', header: t('timerView.columns.issue') },
-      { key: 'duration', track: '5rem', header: t('timerView.columns.duration'), align: 'end' },
+      // The issue column fits a "Link issue" action; the durations need less than their 5rem.
+      { key: 'issue', track: '5rem', header: t('timerView.columns.issue') },
+      { key: 'duration', track: '4.5rem', header: t('timerView.columns.duration'), align: 'end' },
       { key: 'action', track: '2rem' },
     ] as const satisfies readonly ColumnDefinition[],
 );
 /** Narrow layout: toggle, count, text, issue, duration, action. */
-const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 4.5rem 5rem 2rem';
+const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 5rem 4.5rem 2rem';
 usePageTitle(() => t('timerView.pageTitle'));
 const { running, elapsedSeconds, start, stop, fetchRunning } = useTimer();
 const { effective } = useProfile();

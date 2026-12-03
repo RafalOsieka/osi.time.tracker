@@ -29,4 +29,13 @@ describe('isTextOverflowing', () => {
     const host = fakeBox('DIV', 50, 50, input);
     expect(isTextOverflowing(host)).toBe(true);
   });
+
+  it('measures a nested element marked as the overflowing text', () => {
+    const text = fakeBox('SPAN', 180, 120);
+    const host: OverflowHost = {
+      ...fakeBox('DIV', 140, 140),
+      querySelector: (selectors) => (selectors.includes('[data-overflow-text]') ? text : null),
+    };
+    expect(isTextOverflowing(host)).toBe(true);
+  });
 });

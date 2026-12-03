@@ -1014,6 +1014,12 @@ describe('RemoteSync page', () => {
     expect(
       wrapper.find('[data-testid="remote-sync-remote-logs-empty-task-redmine-logs"]').exists(),
     ).toBe(false);
+    // The heading row captions the Remote logs' durations, so they never read as Export durations.
+    expect(
+      wrapper
+        .get('[data-testid="remote-sync-remote-logs-duration-caption-task-redmine-logs"]')
+        .text(),
+    ).toBe('remoteSync.remoteLogsDurationCaption');
     const comment = wrapper.find('[data-testid="remote-sync-remote-log-comment-11"]');
     expect(comment.text()).toContain('Redmine Task');
     expect(comment.attributes('title')).toBeUndefined();

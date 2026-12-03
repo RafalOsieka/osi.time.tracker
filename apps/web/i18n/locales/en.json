@@ -145,9 +145,8 @@
       "pageTitle": "Monthly timesheet",
       "legend": "Hover an underlined value, or move to it with Tab, to see why.",
       "legendInColumn": "{column}:",
-      "legendUnexported": "Not in any tracker:",
+      "legendUnexported": "No time in any tracker for that day",
       "zeroDash": "–",
-      "legendLocal": "nothing from that day reached a tracker",
       "legendSample": "h:mm",
       "legendDirect": "in the tracker, not matched to an export",
       "previousMonth": "Previous month",
@@ -397,7 +396,6 @@
     },
     "remoteIssue": {
       "none": "–",
-      "unlinked": "This task is not linked to a remote issue",
       "editLabel": "Link remote issue for this day",
       "linkedTooltipPrefix": "Linked to",
       "unlinkLabel": "Unlink remote issue for this day",
@@ -522,6 +520,7 @@
     "linkSuccessToast": "The remote log is now matched.",
     "deleteSuccessToast": "The remote log was deleted.",
     "remoteLogsHeading": "Already in the tracker",
+    "remoteLogsDurationCaption": "Logged",
     "remoteLogsLoading": "Loading remote logs…",
     "remoteLogsEmpty": "No remote logs of this account on this issue for the day.",
     "remoteLogsError": "Remote logs could not be loaded.",
@@ -616,10 +615,10 @@
       "loading": "Loading",
       "blocked": "Needs attention",
       "excluded": "Not exportable"
-    },
-    "linkAction": "Link issue"
+    }
   },
   "remoteIssuePicker": {
+    "linkAction": "Link issue",
     "heading": "Link an issue",
     "headingFor": "Link an issue: {task}",
     "modeLabel": "Search by",

@@ -96,11 +96,7 @@ const stubs = {
           :data-testid="linkTestid"
         >#{{ currentRef.remoteIssueId }}</a>
         <span v-else-if="currentRef" :data-testid="cachedTestid">#{{ currentRef.remoteIssueId }}</span>
-        <span
-          v-else
-          :data-testid="unlinkedTestid"
-          :aria-label="'timerView.remoteIssue.unlinked'"
-        ></span>
+        <button v-else type="button" :data-testid="unlinkedTestid">remoteIssuePicker.linkAction</button>
         <button type="button" data-testid="stub-link" @click="$emit('link', { remoteIssueId: '42', cachedTitle: 'Fix' })">link</button>
         <button type="button" data-testid="stub-unlink" @click="$emit('unlink')">unlink</button>
       </div>
@@ -358,8 +354,6 @@ describe('TimerTaskGroup', () => {
     const wrapper = await mount({ tracker: openProjectTracker });
     const unlinked = wrapper.find('[data-testid="timer-group-remote-issue-unlinked-task-1"]');
     expect(unlinked.exists()).toBe(true);
-    expect(unlinked.attributes('aria-label')).toBe('timerView.remoteIssue.unlinked');
-    expect(unlinked.text()).not.toContain('timerView.remoteIssue.unlinked');
     expect(wrapper.find('[data-testid="timer-group-remote-issue-picker-task-1"]').exists()).toBe(
       true,
     );
@@ -406,11 +400,9 @@ describe('TimerTaskGroup', () => {
 
   it('shows an enabled picker for a Redmine tracker', async () => {
     const wrapper = await mount({ tracker: redmineTracker });
-    expect(
-      wrapper
-        .find('[data-testid="timer-group-remote-issue-unlinked-task-1"]')
-        .attributes('aria-label'),
-    ).toBe('timerView.remoteIssue.unlinked');
+    expect(wrapper.find('[data-testid="timer-group-remote-issue-unlinked-task-1"]').exists()).toBe(
+      true,
+    );
     expect(wrapper.find('[data-testid="timer-group-remote-issue-picker-task-1"]').exists()).toBe(
       true,
     );

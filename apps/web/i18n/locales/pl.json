@@ -145,9 +145,8 @@
       "pageTitle": "Zestawienie miesięczne",
       "legend": "Najedź na podkreśloną wartość lub przejdź do niej klawiszem Tab, aby zobaczyć powód.",
       "legendInColumn": "{column}:",
-      "legendUnexported": "Poza trackerami:",
+      "legendUnexported": "Tego dnia brak czasu w trackerach",
       "zeroDash": "–",
-      "legendLocal": "nic z tego dnia nie trafiło do trackera",
       "legendSample": "g:mm",
       "legendDirect": "w trackerze, bez powiązania z eksportem",
       "previousMonth": "Poprzedni miesiąc",
@@ -402,7 +401,6 @@
     },
     "remoteIssue": {
       "none": "–",
-      "unlinked": "To zadanie nie jest połączone ze zdalnym zgłoszeniem",
       "editLabel": "Połącz ze zdalnym zgłoszeniem na ten dzień",
       "linkedTooltipPrefix": "Połączone z",
       "unlinkLabel": "Odłącz zdalne zgłoszenie na ten dzień",
@@ -527,6 +525,7 @@
     "linkSuccessToast": "Zdalny wpis jest teraz powiązany.",
     "deleteSuccessToast": "Zdalny wpis został usunięty.",
     "remoteLogsHeading": "Już w trackerze",
+    "remoteLogsDurationCaption": "Zapisano",
     "remoteLogsLoading": "Wczytywanie zdalnych wpisów…",
     "remoteLogsEmpty": "Brak zdalnych wpisów tego konta dla tego zgłoszenia w tym dniu.",
     "remoteLogsError": "Nie udało się wczytać zdalnych wpisów.",
@@ -621,10 +620,10 @@
       "loading": "Wczytywanie",
       "blocked": "Do uzupełnienia",
       "excluded": "Nie podlega eksportowi"
-    },
-    "linkAction": "Połącz zgłoszenie"
+    }
   },
   "remoteIssuePicker": {
+    "linkAction": "Połącz zgłoszenie",
     "heading": "Połącz zgłoszenie",
     "headingFor": "Połącz zgłoszenie: {task}",
     "modeLabel": "Szukaj według",

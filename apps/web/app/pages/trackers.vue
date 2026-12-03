@@ -126,12 +126,13 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       accessorKey: 'baseUrl',
       header: t('trackers.columnBaseUrl'),
-      // The column takes the room the others spare, so a whole host shows; a longer address ends
-      // in an ellipsis on the cell's own line, with the full URL in a tooltip.
+      // The column takes the room the others spare, so the longest host shows whole at desktop
+      // width. The arrow sits outside the truncating text and always shows; a longer address loses
+      // its end (a path before the host) to an ellipsis, with the full URL in a tooltip.
       cell: ({ row }) =>
         h(
           resolveComponent('OverflowTooltip'),
-          { text: row.original.baseUrl, class: 'truncate' },
+          { text: row.original.baseUrl },
           {
             default: () =>
               h(
@@ -143,15 +144,19 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                   // Reads as a link: primary with the external arrow, underlined on hover and
                   // focus.
                   class:
-                    'rounded-sm text-primary hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary',
+                    'inline-flex max-w-full items-center gap-0.5 rounded-sm align-middle text-primary hover:text-primary hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary',
                   'data-testid': `tracker-base-url-${row.original.id}`,
                 },
                 {
                   default: () => [
-                    row.original.baseUrl.replace(/^https?:\/\//, ''),
+                    h(
+                      'span',
+                      { class: 'min-w-0 truncate', 'data-overflow-text': '' },
+                      row.original.baseUrl.replace(/^https?:\/\//, ''),
+                    ),
                     h(resolveComponent('UIcon'), {
                       name: 'i-lucide-arrow-up-right',
-                      class: 'ms-0.5 inline-block size-3.5 align-middle',
+                      class: 'size-3.5 shrink-0',
                       'aria-hidden': 'true',
                     }),
                   ],
@@ -159,6 +164,8 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
               ),
           },
         ),
+      // An 8px end inset: the Access icon after it still stands 24px off.
+      meta: { class: { th: 'pe-2', td: 'pe-2' } },
     },
     {
       // How the browser reaches the tracker: directly, or through the OSI extension.
@@ -191,12 +198,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       meta: {
         class: {
           // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
-          // cell padding, taken from the Tracker URL column's spare room.
-          th: 'w-[13.75rem] text-end',
+          // cell padding; the rest goes to the Tracker URL column.
+          th: 'w-[13.25rem] text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
-          // inset gives the pill the other columns' gutter (24 to 32px) after Access.
-          td: 'whitespace-nowrap py-1.5 ps-4 pe-2 text-end',
+          // inset gives the pill a 24px gutter after Access.
+          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end',
         },
       },
       cell: ({ row }) => {

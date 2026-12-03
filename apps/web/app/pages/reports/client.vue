@@ -405,7 +405,9 @@ async function onExport() {
             @retry="refreshPresets()"
           />
 
-          <!-- Who the report is for and from. -->
+          <!-- Who the report is for and from, then what goes into the PDF and how it reads, at the
+               form's one field gap and with no rule between: the footer band is the card's one
+               divider. -->
           <div class="space-y-4">
             <UFormField :label="t('clientReport.presetLabel')" name="preset">
               <div class="flex items-center gap-1">
@@ -465,12 +467,13 @@ async function onExport() {
               />
             </UFormField>
 
-            <!-- A quiet hint under the field says where the text goes; the optional note sits on
-                 the hint's usual right edge. -->
+            <!-- A quiet hint close under the field says where the text goes; the optional note
+                 sits on the hint's usual right edge. -->
             <UFormField
               :label="t('clientReport.contractorDetailsLabel')"
               name="contractorDetails"
               :help="t('clientReport.contractorDetailsHint')"
+              :ui="{ help: 'mt-0.5' }"
               data-testid="client-report-contractor-details-field"
             >
               <template #hint>
@@ -488,11 +491,7 @@ async function onExport() {
                 data-testid="client-report-contractor-details"
               />
             </UFormField>
-          </div>
 
-          <!-- What goes into the PDF and how it reads, 24px below who it is for (the body's gap),
-               with no rule between: the footer band is the card's one divider. -->
-          <div class="space-y-4">
             <UFormField :label="t('clientReport.trackersLabel')" name="trackerIds">
               <UCheckboxGroup
                 v-if="trackerItems.length > 0"
