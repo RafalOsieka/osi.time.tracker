@@ -6,10 +6,8 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
  * Colours come from the theme's tokens (docs/agents/ui-guidelines.md, Styles): no palette shade,
  * black or white, hex value or colour function in a class, wherever a class string is written
  * (`class`, `:ui`, a string in a variable, the `class` of an `h()` call). A disable comment for the
- * rule, in the script or the template, fails too. The colours that predate the rule are counted per
- * file in `eslint-suppressions.json` (`eslint --suppress-rule`), one at the root and one in
- * `apps/extension`, which CI also lints on its own, so only new ones fail. After fixing one, run
- * `pnpm exec eslint . --prune-suppressions` in the same directory to lower the count.
+ * rule, in the script or the template, fails too. No colour is exempt: a colour the tokens lack
+ * becomes a token in the theme (`packages/ui-theme/src/theme.css`, or one app's `main.css`).
  */
 
 // The utilities a colour class can start with, after any variants (`dark:`, `hover:`, ...).

@@ -209,11 +209,7 @@ async function onSaveStartedAt() {
 <template>
   <div
     class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-[0.625rem] ps-3 pe-1.5 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
-    :class="
-      isRunning
-        ? 'bg-primary-50/55 ring-primary-200 dark:bg-primary-950/30 dark:ring-primary-800/70'
-        : 'bg-default ring-accented'
-    "
+    :class="isRunning ? 'bg-running ring-running-ring' : 'bg-default ring-accented'"
     data-testid="app-timer"
   >
     <!--
@@ -385,10 +381,6 @@ async function onSaveStartedAt() {
         variant="solid"
         class="size-7 justify-center rounded-full"
         :ui="{ leadingIcon: 'size-4' }"
-        :class="
-          isRunning &&
-          'bg-(--ui-color-error-500) hover:bg-(--ui-color-error-600) dark:bg-(--ui-color-error-600) dark:hover:bg-(--ui-color-error-500)'
-        "
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"
         :color="isRunning ? 'error' : 'primary'"

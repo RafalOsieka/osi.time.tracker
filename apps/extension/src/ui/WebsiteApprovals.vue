@@ -75,8 +75,7 @@ const pendingTrackers = computed(() =>
 );
 const confirmOpen = shallowRef(false);
 /** The remove tile stays pressed while its confirmation is open, like the web app's tiles. */
-const PRESSED =
-  'bg-error/20 ring-1 ring-error/40 ring-inset dark:bg-red-900/85 dark:ring-red-400/60';
+const PRESSED = 'ring ring-inset ring-error/50';
 
 function requestRevoke(website: string): void {
   if (!destinations.some((item) => item.websiteOrigin === website)) {

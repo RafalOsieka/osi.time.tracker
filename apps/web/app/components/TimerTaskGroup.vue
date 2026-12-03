@@ -398,10 +398,6 @@ async function unlinkRemoteIssue() {
           size="md"
           :color="isLive ? 'error' : 'primary'"
           class="size-8 justify-center"
-          :class="
-            isLive &&
-            'dark:bg-(--ui-color-error-600) dark:hover:bg-(--ui-color-error-500) dark:active:bg-(--ui-color-error-500)'
-          "
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="actionLabel"
           :aria-pressed="isLive"

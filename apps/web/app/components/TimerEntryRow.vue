@@ -278,7 +278,7 @@ async function onDelete() {
           square
           size="sm"
           color="error"
-          class="size-7 justify-center dark:text-red-300"
+          class="size-7 justify-center"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="t('timerView.entryRow.deleteLabel')"
           :loading="deleting"

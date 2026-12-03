@@ -72,7 +72,7 @@ Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `Ta
 - Text: `text-highlighted` titles, values and a table's first column; `text-default` body; `text-toned` a confirmation's description; `text-muted` secondary lines, help and captions; `text-dimmed` zeros and placeholders.
 - Surfaces: the canvas `bg-(--app-canvas)` comes from the layout; `panel` and `UCard` for blocks on it; `bg-wash` for a selected item and an icon chip (`rounded-md`, `components/StatCard.vue`), `bg-wash/60` for a list mark (`TrackerTypeMark`); `bg-elevated` and `bg-accented` belong to floating surfaces, which `app.config.ts` already styles. `border-default` / `ring-default` for dividers and surface edges, `border-accented` for control outlines (3:1).
 - Meaning: `primary` (cyan) the main action, links, selection and focus; `success` what is done or working (a Sent row, a linked Remote log, the extension connected); `error` destructive actions and refusals; `warning` (amber) what needs attention and failed loads; `neutral` everything else. Charts take `chart-1`…`chart-6`, `chart-other`, `chart-no-project`; heatmaps `heat-0`…`heat-4` (`assets/css/main.css`).
-- Colours come only from these tokens: no palette shade (`bg-cyan-100`, `text-red-600`, `bg-(--ui-color-primary-900)`), `white`, `black`, hex or `oklch(...)` in a class. ESLint fails them, and any disable comment for its rule (`tools/eslint/theme-colours.mjs`); the ones that predate the rule are counted in `eslint-suppressions.json` and `apps/extension/eslint-suppressions.json`, so don't copy a colour from those files.
+- Colours come only from these tokens: no palette shade (`bg-cyan-100`, `text-red-600`, `bg-(--ui-color-primary-900)`), `white`, `black`, hex or `oklch(...)` in a class. ESLint fails them, and any disable comment for its rule (`tools/eslint/theme-colours.mjs`); a colour the tokens lack is a new token, asked for first.
 - Sizes come from the Tailwind scale and two theme sizes: `text-caption` (13 px: captions, figure labels, secondary row text) and `text-title` (a page's `h1`, in `PageHeader`). No arbitrary `text-[…]`; a new size is a `--text-*` token in `theme.css` and in `tv` in `nuxt-ui.ts`, or Nuxt UI components drop it. Durations and figures are `font-mono tabular-nums`.
 - Don't repeat what the theme (`app.config.ts`, `main.css`, `packages/ui-theme`) sets: control corners (`--ui-radius`), the table's header and row style, the dialog footer, the alert look, the soft and solid button tints, and the lighter font weights of dark mode.
 - Icons: Lucide (`i-lucide-*`), through a component's `icon` prop or `UIcon` at `size-4` or `size-5`.
@@ -94,8 +94,7 @@ Not to copy:
 
 - `pages/sync/[date].vue` beyond its `UAlert`: 1,200 lines shaped by Remote Sync's rules.
 - `components/TrackerImportDialog.vue`, `components/RemoteIssuePicker.vue`, `components/TaskTitleInput.vue`, `components/ProjectFormDialog.vue`'s catalog fallback: one-of-a-kind flows.
-- `components/AppTimer.vue`: palette colours outside the tokens, in the baseline.
-- `pages/reports/monthly.vue`: a raw colour for zeros and a grouped header lifted into place with `-top-[1.125rem]`.
+- `pages/reports/monthly.vue`: a grouped header lifted into place with `-top-[1.125rem]`.
 
 ## Content and translations
 

@@ -7,12 +7,15 @@
 @import '@osi/time-tracker-ui-theme/theme.css';
 
 /*
- * The sidebar sits a shade below the page in both themes. A solid primary button held down while
- * the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays clear under the dialog's
- * scrim: a deeper fill with a lighter inset ring in light mode, and in dark mode a deeper fill with
- * a dark ring, so it still reads as a filled button.
+ * The sidebar sits a shade below the page in both themes. The top-bar timer's field takes a light
+ * cyan tint and ring while a Time entry runs (`bg-running`, `ring-running-ring`). A solid primary
+ * button held down while the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays
+ * clear under the dialog's scrim: a deeper fill with a lighter inset ring in light mode, and in
+ * dark mode a deeper fill with a dark ring, so it still reads as a filled button.
  */
 @theme inline {
+  --color-running: var(--app-running);
+  --color-running-ring: var(--app-running-ring);
   --color-pressed: var(--app-pressed);
   --color-pressed-ring: var(--app-pressed-ring);
 }
@@ -21,12 +24,16 @@
   --app-surface-sidebar: oklch(94.9% 0.011 255);
   --app-pressed: var(--ui-color-primary-900);
   --app-pressed-ring: var(--ui-color-primary-300);
+  --app-running: color-mix(in oklab, var(--ui-color-primary-50) 55%, transparent);
+  --app-running-ring: var(--ui-color-primary-200);
 }
 
 .dark {
   --app-surface-sidebar: oklch(19.2% 0.017 262);
   --app-pressed: var(--ui-color-primary-600);
   --app-pressed-ring: var(--ui-color-primary-900);
+  --app-running: color-mix(in oklab, var(--ui-color-primary-950) 30%, transparent);
+  --app-running-ring: color-mix(in oklab, var(--ui-color-primary-800) 70%, transparent);
 }
 
 /*

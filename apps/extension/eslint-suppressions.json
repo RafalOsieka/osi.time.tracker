@@ -1,7 +1,0 @@
-{
-  "src/ui/WebsiteApprovals.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 2
-    }
-  }
-}
