@@ -4,12 +4,12 @@ How the end-to-end suites under `apps/web/test/e2e` are organized and run, and h
 
 ## Suites
 
-| Directory                | Vitest project | Runtime                      | Owns                                           |
-| ------------------------ | -------------- | ---------------------------- | ---------------------------------------------- |
-| `apps/web/test/e2e/db/`  | `e2e-db`       | Postgres only                | Migrator, schema, historical SQL, server utils |
-| `apps/web/test/e2e/api/` | `e2e-api`      | HTTP + Nuxt + Postgres       | Server contracts (`apps/web/server/api`)       |
-| `apps/web/test/e2e/ui/`  | `e2e-ui`       | Playwright + Nuxt + Postgres | Journeys, SSR, production wiring               |
-| `apps/web/test/nuxt/`    | `nuxt`         | happy-dom, mocked fetch      | Component behavior for given data (not e2e)    |
+| Directory | Vitest project | Runtime | Owns |
+| --- | --- | --- | --- |
+| `apps/web/test/e2e/db/` | `e2e-db` | Postgres only | Migrator, schema, historical SQL, server utils |
+| `apps/web/test/e2e/api/` | `e2e-api` | HTTP + Nuxt + Postgres | Server contracts (`apps/web/server/api`) |
+| `apps/web/test/e2e/ui/` | `e2e-ui` | Playwright + Nuxt + Postgres | Journeys, SSR, production wiring |
+| `apps/web/test/nuxt/` | `nuxt` | happy-dom, mocked fetch | Component behavior for given data (not e2e) |
 
 Shared code lives in `apps/web/test/e2e/harness/` (global setup, database provisioning, server boot, coverage) and `apps/web/test/e2e/helpers/` (seeding, login and similar).
 
@@ -108,11 +108,11 @@ Do not weaken or skip the failing test, and do not settle on `NUXT_TEST_DEV=1`; 
 
 No suite talks to a real OpenProject or Redmine:
 
-| Layer   | What exists                                                                                     |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| Unit    | Adapter and client tests in `packages/remote-trackers` with mocked `fetch`                      |
-| API e2e | Tracker, sync and export contracts; removed `/api/remote/*` routes assert 404                   |
-| UI e2e  | Playwright `page.route` stubs of the tracker APIs                                               |
-| Manual  | Local trackers from [`development.md`](./development.md#local-trackers-openproject-and-redmine) |
+| Layer | What exists |
+| --- | --- |
+| Unit | Adapter and client tests in `packages/remote-trackers` with mocked `fetch` |
+| API e2e | Tracker, sync and export contracts; removed `/api/remote/*` routes assert 404 |
+| UI e2e | Playwright `page.route` stubs of the tracker APIs |
+| Manual | Local trackers from [`development.md`](./development.md#local-trackers-openproject-and-redmine) |
 
 A round trip (search a real issue, export time, assert the remote log) would need its own opt-in suite, e.g. `test:e2e:trackers` gated by an env flag with one smoke test per provider. Keep it out of the default `api`/`ui` jobs: those stacks are slow and stateful.

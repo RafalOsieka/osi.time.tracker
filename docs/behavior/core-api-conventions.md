@@ -2,18 +2,13 @@
 
 ## Purpose
 
-Define the single, shared boundary contract every server API route honors —
-authentication, CSRF protection, the translated error contract, strict per-user
-isolation, and boundary validation with ISO serialization — so domain capabilities can
-reference these conventions instead of restating them per capability.
+Define the single, shared boundary contract every server API route honors — authentication, CSRF protection, the translated error contract, strict per-user isolation, and boundary validation with ISO serialization — so domain capabilities can reference these conventions instead of restating them per capability.
 
 ## Requirements
 
 ### Requirement: Authenticated server routes
 
-Every server API route that reads or mutates user-scoped data SHALL resolve the
-authenticated user before performing any other work. A request without a valid
-session SHALL be rejected with HTTP 401 and SHALL NOT read or mutate any data.
+Every server API route that reads or mutates user-scoped data SHALL resolve the authenticated user before performing any other work. A request without a valid session SHALL be rejected with HTTP 401 and SHALL NOT read or mutate any data.
 
 #### Scenario: Unauthenticated request rejected
 
@@ -27,9 +22,7 @@ session SHALL be rejected with HTTP 401 and SHALL NOT read or mutate any data.
 
 ### Requirement: CSRF-guarded mutating endpoints
 
-Mutating endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) SHALL be CSRF-protected
-using the mechanism defined in `core-authentication`, and the client SHALL
-send a valid CSRF token with every mutating request.
+Mutating endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) SHALL be CSRF-protected using the mechanism defined in `core-authentication`, and the client SHALL send a valid CSRF token with every mutating request.
 
 #### Scenario: Missing CSRF token rejected
 
@@ -43,11 +36,7 @@ send a valid CSRF token with every mutating request.
 
 ### Requirement: Translation-key error contract
 
-API errors SHALL use the `{ messageKey, params }` contract and SHALL NOT return
-rendered, human-readable text; clients translate `messageKey`. `params`, when
-present, SHALL hold only `string`, `number` or `boolean` values. A body that fails
-validation SHALL be rejected with HTTP 422. Server or network failures SHALL
-surface client-side as a Toast.
+API errors SHALL use the `{ messageKey, params }` contract and SHALL NOT return rendered, human-readable text; clients translate `messageKey`. `params`, when present, SHALL hold only `string`, `number` or `boolean` values. A body that fails validation SHALL be rejected with HTTP 422. Server or network failures SHALL surface client-side as a Toast.
 
 #### Scenario: Validation failure returns 422 with a messageKey
 
@@ -104,12 +93,7 @@ Each route SHALL parse its request body through one schema shared with the clien
 
 ### Requirement: Strict per-user isolation
 
-Every read and write SHALL be scoped to the authenticated user's id. A **well-formed**
-resource id (project, task, tracker, entry or any other) belonging to another user, or
-a well-formed id that is unknown, SHALL resolve to HTTP 404 without confirming the
-resource's existence. A **malformed** identifier in a request body — one that is not an
-RFC-strict UUID — SHALL be rejected with HTTP 422 and the `{ messageKey, params }`
-contract before any data access occurs.
+Every read and write SHALL be scoped to the authenticated user's id. A **well-formed** resource id (project, task, tracker, entry or any other) belonging to another user, or a well-formed id that is unknown, SHALL resolve to HTTP 404 without confirming the resource's existence. A **malformed** identifier in a request body — one that is not an RFC-strict UUID — SHALL be rejected with HTTP 422 and the `{ messageKey, params }` contract before any data access occurs.
 
 #### Scenario: Foreign or unknown id
 
@@ -133,9 +117,7 @@ contract before any data access occurs.
 
 ### Requirement: Boundary validation and ISO serialization
 
-Each route SHALL validate its request body and, when it reads them, its query
-parameters through one schema defined once and shared with the client, and SHALL
-emit all timestamps as ISO 8601 strings.
+Each route SHALL validate its request body and, when it reads them, its query parameters through one schema defined once and shared with the client, and SHALL emit all timestamps as ISO 8601 strings.
 
 #### Scenario: Timestamps serialized as ISO strings
 

@@ -13,8 +13,7 @@ The application SHALL provide a private Remote Sync page for one day, reached fr
 #### Scenario: Open the Remote Sync page for a day
 
 - **WHEN** an authenticated user activates the Remote Sync action on a Timer-view day
-- **THEN** the application SHALL navigate to the Remote Sync page for that date and list every Task
-  with entries on that day, including a read-only "(no task)" bucket when untitled entries exist
+- **THEN** the application SHALL navigate to the Remote Sync page for that date and list every Task with entries on that day, including a read-only "(no task)" bucket when untitled entries exist
 
 #### Scenario: Day with no entries
 
@@ -29,8 +28,7 @@ The application SHALL provide a private Remote Sync page for one day, reached fr
 #### Scenario: Unauthenticated access is redirected
 
 - **WHEN** an unauthenticated visitor requests the Remote Sync page
-- **THEN** the global guard SHALL redirect to `/login` with the page as the redirect target before
-  any protected markup is sent
+- **THEN** the global guard SHALL redirect to `/login` with the page as the redirect target before any protected markup is sent
 
 ### Requirement: Explicit per-row state with stated reason
 
@@ -161,14 +159,12 @@ For each otherwise manageable row the page SHALL fetch activities once per activ
 #### Scenario: Successful empty response prevents export
 
 - **WHEN** the scope-scoped fetch succeeds with no activities
-- **THEN** affected rows SHALL be read-only with a stated reason that no activity is available and
-  their time will not be pushed to the remote system
+- **THEN** affected rows SHALL be read-only with a stated reason that no activity is available and their time will not be pushed to the remote system
 
 #### Scenario: Options fetch fails and can be retried
 
 - **WHEN** an activities request fails because of credentials, CORS, or network conditions
-- **THEN** affected rows SHALL show an accessible retry action and SHALL NOT be classified as having
-  no activities
+- **THEN** affected rows SHALL show an accessible retry action and SHALL NOT be classified as having no activities
 
 #### Scenario: Retrying a shared scope updates all its rows
 
@@ -264,34 +260,27 @@ The header SHALL hold a stable translated title and a compact day switcher — p
 #### Scenario: Header presents the compact day switcher and primary action
 
 - **WHEN** the user opens the Remote Sync page
-- **THEN** the header SHALL show the stable page title, previous-day action, the date label in the
-  Timer view's day-heading form (full weekday, day, month name and year, `core-i18n`),
-  next-day action, and Export action, without a date in the title
+- **THEN** the header SHALL show the stable page title, previous-day action, the date label in the Timer view's day-heading form (full weekday, day, month name and year, `core-i18n`), next-day action, and Export action, without a date in the title
 
 #### Scenario: Jump to an arbitrary date
 
 - **WHEN** the user activates the date label and picks a date in the calendar grid
-- **THEN** the popover SHALL close and the page SHALL navigate to that date, including dates with no
-  time entries
+- **THEN** the popover SHALL close and the page SHALL navigate to that date, including dates with no time entries
 
 #### Scenario: Calendar opens on the displayed day
 
 - **WHEN** the user activates the date label while viewing `2026-09-07`
-- **THEN** the calendar SHALL show September 2026 with the 7th selected, and picking the 7th again
-  SHALL close the popover without navigating or reloading
+- **THEN** the calendar SHALL show September 2026 with the 7th selected, and picking the 7th again SHALL close the popover without navigating or reloading
 
 #### Scenario: Calendar is keyboard operable
 
 - **WHEN** a keyboard user opens the calendar from the date label
-- **THEN** focus SHALL move into the grid, arrow keys SHALL move between days (crossing month
-  boundaries), Enter SHALL navigate to the focused day, and Escape SHALL close the popover without
-  navigating
+- **THEN** focus SHALL move into the grid, arrow keys SHALL move between days (crossing month boundaries), Enter SHALL navigate to the focused day, and Escape SHALL close the popover without navigating
 
 #### Scenario: Date label remains usable in narrow layouts
 
 - **WHEN** the page is viewed at a supported narrow viewport
-- **THEN** the date label SHALL shorten to an abbreviated weekday and month, and it and the adjacent
-  navigation and Export controls SHALL remain legible and operable
+- **THEN** the date label SHALL shorten to an abbreviated weekday and month, and it and the adjacent navigation and Export controls SHALL remain legible and operable
 
 ### Requirement: Navigating to another day
 
@@ -310,8 +299,7 @@ Navigating SHALL change the page's date route, recompute the day boundary in the
 #### Scenario: Review state does not carry over
 
 - **WHEN** the user has overridden an export duration and then navigates to another day
-- **THEN** the new day's rows SHALL be derived from their own data with default selections and no
-  inherited override
+- **THEN** the new day's rows SHALL be derived from their own data with default selections and no inherited override
 
 ### Requirement: Remote log context includes the log comment
 

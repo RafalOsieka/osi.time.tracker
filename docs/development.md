@@ -42,10 +42,10 @@ pnpm trackers:seed --reset                # delete fixture remote logs first, th
 
 `pnpm trackers:seed` waits for both healthchecks, makes the `admin` accounts usable without any UI step (Redmine does this on boot; the OpenProject API token is installed through `rails runner`), removes OpenProject's demo projects and seeds the fixture. It is idempotent: a re-run creates only what is missing and never touches projects, issues or logs you made by hand. It ends by printing what to paste into the OSI tracker form:
 
-| Tracker     | URL                     | Login           | API key (from `.env`)     | Sent as                    |
-| ----------- | ----------------------- | --------------- | ------------------------- | -------------------------- |
-| Redmine     | `http://localhost:8091` | `admin`/`admin` | `REDMINE_DEV_API_KEY`     | `X-Redmine-API-Key` header |
-| OpenProject | `http://localhost:8090` | `admin`/`admin` | `OPENPROJECT_DEV_API_KEY` | HTTP Basic, user `apikey`  |
+| Tracker | URL | Login | API key (from `.env`) | Sent as |
+| --- | --- | --- | --- | --- |
+| Redmine | `http://localhost:8091` | `admin`/`admin` | `REDMINE_DEV_API_KEY` | `X-Redmine-API-Key` header |
+| OpenProject | `http://localhost:8090` | `admin`/`admin` | `OPENPROJECT_DEV_API_KEY` | HTTP Basic, user `apikey` |
 
 Both keys are valid only on these local instances. Ports and secrets can be overridden with the `OPENPROJECT_*` / `REDMINE_*` variables in `.env`.
 

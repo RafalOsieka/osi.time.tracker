@@ -8,10 +8,7 @@ One provider-neutral contract that every tracker adapter (OpenProject, Redmine) 
 
 ### Requirement: Neutral remote-tracker adapter operation set
 
-The system SHALL define one provider-neutral remote-tracker adapter contract implemented by every
-provider. It SHALL expose issue title search, exact issue-ID lookup, remote project catalog listing, activity options, current-account
-resolution, same-day remote-log fetch, date-range remote-log fetch, time-entry creation, and time-entry
-deletion. Operations SHALL use adapter-neutral DTOs and callers SHALL NOT branch on provider type.
+The system SHALL define one provider-neutral remote-tracker adapter contract implemented by every provider. It SHALL expose issue title search, exact issue-ID lookup, remote project catalog listing, activity options, current-account resolution, same-day remote-log fetch, date-range remote-log fetch, time-entry creation, and time-entry deletion. Operations SHALL use adapter-neutral DTOs and callers SHALL NOT branch on provider type.
 
 #### Scenario: Every provider adapter satisfies the operation set
 
@@ -178,10 +175,7 @@ Title search and exact lookup SHALL return the same neutral result: issue id, is
 
 ### Requirement: Execution-mode equivalence is a contract invariant
 
-The contract SHALL behave equivalently under authorized client and extension execution for every
-operation, except for extension-specific setup failures. Client mode SHALL call the tracker directly;
-extension mode SHALL delegate to the same provider implementation in the approved extension. Tracker
-requests and credentials SHALL NOT pass through the server.
+The contract SHALL behave equivalently under authorized client and extension execution for every operation, except for extension-specific setup failures. Client mode SHALL call the tracker directly; extension mode SHALL delegate to the same provider implementation in the approved extension. Tracker requests and credentials SHALL NOT pass through the server.
 
 #### Scenario: Same operation yields identical results across modes
 
@@ -200,9 +194,7 @@ requests and credentials SHALL NOT pass through the server.
 
 ### Requirement: Provider-neutral time-entry deletion
 
-Deletion SHALL target one remote log ID and distinguish confirmed deletion, not found, rejected requests,
-and unknown outcomes. A not-found result SHALL be safe for idempotent local cleanup. Connection loss or an
-unparseable response after sending the request SHALL NOT be treated as confirmed deletion.
+Deletion SHALL target one remote log ID and distinguish confirmed deletion, not found, rejected requests, and unknown outcomes. A not-found result SHALL be safe for idempotent local cleanup. Connection loss or an unparseable response after sending the request SHALL NOT be treated as confirmed deletion.
 
 #### Scenario: Entry is deleted
 

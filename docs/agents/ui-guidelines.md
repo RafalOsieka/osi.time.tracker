@@ -23,31 +23,31 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 
 ## Components
 
-| Component                                               | Use for                                                                                                                | Not for                                                  | Source                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------- |
-| `PageHeader`                                            | The `h1` row every page opens with; page controls in its slot                                                          | A list page's create button: `TableHeader`               | `components/PageHeader.vue`           |
-| `TableHeader`                                           | A list page's title and its create button; `quiet` while `EmptyState` shows, `pressed` while the create dialog is open | Other header actions                                     | `components/TableHeader.vue`          |
-| `EmptyState`                                            | A page with nothing yet at all (no Projects, never tracked): a card with one call to action                            | Nothing in the chosen period or day: a `text-muted` line | `components/EmptyState.vue`           |
-| `UTable`                                                | A flat list of records in fixed columns                                                                                | Rows that group, expand or edit in place: `ColumnList`   | `pages/projects.vue`                  |
-| `ColumnList`, `ColumnRow`, `ColumnCell`, `ColumnDetail` | Rows that group, expand and edit in place, with aligned columns                                                        | A flat record list: `UTable`                             | `components/ColumnList.vue`           |
-| `RowActions`                                            | Edit and Delete (and one extra action) at the end of a table row                                                       | Actions outside a table row                              | `components/RowActions.vue`           |
-| `useAppConfirm()`                                       | Asking before an action that deletes or cannot be undone                                                               | A `UModal` of the screen's own for a yes or no           | `composables/use-app-confirm.ts`      |
-| `useAppToast()`                                         | An action's outcome: `success(...)`, `error(t(messageKey))`                                                            | What must stay on screen; `useToast()` directly          | `composables/use-app-toast.ts`        |
-| `UModal` + `UForm` + `FormDialogFooter`                 | Creating or editing a record                                                                                           | A confirmation: `useAppConfirm()`                        | `components/TrackerFormDialog.vue`    |
-| `UAlert` `warning` `subtle`                             | A failed load, or a condition the page must explain, with its Retry                                                    | An action's failure: a toast                             | `pages/sync/[date].vue`               |
-| `StatCard`                                              | One summary figure with its label and an optional caption                                                              | Any other card                                           | `components/StatCard.vue`             |
-| `PeriodStepper` + `PeriodLabel`                         | Stepping through days, months or periods in a page header                                                              |                                                          | `pages/reports/monthly.vue`           |
-| `UInputDate` (`range` for two ends)                     | Dates                                                                                                                  | `<input type="date">`                                    | `components/TimerAddEntryDialog.vue`  |
-| `TimeField`                                             | Clock times                                                                                                            | `UInputTime` directly                                    | `components/TimeField.vue`            |
-| `DurationInput`                                         | Durations typed as text                                                                                                |                                                          | `components/DurationInput.vue`        |
-| `InlineEditText`                                        | Click-to-edit text in a row                                                                                            | A `UButton` styled as text                               | `components/InlineEditText.vue`       |
-| `UButton` + `UPopover :modal="false"`                   | A picker inside a row (Project, activity)                                                                              | `USelect` in a row: its overlay swallows the first click | `components/TimerTaskGroup.vue`       |
-| `USelect`, `USelectMenu` `searchable`                   | A choice in a form; `USelectMenu` for long lists                                                                       | A picker inside a row                                    | `pages/profile.vue`                   |
-| `UTooltip`                                              | The name of an icon-only control; why a control is disabled                                                            | The `title` attribute; repeating a visible label         | `components/RowActions.vue`           |
-| `OverflowTooltip`                                       | Text that may be cut short                                                                                             | Text that always fits                                    | `components/OverflowTooltip.vue`      |
-| `TrackerTypeMark`                                       | Before a Tracker's or Project's name ("OP", "RM", a laptop for a local Project)                                        | The extension: `TrackerMark`                             | `components/TrackerTypeMark.vue`      |
-| `TimeZoneNote`                                          | The zone a form's clock times are in                                                                                   |                                                          | `components/TimeZoneNote.vue`         |
-| `AlertBody` (extension)                                 | An alert message whose line breaks start short paragraphs                                                              |                                                          | `apps/extension/src/ui/AlertBody.vue` |
+| Component | Use for | Not for | Source |
+| --- | --- | --- | --- |
+| `PageHeader` | The `h1` row every page opens with; page controls in its slot | A list page's create button: `TableHeader` | `components/PageHeader.vue` |
+| `TableHeader` | A list page's title and its create button; `quiet` while `EmptyState` shows, `pressed` while the create dialog is open | Other header actions | `components/TableHeader.vue` |
+| `EmptyState` | A page with nothing yet at all (no Projects, never tracked): a card with one call to action | Nothing in the chosen period or day: a `text-muted` line | `components/EmptyState.vue` |
+| `UTable` | A flat list of records in fixed columns | Rows that group, expand or edit in place: `ColumnList` | `pages/projects.vue` |
+| `ColumnList`, `ColumnRow`, `ColumnCell`, `ColumnDetail` | Rows that group, expand and edit in place, with aligned columns | A flat record list: `UTable` | `components/ColumnList.vue` |
+| `RowActions` | Edit and Delete (and one extra action) at the end of a table row | Actions outside a table row | `components/RowActions.vue` |
+| `useAppConfirm()` | Asking before an action that deletes or cannot be undone | A `UModal` of the screen's own for a yes or no | `composables/use-app-confirm.ts` |
+| `useAppToast()` | An action's outcome: `success(...)`, `error(t(messageKey))` | What must stay on screen; `useToast()` directly | `composables/use-app-toast.ts` |
+| `UModal` + `UForm` + `FormDialogFooter` | Creating or editing a record | A confirmation: `useAppConfirm()` | `components/TrackerFormDialog.vue` |
+| `UAlert` `warning` `subtle` | A failed load, or a condition the page must explain, with its Retry | An action's failure: a toast | `pages/sync/[date].vue` |
+| `StatCard` | One summary figure with its label and an optional caption | Any other card | `components/StatCard.vue` |
+| `PeriodStepper` + `PeriodLabel` | Stepping through days, months or periods in a page header |  | `pages/reports/monthly.vue` |
+| `UInputDate` (`range` for two ends) | Dates | `<input type="date">` | `components/TimerAddEntryDialog.vue` |
+| `TimeField` | Clock times | `UInputTime` directly | `components/TimeField.vue` |
+| `DurationInput` | Durations typed as text |  | `components/DurationInput.vue` |
+| `InlineEditText` | Click-to-edit text in a row | A `UButton` styled as text | `components/InlineEditText.vue` |
+| `UButton` + `UPopover :modal="false"` | A picker inside a row (Project, activity) | `USelect` in a row: its overlay swallows the first click | `components/TimerTaskGroup.vue` |
+| `USelect`, `USelectMenu` `searchable` | A choice in a form; `USelectMenu` for long lists | A picker inside a row | `pages/profile.vue` |
+| `UTooltip` | The name of an icon-only control; why a control is disabled | The `title` attribute; repeating a visible label | `components/RowActions.vue` |
+| `OverflowTooltip` | Text that may be cut short | Text that always fits | `components/OverflowTooltip.vue` |
+| `TrackerTypeMark` | Before a Tracker's or Project's name ("OP", "RM", a laptop for a local Project) | The extension: `TrackerMark` | `components/TrackerTypeMark.vue` |
+| `TimeZoneNote` | The zone a form's clock times are in |  | `components/TimeZoneNote.vue` |
+| `AlertBody` (extension) | An alert message whose line breaks start short paragraphs |  | `apps/extension/src/ui/AlertBody.vue` |
 
 Components not listed belong to one screen (`Dashboard*`, `Timer*`, `Sync*`, `TaskTitleInput`, `RemoteIssuePicker`, the dialogs, `App*`); reuse one only for what it already shows.
 

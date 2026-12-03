@@ -2,16 +2,13 @@
 
 ## Purpose
 
-Define how users reconcile remote logs with local export records by explicitly matching or
-deleting remote logs from the per-day Remote Sync review.
+Define how users reconcile remote logs with local export records by explicitly matching or deleting remote logs from the per-day Remote Sync review.
 
 ## Requirements
 
 ### Requirement: Tracker-scoped remote-log identity
 
-The system SHALL identify a remote log by the user's tracker and remote log ID together. A remote
-log SHALL be matched to at most one local export in a workspace, and all reconciliation operations SHALL
-verify ownership of the tracker, task, day, and remote issue.
+The system SHALL identify a remote log by the user's tracker and remote log ID together. A remote log SHALL be matched to at most one local export in a workspace, and all reconciliation operations SHALL verify ownership of the tracker, task, day, and remote issue.
 
 #### Scenario: Same provider ID on different trackers
 
@@ -30,8 +27,7 @@ For a linked task, the Remote Sync details SHALL label fetched current-account r
 #### Scenario: Eligible remote log is matched
 
 - **WHEN** the user confirms matching an eligible Unmatched remote log
-- **THEN** the export record SHALL cover all completed entries for that task/day and the remote log SHALL
-  become Matched without a remote write
+- **THEN** the export record SHALL cover all completed entries for that task/day and the remote log SHALL become Matched without a remote write
 
 #### Scenario: Remote duration differs from local duration
 
@@ -45,10 +41,7 @@ For a linked task, the Remote Sync details SHALL label fetched current-account r
 
 ### Requirement: Matched remote log can be deleted with its export record
 
-The user SHALL be able to confirm deletion of a Matched remote log after seeing its remote ID, duration, issue,
-and comment. The application SHALL delete the remote log first and then atomically remove the export
-record and covered-entry associations. A remote not-found response SHALL count as confirmed absence
-and permit local cleanup. Any ambiguous remote result SHALL retain the export record.
+The user SHALL be able to confirm deletion of a Matched remote log after seeing its remote ID, duration, issue, and comment. The application SHALL delete the remote log first and then atomically remove the export record and covered-entry associations. A remote not-found response SHALL count as confirmed absence and permit local cleanup. Any ambiguous remote result SHALL retain the export record.
 
 #### Scenario: Remote deletion succeeds
 

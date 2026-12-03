@@ -19,14 +19,14 @@ Do these in order, so the app is never reachable without the wall.
 1. **Tunnel.** In Cloudflare Zero Trust, create a remotely-managed tunnel and copy its token. Add no public hostname yet.
 2. **Stack secrets**, as the stack's environment variables on the host, never in Git or GitHub:
 
-   | Variable                                                  | Required | Purpose                                                                                                  |
-   | --------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-   | `POSTGRES_PASSWORD`                                       | yes      | Database password. URL-safe (no `@`, `/`, `:`).                                                          |
-   | `NUXT_APP_SECRET`                                         | yes      | 32+ characters; seals the session cookie. Changing it ends every session.                                |
-   | `TUNNEL_TOKEN`                                            | yes      | The tunnel's token.                                                                                      |
-   | `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD`        | no       | The migrator creates this user if it doesn't exist yet. Changing them and redeploying adds another user. |
-   | `BOOTSTRAP_USER_DISPLAY_NAME` / `BOOTSTRAP_USER_TIMEZONE` | no       | Profile of that user. Default to the email local part and `UTC`.                                         |
-   | `CONSOLA_LEVEL`                                           | no       | Server log verbosity, `3` by default. `4` also logs every SQL statement.                                 |
+   | Variable | Required | Purpose |
+   | --- | --- | --- |
+   | `POSTGRES_PASSWORD` | yes | Database password. URL-safe (no `@`, `/`, `:`). |
+   | `NUXT_APP_SECRET` | yes | 32+ characters; seals the session cookie. Changing it ends every session. |
+   | `TUNNEL_TOKEN` | yes | The tunnel's token. |
+   | `BOOTSTRAP_USER_EMAIL` / `BOOTSTRAP_USER_PASSWORD` | no | The migrator creates this user if it doesn't exist yet. Changing them and redeploying adds another user. |
+   | `BOOTSTRAP_USER_DISPLAY_NAME` / `BOOTSTRAP_USER_TIMEZONE` | no | Profile of that user. Default to the email local part and `UTC`. |
+   | `CONSOLA_LEVEL` | no | Server log verbosity, `3` by default. `4` also logs every SQL statement. |
 
    The stack refuses to start without the required three.
 
