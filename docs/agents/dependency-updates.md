@@ -6,18 +6,18 @@ This file holds the rules. Versions held back, and why, belong in the PR body or
 
 ## What moves how
 
-| What                                                                                    | How                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm packages and catalog entries, Nuxt included                                         | `vp update -r --latest`                                                                                                                                                                            |
-| GitHub Actions in `.github/workflows`                                                   | The same run (`update.githubActions` in `pnpm-workspace.yaml`). Each `uses:` stays pinned by commit SHA with a `# vX.Y.Z` comment.                                                                 |
-| `vite-plus`, `vite`, `vitest`, `@vitest/*`, `@voidzero-dev/*`                           | `vp migrate` (see [Vite+](#vite)). Held in `update.ignoreDeps`.                                                                                                                                    |
-| `eslint-plugin-oxlint`                                                                  | By hand, to the oxlint version vite-plus bundles (`vp toolchain oxlint`). Held in `update.ignoreDeps`.                                                                                             |
-| Node and pnpm in `devEngines`                                                           | `vp update -r --latest` moves them within their major. A new major moves only when the user picks it.                                                                                              |
-| `ghcr.io/voidzero-dev/vite-plus` in the `Dockerfile` (`migrator-build` and `build`)     | By hand, to the same version as the `vite-plus` catalog entry.                                                                                                                                     |
-| `cloudflare/cloudflared` in `deploy/osieka-dev/compose.yaml`                            | By hand, to the latest release.                                                                                                                                                                    |
-| `dpage/pgadmin4` in `docker-compose.yml`                                                | By hand, to the latest release.                                                                                                                                                                    |
-| `openproject/openproject` and `redmine` in `docker-compose.yml`                         | Only when the user picks it. They are the trackers the adapters are tested against by hand, and a new version means re-seeding them (`pnpm trackers:seed`).                                        |
-| `node:<major>-alpine` in the `Dockerfile` (`migrator` and `runtime`)                    | Floating tag: patches arrive on every image build. The major follows the Node major in `devEngines`.                                                                                               |
+| What | How |
+| --- | --- |
+| npm packages and catalog entries, Nuxt included | `vp update -r --latest` |
+| GitHub Actions in `.github/workflows` | The same run (`update.githubActions` in `pnpm-workspace.yaml`). Each `uses:` stays pinned by commit SHA with a `# vX.Y.Z` comment. |
+| `vite-plus`, `vite`, `vitest`, `@vitest/*`, `@voidzero-dev/*` | `vp migrate` (see [Vite+](#vite)). Held in `update.ignoreDeps`. |
+| `eslint-plugin-oxlint` | By hand, to the oxlint version vite-plus bundles (`vp toolchain oxlint`). Held in `update.ignoreDeps`. |
+| Node and pnpm in `devEngines` | `vp update -r --latest` moves them within their major. A new major moves only when the user picks it. |
+| `ghcr.io/voidzero-dev/vite-plus` in the `Dockerfile` (`migrator-build` and `build`) | By hand, to the same version as the `vite-plus` catalog entry. |
+| `cloudflare/cloudflared` in `deploy/osieka-dev/compose.yaml` | By hand, to the latest release. |
+| `dpage/pgadmin4` in `docker-compose.yml` | By hand, to the latest release. |
+| `openproject/openproject` and `redmine` in `docker-compose.yml` | Only when the user picks it. They are the trackers the adapters are tested against by hand, and a new version means re-seeding them (`pnpm trackers:seed`). |
+| `node:<major>-alpine` in the `Dockerfile` (`migrator` and `runtime`) | Floating tag: patches arrive on every image build. The major follows the Node major in `devEngines`. |
 | `postgres:<major>-alpine` (both compose files, `apps/web/test/e2e/harness/postgres.ts`) | Floating tag. Never moves its major in an update session: a new Postgres major can't open the old one's volume, so it needs a dump and restore on the live instance and is its own planned change. |
 
 Dependabot alerts are off, so this session is the only security check: `vp pm audit` for npm packages, and the release notes for Actions and images.
