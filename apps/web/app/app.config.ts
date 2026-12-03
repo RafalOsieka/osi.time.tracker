@@ -37,7 +37,7 @@ export default defineAppConfig({
       variants: {
         active: {
           true: {
-            childLink: 'before:bg-primary-100/80 dark:before:bg-primary/12 text-primary',
+            childLink: 'before:bg-wash text-primary',
             childLinkIcon: 'text-primary',
           },
         },
@@ -47,7 +47,7 @@ export default defineAppConfig({
           variant: 'pill',
           active: true,
           highlight: false,
-          class: { link: 'before:bg-primary-100/80 dark:before:bg-primary/12' },
+          class: { link: 'before:bg-wash' },
         },
       ],
     },

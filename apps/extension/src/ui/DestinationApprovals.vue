@@ -237,7 +237,7 @@ function closeForm(): void {
       data-testid="destination-website-required"
     >
       <span
-        class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-100/80 text-primary dark:bg-primary/16"
+        class="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
         aria-hidden="true"
       >
         <UIcon name="i-lucide-lock" class="size-4" />

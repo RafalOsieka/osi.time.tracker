@@ -141,7 +141,7 @@ function closeForm(): void {
         class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-6"
       >
         <span
-          class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-100/50 text-primary dark:bg-primary/10"
+          class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-wash/60 text-primary"
           aria-hidden="true"
         >
           <UIcon name="i-lucide-globe" class="size-3.5" />

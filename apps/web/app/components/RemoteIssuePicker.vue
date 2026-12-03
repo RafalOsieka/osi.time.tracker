@@ -95,8 +95,7 @@ const MODE_UI = {
   item: [
     'relative flex h-8 cursor-pointer items-center border-accented px-3 py-0 text-muted',
     'first-of-type:rounded-s-md last-of-type:rounded-e-md',
-    'has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary-100 has-data-[state=checked]:text-primary',
-    'dark:has-data-[state=checked]:bg-primary/20',
+    'has-data-[state=checked]:border-primary has-data-[state=checked]:bg-wash has-data-[state=checked]:text-primary',
   ].join(' '),
   base: 'not-sr-only absolute inset-0 z-[3] size-auto cursor-pointer rounded-none opacity-0 ring-0',
   label: 'text-xs font-medium text-current',
@@ -595,10 +594,7 @@ onBeforeUnmount(() => {
                       v-for="(part, partIndex) in titleParts(result.title)"
                       :key="partIndex"
                     >
-                      <mark
-                        v-if="part.match"
-                        class="rounded-[3px] bg-primary-100 text-highlighted dark:bg-primary/20"
-                      >
+                      <mark v-if="part.match" class="rounded-[3px] bg-wash text-highlighted">
                         {{ part.text }}
                       </mark>
                       <template v-else>{{ part.text }}</template>

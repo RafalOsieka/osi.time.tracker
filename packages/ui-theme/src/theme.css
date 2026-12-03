@@ -15,6 +15,23 @@
   @apply rounded-xl bg-default ring ring-default dark:bg-muted;
 }
 
+/*
+ * The cyan wash of a selected item and an icon chip (`bg-wash`; a list mark takes `bg-wash/60`):
+ * cyan-100 in light mode, which reads as colour on white where a thin primary tint reads grey, and
+ * a thin primary tint in dark mode.
+ */
+@theme inline {
+  --color-wash: var(--app-wash);
+}
+
+:root {
+  --app-wash: color-mix(in oklab, var(--ui-color-primary-100) 80%, transparent);
+}
+
+.dark {
+  --app-wash: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+}
+
 /* The typefaces: Geist for text, Geist Mono for durations (each app bundles the font files). */
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;

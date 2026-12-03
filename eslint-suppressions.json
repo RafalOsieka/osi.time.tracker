@@ -1,47 +1,12 @@
 {
-  "apps/extension/src/ui/DestinationApprovals.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
-  "apps/extension/src/ui/PopupPage.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 2
-    }
-  },
   "apps/extension/src/ui/WebsiteApprovals.vue": {
     "better-tailwindcss/no-restricted-classes": {
-      "count": 3
-    }
-  },
-  "apps/web/app/components/AppSidebar.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
+      "count": 2
     }
   },
   "apps/web/app/components/AppTimer.vue": {
     "better-tailwindcss/no-restricted-classes": {
-      "count": 9
-    }
-  },
-  "apps/web/app/components/AppUserFooter.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 2
-    }
-  },
-  "apps/web/app/components/EmptyState.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
-  "apps/web/app/components/ExtensionStatusFooter.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
-  "apps/web/app/components/RemoteIssuePicker.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
+      "count": 8
     }
   },
   "apps/web/app/components/StopGlyph.vue": {
@@ -72,11 +37,6 @@
   "apps/web/app/pages/reports/monthly.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 2
-    }
-  },
-  "packages/ui-theme/src/TrackerTypeMark.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
     }
   }
 }

@@ -238,7 +238,7 @@ function openOptions(): void {
         >
           <div class="flex items-start gap-3">
             <span
-              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-100/80 text-primary dark:bg-primary/16"
+              class="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
               aria-hidden="true"
             >
               <UIcon name="i-lucide-globe" class="size-4" />
@@ -295,7 +295,7 @@ function openOptions(): void {
                 class="flex min-h-11 items-center gap-3 px-4 py-2"
               >
                 <span
-                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-100/50 text-primary dark:bg-primary/10"
+                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-wash/60 text-primary"
                   aria-hidden="true"
                 >
                   <UIcon name="i-lucide-globe" class="size-3.5" />

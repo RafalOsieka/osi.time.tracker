@@ -1,17 +1,7 @@
 {
-  "src/ui/DestinationApprovals.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 1
-    }
-  },
-  "src/ui/PopupPage.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 2
-    }
-  },
   "src/ui/WebsiteApprovals.vue": {
     "better-tailwindcss/no-restricted-classes": {
-      "count": 3
+      "count": 2
     }
   }
 }

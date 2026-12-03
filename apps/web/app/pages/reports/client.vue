@@ -572,7 +572,7 @@ async function onExport() {
       >
         <div class="flex items-start gap-3">
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />

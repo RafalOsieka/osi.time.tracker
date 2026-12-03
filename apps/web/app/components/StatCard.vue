@@ -16,7 +16,7 @@ defineProps<{
     <p class="m-0 flex items-center gap-2 text-[0.8125rem]/5 font-medium text-muted">
       <span
         v-if="icon"
-        class="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"
+        class="grid size-6 shrink-0 place-items-center rounded-md bg-wash text-primary"
         aria-hidden="true"
       >
         <UIcon :name="icon" class="size-3.5" />

@@ -132,7 +132,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         :avatar="avatar"
         size="md"
         class="relative w-full min-w-0 cursor-pointer rounded-md py-1 ps-1 pe-7 text-start hover:bg-elevated"
-        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-primary-100/80 dark:bg-primary/12']"
+        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-wash']"
         data-testid="app-user-footer-trigger"
         :ui="{
           root: 'w-full min-w-0',
@@ -170,7 +170,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         square
         :avatar="avatar"
         class="p-1"
-        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-primary-100/80 dark:bg-primary/12']"
+        :class="[SIDEBAR_FOOTER_PRESSED_CLASS, onProfile && 'bg-wash']"
         :ui="{ leadingAvatarSize: 'sm' }"
         :aria-label="primaryLabel || t('layout.logoutButton')"
         data-testid="app-user-footer-trigger"

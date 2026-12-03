@@ -23,7 +23,7 @@ const MARKS = {
     class="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-sm px-1 text-[11px]/none font-semibold tracking-wide"
     :class="
       systemType
-        ? 'bg-primary-100/50 text-primary dark:bg-primary/10'
+        ? 'bg-wash/60 text-primary'
         : 'bg-elevated text-muted ring-1 ring-default ring-inset dark:bg-accented/60'
     "
     aria-hidden="true"

@@ -66,9 +66,7 @@ function reject() {
       <div class="flex items-start gap-3">
         <span
           class="flex size-9 shrink-0 items-center justify-center rounded-md"
-          :class="
-            confirmColor === 'error' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'
-          "
+          :class="confirmColor === 'error' ? 'bg-error/10 text-error' : 'bg-wash text-primary'"
           aria-hidden="true"
         >
           <UIcon :name="chipIcon" class="size-5" />
