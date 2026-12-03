@@ -56,12 +56,12 @@ The application SHALL expose a private `/reports/monthly` page for one calendar 
 
 ### Requirement: Monthly table columns, days, and totals
 
-The monthly timesheet SHALL be a table with a Local column (OSI hours) and, for **every active** tracker the user owns, a group of Exported, Direct and Total columns, shown with `0:00` even when empty; soft-deleted trackers SHALL NOT appear. It SHALL list only days of the month with Local, Exported or Direct hours above zero, plus a totals row summing the visible days per column. Day rows SHALL NOT link to the Timer View or Remote Sync.
+The monthly timesheet SHALL be a table with a Local column (OSI hours, captioned "Tracked time") and, for **every active** tracker the user owns, a group of Exported, Direct and Total columns, shown even when empty; soft-deleted trackers SHALL NOT appear. It SHALL list only days of the month with Local, Exported or Direct hours above zero, plus a totals row summing the visible days per column. Day rows SHALL NOT link to the Timer View or Remote Sync.
 
 #### Scenario: Active tracker with no hours still has columns
 
 - **WHEN** the user owns two active trackers and only one has remote hours in the month
-- **THEN** both tracker groups SHALL be shown and the unused tracker's cells SHALL display `0:00`
+- **THEN** both tracker groups SHALL be shown, the unused tracker's day cells SHALL show the zero dash ("Flagged and zero duration styling"), and its totals-row cells SHALL display `0:00`
 
 #### Scenario: Empty days are omitted
 
@@ -80,7 +80,7 @@ The monthly timesheet SHALL be a table with a Local column (OSI hours) and, for 
 
 ### Requirement: Combined remote-hours summary
 
-The timesheet SHALL show a month-level Remote summary, the sum of all fetched remote log durations across active trackers without an Exported/Direct split, in `H:MM`, beside a Local summary. A failed fetch SHALL NOT count as `0:00`: if every tracker fails, the summary SHALL show the failure state; if some succeed, it SHALL show their sum marked incomplete by color plus tooltip, not color alone.
+The timesheet SHALL show a month-level Remote summary, the sum of all fetched remote log durations across active trackers without an Exported/Direct split, in `H:MM`, beside a Local summary captioned "Tracked time". A failed fetch SHALL NOT count as `0:00`: if every tracker fails, the summary SHALL show the failure state; if some succeed, it SHALL show their sum marked incomplete by color plus tooltip, not color alone.
 
 #### Scenario: Remote summary is all tracker hours combined
 
@@ -157,12 +157,12 @@ After successful fetches the table SHALL flag the duration itself, not via a sta
 #### Scenario: Direct hours flag that duration
 
 - **WHEN** a tracker has Direct hours on a day
-- **THEN** that Direct duration SHALL be semibold warning text with a tooltip stating that remote hours were not exported from the app
+- **THEN** that Direct duration SHALL be flagged in the neutral look, with a tooltip stating that the time is in the tracker but not matched to an export from this app
 
 #### Scenario: Unexported local flags the Local duration
 
 - **WHEN** Local is 8:00, every tracker range fetch succeeded, and every tracker Exported and Direct are 0:00
-- **THEN** the Local duration SHALL be semibold warning text with a tooltip stating local hours did not land on any tracker
+- **THEN** the Local duration SHALL be flagged in the warning look, with a tooltip stating that nothing from that day reached a tracker
 
 #### Scenario: Fetch failure is not treated as unexported
 
@@ -176,21 +176,31 @@ After successful fetches the table SHALL flag the duration itself, not via a sta
 
 ### Requirement: Flagged and zero duration styling
 
-A flagged duration SHALL use warning-colored **semibold** text with an underline, a cue besides color (`ui-accessibility`), with a themed hover and focus tooltip giving the reason (`ui-accessibility`). An unflagged `0:00` SHALL use dimmed text. The table SHALL NOT have an attention column.
+A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-accessibility`), and a themed hover and focus tooltip giving the reason (`ui-accessibility`). A Direct flag SHALL use the neutral look (body color and weight); every other flag, the warning look (warning-colored **semibold**). An unflagged zero SHALL read as a muted "–" in a day row, exposed to screen readers as `0:00`, and as a dimmed `0:00` in the totals row. The table SHALL NOT have an attention column.
 
 #### Scenario: Zero durations recede
 
-- **WHEN** a cell is `0:00` and is not flagged
-- **THEN** that duration SHALL use dimmed text, still at least 4.5:1 against its background, and SHALL NOT use warning styling
+- **WHEN** a day row's cell is zero and is not flagged
+- **THEN** it SHALL show a muted "–", at least 4.5:1 against its background, whose text for screen readers is `0:00`, and SHALL NOT use warning styling
+
+#### Scenario: Totals row keeps its zeros
+
+- **WHEN** a totals-row cell is zero
+- **THEN** it SHALL display a dimmed `0:00`, not a dash
 
 #### Scenario: Flagged durations have a non-color cue
 
 - **WHEN** a cell is flagged
-- **THEN** its duration SHALL be underlined as well as warning-colored and semibold, and its reason SHALL be available from its tooltip on hover and keyboard focus
+- **THEN** its duration SHALL carry a dotted underline in either look, and its reason SHALL be available from its tooltip on hover and keyboard focus
+
+#### Scenario: Direct hours are flagged without alarm
+
+- **WHEN** a Direct cell is flagged
+- **THEN** it SHALL keep the body color and weight with the dotted underline, while a flagged Local cell SHALL be warning-colored and semibold
 
 ### Requirement: Report durations use unpadded `H:MM`
 
-All durations on the monthly timesheet SHALL be displayed as unpadded `H:MM` (examples: `0:00`, `8:00`, `10:05`), with seconds floored to minutes. This format applies to reports only; the Timer View and Remote Sync keep their own.
+All durations on the monthly timesheet SHALL be displayed as unpadded `H:MM` (examples: `0:00`, `8:00`, `10:05`), with seconds floored to minutes. It is the format of every displayed duration in the app (the Timer View, Remote Sync, the Dashboard); only the running time entry's live elapsed time adds seconds (`tracking-timer-widget`, `tracking-timer-view`).
 
 #### Scenario: Hours are unpadded
 
@@ -218,14 +228,14 @@ All user-visible reports copy SHALL come from the `en` and `pl` catalogs in pari
 
 ### Requirement: Timesheet legend explains flagged values
 
-Under the monthly timesheet a legend SHALL explain the flags at a glance: for the Local and Direct columns, what a flagged value there usually means, each keyed by a sample duration in the flag's look, and how to reveal each value's own reason with the pointer or the keyboard. The legend SHALL NOT redefine the columns and SHALL be translated.
+Under the monthly timesheet a legend SHALL explain the flags at a glance: what a warning-look value and a flagged Direct value usually mean, each keyed by a format sample (`h:mm`, `g:mm` in Polish) in that flag's look, and how to reveal each value's own reason with the pointer or the keyboard. The legend SHALL NOT redefine the columns and SHALL be translated.
 
 #### Scenario: Legend under the timesheet
 
 - **WHEN** the monthly timesheet is shown
-- **THEN** a legend under it SHALL say that a flagged Local value means nothing from that day reached a tracker, that a flagged Direct value means time logged in the tracker but not sent from the app, and that hovering a flagged value or moving to it with Tab shows its reason
+- **THEN** a legend under it SHALL say that a warning-look value means no time in any tracker for that day, that a flagged Direct value is in the tracker but not matched to an export, and that hovering an underlined value or moving to it with Tab shows why
 
 #### Scenario: Legend keys look like the flag
 
 - **WHEN** the legend is shown
-- **THEN** each explanation SHALL be keyed by a sample duration styled like a flagged value, followed by plain text
+- **THEN** each explanation SHALL be keyed by the `h:mm` sample, never a figure that could pass for table data, in the warning or the neutral flag's look, followed by plain text

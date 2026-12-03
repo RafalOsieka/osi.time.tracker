@@ -76,12 +76,17 @@ Each task row SHALL have exactly one state: **Sent** with a finalized export for
 
 ### Requirement: Original and editable rounded durations
 
-Each collapsed task row SHALL show **tracked** (the sum of the task's completed entries that day) and the **export duration** in their own columns at every list width, never only in the expanded region, with their signed **delta** in a tooltip and as accessible text, not as a third visible value. Sent and read-only rows SHALL show them as text, the export duration being the last finalized export duration when an export record exists, otherwise `0`.
+Each collapsed task row SHALL show **tracked** (the sum of the task's completed entries that day) and the **export duration** in their own columns at every list width, never only in the expanded region, with their signed **delta** in a tooltip and as accessible text, not as a third visible value. Durations SHALL read as unpadded `H:MM` (`tracking-reports`); a Ready row's export duration shows `:SS` only when it has leftover seconds (`ui-shared-components`). Sent rows SHALL show them as text, the export duration being the last finalized export duration. A row outside the export SHALL show a muted "–" as its export duration, named "Not included in the export", with no delta.
 
 #### Scenario: Sent row shows exported duration
 
 - **WHEN** a task has a finalized export record and additional local entries that day
 - **THEN** tracked SHALL include the later local time, the export duration SHALL remain the last exported duration, and neither value SHALL be editable
+
+#### Scenario: A row outside the export has no export duration
+
+- **WHEN** a row is read-only, unlinked or not exportable
+- **THEN** its tracked time SHALL show as text, its export duration SHALL be a muted "–" whose tooltip and visually hidden text say "Not included in the export", and no delta SHALL be offered
 
 #### Scenario: Cluster stays on the collapsed row
 
@@ -226,7 +231,7 @@ The day's tasks SHALL be one column-aligned expandable list (`ui-shared-componen
 #### Scenario: Ready export values read as editable at rest
 
 - **WHEN** a Ready row is shown
-- **THEN** its export comment, activity select and export duration SHALL each read as an editable field without focus (`ui-shared-components`), lined up down the list, with an unchosen activity shown as a placeholder
+- **THEN** its export comment, activity select and export duration SHALL each read as a quiet row field with a hairline edge without focus ("Fields inside table rows are quiet at rest" in `ui-shared-components`), lined up down the list, with an unchosen activity shown as a placeholder
 
 #### Scenario: Expanding a row reveals its detail
 
@@ -260,7 +265,7 @@ The header SHALL hold a stable translated title and a compact day switcher — p
 #### Scenario: Header presents the compact day switcher and primary action
 
 - **WHEN** the user opens the Remote Sync page
-- **THEN** the header SHALL show the stable page title, previous-day action, the date label in the Timer view's day-heading form (full weekday, day, month name and year, `core-i18n`), next-day action, and Export action, without a date in the title
+- **THEN** the header SHALL show the stable page title, previous-day action, the date label in the Timer view's day-heading form (full weekday, day and month name, with the year only outside the current year, `core-i18n`), next-day action, and Export action, without a date in the title
 
 #### Scenario: Jump to an arbitrary date
 
@@ -356,7 +361,7 @@ Each Ready task SHALL have an editable comment sent as the remote log's note: th
 
 ### Requirement: Row state indicator
 
-Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
+Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason. A row whose gap its own field already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
 
 #### Scenario: Activities in flight show Loading, not blocked
 
@@ -433,7 +438,7 @@ Expanding a row SHALL reveal information only, as rows of the same list: the tas
 #### Scenario: Remote logs read as already in the tracker
 
 - **WHEN** a linked task row is expanded and its remote logs are loaded
-- **THEN** each log's duration SHALL be labelled in place, visibly and in its accessible name, as time already in the tracker, its state icon SHALL say the same in its tooltip and accessible name, and its number and comment SHALL start on the title column's start edge
+- **THEN** the logs SHALL sit under a heading saying they are already in the tracker, with a "Logged" caption over the export duration column; each log's duration SHALL carry no visible label but SHALL have an accessible name naming it as time already in the tracker, its state icon SHALL say the same in its tooltip and accessible name, and its number and comment SHALL start on the title column's start edge
 
 #### Scenario: Unlinked row has no remote-logs section
 
@@ -464,24 +469,29 @@ Once above the list, the page SHALL show the labelled **day total**: every compl
 - **WHEN** a day contains Ready, Sent, blocked and untitled time
 - **THEN** the day total SHALL include all of it
 
-### Requirement: In-tracker-after-export summary
+### Requirement: In-trackers summary with an export forecast
 
-Next to the day total the page SHALL show **in trackers after export**: the current account's same-day logs on the issues linked to the day's tasks (`remote-sync-export`), plus the shown export durations of the rows not sent yet, whether or not their activity is chosen, with both parts labelled and the export duration part set apart from the logs part. It SHALL update at once when an export duration changes and after Export or a log refresh.
+Next to the day total the page SHALL show **in trackers**: as its figure, the current account's same-day logs on the issues linked to the day's tasks (`remote-sync-export`), the time already in the trackers. A subordinate forecast line SHALL give the export durations of the rows not sent yet, labelled as time to export and time awaiting an activity, and, when any is left, the total if exported (logs plus those export durations). It SHALL update at once when an export duration changes and after Export or a log refresh.
 
-#### Scenario: Logs and export durations add up
+#### Scenario: Logs lead, the forecast follows
 
-- **WHEN** the day's linked issues hold remote logs and Ready rows have export durations
-- **THEN** the summary SHALL equal the logs' durations plus the export durations of the rows not sent yet, and show both parts
+- **WHEN** the day's linked issues hold remote logs and Ready rows with a chosen activity have export durations
+- **THEN** the summary's figure SHALL equal the logs' durations, and its forecast line SHALL give the export durations as time to export and the logs plus those export durations as the total if exported
 
 #### Scenario: A Ready row counts before its activity is chosen
 
 - **WHEN** a Ready row shows an export duration but no activity is chosen yet
-- **THEN** that duration SHALL be part of the summary's export duration part, and the summary SHALL be marked as a forecast with the number of rows still without an activity
+- **THEN** the forecast line SHALL give that duration as time awaiting an activity, apart from the time to export, and include it in the total if exported, without a count of rows
+
+#### Scenario: Nothing left to export
+
+- **WHEN** no row that is not sent yet has a non-zero export duration
+- **THEN** the forecast line SHALL show `0:00` to export and no total if exported
 
 #### Scenario: Logs added outside OSI are included
 
 - **WHEN** a linked issue holds a same-day log of the current account that no export created
-- **THEN** that log's duration SHALL be part of the summary
+- **THEN** that log's duration SHALL be part of the summary's figure
 
 #### Scenario: A log shared by two tasks counts once
 
@@ -491,12 +501,12 @@ Next to the day total the page SHALL show **in trackers after export**: the curr
 #### Scenario: Zero export duration lowers the summary
 
 - **WHEN** a Ready row's export duration is set to `0`
-- **THEN** the summary SHALL drop by that row's previous export duration at once
+- **THEN** the forecast's time to export and total if exported SHALL drop by that row's previous export duration at once
 
-#### Scenario: Exported time moves into the logs part
+#### Scenario: Exported time moves into the figure
 
 - **WHEN** Export finalizes and the logs are refreshed
-- **THEN** the exported durations SHALL count in the logs part and SHALL NOT count again as export duration
+- **THEN** the exported durations SHALL count in the summary's figure and SHALL NOT count again in the forecast
 
 ### Requirement: In-tracker summary without complete logs
 
@@ -529,12 +539,17 @@ While any tracker's logs for the day are loading, the in-tracker summary SHALL s
 
 ### Requirement: Needs-attention state for fixable rows
 
-A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind in the warning color: no Project, a missing Tracker, no linked issue, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
+A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind: no Project, a missing Tracker, no linked issue, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. It SHALL show the warning-colored icon, except where the row's own field shows the gap: an unlinked row with a usable tracker (its link action) and a Ready row awaiting an activity (its empty activity field). A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
 
 #### Scenario: Fixable rows need attention
 
-- **WHEN** a row has no linked issue, or a Ready row has a non-zero export duration and no activity chosen
+- **WHEN** a row has no Project or a missing Tracker, or its activities failed to load
 - **THEN** its state SHALL be the needs-attention kind, with its own icon and the warning color
+
+#### Scenario: A gap the row's field shows carries no mark
+
+- **WHEN** a row has no linked issue but a usable tracker, or a Ready row has a non-zero export duration and no activity chosen
+- **THEN** its state SHALL be the needs-attention kind without a visible icon or warning color, its link action or empty activity field showing what is missing, and assistive technology SHALL still read the needs-attention label and the reason in the state cell
 
 #### Scenario: Excluded rows stay neutral
 
@@ -544,7 +559,7 @@ A row that cannot be exported because of something the user can act on SHALL use
 #### Scenario: Every kind has a label
 
 - **WHEN** assistive technology reads the state of a needs-attention row, including an unlinked one
-- **THEN** the accessible name and the tooltip SHALL start with the translated needs-attention label, followed by the full reason
+- **THEN** the accessible name, and the tooltip where the icon shows, SHALL start with the translated needs-attention label, followed by the full reason
 
 ### Requirement: The day total counts the running time entry
 

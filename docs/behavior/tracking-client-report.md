@@ -33,7 +33,12 @@ The private `/reports/client` page SHALL use the shared page header with month c
 #### Scenario: Summary follows the form
 
 - **WHEN** the user types a client name and checks a Tracker
-- **THEN** the summary SHALL show that client name, the selected month, the checked Trackers, the hours format and the PDF language without any request
+- **THEN** the summary SHALL show that client name, the contractor details, the selected month, the checked Trackers, the hours format and the PDF language without any request, under a line saying the report includes only time already in the selected Trackers
+
+#### Scenario: Contractor details are summarized by their first line
+
+- **WHEN** the contractor details hold three lines
+- **THEN** the summary SHALL show the first line, then a muted note counting the rest ("and 2 more lines")
 
 #### Scenario: Empty facts read as not set
 
@@ -71,8 +76,8 @@ The page SHALL load the user's presets (`workspace-report-presets`), preselectin
 
 #### Scenario: Trackers show their type
 
-- **WHEN** the checkbox list of trackers or the summary's trackers are shown
-- **THEN** each tracker SHALL show its system type with its name, as on the Projects and Trackers pages
+- **WHEN** the checkbox list of trackers is shown
+- **THEN** each tracker SHALL show its system type with its name, as on the Projects and Trackers pages, while the summary SHALL list the checked trackers by name only
 
 ### Requirement: Export label and form validation
 
@@ -90,7 +95,7 @@ As export saves the preset first, the export action SHALL read "save preset and 
 
 ### Requirement: Contractor details field in the preset form
 
-The inline preset form SHALL hold a multiline contractor details field directly below the client name, where Enter inserts a line break and the input stops at 500 characters. Next to its label a keyboard-operable help control SHALL show a translated tooltip saying the text appears on the PDF title page below the contractor's name and email. A new preset starts with empty details; editing them counts as an unsaved change.
+The inline preset form SHALL hold a multiline contractor details field directly below the client name, where Enter inserts a line break and the input stops at 500 characters. A visible translated hint directly under the field SHALL say that the text is printed on the PDF title page, and SHALL be part of the field's accessible description. A new preset starts with empty details; editing them counts as an unsaved change.
 
 #### Scenario: Saved preset shows its details
 
@@ -107,10 +112,10 @@ The inline preset form SHALL hold a multiline contractor details field directly 
 - **WHEN** a saved preset is selected unchanged and the user adds a line to its contractor details
 - **THEN** the export action SHALL read "save preset and download PDF"
 
-#### Scenario: Tooltip from the keyboard
+#### Scenario: Hint under the field
 
-- **WHEN** the user moves keyboard focus to the help control next to the contractor details label
-- **THEN** the translated tooltip SHALL be shown and the control SHALL have a translated accessible name
+- **WHEN** the preset form is shown
+- **THEN** the contractor details field SHALL have the hint "Printed on the PDF title page." under it, visible without hover or focus and read with the field by assistive technology, and no separate help control
 
 #### Scenario: Input stops at the limit
 

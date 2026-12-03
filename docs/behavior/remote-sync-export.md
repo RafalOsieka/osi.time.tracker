@@ -263,12 +263,17 @@ When the client never received the remote log id of an attempt, the task SHALL s
 
 ### Requirement: Unavailable Export states why
 
-While Export is disabled because nothing can be exported, it SHALL stay in place and give a short translated reason: the trackers cannot be reached when rows' activities failed to load, an activity is still needed when Ready rows with time lack one, otherwise that no task is ready. The reason SHALL be available on hover and keyboard focus (`ui-accessibility`) and SHALL show under the page header on wide layouts.
+While Export is disabled because nothing can be exported, it SHALL stay in place, turn neutral rather than primary, and give a short translated reason: the trackers cannot be reached when rows' activities failed to load, the next step (selecting an activity for a counted number of tasks) when Ready rows with time lack one, otherwise that no task is ready. The reason SHALL be the disabled Export's tooltip on hover and keyboard focus (`ui-accessibility`) and, on wide layouts, a line with a warning icon directly under Export, aligned to its end.
 
 #### Scenario: Activity still needed
 
-- **WHEN** the only Ready rows with a non-zero export duration have no activity chosen
-- **THEN** Export SHALL be disabled and its reason SHALL say that the tasks to send need an activity
+- **WHEN** the only Ready rows with a non-zero export duration, two of them, have no activity chosen
+- **THEN** Export SHALL be disabled and its reason SHALL name the next step with the count, for example "Select an activity for 2 tasks"
+
+#### Scenario: Reason sits under Export
+
+- **WHEN** Export is disabled on a wide layout
+- **THEN** its reason SHALL show in a line directly under Export, ending at Export's end edge, and the header controls SHALL NOT move whether or not a reason shows
 
 #### Scenario: Trackers cannot be reached
 

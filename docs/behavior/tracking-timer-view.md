@@ -151,9 +151,9 @@ The timer view SHALL meet WCAG 2.1 AA: semantic headings or landmarks for days a
 - **WHEN** a timer-view action fails with an API error
 - **THEN** the client SHALL show a Toast translated from the returned `messageKey`
 
-### Requirement: Timer view group and entry row density
+### Requirement: Timer view row density
 
-Group and entry text SHALL sit in stable layout slots. A task name, project context (including "(no project)") or entry title too long for its slot SHALL be truncated with an ellipsis, the full text shown as a tooltip on hover and focus and kept as the accessible name; text that fits SHALL have no tooltip. Activating a truncated title SHALL edit the full value. Activating or typing in a title, project or time editor SHALL NOT resize its slot or shift neighbors.
+Group and entry text SHALL sit in stable layout slots. A task name or project context (including "(no project)") too long for its slot SHALL be truncated with an ellipsis, the full text shown as a tooltip on hover and focus and kept as the accessible name; text that fits SHALL have no tooltip. Activating a truncated title SHALL edit the full value. Activating or typing in a title, project or time editor SHALL NOT resize its slot or shift neighbors.
 
 #### Scenario: Long task name truncates with a full-name tooltip
 
@@ -170,19 +170,14 @@ Group and entry text SHALL sit in stable layout slots. A task name, project cont
 - **WHEN** a group's project name or "(no project)" placeholder is longer than the project slot
 - **THEN** the visible project text SHALL be truncated and the complete string SHALL be available on hover or focus
 
-#### Scenario: Long entry title truncates
-
-- **WHEN** an expanded entry's title is longer than its title slot
-- **THEN** the visible title SHALL be truncated and the complete string SHALL be available on hover or focus
-
 #### Scenario: Activating a truncated title shows the full value
 
-- **WHEN** the user activates a truncated group or entry title
+- **WHEN** the user activates a truncated group title
 - **THEN** the editor SHALL contain the complete current value
 
 #### Scenario: Activating an editor does not jump the layout
 
-- **WHEN** the user activates a group title, group project, or entry title control, or focuses a segment of an entry's time field
+- **WHEN** the user activates a group title, group project, or an entry's Edit title control, or focuses a segment of an entry's time field
 - **THEN** the reserved width of that control SHALL stay the same and neighboring controls SHALL NOT shift
 
 #### Scenario: Typing does not resize the slot
@@ -192,31 +187,36 @@ Group and entry text SHALL sit in stable layout slots. A task name, project cont
 
 ### Requirement: Entry-count indicator
 
-Each group SHALL show its entry count as a compact, fixed-width numeric indicator immediately left of the title, even for one entry: the integer for 1–9 and `9+` above nine. Its accessible name SHALL be the localized count phrase with the actual count; that phrase need not be visible.
+A group of two or more entries SHALL show its entry count as small muted figures in a fixed-width slot immediately left of the title: the integer up to nine and `9+` above nine. A group of one entry SHALL show no figure, and the slot SHALL stay reserved so titles line up. The figure is hidden from assistive technology; the group's expand control SHALL carry the actual count in its localized accessible name instead.
 
 #### Scenario: Entry count is a numeric indicator
 
 - **WHEN** a group contains two or more entries and at most nine
-- **THEN** the header SHALL show a compact numeric indicator to the left of the title whose visible text is that integer and whose accessible name is the localized many-count phrase
+- **THEN** the header SHALL show that integer to the left of the title, and the expand control's accessible name SHALL be the localized phrase with that count (for example "Expand, 3 entries")
 
-#### Scenario: Single-entry group still shows the count indicator
+#### Scenario: Single-entry group shows no count
 
 - **WHEN** a group contains exactly one entry
-- **THEN** the header SHALL still show the numeric indicator `1` to the left of the title with the localized singular count phrase as its accessible name
+- **THEN** the header SHALL show no count figure, its title SHALL start at the same edge as other groups' titles, and the expand control's accessible name SHALL use the localized singular count phrase
 
 #### Scenario: Entry count above nine is capped
 
 - **WHEN** a group contains more than nine entries
-- **THEN** the indicator's visible text SHALL be `9+` and its accessible name SHALL still use the actual count
+- **THEN** the visible figure SHALL be `9+` and the expand control's accessible name SHALL still use the actual count
 
 ### Requirement: Durations and the entry time slot
 
-Group, entry and day durations SHALL use the shell timer's monospace, tabular-figure style and SHALL NOT be activating controls. An expanded entry's start and stop SHALL be one permanently shown segmented time-range field (`ui-shared-components`) in a fixed-width slot showing full `HH:mm` values; a running time entry SHALL show its start plus a localized "now" in a slot of the same width, so durations align. It SHALL edit the wall-clock time on the entry's existing local day only.
+Group, entry and day durations SHALL use the shell timer's tabular figures in the text face, read as unpadded `H:MM` (`tracking-reports`), and SHALL NOT be activating controls; only the running time entry's own row SHALL show seconds (`H:MM:SS`), like the shell timer. An expanded entry's start and stop SHALL be one permanently shown segmented time-range field (`ui-shared-components`) in a fixed-width slot showing full `HH:mm` values; a running time entry SHALL show its start plus a localized "now" in a slot of the same width, so durations align. It SHALL edit the wall-clock time on the entry's existing local day only.
 
-#### Scenario: Durations match the shell elapsed presentation
+#### Scenario: Durations read in hours and minutes
 
-- **WHEN** a group total, entry duration, or day-heading total is rendered
-- **THEN** it SHALL use the same monospace tabular-numeral presentation as the shell running-timer elapsed display and SHALL NOT be an activating control
+- **WHEN** a group total, a stopped entry's duration, or a day-heading total is rendered
+- **THEN** it SHALL read as `H:MM` with seconds floored (for example `1:05`), in the same tabular figures as the shell running-timer elapsed display, and SHALL NOT be an activating control
+
+#### Scenario: The running time entry keeps its seconds
+
+- **WHEN** a group with the running time entry is expanded
+- **THEN** that entry's row SHALL show its live duration as `H:MM:SS` (for example `0:47:06`) in the primary color, while its group total and day total SHALL read as `H:MM`
 
 #### Scenario: Inline time editor shows a full HH:mm
 
@@ -235,7 +235,7 @@ Group, entry and day durations SHALL use the shell timer's monospace, tabular-fi
 
 ### Requirement: Timer view remote issue picker
 
-A task whose project has an active tracker SHALL show a compact remote-issue control in a fixed-width slot. Linked: a `#<remoteIssueId>` link, a tooltip with the cached issue and project titles, and on hover or focus an Edit then Unlink menu; Unlink SHALL act at once (`remote-issue-linking`), no confirmation or popover. Unlinked: an icon whose name and tooltip say so, opening the picker. Without a usable tracker: a disabled icon explaining why. Every supported `systemType`, Redmine included, SHALL work.
+A task whose project has an active tracker SHALL show a compact remote-issue control in a fixed-width slot. Linked: a `#<remoteIssueId>` link, a tooltip with the cached issue and project titles, and on hover or focus an Edit then Unlink menu; Unlink SHALL act at once (`remote-issue-linking`), no confirmation or popover. Unlinked: a quiet "Link issue" text action with a link icon, opening the picker. Without a usable tracker: a muted "–" whose tooltip and visually hidden text explain why. Every supported `systemType`, Redmine included, SHALL work.
 
 #### Scenario: Linked Task displays cached data
 
@@ -245,17 +245,17 @@ A task whose project has an active tracker SHALL show a compact remote-issue con
 #### Scenario: Eligible Task is unlinked
 
 - **WHEN** a Timer Task has an active tracker but no remote reference
-- **THEN** its group row SHALL display a compact unlinked status icon whose accessible name and tooltip are a localized sentence that the task is not linked, and SHALL NOT display that sentence as visible text
+- **THEN** its group row SHALL display a localized "Link issue" text action with a link icon, muted at rest and in the primary color, underlined, on hover, on focus and while its picker is open
 
-#### Scenario: Unlinked icon and one-digit id share a slot
+#### Scenario: Link action and issue ids share the column
 
-- **WHEN** one group is unlinked and another shows `#<single digit>`
-- **THEN** both remote-issue controls SHALL occupy the same reserved width so the columns align
+- **WHEN** one group is unlinked and another shows `#<remoteIssueId>`
+- **THEN** the "Link issue" action and the identifier SHALL both start on the issue column's start edge, and neither SHALL change the column's width
 
 #### Scenario: Task cannot resolve a tracker
 
 - **WHEN** a Task is project-less, its project is local, or its tracker is missing or deleted
-- **THEN** the Timer row SHALL display a disabled compact unlinked-status icon in the same slot, whose accessible name and tooltip explain that a remote issue cannot be linked, and SHALL NOT open the picker
+- **THEN** the Timer row SHALL display a muted "–" in the same slot, focusable, with a tooltip and visually hidden text explaining that a remote issue cannot be linked, and SHALL NOT open the picker
 
 #### Scenario: Redmine search is available
 
@@ -274,7 +274,7 @@ A task whose project has an active tracker SHALL show a compact remote-issue con
 
 ### Requirement: Remote issue picker popover
 
-Edit, or the unlinked icon, SHALL open a reusable search popover with issue-ID mode selected and listed first, focus in the query input, and Enter searching or picking. Empty and error states SHALL appear only after a submit. Each result SHALL show the issue title, then `#<id>` and the remote project title when present, all in its accessible name. It SHALL have no unlink action, SHALL translate all its states, and SHALL meet WCAG 2.1 AA.
+Edit, or the "Link issue" action, SHALL open a reusable search popover with issue-ID mode selected and listed first, focus in the query input, and Enter searching or picking. Empty and error states SHALL appear only after a submit. Each result SHALL show the issue title, then `#<id>` and the remote project title when present, all in its accessible name. It SHALL have no unlink action, SHALL translate all its states, and SHALL meet WCAG 2.1 AA.
 
 #### Scenario: Link from a Timer Task row
 
@@ -372,7 +372,12 @@ The timer view at `/timer` SHALL group entries by the local day of `startedAt` i
 #### Scenario: Day heading spells out the date
 
 - **WHEN** a day section is rendered
-- **THEN** its heading SHALL show the full weekday, day, month name and year in the active locale's casing (`core-i18n`), the same form the Remote Sync date uses
+- **THEN** its heading SHALL show the full weekday, day and month name in the active locale's casing (`core-i18n`), the same form the Remote Sync date uses, and SHALL add the year only for a day outside the current year in the effective timezone
+
+#### Scenario: Day heading of another year names the year
+
+- **WHEN** a day section of an earlier year is rendered
+- **THEN** its heading SHALL show the full weekday, day, month name and year (for example "Friday, December 5, 2025")
 
 ### Requirement: Initial content and load more
 
@@ -536,7 +541,7 @@ While a timer is running, the per-second live duration update SHALL change only 
 #### Scenario: Running group total ticks
 
 - **WHEN** a timer is running and one second elapses
-- **THEN** the running time entry's row duration, its group total, and its day total SHALL each advance by one second
+- **THEN** the running time entry's row duration SHALL advance by one second, and its group total and day total SHALL include that second, turning over to the next `H:MM` when the minute completes
 
 #### Scenario: Other groups are unaffected by the tick
 
@@ -572,28 +577,33 @@ Each task group SHALL be a row of the shared column list (`ui-shared-components`
 - **WHEN** the user activates the stop control on a live group
 - **THEN** the running time entry SHALL stop through the shared timer stop operation
 
-### Requirement: Entry rows use the group's columns
+### Requirement: Entry rows lead with their times
 
-An expanded entry SHALL be a row of the same list: its editable title in the title column, its time-range field ending where the remote-issue column ends, its duration in the duration column and its delete control in the action column. In the narrow layout (`ui-shared-components`) its first line SHALL hold the time range, duration and delete control, and its second line the editable title.
+An expanded entry SHALL be a row of the same list: its time-range field leading the title column, just inside the group title's start edge, then an "Edit title" control, its duration in the duration column and its delete control in the action column. At rest the row SHALL show no entry title (the group names the Task); the Edit title control SHALL open the title editor after it, holding the entry's current title. In the narrow layout (`ui-shared-components`) the entry SHALL stay one line.
 
 #### Scenario: Entry duration lines up with the group
 
 - **WHEN** a group is expanded in the column layout
 - **THEN** each entry's duration SHALL share the group duration's end edge, and each delete control SHALL sit in the group's action column
 
-#### Scenario: Entry title lines up with the group title
+#### Scenario: Entry times sit under the group title
 
 - **WHEN** a group is expanded in the column layout
-- **THEN** each entry title SHALL start at the group title's start edge
+- **THEN** each entry's time range SHALL start just inside the group title's start edge, and every entry's range SHALL have the same width, so starts, separators and ends line up
 
-#### Scenario: Narrow entry shows times first
+#### Scenario: Entry title opens behind a pencil
+
+- **WHEN** the user activates an entry's Edit title control
+- **THEN** a labelled title input holding the entry's current title SHALL open after the control and receive focus, and Escape SHALL close it and return focus to the control
+
+#### Scenario: Narrow entry keeps one line
 
 - **WHEN** a group is expanded in the narrow layout
-- **THEN** each entry SHALL show its time range, duration and delete control on its first line and its editable title on the second
+- **THEN** each entry SHALL show its time range, Edit title control, duration and delete control on one line
 
 ### Requirement: One list across days
 
-All loaded days SHALL share one list with one header row naming the Task, Project, Issue and Duration columns. Each day SHALL begin with a heading row holding its date and Remote Sync link, with the day total in the duration column. Rows added by load more or a refresh SHALL join the same columns.
+All loaded days SHALL share one list on the page canvas. Each day SHALL be a heading row on the canvas holding its date and Remote Sync link, with the day total in the duration column, over one card of its task groups. One row of column captions naming the Task, Project, Issue and Duration columns SHALL sit at the top of the first day's card and scroll with it. Rows added by load more or a refresh SHALL join the same columns.
 
 #### Scenario: Days share their columns
 
@@ -604,6 +614,11 @@ All loaded days SHALL share one list with one header row naming the Task, Projec
 
 - **WHEN** a day heading row is rendered
 - **THEN** its total SHALL share the group durations' end edge, and its date and Remote Sync link SHALL sit at the row's start
+
+#### Scenario: Column captions appear once
+
+- **WHEN** the timer view shows two or more days
+- **THEN** the column captions SHALL appear only inside the first day's card, below its heading, and SHALL NOT stay pinned while the page scrolls
 
 #### Scenario: Loaded days join the same columns
 

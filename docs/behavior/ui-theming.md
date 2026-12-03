@@ -8,7 +8,7 @@ Define the application's visual identity and theming: one brand accent, light an
 
 ### Requirement: Brand accent palette
 
-The application SHALL define one brand `primary` color on the **cyan** family, so every primary-colored element (buttons, links, focus rings, active states) inherits it in light and dark mode. The effective shade SHALL be chosen per mode (darker on light surfaces, lighter on dark) to keep contrast. The brand accent SHALL NOT be expressed through component-level hardcoded colors, inline color styles or raw hex values.
+The application SHALL define one brand `primary` color on the **emerald** family, so every primary-colored element (buttons, links, focus rings, active states) inherits it in light and dark mode. The effective shade SHALL be chosen per mode (darker on light surfaces, lighter on dark) to keep contrast. The brand accent SHALL NOT be expressed through component-level hardcoded colors, inline color styles or raw hex values.
 
 #### Scenario: Primary controls use the brand accent
 
@@ -23,7 +23,7 @@ The application SHALL define one brand `primary` color on the **cyan** family, s
 #### Scenario: Accent shade adapts automatically between modes
 
 - **WHEN** the active mode switches between light and dark
-- **THEN** the effective accent shade derived from the `cyan` ramp SHALL adjust automatically (darker on light surfaces, lighter on dark surfaces) without hardcoding a single static hue for both modes
+- **THEN** the effective accent shade derived from the `emerald` ramp SHALL adjust automatically (darker on light surfaces, lighter on dark surfaces) without hardcoding a single static hue for both modes
 
 ### Requirement: Light/dark mode with system default and manual override
 
@@ -122,7 +122,7 @@ The application SHALL have an original vector brand mark, unlike any framework i
 
 ### Requirement: Brand mark in application chrome
 
-In the sidebar brand region, the auth-layout heading and the browser extension's popup and options headers, the mark SHALL be a background-free glyph drawn entirely in one inherited color, the brand `primary`, so it adapts between light and dark mode. It SHALL NOT use a raw hex class and SHALL NOT tint any part of the glyph to convey state.
+In the sidebar brand region, the auth-layout heading and the browser extension's popup and options headers, the mark SHALL be a background-free glyph drawn entirely in one inherited color from the brand `primary` ramp (the primary itself in light mode, the solid primary button's deeper green in dark mode), so it adapts between light and dark mode. It SHALL NOT use a raw hex class and SHALL NOT tint any part of the glyph to convey state.
 
 #### Scenario: In-chrome mark follows the brand accent
 
@@ -131,7 +131,7 @@ In the sidebar brand region, the auth-layout heading and the browser extension's
 
 ### Requirement: App icon tiles and favicon
 
-The favicon SHALL be the app icon — a rounded square with a white glyph on a static brand-ramp fill — advertised as SVG with an `.ico` fallback, never a framework default, and not inverted in dark mode. A maskable source tile SHALL keep the glyph inside the central 80% safe circle with margin to spare; the tab-icon tile SHALL enlarge it (to ~88%) for legibility and SHALL NOT be a maskable source. No PWA manifest, service worker or extra raster sizes are provided.
+The favicon SHALL be the app icon - a rounded square with a white glyph on a static emerald brand fill - advertised as SVG with an `.ico` fallback, never a framework default, and not inverted in dark mode. It SHALL be the same icon on every page and in every state, whether or not a time entry is running. A maskable source tile SHALL keep the glyph inside the central 80% safe circle with margin to spare; the tab-icon tile SHALL enlarge it (to ~88%) for legibility and SHALL NOT be a maskable source. No PWA manifest, service worker or extra raster sizes are provided.
 
 #### Scenario: Favicon is the app icon, not a framework default
 
@@ -153,48 +153,10 @@ The favicon SHALL be the app icon — a rounded square with a white glyph on a s
 - **WHEN** the user is in dark mode
 - **THEN** the favicon SHALL remain the rounded-square app icon with a white glyph on the brand fill (the in-chrome glyph still follows `primary`)
 
-### Requirement: Favicon reflects whether a time entry is running
+#### Scenario: A running time entry leaves the favicon alone
 
-The favicon SHALL follow the shared running-timer state (`tracking-timer-widget`, `ui-shell`). Without a running time entry, including logged-out visits, it SHALL be the default app icon. With one, it SHALL be a **static** variant whose tile fill changes from brand cyan to a status green while the glyph, its geometry and its white color stay identical, with no badge, dot, ring, animation or play control, and at least the idle fill's contrast. The in-app mark SHALL NOT signal running state.
-
-#### Scenario: Idle and logged-out use the default favicon
-
-- **WHEN** there is no running time entry (logged-out visitor, or authenticated user with an idle timer)
-- **THEN** the document favicon SHALL be the default brand app icon on the cyan fill
-
-#### Scenario: Running time entry turns the tile green
-
-- **WHEN** the authenticated user has a running time entry
-- **THEN** the document favicon SHALL be the same brand app icon with a green tile fill and an unchanged white glyph
-
-#### Scenario: Running variant adds no elements
-
-- **WHEN** the running favicon is rendered
-- **THEN** it SHALL contain exactly the elements of the idle icon, with no status dot, ring, or badge, and SHALL NOT animate
-
-#### Scenario: Running fill keeps the glyph readable
-
-- **WHEN** the running tile is compared with the idle tile
-- **THEN** the contrast ratio between the white glyph and the running fill SHALL be no lower than that of the white glyph against the idle fill
-
-#### Scenario: In-app mark is not tinted
-
-- **WHEN** a timer is running
-- **THEN** the sidebar and login brand mark SHALL remain the unmodified glyph in the `primary` color, with no green element and no added shape
-
-### Requirement: Running favicon timing
-
-The running favicon SHALL apply as soon as running state is known, including first paint of an authenticated page whose SSR seed already holds a running time entry. Stopping or clearing the running time entry SHALL restore the default favicon in that tab. Other open tabs need not update until they next resolve running state.
-
-#### Scenario: Stop restores the default favicon
-
-- **WHEN** the user stops the running time entry in that tab
-- **THEN** the document favicon SHALL return to the default brand app icon
-
-#### Scenario: Reloading with a running time entry shows the running favicon on first paint
-
-- **WHEN** an authenticated user with a running time entry performs a full document load
-- **THEN** the initial document favicon SHALL be the running (green-tile) variant rather than flashing the idle icon until a client-only fetch
+- **WHEN** the authenticated user starts, runs or stops a time entry, or a logged-out visitor opens the login page
+- **THEN** the document favicon SHALL be the default app icon on the emerald fill, with no running variant, badge or animation
 
 ### Requirement: Accessible theme control in the account menu
 

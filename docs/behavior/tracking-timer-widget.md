@@ -8,12 +8,17 @@ Define the live timer widget in the authenticated shell's top bar: its layout an
 
 ### Requirement: Reserved timer region hosts the live timer widget
 
-The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title field with task autocomplete that grows to fill the free width, an elapsed-time display, and a start/stop control on the right. While a timer runs, the widget SHALL show the running time entry's title and live elapsed time. Its colors SHALL come from theme tokens, it SHALL meet WCAG 2.1 AA (labelled, keyboard-operable controls), and its strings SHALL have `en`/`pl` parity.
+The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title field with task autocomplete that grows to fill the free width, an elapsed-time display, and a start/stop control on the right. While a timer runs, the widget SHALL show the running time entry's title and live elapsed time as unpadded `H:MM:SS` in tabular figures, the one duration in the shell that shows seconds (`tracking-reports`). Its colors SHALL come from theme tokens, it SHALL meet WCAG 2.1 AA (labelled, keyboard-operable controls), and its strings SHALL have `en`/`pl` parity.
 
 #### Scenario: Running indicator shown while a timer runs
 
 - **WHEN** the authenticated user has a running time entry
 - **THEN** the widget SHALL display the running time entry's title (or blank untitled title) and its live elapsed time
+
+#### Scenario: Elapsed time keeps its seconds
+
+- **WHEN** a time entry has run for 47 minutes and 6 seconds
+- **THEN** the elapsed display SHALL read `0:47:06`, and SHALL NOT shift as its figures tick
 
 #### Scenario: Widget controls are accessible
 
@@ -32,7 +37,7 @@ The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title 
 
 ### Requirement: Start/stop control
 
-The start/stop control SHALL be icon-only, with a play icon to start and a square stop icon while running, a translated accessible name and a pressed state while running. While running, the stop icon's color SHALL animate (not the whole button's opacity, not a halo), except for users who prefer reduced motion. The elapsed display SHALL be the same kind of button in both states, disabled while idle and, while running, opening the start-time editor.
+The start/stop control SHALL be an icon-only round button in the primary color in both states, never the error color (stopping is not destructive), with a play icon to start and a square stop icon while running, a translated accessible name and a pressed state while running. While running, the stop icon's color SHALL animate (not the whole button's opacity, not a halo), except for users who prefer reduced motion. The elapsed display SHALL be the same kind of button in both states, disabled while idle and, while running, opening the start-time editor.
 
 #### Scenario: Start and stop are icon-only with accessible names
 
@@ -44,7 +49,7 @@ The start/stop control SHALL be icon-only, with a play icon to start and a squar
 #### Scenario: Running stop has a stronger affordance
 
 - **WHEN** a timer is running and the user does not prefer reduced motion
-- **THEN** the stop **icon** SHALL animate its color (stronger than static error styling alone)
+- **THEN** the stop **icon** SHALL animate its color on the primary button (stronger than static styling alone)
 - **WHEN** a timer is running and the user prefers reduced motion
 - **THEN** the stop control SHALL remain visually distinct without requiring continuous animation
 

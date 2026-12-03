@@ -189,21 +189,31 @@ A range field MAY enable clamping, off by default. When enabled and a commit wou
 
 ### Requirement: Shared duration input component
 
-Every typed duration SHALL use one shared input with a nullable `HH:MM:SS` model (wall-clock times use the segmented clock-time field). Input SHALL be normalized deterministically: one to three colon-separated numbers read as `H:MM:SS`, `H:MM` or bare minutes; parts zero-padded on output (`1:5` → `01:05:00`); minutes or seconds above `59` (including a bare number above `59`) invalid; hours unbounded, so a duration MAY exceed 24 hours; surrounding whitespace ignored; anything else invalid.
+Every typed duration SHALL use one shared input with a nullable model in the app's duration format, unpadded `H:MM`, with `:SS` only when the value has leftover seconds, so a value is shown exactly (wall-clock times use the segmented clock-time field). Input SHALL be normalized deterministically: one to three colon-separated numbers read as `H:MM:SS`, `H:MM` or bare minutes; minutes and seconds two-digit on output (`1:5` → `1:05`); minutes or seconds above `59` (including a bare number above `59`) invalid; hours unbounded, so a duration MAY exceed 24 hours; surrounding whitespace ignored; anything else invalid.
 
 #### Scenario: Bare minutes normalized on commit
 
 - **WHEN** the user types `45` and blurs the field or presses Enter
-- **THEN** the model SHALL update to `00:45:00`
+- **THEN** the model SHALL update to `0:45`
+
+#### Scenario: Short minutes are padded
+
+- **WHEN** the user types `1:5` and commits
+- **THEN** the model SHALL update to `1:05`
+
+#### Scenario: Seconds show only when present
+
+- **WHEN** the user types `1:30:00` and commits, then types `1:30:15` and commits
+- **THEN** the model SHALL update to `1:30` and then to `1:30:15`
 
 #### Scenario: Hours are unbounded
 
 - **WHEN** the user types `26:15` and commits
-- **THEN** the model SHALL update to `26:15:00`
+- **THEN** the model SHALL update to `26:15`
 
 ### Requirement: Duration input commits, reverts and fits compact slots
 
-The duration input SHALL take its accessible label and `data-testid` from its owner, commit the normalized value on blur or Enter, and cancel on Escape. Input that cannot be normalized SHALL silently revert to the previous value, with no model update and no request. In a compact inline context a committed value SHALL be fully visible: the control SHALL reserve room for eight `HH:MM:SS` characters plus its own padding and border.
+The duration input SHALL take its accessible label and `data-testid` from its owner, commit the normalized value on blur or Enter, and cancel on Escape. Input that cannot be normalized SHALL silently revert to the previous value, with no model update and no request. In a compact inline context a committed value SHALL be fully visible: the control SHALL reserve room for eight characters (an `H:MM:SS` value with two-digit hours) plus its own padding.
 
 #### Scenario: Invalid input silently reverts
 
@@ -215,24 +225,24 @@ The duration input SHALL take its accessible label and `data-testid` from its ow
 - **WHEN** the user presses Escape while editing
 - **THEN** the field SHALL revert to the previous value and the model SHALL NOT update
 
-#### Scenario: Compact presentation shows a full HH:MM:SS
+#### Scenario: Compact presentation shows the full value
 
-- **WHEN** the compact duration input displays a committed value such as `01:30:00`
-- **THEN** all eight characters SHALL be visible without clipping
+- **WHEN** the compact duration input displays a committed value such as `1:30` or `10:30:15`
+- **THEN** every character SHALL be visible without clipping
 
 ### Requirement: Inline-edit affordance uses a Nuxt UI input
 
-Timer group and entry titles and the Remote Sync export comment SHALL share one inline editor: plain text at rest on the Timer, a field at rest on Remote Sync. It SHALL commit the normalized value on blur or Enter and revert on Escape or invalid input without a model update or request. Its width SHALL come from the layout slot; overflow SHALL be truncated; activating it SHALL fill the same slot without shifting neighbors. It SHALL keep its accessible label and `data-testid`.
+The Timer group title, the Timer entry title (`tracking-timer-view`) and the Remote Sync export comment SHALL share one inline editor: plain text at rest for the group title, a quiet row field at rest on Remote Sync ("Fields inside table rows are quiet at rest"). It SHALL commit the normalized value on blur or Enter and revert on Escape or invalid input without a model update or request. Its width SHALL come from the layout slot; overflow SHALL be truncated; activating it SHALL fill the same slot without shifting neighbors. It SHALL keep its accessible label and `data-testid`.
 
 #### Scenario: Text field reads as plain text until edited
 
-- **WHEN** a Timer group or entry title is displayed without focus
+- **WHEN** a Timer group title is displayed without focus
 - **THEN** it SHALL render as seamless plain text with no border, ring, or button chrome
 
 #### Scenario: Export comment reads as a field at rest
 
 - **WHEN** a Ready row's export comment is displayed on Remote Sync without focus
-- **THEN** it SHALL show a field frame that fills its column, and activating it SHALL keep the value in the same place
+- **THEN** it SHALL show a quiet row field with a hairline edge that fills its column, and activating it SHALL keep the value in the same place
 
 #### Scenario: Field becomes editable on activation and commits
 
@@ -254,9 +264,23 @@ Timer group and entry titles and the Remote Sync export comment SHALL share one 
 - **WHEN** the user activates an inline-editable title or project field
 - **THEN** the editor SHALL occupy the same reserved width as the display state and neighboring controls SHALL NOT shift
 
+### Requirement: Fields inside table rows are quiet at rest
+
+A field inside a table row (the Timer entry times, Remote Sync's export comment, activity and export duration) SHALL be a quiet row field: a hairline edge in the divider color at rest, so a column of them reads as values that can be changed rather than a form; the 3:1 control outline (`ui-accessibility`) on hover; and a primary focus ring while it has focus or its menu is open. Form fields in dialogs and pages SHALL keep the 3:1 outline at rest.
+
+#### Scenario: Row field at rest, hover and focus
+
+- **WHEN** a Ready Remote Sync row's export comment is shown, then hovered, then focused
+- **THEN** it SHALL show a hairline edge at rest, the 3:1 outline on hover, and the primary focus ring while focused
+
+#### Scenario: Form fields keep the full outline
+
+- **WHEN** a field in a dialog or on the profile page is shown at rest
+- **THEN** it SHALL show the 3:1 control outline, not the hairline of a row field
+
 ### Requirement: Inline pickers, compact duration slot and permanent time fields
 
-The timer group's project control and the Remote Sync activity control SHALL open a non-modal listbox popover on a single activation, committing on option activation. The Remote Sync export duration SHALL sit in a compact slot that reads as text and becomes the compact outlined duration input on activation. Timer entry start/stop times SHALL be the segmented time field shown permanently as plain text, with segments highlighted only on focus, not a display/editor swap.
+The timer group's project control and the Remote Sync activity control SHALL open a non-modal listbox popover on a single activation, committing on option activation. The Remote Sync export duration SHALL be a quiet row field reading the value at rest, in a fixed-width slot, and become the compact duration input in the same frame on activation. Timer entry start/stop times SHALL be the segmented time field shown permanently as plain text in a quiet row field, with segments highlighted only on focus, not a display/editor swap.
 
 #### Scenario: Project listbox opens on one click
 
@@ -268,20 +292,20 @@ The timer group's project control and the Remote Sync activity control SHALL ope
 - **WHEN** the user activates a Ready row's activity control
 - **THEN** a non-modal popover listbox SHALL open on that activation and SHALL NOT require a second click
 
-#### Scenario: Compact time editor is an outlined input
+#### Scenario: Compact duration editor keeps the frame
 
-- **WHEN** the compact duration input is shown in the Remote Sync export duration slot
-- **THEN** it SHALL render as an outlined input that still fits the reserved slot
+- **WHEN** the user activates a Ready Remote Sync row's export duration
+- **THEN** the compact duration input SHALL take the at-rest field's size and place, ringed in primary while it has focus, so starting to edit moves nothing
 
-#### Scenario: Remote Sync duration uses the compact time-slot pattern
+#### Scenario: Remote Sync durations share one frame width
 
-- **WHEN** a Ready Remote Sync row's export duration value is displayed without focus
-- **THEN** it SHALL read as plain text in its slot and SHALL become the compact outlined duration input on activation
+- **WHEN** several Ready Remote Sync rows show their export duration without focus
+- **THEN** each SHALL read as its value in a quiet row field of the same fixed width, so the frames line up down the column
 
 #### Scenario: Entry time field needs no activation step
 
 - **WHEN** an expanded entry row is displayed
-- **THEN** its start/stop control SHALL already be the segmented time field, reading as plain text until a segment is focused, and a single click on a segment SHALL make that segment editable
+- **THEN** its start/stop control SHALL already be the segmented time field, reading as plain text in a quiet row field until a segment is focused, and a single click on a segment SHALL make that segment editable
 
 ### Requirement: Nuxt UI date components are the single date-entry mechanism
 
@@ -424,27 +448,32 @@ In every cell the first character or icon of the content SHALL sit on the column
 
 #### Scenario: Icon control lines up with the header
 
-- **WHEN** a cell holds only an icon control, such as an unlinked-issue icon
-- **THEN** the icon's left edge SHALL be level with the column header's first character
+- **WHEN** a cell holds only an icon control, such as a Remote Sync row's state icon
+- **THEN** the icon's left edge SHALL sit on the column's start edge in every row
 
 #### Scenario: Editing keeps the text in place
 
 - **WHEN** the user activates an inline editor in a cell
 - **THEN** the text SHALL stay at the same position and neighboring cells SHALL NOT shift
 
-### Requirement: Column headers stay visible
+### Requirement: Column headers label the list
 
-In the column layout, a header row SHALL label the list's columns and SHALL stay visible at the top of the scrolling area while the list scrolls. A column whose content is only an icon MAY have a header that only assistive technology reads. In the narrow layout the headers SHALL be available to assistive technology only.
+In the column layout, a header row SHALL label the list's columns. A list that is one card (Remote Sync) SHALL keep its header row visible at the top of the scrolling area while the list scrolls; a list of cards on the canvas (the Timer view's days) SHALL show its header row once, at the top of its first card, scrolling with it. A column whose content is only an icon MAY have a header that only assistive technology reads. In the narrow layout the headers SHALL be available to assistive technology only.
 
 #### Scenario: Headers label the columns
 
 - **WHEN** the list is shown in its column layout
 - **THEN** a header row SHALL name each text and duration column above its content
 
-#### Scenario: Headers stay visible while scrolling
+#### Scenario: A one-card list keeps its headers in view
 
-- **WHEN** the user scrolls the page so that the list's first rows leave the viewport
+- **WHEN** the user scrolls the Remote Sync page so that the list's first rows leave the viewport
 - **THEN** the header row SHALL remain visible at the top of the scrolling area
+
+#### Scenario: A list of day cards shows its headers once
+
+- **WHEN** the Timer view shows several days and the user scrolls past the first day's card
+- **THEN** the header row SHALL appear only at the top of the first card and SHALL scroll away with it
 
 #### Scenario: Narrow list keeps headers for assistive technology
 

@@ -314,7 +314,7 @@ The page SHALL list the top Tasks in a captioned table, in the order of the resp
 
 ### Requirement: 12-month heatmap
 
-Below the period sections the page SHALL show the past year as a grid with a column per week and a row per weekday, the rows from the first day of the week, labelled with short weekday names and the months whose first day falls in a column. The heatmap SHALL stay the same across periods. All text SHALL have `en`/`pl` parity.
+Below the period sections the page SHALL show the past year as a grid with a column per week and a row per weekday, the rows from the first day of the week, labelled with short weekday names and the months whose first day falls in a column. When no month starts in the first three columns, the first column SHALL name the month it opens in. The first and the last month label SHALL carry their year. The heatmap SHALL stay the same across periods. All text SHALL have `en`/`pl` parity.
 
 #### Scenario: Sunday first
 
@@ -366,21 +366,26 @@ The heatmap SHALL be one tab stop, held by today until the user moves it. Up and
 
 ### Requirement: Reading a heatmap day
 
-Hovering or focusing a day SHALL show its date and its time as unpadded `H:MM`, and each day's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
+Hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and each day's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
 
 #### Scenario: Accessible name
 
-- **WHEN** a screen reader reaches November 18, 2026, with 8:00
-- **THEN** it SHALL announce "Wed, Nov 18, 2026: 8:00"
+- **WHEN** today is in 2026 and a screen reader reaches November 18, 2026, with 8:00
+- **THEN** it SHALL announce "Wed, Nov 18: 8:00"
+
+#### Scenario: A day of the year before
+
+- **WHEN** today is in 2026 and a screen reader reaches December 18, 2025, with 8:00
+- **THEN** it SHALL announce "Thu, Dec 18, 2025: 8:00"
 
 #### Scenario: Hover
 
-- **WHEN** the pointer rests on November 2, 2026, with 1:00
-- **THEN** the page SHALL show `Mon, Nov 2, 2026` and `1:00` beside the day
+- **WHEN** today is in 2026 and the pointer rests on November 2, 2026, with 1:00
+- **THEN** the page SHALL show `Mon, Nov 2` and `1:00` beside the day
 
 ### Requirement: Weekday-by-hour heatmap
 
-Beside the top Tasks, or in their place when the period has none, the page SHALL show the average time per weekday and hour as a grid, a row per weekday from the first day of the week and a column per hour from midnight, labelled with short weekday names and every third hour, and SHALL say that it averages the last 12 weeks. It SHALL stay the same across periods, like the 12-month heatmap while another period loads, and be absent with it. All text SHALL have `en`/`pl` parity.
+Beside the top Tasks, or in their place when the period has none, the page SHALL show the average time per weekday and hour as a grid, a row per weekday from the first day of the week and a column per hour from midnight, labelled with short weekday names and every third hour on the 24-hour clock in every language (`0:00`, `3:00` … `21:00`), and SHALL say that it averages the last 12 weeks. It SHALL stay the same across periods, like the 12-month heatmap while another period loads, and be absent with it. All text SHALL have `en`/`pl` parity.
 
 #### Scenario: Sunday first
 
@@ -422,12 +427,17 @@ The heatmap SHALL be one tab stop, held by the first weekday's first hour until 
 
 ### Requirement: Reading a weekday hour
 
-Hovering or focusing an hour SHALL show its weekday, its hours and its average as unpadded `H:MM`, and each hour's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
+Hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and each hour's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
 
 #### Scenario: Accessible name
 
 - **WHEN** a screen reader reaches Monday's 9:00 to 10:00 with an average of 42 minutes
-- **THEN** it SHALL announce "Mon, 9:00 AM–10:00 AM: 0:42", and "pon., 9:00–10:00: 0:42" in Polish
+- **THEN** it SHALL announce "Mon, 9:00–10:00: 0:42", and "pon., 9:00–10:00: 0:42" in Polish
+
+#### Scenario: The last hour ends at midnight
+
+- **WHEN** a screen reader reaches Monday's last hour
+- **THEN** it SHALL announce its hours as "23:00–0:00"
 
 ### Requirement: Opening a week from the heatmap
 

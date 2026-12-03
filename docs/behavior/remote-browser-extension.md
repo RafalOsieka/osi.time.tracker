@@ -305,7 +305,7 @@ The bridge SHALL carry remote logs with the required, nullable issue title (`rem
 
 ### Requirement: Extension pages share the application's visual language
 
-The extension popup and options page SHALL use the same component library, brand `primary` (cyan) and `neutral` (slate) palette, and typefaces as the web application. Each page header SHALL show the brand mark tinted with the `primary` color, next to the product name. Every icon and font on these pages SHALL ship inside the extension build. The pages SHALL NOT fetch icons, fonts, or styles over the network, and the extension's content security policy SHALL NOT be relaxed to allow it.
+The extension popup and options page SHALL use the same component library, brand `primary` (emerald) and `neutral` (stone) palette, and typefaces as the web application. Each page header SHALL show the brand mark tinted with the `primary` color, next to the product name. Every icon and font on these pages SHALL ship inside the extension build. The pages SHALL NOT fetch icons, fonts, or styles over the network, and the extension's content security policy SHALL NOT be relaxed to allow it.
 
 #### Scenario: Header shows the brand mark
 
