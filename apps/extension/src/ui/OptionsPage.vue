@@ -209,7 +209,7 @@ onMounted(async () => {
     </div>
 
     <header class="flex flex-col gap-1">
-      <h1 class="m-0 text-[1.375rem]/8 font-semibold tracking-tight text-highlighted">
+      <h1 class="m-0 text-title/8 font-semibold tracking-tight text-highlighted">
         {{ t('app.optionsTitle') }}
       </h1>
       <p class="text-sm text-muted">{{ t('app.purpose') }}</p>

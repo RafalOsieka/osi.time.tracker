@@ -247,7 +247,7 @@ function openOptions(): void {
               <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('app.currentWebsiteTitle') }}
               </h2>
-              <p class="text-[13px] text-muted">{{ t('app.currentWebsiteHelp') }}</p>
+              <p class="text-caption text-muted">{{ t('app.currentWebsiteHelp') }}</p>
               <UButton
                 class="mt-2"
                 trailing-icon="i-lucide-arrow-up-right"
@@ -376,14 +376,14 @@ function openOptions(): void {
                   </span>
                   <span
                     v-if="isPlainHttp(destination)"
-                    class="flex items-center gap-1 text-[13px] text-warning"
+                    class="flex items-center gap-1 text-caption text-warning"
                   >
                     <UIcon name="i-lucide-lock-open" class="size-3.5" aria-hidden="true" />
                     {{ t('approvals.httpShort') }}
                   </span>
                   <span
                     v-if="showsWebsite"
-                    class="truncate text-[13px] text-muted"
+                    class="truncate text-caption text-muted"
                     data-testid="popup-tracker-website"
                   >
                     {{
@@ -391,7 +391,7 @@ function openOptions(): void {
                     }}
                   </span>
                   <ActivityLine
-                    class="text-[13px]"
+                    class="text-caption"
                     :record="activity[destinationKey(destination)]"
                     :now="now"
                     :access-missing="missingOrigins.includes(destination.origin)"

@@ -406,7 +406,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         // Aligned to its group's start, after the group divider, like a section label over its
         // three columns. The table is fixed-layout (Date and Local fixed, every Tracker column
         // an equal share of the rest), so numbers hold their place whatever the headings.
-        th: `py-2 ps-2 text-start text-[0.8125rem] text-highlighted border-b ${GROUP_DIVIDER}`,
+        th: `py-2 ps-2 text-start text-caption text-highlighted border-b ${GROUP_DIVIDER}`,
       },
     },
     columns: [

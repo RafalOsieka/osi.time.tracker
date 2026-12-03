@@ -164,7 +164,7 @@ onMounted(() =>
           <TrackerTypeMark :system-type="item.provider" :class="mode === 'popup' ? '' : 'mt-0.5'" />
           <div
             class="flex min-w-0 flex-col gap-0.5"
-            :class="mode === 'popup' ? 'text-[13px]' : 'text-sm'"
+            :class="mode === 'popup' ? 'text-caption' : 'text-sm'"
           >
             <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span

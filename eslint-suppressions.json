@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "apps/web/app/components/TableHeader.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 6
-    }
-  },
   "apps/web/app/components/TimerEntryRow.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 1
@@ -27,11 +22,6 @@
   "apps/web/app/components/TimerTaskGroup.vue": {
     "better-tailwindcss/no-restricted-classes": {
       "count": 3
-    }
-  },
-  "apps/web/app/components/sync/SyncDayHeader.vue": {
-    "better-tailwindcss/no-restricted-classes": {
-      "count": 6
     }
   },
   "apps/web/app/pages/reports/monthly.vue": {

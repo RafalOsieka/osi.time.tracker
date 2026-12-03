@@ -176,7 +176,7 @@ async function onDelete() {
         :field-label="t('timerView.entryRow.titleLabel')"
         :display-testid="`timer-entry-title-${entry.id}`"
         :input-testid="`timer-entry-title-input-${entry.id}`"
-        display-class="text-[0.8125rem] text-muted"
+        display-class="text-caption text-muted"
         @edit="startEditTitle"
         @commit="commitTitle"
         @cancel="cancelEdit"

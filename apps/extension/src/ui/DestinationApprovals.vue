@@ -168,7 +168,7 @@ function closeForm(): void {
             </ULink>
             <span
               v-if="isPlainHttp(item)"
-              class="inline-flex shrink-0 items-center gap-1 text-[13px] text-warning"
+              class="inline-flex shrink-0 items-center gap-1 text-caption text-warning"
               :data-testid="`http-destination-${destinationKey(item)}`"
             >
               <UIcon name="i-lucide-lock-open" class="size-3.5" aria-hidden="true" />
@@ -376,7 +376,7 @@ function closeForm(): void {
     <!-- The caveat about activity is a footnote under the rows it explains, hidden while the add
       form is open below them; the subtitle says what trackers are for. -->
     <template v-if="!empty && !formShown" #footer>
-      <p class="flex items-center gap-2 text-[13px] text-muted" data-testid="destinations-note">
+      <p class="flex items-center gap-2 text-caption text-muted" data-testid="destinations-note">
         <UIcon name="i-lucide-info" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
         {{ t('approvals.destinationsActivityNote') }}
       </p>

@@ -12,7 +12,7 @@ defineProps<{
 <template>
   <header class="flex min-h-9 flex-wrap items-start justify-between gap-x-6 gap-y-3">
     <h1
-      class="m-0 min-w-0 truncate text-[1.375rem]/8 font-semibold tracking-tight text-highlighted"
+      class="m-0 min-w-0 truncate text-title/8 font-semibold tracking-tight text-highlighted"
       :data-testid="headingTestid"
     >
       {{ title }}

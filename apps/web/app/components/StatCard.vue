@@ -13,7 +13,7 @@ defineProps<{
 
 <template>
   <div class="panel grid min-w-0 content-start gap-1 px-5 py-4">
-    <p class="m-0 flex items-center gap-2 text-[0.8125rem]/5 font-medium text-muted">
+    <p class="m-0 flex items-center gap-2 text-caption/5 font-medium text-muted">
       <span
         v-if="icon"
         class="grid size-6 shrink-0 place-items-center rounded-md bg-wash text-primary"
@@ -28,7 +28,7 @@ defineProps<{
     >
       <slot />
     </div>
-    <div v-if="$slots.caption" class="min-h-5 text-[0.8125rem]/5 text-muted">
+    <div v-if="$slots.caption" class="min-h-5 text-caption/5 text-muted">
       <slot name="caption" />
     </div>
   </div>

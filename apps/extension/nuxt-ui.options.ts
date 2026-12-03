@@ -7,6 +7,7 @@ import {
   modal,
   select,
   tooltip,
+  tv,
 } from '@osi/time-tracker-ui-theme/nuxt-ui';
 
 /**
@@ -26,6 +27,7 @@ export const nuxtUiOptions = {
   icon: { clientBundle: { scan: true } },
   experimental: { componentDetection: true },
   ui: {
+    tv,
     colors,
     modal: { ...modal, slots: { ...modal.slots, title: 'text-base' } },
     // A warning outline reaches the 3:1 control outline.

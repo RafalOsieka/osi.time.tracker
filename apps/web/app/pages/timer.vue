@@ -379,7 +379,7 @@ async function onEntryDeleted() {
               :narrow="{ col: [1, 5], row: 1 }"
               class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
             >
-              <h2 class="m-0 min-w-0 truncate text-[0.9375rem]">
+              <h2 class="m-0 min-w-0 truncate text-sm">
                 {{ formatDayHeading(day.dayKey, locale) }}
               </h2>
               <!--

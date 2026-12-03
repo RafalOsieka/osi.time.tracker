@@ -6,13 +6,27 @@
 /* The tokens the extension shares. */
 @import '@osi/time-tracker-ui-theme/theme.css';
 
-/* The sidebar sits a shade below the page in both themes. */
+/*
+ * The sidebar sits a shade below the page in both themes. A solid primary button held down while
+ * the dialog it opened is open (`bg-pressed`, `ring-pressed-ring`) stays clear under the dialog's
+ * scrim: a deeper fill with a lighter inset ring in light mode, and in dark mode a deeper fill with
+ * a dark ring, so it still reads as a filled button.
+ */
+@theme inline {
+  --color-pressed: var(--app-pressed);
+  --color-pressed-ring: var(--app-pressed-ring);
+}
+
 :root {
   --app-surface-sidebar: oklch(94.9% 0.011 255);
+  --app-pressed: var(--ui-color-primary-900);
+  --app-pressed-ring: var(--ui-color-primary-300);
 }
 
 .dark {
   --app-surface-sidebar: oklch(19.2% 0.017 262);
+  --app-pressed: var(--ui-color-primary-600);
+  --app-pressed-ring: var(--ui-color-primary-900);
 }
 
 /*

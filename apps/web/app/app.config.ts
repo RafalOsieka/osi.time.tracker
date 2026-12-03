@@ -6,6 +6,7 @@ import {
   modal,
   select,
   tooltip,
+  tv,
 } from '@osi/time-tracker-ui-theme/nuxt-ui';
 
 /** Segment widths the framework fixes per size, released to the segment's own width. */
@@ -31,6 +32,7 @@ function tightSegments(segment: string) {
 
 export default defineAppConfig({
   ui: {
+    tv,
     colors,
     // The selected navigation item sits on a cyan wash rather than a grey one.
     navigationMenu: {

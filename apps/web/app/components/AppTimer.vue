@@ -274,7 +274,7 @@ async function onSaveStartedAt() {
       <UButton
         color="neutral"
         variant="link"
-        class="h-7 min-w-[5.5rem] justify-center rounded-md font-mono text-[0.9375rem] font-semibold tabular-nums disabled:opacity-100"
+        class="h-7 min-w-[5.5rem] justify-center rounded-md font-mono text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
           isRunning ? 'text-primary hover:text-primary active:text-primary' : 'text-dimmed',
           startEditorOpen && 'bg-wash',

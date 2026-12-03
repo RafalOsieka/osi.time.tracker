@@ -32,8 +32,13 @@
   --app-wash: color-mix(in oklab, var(--ui-primary) 12%, transparent);
 }
 
-/* The typefaces: Geist for text, Geist Mono for durations (each app bundles the font files). */
+/* The two text sizes off the Tailwind scale, and the typefaces: Geist for text, Geist Mono for
+ * durations (each app bundles the font files). */
 @theme {
+  /* `text-caption` (13 px): captions, figure labels, secondary row text and popup help lines. */
+  --text-caption: 0.8125rem;
+  /* `text-title` (22 px): a page's `h1`. */
+  --text-title: 1.375rem;
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

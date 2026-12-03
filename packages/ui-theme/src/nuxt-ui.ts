@@ -3,6 +3,13 @@
  * each app spreads these slots into its own `ui` config and adds what only it uses.
  */
 
+/**
+ * Nuxt UI merges classes with tailwind-merge, which drops a class it reads as a duplicate: unknown,
+ * `text-caption` would pass for a colour and lose to `text-muted`. A new `--text-*` token in
+ * `theme.css` is added here too.
+ */
+export const tv = { twMergeConfig: { extend: { theme: { text: ['caption', 'title'] } } } };
+
 /** Cyan accent, cool slate neutrals, amber for warnings. */
 export const colors = { primary: 'cyan', neutral: 'slate', warning: 'amber' } as const;
 

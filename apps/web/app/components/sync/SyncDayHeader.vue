@@ -36,8 +36,7 @@ const reasonId = useId();
  * (`TableHeader`), a deep fill with an inset ring, so it reads as held down even under the
  * dialog's scrim.
  */
-const PRESSED =
-  'bg-(--ui-color-primary-900) ring-2 ring-inset ring-(--ui-color-primary-300) hover:bg-(--ui-color-primary-900) dark:bg-(--ui-color-primary-600) dark:ring-(--ui-color-primary-900) dark:hover:bg-(--ui-color-primary-600)';
+const PRESSED = 'bg-pressed ring-2 ring-inset ring-pressed-ring hover:bg-pressed';
 const calendarOpen = ref(false);
 const calendarValue = computed(() => parseDate(date));
 

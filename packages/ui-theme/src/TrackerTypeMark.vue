@@ -20,7 +20,7 @@ const MARKS = {
 
 <template>
   <span
-    class="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-sm px-1 text-[11px]/none font-semibold tracking-wide"
+    class="inline-flex h-5 min-w-7 shrink-0 items-center justify-center rounded-sm px-1 text-xs/none font-semibold tracking-wide"
     :class="
       systemType
         ? 'bg-wash/60 text-primary'
