@@ -252,7 +252,7 @@ async function unlinkRemoteIssue() {
         v-model="titleValue"
         :editing="editingTitle"
         :display-value="titleDisplayValue"
-        :field-label="t('timerView.editLabel')"
+        :field-label="t('common.edit')"
         :display-testid="`timer-group-title-${group.key}`"
         :input-testid="`timer-group-title-input-${group.key}`"
         :placeholder="t('timerView.noTask')"

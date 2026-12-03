@@ -358,12 +358,12 @@ async function onSaveStartedAt() {
             <UButton
               color="neutral"
               variant="outline"
-              :label="t('timer.startEditor.cancelButton')"
+              :label="t('common.cancel')"
               data-testid="timer-start-editor-cancel-button"
               @click="startEditorOpen = false"
             />
             <UButton
-              :label="t('timer.startEditor.saveButton')"
+              :label="t('common.save')"
               :loading="savingStartedAt"
               :disabled="!startDate || !startTime"
               data-testid="timer-start-editor-save-button"

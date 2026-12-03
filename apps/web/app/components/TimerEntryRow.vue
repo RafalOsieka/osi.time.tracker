@@ -150,7 +150,7 @@ async function onDelete() {
     title: t('timerView.entryRow.deleteConfirmHeader'),
     description: t('timerView.entryRow.deleteConfirmMessage'),
     confirmLabel: t('timerView.entryRow.deleteConfirmAccept'),
-    cancelLabel: t('timerView.entryRow.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   deleting.value = true;

@@ -183,7 +183,7 @@ function destinationOf(item: ExportDialogIncludedRow) {
           color="neutral"
           variant="outline"
           :disabled="isRunning"
-          :label="t('remoteSync.exportDialog.cancel')"
+          :label="t('common.cancel')"
           data-testid="remote-sync-export-cancel"
           @click="dialogOpen = false"
         />

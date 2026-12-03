@@ -284,7 +284,7 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
       title: t('projects.detachConfirmHeader'),
       description: t('projects.detachConfirmMessage'),
       confirmLabel: t('projects.detachConfirmAccept'),
-      cancelLabel: t('projects.detachConfirmReject'),
+      cancelLabel: t('common.cancel'),
     });
     if (!accepted) return;
   }
@@ -439,7 +439,7 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
                 <UButton
                   size="xs"
                   variant="link"
-                  :label="t('projects.remoteProjectRetry')"
+                  :label="t('common.retry')"
                   data-testid="project-remote-project-retry"
                   @click="loadRemoteProjectCatalog"
                 />
@@ -480,8 +480,8 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
           </UFormField>
 
           <FormDialogFooter
-            :cancel-label="t('projects.cancelButton')"
-            :save-label="project ? t('projects.saveButton') : t('projects.createButton')"
+            :cancel-label="t('common.cancel')"
+            :save-label="project ? t('common.save') : t('projects.createButton')"
             :saving="saving"
             @cancel="closeDialog"
           />

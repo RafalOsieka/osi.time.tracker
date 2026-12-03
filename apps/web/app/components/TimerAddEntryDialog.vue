@@ -183,7 +183,7 @@ async function onSave() {
         -->
         <UFormField
           :label="t('timerView.addEntry.titleLabel')"
-          :hint="t('timerView.addEntry.optionalHint')"
+          :hint="t('common.optional')"
           :ui="{ help: 'mt-1.5 text-sm text-muted' }"
         >
           <template #help>
@@ -294,7 +294,7 @@ async function onSave() {
         </div>
 
         <FormDialogFooter
-          :cancel-label="t('timerView.addEntry.cancelButton')"
+          :cancel-label="t('common.cancel')"
           :save-label="t('timerView.addEntry.saveButton')"
           :saving="saving"
           @cancel="close"

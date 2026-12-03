@@ -56,7 +56,7 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
     emphasis: project.name,
     icon: 'i-lucide-trash-2',
     confirmLabel: t('projects.deleteConfirmAccept'),
-    cancelLabel: t('projects.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   }).finally(() => {
     pressedAction.value = null;
   });
@@ -137,8 +137,8 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       },
       cell: ({ row }) =>
         h(resolveComponent('RowActions'), {
-          editLabel: t('projects.editButton'),
-          deleteLabel: t('projects.deleteButton'),
+          editLabel: t('common.edit'),
+          deleteLabel: t('common.delete'),
           editTestid: `edit-project-${row.original.id}`,
           deleteTestid: `delete-project-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,

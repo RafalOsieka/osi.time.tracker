@@ -77,7 +77,7 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
     emphasis: tracker.name,
     icon: 'i-lucide-trash-2',
     confirmLabel: t('trackers.deleteConfirmAccept'),
-    cancelLabel: t('trackers.deleteConfirmReject'),
+    cancelLabel: t('common.cancel'),
   }).finally(() => {
     pressedAction.value = null;
   });
@@ -173,8 +173,8 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       cell: ({ row }) => {
         const hasSecret = ready && Boolean(getSecret(row.original.id));
         return h(resolveComponent('RowActions'), {
-          editLabel: t('trackers.editButton'),
-          deleteLabel: t('trackers.deleteButton'),
+          editLabel: t('common.edit'),
+          deleteLabel: t('common.delete'),
           editTestid: `edit-tracker-${row.original.id}`,
           deleteTestid: `delete-tracker-${row.original.id}`,
           pressed: pressed?.id === row.original.id ? pressed.action : undefined,

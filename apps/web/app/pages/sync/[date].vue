@@ -852,7 +852,7 @@ async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogD
       count: row.entries.length,
     }),
     confirmLabel: t('remoteSync.linkRemoteEntry'),
-    cancelLabel: t('remoteSync.exportDialog.cancel'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   reconciling.value = true;
@@ -895,7 +895,7 @@ async function deleteLinkedEntry(
       issue: issueRefFor(row)?.remoteIssueId ?? log.remoteIssueId,
     }),
     confirmLabel: t('remoteSync.deleteRemoteEntry'),
-    cancelLabel: t('remoteSync.exportDialog.cancel'),
+    cancelLabel: t('common.cancel'),
     confirmColor: 'error',
     onConfirm: async () => {
       reconciling.value = true;
@@ -1093,7 +1093,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           color="neutral"
           variant="outline"
           icon="i-lucide-refresh-cw"
-          :label="t('remoteSync.retryLoading')"
+          :label="t('common.retryLoading')"
           data-testid="remote-sync-retry-failed"
           @click="retryFailedLoads"
         />

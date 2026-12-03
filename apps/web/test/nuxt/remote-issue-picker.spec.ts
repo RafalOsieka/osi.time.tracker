@@ -198,7 +198,7 @@ describe('RemoteIssuePicker', () => {
     expect(menu.classes()).toContain('top-full');
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
     expect(trigger.exists()).toBe(true);
-    expect(trigger.text()).toContain('timerView.editLabel');
+    expect(trigger.text()).toContain('common.edit');
     expect(trigger.classes()).not.toContain('absolute');
   });
 

@@ -644,7 +644,7 @@ const STEPPER_UI = {
           <UButton
             color="neutral"
             variant="outline"
-            :label="t('trackerImport.cancelButton')"
+            :label="t('common.cancel')"
             data-testid="tracker-import-cancel"
             @click="closeDialog"
           />
@@ -661,7 +661,7 @@ const STEPPER_UI = {
           <UButton
             color="neutral"
             variant="outline"
-            :label="t('trackerImport.cancelScanButton')"
+            :label="t('common.cancel')"
             data-testid="tracker-import-cancel-scan"
             @click="importState.cancelScan()"
           />
@@ -704,7 +704,7 @@ const STEPPER_UI = {
         <template v-else-if="phase === 'done'">
           <UButton
             color="primary"
-            :label="t('trackerImport.closeButton')"
+            :label="t('common.close')"
             data-testid="tracker-import-close"
             @click="closeDialog"
           />
@@ -714,13 +714,13 @@ const STEPPER_UI = {
           <UButton
             color="neutral"
             variant="outline"
-            :label="t('trackerImport.closeButton')"
+            :label="t('common.close')"
             data-testid="tracker-import-error-close"
             @click="closeDialog"
           />
           <UButton
             color="primary"
-            :label="t('trackerImport.retryButton')"
+            :label="t('common.retry')"
             data-testid="tracker-import-retry"
             @click="importState.retry()"
           />

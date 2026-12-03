@@ -279,8 +279,8 @@ async function onDelete() {
   const accepted = await confirm({
     title: t('clientReport.deleteConfirmTitle', { client: preset.clientName }),
     description: t('clientReport.deleteConfirmMessage'),
-    confirmLabel: t('clientReport.deleteConfirmAccept'),
-    cancelLabel: t('clientReport.deleteConfirmReject'),
+    confirmLabel: t('common.delete'),
+    cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
   try {
@@ -474,7 +474,7 @@ async function onExport() {
                   />
                 </UTooltip>
                 <span class="ms-auto" data-testid="client-report-contractor-details-optional">
-                  {{ t('clientReport.optionalHint') }}
+                  {{ t('common.optional') }}
                 </span>
               </template>
               <UTextarea

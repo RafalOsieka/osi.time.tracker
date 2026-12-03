@@ -99,7 +99,7 @@ Not to copy:
 
 ## Content and translations
 
-- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*` and the client translates them, falling back to `error.unexpected`; each area words its own buttons (`trackers.cancelButton`). A page's failed load is `<area>.loadError` (`dashboard.loadError`).
+- Keys are `<area>.<camelCase>`, the area being the page or feature (`projects.deleteConfirmHeader`, `timerView.addEntry.buttonLabel`). The server's `messageKey`s live under `error.*` and the client translates them, falling back to `error.unexpected`. Words that read the same wherever they stand (Cancel, Save, Edit, Delete, Close, Retry, "optional") are in `common.*`; an area words only what names its subject ("New project", `projects.newButton`). A page's failed load is `<area>.loadError` (`dashboard.loadError`).
 - Use the `GLOSSARY.md` terms, and in Polish their `_Polish_` words, inflected. English copy writes them in lowercase mid-sentence ("No projects yet").
 - Counts: `t(key, params, count)`; Polish messages have three forms, `one | few | many` (`apps/web/i18n/plural-rules.ts`).
 - Labels name the action ("New project"); an empty state gives a title, one line saying what the thing is, and the action; a `\n` in a message starts a new line (`EmptyState`, `AlertBody`).
