@@ -82,26 +82,25 @@ Isolated fake trackers for extension tests live in `apps/extension/test/browser/
 
 ## Screenshots for design reviews
 
-`apps/screenshots` captures every page for a design review (the `council` skill's design branch):
+`apps/screenshots` captures every page for a design review (`AGENTS.md`, Design reviews):
 
 ```bash
 pnpm --filter @osi/time-tracker-screenshots capture <outDir> \
-  [--viewport desktop|tablet|phone] [--theme light|dark|both] \
-  [--set pages|features] [--locale en|pl] [--base-url http://localhost:3000]
+  [--viewport desktop|tablet|phone] [--set pages|features] \
+  [--locale en|pl] [--base-url http://localhost:3000]
 ```
 
-One run captures one slice; the defaults are `desktop`, `both`, `pages`, `en`. Sizes: desktop 1280 × 800, tablet 834 × 1112, phone 390 × 844. `pages` is every page as it opens; `features` is what the pages open or turn into: dialogs, popovers, menus, empty and error states.
+One run captures one slice into its own folder; the defaults are `desktop`, `pages`, `en`. Sizes: desktop 1280 × 800 and tablet 834 × 1112 at 1x, phone 390 × 844 at 2x, so no shot is wider than a review model reads without downscaling. `pages` is every page as it opens; `features` is what the pages open or turn into: dialogs, popovers, menus, empty and error states. Each screen is captured in the themes its entry lists: every page in light and dark, a feature in light, and one feature of each kind in dark too.
 
-It needs `pnpm dev` running and Chromium installed (see Prerequisites). Each run inserts fresh `screenshots-…@example.com` users into the database in `DATABASE_URL` (one with seeded Trackers, Projects and four days of Time entries, and an empty one for the empty states) and fakes both trackers in the browser, so no tracker needs to run. It writes `<theme>-<viewport>-<locale>-<screen>.png` and `screens-<viewport>-<set>-<locale>.json`, which says what each screen shows. Restart the dev server before a capture when icons or styles changed since it started. The screens live in `apps/screenshots/src/screens.ts`, their data in `seed.ts` and the fake trackers in `trackers.ts`.
+It needs `pnpm dev` running and Chromium installed (see Prerequisites). Each run inserts fresh `screenshots-…@example.com` users into the database in `DATABASE_URL` (one with seeded Trackers, Projects and four days of Time entries, and an empty one for the empty states) and fakes both trackers in the browser, so no tracker needs to run. It writes `<theme>-<screen>.png` and `screens.json`, which says what each screen shows and in which themes. Restart the dev server before a capture when icons or styles changed since it started. The screens live in `apps/screenshots/src/screens.ts`, their data in `seed.ts` and the fake trackers in `trackers.ts`.
 
 The browser extension has its own slice, which needs neither the app nor the database:
 
 ```bash
-pnpm --filter @osi/time-tracker-screenshots capture:extension <outDir> \
-  [--theme light|dark|both] [--locale en|pl]
+pnpm --filter @osi/time-tracker-screenshots capture:extension <outDir> [--locale en|pl]
 ```
 
-It builds the extension, loads it unpacked into a fresh Chromium profile per screen and writes each state straight into the extension's storage: the popup and the setup page from fresh install to set up, suggested trackers, lost access, form feedback, dialogs and errors. Popup shots are 360 px wide at the height of their content, setup pages 1280 × 800 grown to the whole page. It writes `<theme>-extension-<locale>-<screen>.png` and `screens-extension-<locale>.json`; the screens live in `apps/screenshots/src/extension-screens.ts`.
+It builds the extension, loads it unpacked into a fresh Chromium profile per screen and writes each state straight into the extension's storage: the popup and the setup page from fresh install to set up, suggested trackers, lost access, form feedback, dialogs and errors. Popup shots are 360 px wide at the height of their content, setup pages 1280 × 800 grown to the whole page. It writes `<theme>-<screen>.png` and `screens.json` like the app's capture; the screens live in `apps/screenshots/src/extension-screens.ts`.
 
 ## Database and migrations
 
