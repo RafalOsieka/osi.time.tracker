@@ -14,7 +14,7 @@ Read in full before building or changing a screen. Paths are relative to `apps/w
 
 - Layouts: `layouts/default.vue` (sidebar, the top bar with the timer, the page on the canvas) for every signed-in page; `layouts/auth.vue` through `definePageMeta({ layout: 'auth' })` for signed-out pages (`pages/login.vue`).
 - A new page gets its navigation item in `components/AppSidebar.vue` (`nav.<area>`) and its scenarios in `docs/behavior/ui-shell.md` and `docs/behavior/ui-routing.md`. Its route and its icon are a question for the developer; `EmptyState` reuses the navigation's icon.
-- A page is one column with `gap-6` between its blocks (`grid gap-6` in `pages/projects.vue`; the Dashboard and the reports use `space-y-6`) that opens with `PageHeader` (`ListHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
+- A page is a `space-y-6` column (block flow, so a wide table or heatmap scrolls inside its panel instead of widening the page) that opens with `PageHeader` (`ListHeader` on a list page); the page's controls (a period stepper, a toggle group) go in its slot (`pages/index.vue`).
 - Content sits on one surface per block, on the canvas, all with the same look (`panel` in `packages/ui-theme/src/theme.css`):
   - Data (a `UTable`, a Dashboard panel): the `panel` class, on a `UTable` through `:ui="{ root: 'panel' }"` (`pages/projects.vue`, `components/DashboardTasks.vue`); `ColumnList` and `StatCard` carry it themselves.
   - A group of form fields: `UCard` (`pages/profile.vue`).

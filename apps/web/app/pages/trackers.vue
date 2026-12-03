@@ -193,7 +193,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
 </script>
 
 <template>
-  <div data-testid="trackers-page" class="grid gap-6">
+  <div data-testid="trackers-page" class="space-y-6">
     <!--
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.

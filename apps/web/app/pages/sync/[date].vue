@@ -972,7 +972,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 </script>
 
 <template>
-  <section class="grid gap-6" data-testid="remote-sync-page">
+  <section class="space-y-6" data-testid="remote-sync-page">
     <SyncDayHeader
       :date="date"
       :date-label="dayLabels.long"

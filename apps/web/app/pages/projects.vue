@@ -151,7 +151,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
 </script>
 
 <template>
-  <div data-testid="projects-page" class="grid gap-6">
+  <div data-testid="projects-page" class="space-y-6">
     <!--
       In the empty state the card's call to action is the page's one primary button; it names the
       action exactly as the quiet header button does. The chip reuses the navigation's glyph.

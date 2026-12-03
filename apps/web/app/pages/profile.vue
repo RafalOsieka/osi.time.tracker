@@ -87,7 +87,7 @@ function onTimezoneChange(value: string | undefined) {
        section is a row across the content width: its title and a one-line description on the
        left, its fields in a card on the right (stacked on narrow screens). The one autosave note
        is the display name's help, the only field that saves on leave. -->
-  <div data-testid="page-profile" class="grid gap-6">
+  <div data-testid="page-profile" class="space-y-6">
     <PageHeader :title="t('profile.title')" />
 
     <div class="grid gap-6">

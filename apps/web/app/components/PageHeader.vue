@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The heading row every page opens with: the page's `h1` on the left, the page's actions on the
- * right. Pages put it first in a `gap-6` column, so the header-to-content gap is 24px everywhere.
+ * right. Pages put it first in a `space-y-6` column, so the header-to-content gap is 24px everywhere.
  */
 defineProps<{
   title: string;
