@@ -28,6 +28,8 @@ export type Screen = {
   overlay?: true;
   /** Exists only under a touch pointer (a tap popover), so a desktop capture skips it. */
   touchOnly?: true;
+  /** A state only a phone has (the running pill's focused Project), so larger sizes skip it. */
+  phoneOnly?: true;
 };
 
 declare global {
@@ -197,6 +199,29 @@ const FEATURES: Screen[] = [
     },
   },
   {
+    id: 'f23-running-pill-focused',
+    title: 'Running pill, Task field focused',
+    themes: 'light',
+    shows:
+      'The running pill in the top bar with its Task field focused: the state in which a phone shows its Project, hidden at rest.',
+    as: 'busy',
+    path: '/timer',
+    ready: TIMER_SETTLED,
+    overlay: true,
+    phoneOnly: true,
+    prepare: async (page) => {
+      await page
+        .locator('[data-testid="timer-title-input"] input, input[data-testid="timer-title-input"]')
+        .first()
+        .tap();
+      // The focus un-hides the chip; a long Task may still leave it no room, so wait for the
+      // focused state rather than a visible chip.
+      await page
+        .locator('[data-testid="timer-project-chip"]:not(.max-sm\\:hidden)')
+        .waitFor({ state: 'attached' });
+    },
+  },
+  {
     id: 'f02-add-entry',
     title: 'Add time entry',
     themes: 'both',
@@ -319,10 +344,10 @@ const FEATURES: Screen[] = [
     shows: "The import dialog's first step: the date range and the remote projects to scan.",
     as: 'busy',
     path: '/trackers',
-    ready: '[data-testid^="import-tracker-"]',
+    ready: '[data-testid*="import-tracker-"]:visible',
     overlay: true,
     prepare: async (page) => {
-      await page.locator('[data-testid^="import-tracker-"]').first().click();
+      await page.locator('[data-testid*="import-tracker-"]:visible').first().click();
       await page.waitForSelector('[data-testid="tracker-import-dialog"]');
     },
   },

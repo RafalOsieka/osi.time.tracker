@@ -156,7 +156,9 @@ async function main(): Promise<void> {
   const slice = readArgs();
   const databaseUrl = readDatabaseUrl();
   const touch = slice.viewport !== 'desktop';
-  const screens = SCREENS[slice.set].filter((screen) => touch || !screen.touchOnly);
+  const screens = SCREENS[slice.set].filter(
+    (screen) => (touch || !screen.touchOnly) && (slice.viewport === 'phone' || !screen.phoneOnly),
+  );
   const needs = (persona: Persona) => screens.some((screen) => screen.as === persona);
   mkdirSync(slice.out, { recursive: true });
 
