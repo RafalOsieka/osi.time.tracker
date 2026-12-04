@@ -42,7 +42,7 @@ The system SHALL show the authenticated user only their own non-deleted trackers
 
 ### Requirement: Create a tracker
 
-`POST /api/trackers` SHALL create a tracker from a `name`, `systemType` (`redmine` or `openproject`), `baseUrl`, `roundingRule` and a boolean `directBrowserAccess` defaulting to `true`. The form SHALL show it as a **Direct browser connection allowed** checkbox with visible help (some installations block other websites; unchecking needs the OSI extension; the technical term is CORS). Saving `false` SHALL NOT require an installed extension. No secret SHALL ever be stored.
+`POST /api/trackers` SHALL create a tracker from a `name`, `systemType` (`redmine` or `openproject`), `baseUrl`, `roundingRule` and a boolean `directBrowserAccess` defaulting to `true`. The form SHALL show it as a **Direct browser access** checkbox with visible help saying that, if the tracker blocks it, turning it off uses the browser extension. Saving `false` SHALL NOT require an installed extension. No secret SHALL ever be stored.
 
 #### Scenario: Direct browser access defaults to true
 

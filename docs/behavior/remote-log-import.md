@@ -189,22 +189,27 @@ With `dryRun: true` the endpoint SHALL validate and check existing identities, r
 
 ### Requirement: Import dialog on the Trackers page
 
-Each tracker's "Import history" action SHALL open a dialog moving through range, scanning, mapping, preview, importing and done phases. The range phase SHALL show one labelled inclusive date-range field (`ui-shared-components`) defaulting to five years ago through today, rejecting an inverted or incomplete range inline, and list the tracker's non-deleted Projects with their remote scope, marking unscoped ones as getting no default target, without calling the tracker.
+Each tracker's "Import history" action SHALL open a dialog moving through range, scanning, mapping, preview, importing and done phases. The range phase SHALL show one labelled inclusive date-range field (`ui-shared-components`) defaulting to five years ago through today, rejecting an inverted or incomplete range inline, and list the tracker's non-deleted Projects with their remote scope, marking unscoped ones as getting no default target, without calling the tracker. A caption under the title SHALL name the step ("Step 1 of 4 · Period"): Period, Mapping, Preview, then Done.
+
+#### Scenario: Step caption names the phase
+
+- **WHEN** the dialog shows its range phase
+- **THEN** the caption under its title SHALL read "Step 1 of 4 · Period", and later phases SHALL count up through Mapping, Preview and Done
 
 #### Scenario: Unscoped project flagged before scanning
 
 - **WHEN** the range phase opens for a tracker with a bound Project that has no scope, and another Project that has one
-- **THEN** the project list SHALL show the unscoped Project with a warning that it has no Remote project scope, plus one line of help under the list, without any remote request
+- **THEN** the list SHALL show each Project under the captions "Project" and "Remote project scope", the scoped ones first with their remote project title, the unscoped one reading "Whole tracker" without a per-row warning, plus one line of help under the list saying unscoped Projects get no remote logs automatically, without any remote request
 
 #### Scenario: No project has a scope
 
 - **WHEN** the range phase opens and none of the tracker's Projects has a remote project
-- **THEN** the rows SHALL mark each Project as unscoped without a per-row warning, and one warning SHALL say that no Project has a Remote project scope, with an action that opens the Projects page to set the scopes
+- **THEN** no list of Projects SHALL be shown, and one warning SHALL say that no remote project scopes are set and that the user can scan now and choose the targets in the next step, with an action that opens the Projects page to set the scopes
 
 #### Scenario: Scanning is presented as read-only
 
 - **WHEN** the range phase is shown without a range error
-- **THEN** the range field's help SHALL say that scanning only reads the history and that nothing is imported before the preview
+- **THEN** the range field's help SHALL say that scanning imports nothing and that the user reviews the results first
 
 #### Scenario: Range phase opens with the default range filled
 

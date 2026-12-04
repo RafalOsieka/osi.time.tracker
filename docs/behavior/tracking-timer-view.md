@@ -644,10 +644,10 @@ The manual-entry dialog SHALL tell the user what the entry will be before it is 
 - **WHEN** the user picks the create-new-task option (`tracking-timer-widget`) in the dialog's title field
 - **THEN** the field SHALL show a "New task" cue with the entry's Project, or that it has none, until the title text is edited
 
-#### Scenario: Length preview in words
+#### Scenario: Length preview in hours and minutes
 
 - **WHEN** the start–end pair is complete and not inverted
-- **THEN** the dialog SHALL preview the entry's length under the field in words (for example "1 godz. 30 min" in Polish), leaving out a zero part
+- **THEN** the dialog SHALL preview the entry's length under the start–end field as `h:mm`, like every other duration (for example "Duration 1:30")
 
 #### Scenario: No preview for an inverted pair
 
@@ -661,7 +661,7 @@ The issue picker, opened from a Timer group, SHALL name the Task, its day and it
 #### Scenario: Picker names its day and Tracker
 
 - **WHEN** the picker opens from a Timer group
-- **THEN** its heading SHALL name the Task and one line under it SHALL name the group's day and the Tracker
+- **THEN** its heading SHALL read "Link issue", the line under it SHALL name the Task, and a muted line under that SHALL name the group's day and the Tracker ("Entries on {day} · {tracker}")
 
 #### Scenario: Mode control precedes the query
 

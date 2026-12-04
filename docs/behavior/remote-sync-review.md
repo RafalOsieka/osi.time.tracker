@@ -76,7 +76,7 @@ Each task row SHALL have exactly one state: **Sent** with a finalized export for
 
 ### Requirement: Original and editable rounded durations
 
-Each collapsed task row SHALL show **tracked** (the sum of the task's completed entries that day) and the **export duration** in their own columns at every list width, never only in the expanded region, with their signed **delta** in a tooltip and as accessible text, not as a third visible value. Durations SHALL read as unpadded `H:MM` (`tracking-reports`); a Ready row's export duration shows `:SS` only when it has leftover seconds (`ui-shared-components`). Sent rows SHALL show them as text, the export duration being the last finalized export duration. A row outside the export SHALL show a muted "–" as its export duration, named "Not included in the export", with no delta.
+Each collapsed task row SHALL show **tracked** (the sum of the task's completed entries that day) and the **export duration** in their own columns at every list width, never only in the expanded region, with their signed **delta** in a tooltip and as accessible text, not as a third visible value. Durations SHALL read as unpadded `H:MM` (`tracking-reports`); a Ready row's export duration shows `:SS` only when it has leftover seconds (`ui-shared-components`). Sent rows SHALL show them as text, the export duration being the last finalized export duration. A row outside the export SHALL show a muted "–" as its export duration, named "Not included in the export", with no delta, except as "Export duration stays readable while activities fail" says.
 
 #### Scenario: Sent row shows exported duration
 
@@ -92,6 +92,15 @@ Each collapsed task row SHALL show **tracked** (the sum of the task's completed 
 
 - **WHEN** the user reviews the day without expanding a row
 - **THEN** tracked and export duration SHALL be visible on that row and the signed delta SHALL be available from the export duration tooltip
+
+### Requirement: Export duration stays readable while activities fail
+
+A row whose activities failed to load SHALL still show its export duration, its local time after the Rounding rule, as read-only text with its delta, since that value does not depend on the tracker. A zero export duration, and the rows that cannot be exported, SHALL keep the muted "–".
+
+#### Scenario: Export duration in an outage
+
+- **WHEN** a row's activities failed to load and its tracked time after the Rounding rule is above zero
+- **THEN** its export duration SHALL show as read-only text, with its delta in the tooltip, while rows that cannot be exported, such as a local Project's or an unlinked one's, keep the muted "–"
 
 ### Requirement: Editable export duration
 
@@ -169,7 +178,7 @@ For each otherwise manageable row the page SHALL fetch activities once per activ
 #### Scenario: Options fetch fails and can be retried
 
 - **WHEN** an activities request fails because of credentials, CORS, or network conditions
-- **THEN** affected rows SHALL show an accessible retry action and SHALL NOT be classified as having no activities
+- **THEN** affected rows SHALL be retryable, from their own retry action or from the page alert's one Retry when it covers the failure ("The page alert covers a row's failed activities"), and SHALL NOT be classified as having no activities
 
 #### Scenario: Retrying a shared scope updates all its rows
 
@@ -361,7 +370,7 @@ Each Ready task SHALL have an editable comment sent as the remote log's note: th
 
 ### Requirement: Row state indicator
 
-Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason. A row whose gap its own field already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
+Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason. A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
 
 #### Scenario: Activities in flight show Loading, not blocked
 
@@ -399,7 +408,7 @@ In the narrow layout (`ui-shared-components`) a task row SHALL use three lines: 
 
 ### Requirement: Activity load errors stay in their cell
 
-When a row's activities fail to load, its activity cell SHALL show an error icon, whose accessible name and tooltip carry the translated message, and the retry action, without widening the column. Guidance that needs more room, such as browser-extension setup or an approval request, SHALL appear in a full-width row directly under the task row, visible without expanding it.
+When a row's activities fail to load, its activity cell SHALL show an error icon, whose accessible name and tooltip carry the translated message, and the retry action, without widening the column, unless the page's alert covers the failure ("The page alert covers a row's failed activities"). Guidance that needs more room, such as browser-extension setup or an approval request, SHALL appear in a full-width row directly under the task row, visible without expanding it.
 
 #### Scenario: Failure shows a compact error
 
@@ -416,9 +425,23 @@ When a row's activities fail to load, its activity cell SHALL show an error icon
 - **WHEN** a retry loads the activities
 - **THEN** the error icon and the guidance row SHALL disappear and the activity select SHALL be shown
 
+### Requirement: The page alert covers a row's failed activities
+
+When a row's activities and its remote logs both failed to load for a reason other than the browser extension, the page's alert names its Tracker and its Retry reloads both. The row's activity cell SHALL then show only a dimmed "–", the failure stated for assistive technology, with no error icon and no retry of its own, so the alert is the one recovery point.
+
+#### Scenario: Failure the page alert covers shows a dash
+
+- **WHEN** a row's activities and its remote logs both failed to load for a reason other than the browser extension
+- **THEN** its activity cell SHALL show a dimmed "–" whose visually hidden text gives the translated failure, with no error icon and no retry of its own
+
+#### Scenario: Extension failure keeps its row guidance
+
+- **WHEN** a row's activities failed because of the browser extension while its remote logs failed too
+- **THEN** the row SHALL keep its error icon, its retry and its guidance row ("Activity load errors stay in their cell")
+
 ### Requirement: Expanded details are rows on the task columns
 
-Expanding a row SHALL reveal information only, as rows of the same list: the task's completed local entries that day, each duration in the tracked column, then the same-day current-account remote logs for its issue (`remote-sync-export`), each with its match state in the state column, duration in the export duration column and reconciliation action in the actions column. It SHALL offer no duration editors, rounding alternatives, comment editors or entry selection.
+Expanding a row SHALL reveal information only, as rows of the same list: the task's completed local entries that day, each duration in the tracked column, then the same-day current-account remote logs for its issue (`remote-sync-export`), each with its match state (a check mark when Matched, for assistive technology only when Unmatched) in the state column, duration in the export duration column and reconciliation action in the actions column. It SHALL offer no duration editors, rounding alternatives, comment editors or entry selection.
 
 #### Scenario: Local entries line up under tracked
 
@@ -433,12 +456,17 @@ Expanding a row SHALL reveal information only, as rows of the same list: the tas
 #### Scenario: Remote logs line up under the export duration
 
 - **WHEN** a linked task row is expanded and its remote logs are loaded
-- **THEN** each log's duration SHALL share the export duration column's end edge, its Matched or Unmatched state SHALL sit in the state column and its action in the actions column
+- **THEN** each log's duration SHALL share the export duration column's end edge, a Matched log's check mark SHALL sit in the state column, and its action in the actions column
 
 #### Scenario: Remote logs read as already in the tracker
 
 - **WHEN** a linked task row is expanded and its remote logs are loaded
-- **THEN** the logs SHALL sit under a heading saying they are already in the tracker, with a "Logged" caption over the export duration column; each log's duration SHALL carry no visible label but SHALL have an accessible name naming it as time already in the tracker, its state icon SHALL say the same in its tooltip and accessible name, and its number and comment SHALL start on the title column's start edge
+- **THEN** the logs SHALL sit under a heading saying they are already in the tracker, with a "Logged" caption over the export duration column; each log's duration SHALL carry no visible label but SHALL have an accessible name naming it as time already in the tracker, a Matched log's state icon SHALL say the same in its tooltip and accessible name, and its number and comment SHALL start on the title column's start edge
+
+#### Scenario: Unmatched log has no state icon
+
+- **WHEN** an expanded row lists an Unmatched remote log
+- **THEN** its state column SHALL show no icon, its Match action showing that it is not counted yet, and assistive technology SHALL still read its Unmatched state
 
 #### Scenario: Unlinked row has no remote-logs section
 
@@ -510,36 +538,36 @@ Next to the day total the page SHALL show **in trackers**: as its figure, the cu
 
 ### Requirement: In-tracker summary without complete logs
 
-While any tracker's logs for the day are loading, the in-tracker summary SHALL show no number and say that logs are loading. When a tracker's logs fail or cannot be fetched, it SHALL show no number, and one alert under the summaries SHALL name each affected tracker with its reason and offer one retry where one exists. It SHALL never show a partial sum.
+While any tracker's logs for the day are loading, the in-tracker summary SHALL show no number and say that logs are loading. When a tracker's logs fail or cannot be fetched, its figure SHALL be a dimmed "–" captioned "Not loaded", and one alert under the summaries SHALL say why: the trackers that did not answer in its title, each other reason once in a line naming its trackers, with one Retry where one exists. It SHALL never show a partial sum.
 
 #### Scenario: Loading logs show no number
 
 - **WHEN** the page is waiting for any tracker's logs
 - **THEN** the summary SHALL show no number and an announced loading state
 
-#### Scenario: A failed tracker shows the reason and a retry
+#### Scenario: A tracker that did not answer is named in the alert's title
 
-- **WHEN** one tracker's logs fail to load and another's load
-- **THEN** the summary SHALL show no number and say that loading failed, and the alert under the summaries SHALL name the failed tracker and the reason and offer a retry
+- **WHEN** one tracker does not answer the logs request and another's logs load
+- **THEN** the summary's figure SHALL be a dimmed "–" captioned "Not loaded", and the alert under the summaries SHALL be titled with that tracker ("Acme OpenProject did not answer"), say that its remote logs could not be loaded and the local time is unchanged, and offer one Retry
 
 #### Scenario: An unavailable tracker shows the reason
 
 - **WHEN** a tracker's logs cannot be fetched on this device, for example an extension tracker on mobile
-- **THEN** the summary SHALL show no number and the alert SHALL state why, without a retry action
+- **THEN** the summary's figure SHALL be a dimmed "–" captioned "Not loaded", and the alert SHALL state why in a line naming the tracker, without a retry action
 
 #### Scenario: Several trackers share one alert
 
 - **WHEN** the logs of two trackers fail for the same reason
-- **THEN** the alert SHALL state that reason once, naming both trackers
+- **THEN** the alert SHALL state that reason once, naming both trackers, as in "Acme OpenProject and Globex Redmine did not answer"
 
 #### Scenario: Logs and activities failed together
 
-- **WHEN** a tracker's logs fail to load for a reason other than the browser extension and its rows' activities failed too
-- **THEN** the alert SHALL say that both could not be loaded, and its one retry SHALL reload both
+- **WHEN** a tracker does not answer the logs request and its rows' activities failed to load too
+- **THEN** the alert SHALL say that nothing can be exported until the trackers load and that the local time is unchanged, and its one Retry SHALL reload both
 
 ### Requirement: Needs-attention state for fixable rows
 
-A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind: no Project, a missing Tracker, no linked issue, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. It SHALL show the warning-colored icon, except where the row's own field shows the gap: an unlinked row with a usable tracker (its link action) and a Ready row awaiting an activity (its empty activity field). A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
+A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind: no Project, a missing Tracker, no linked issue, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. It SHALL show the warning-colored icon, except where the row's own field shows the gap, an unlinked row with a usable tracker (its link action) and a Ready row awaiting an activity (its empty activity field), and where the page's alert covers its failed activity load. A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
 
 #### Scenario: Fixable rows need attention
 
@@ -550,6 +578,11 @@ A row that cannot be exported because of something the user can act on SHALL use
 
 - **WHEN** a row has no linked issue but a usable tracker, or a Ready row has a non-zero export duration and no activity chosen
 - **THEN** its state SHALL be the needs-attention kind without a visible icon or warning color, its link action or empty activity field showing what is missing, and assistive technology SHALL still read the needs-attention label and the reason in the state cell
+
+#### Scenario: A failure the page alert covers carries no mark
+
+- **WHEN** a row's failed activity load is covered by the page's alert ("The page alert covers a row's failed activities")
+- **THEN** its state SHALL be the needs-attention kind without a visible icon or warning color, and assistive technology SHALL still read the needs-attention label and the reason in the state cell
 
 #### Scenario: Excluded rows stay neutral
 

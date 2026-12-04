@@ -53,6 +53,20 @@ The application SHALL provide one shared confirmation dialog. Pages SHALL NOT mo
 - **WHEN** a user activates a delete action on any list page
 - **THEN** the shared confirm dialog SHALL open with that page's header, message, and accept/reject labels, and deletion SHALL proceed only when the user confirms
 
+### Requirement: Confirmations are compact
+
+The shared confirm dialog and the Remote Sync export review (`remote-sync-export`) SHALL be compact confirmations: a title, a description under it, any content, then right-aligned Cancel and the confirm action, the only control in color. They SHALL show no icon and no close button; Cancel and Escape SHALL close them. Form dialogs keep their close button.
+
+#### Scenario: Confirmation without icon or close button
+
+- **WHEN** a confirmation opens
+- **THEN** it SHALL show its title, its description and its two actions, with no icon and no close button
+
+#### Scenario: Escape closes a confirmation
+
+- **WHEN** a confirmation is open and the user presses Escape
+- **THEN** it SHALL close as Cancel does, and nothing SHALL be confirmed
+
 ### Requirement: Locale-aware shared date formatting
 
 The application SHALL provide a single shared date-formatting utility for rendering ISO timestamp strings in tables, formatted according to the active i18n locale rather than only the browser default.

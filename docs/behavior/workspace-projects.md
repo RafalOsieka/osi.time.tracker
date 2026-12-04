@@ -140,7 +140,7 @@ The system SHALL soft-delete a project via `DELETE /api/projects/[id]` by settin
 #### Scenario: Confirmation states what the user keeps
 
 - **WHEN** the delete confirmation is shown
-- **THEN** it SHALL name the project, say that it can no longer be picked for new entries and that its time entries are kept, and offer a named delete action and a cancel action
+- **THEN** it SHALL name the project, say that it won’t be available for new time entries and that its existing time entries stay unchanged, and offer a named delete action and a cancel action
 
 ### Requirement: Tracker relationship and ownership
 
@@ -295,9 +295,14 @@ The project dialog SHALL load the active tracker options only when it opens, sho
 - **WHEN** the user picks the local choice for a project bound to a tracker and saves
 - **THEN** the form SHALL submit `trackerId` null and hide the remote project select
 
+#### Scenario: Local choice reads Local project
+
+- **WHEN** the project dialog's Tracker field has the local choice selected
+- **THEN** the choice SHALL read "Local project" and the field's help SHALL read "Choose a tracker to link issues and export time."
+
 ### Requirement: Project form remote project select
 
-With a tracker selected, the project dialog SHALL show a labelled, keyboard-operable remote project select from that tracker's catalog (`remote-adapter-contract`), fetched with the browser-held secret, as an indented hierarchy with a "whole tracker" choice and a loading indicator. Choosing a project SHALL submit its id and title as the scope; changing the tracker SHALL clear the pending scope first. Strings SHALL have `en`/`pl` parity.
+With a tracker selected, the project dialog SHALL show a keyboard-operable remote project select labelled "Remote project scope" from that tracker's catalog (`remote-adapter-contract`), fetched with the browser-held secret, as an indented hierarchy with a "whole tracker" choice and a loading indicator. Choosing a project SHALL submit its id and title as the scope; changing the tracker SHALL clear the pending scope first. Strings SHALL have `en`/`pl` parity.
 
 #### Scenario: Tracker selected with a browser secret
 

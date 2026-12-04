@@ -186,12 +186,12 @@ The browser SHALL orchestrate remote reads, at most one remote creation per incl
 
 ### Requirement: Export runs through a review, running and report dialog
 
-Activating Export SHALL open a confirmation listing only the included tasks, each with its title, destination and export duration. Export SHALL include every Ready row with non-zero duration and a selected activity. No remote request SHALL occur before confirmation. Cancelling SHALL close the dialog without changing page state or tracker data. While export is running, duplicate confirmation SHALL be prevented.
+Activating Export SHALL open a confirmation ("Confirmations are compact" in `ui-shared-components`) listing only the included tasks, each with its title, destination and export duration. Export SHALL include every Ready row with non-zero duration and a selected activity. No remote request SHALL occur before confirmation. Cancelling SHALL close the dialog without changing page state or tracker data. While export is running, duplicate confirmation SHALL be prevented.
 
 #### Scenario: Review lists exactly what will be sent
 
 - **WHEN** Export is activated with eligible rows
-- **THEN** the dialog SHALL name the day, then list each included title, its destination (Tracker, issue and activity) and its duration, plus their total when more than one task is included
+- **THEN** the dialog's description SHALL say how many remote logs it creates, in which Trackers and for which day, the day without its weekday (for example "Creates 1 remote log in Acme OpenProject for December 3."), then the dialog SHALL list each included title with its duration and, under it, its Tracker, issue and activity, plus their total when more than one task is included
 
 #### Scenario: One included task shows no separate total
 
@@ -201,7 +201,7 @@ Activating Export SHALL open a confirmation listing only the included tasks, eac
 #### Scenario: Skipped tasks are stated with reasons
 
 - **WHEN** the day contains ineligible tasks
-- **THEN** their durable row states SHALL state why they are excluded, and the dialog SHALL count the tasks neither included nor Sent by reason in one line, without listing them
+- **THEN** their durable row states SHALL state why they are excluded, and the dialog SHALL say how many tasks, neither included nor Sent, it leaves out ("5 tasks won’t be exported"), then give one line per reason with its count ("3 without an activity", "1 without an issue", "1 in a local project"), without listing the tasks
 
 #### Scenario: Nothing is sent before confirmation
 
@@ -263,7 +263,7 @@ When the client never received the remote log id of an attempt, the task SHALL s
 
 ### Requirement: Unavailable Export states why
 
-While Export is disabled because nothing can be exported, it SHALL stay in place, turn neutral rather than primary, and give a short translated reason: the trackers cannot be reached when rows' activities failed to load, the next step (selecting an activity for a counted number of tasks) when Ready rows with time lack one, otherwise that no task is ready. The reason SHALL be the disabled Export's tooltip on hover and keyboard focus (`ui-accessibility`) and, on wide layouts, a line with a warning icon directly under Export, aligned to its end.
+While Export is disabled because nothing can be exported, it SHALL stay in place, turn neutral rather than primary, and give a short translated reason: the trackers cannot be reached when rows' activities failed to load, the next step (selecting an activity for a counted number of tasks) when Ready rows with time lack one, otherwise that no task is ready. The reason SHALL be the disabled Export's tooltip on hover and keyboard focus (`ui-accessibility`) and, on wide layouts, a line directly under Export, aligned to its end, with a warning icon unless the page already shows the problem as a warning.
 
 #### Scenario: Activity still needed
 
@@ -278,7 +278,7 @@ While Export is disabled because nothing can be exported, it SHALL stay in place
 #### Scenario: Trackers cannot be reached
 
 - **WHEN** a row's activities failed to load and no row can be exported
-- **THEN** Export's reason SHALL say that the trackers cannot be reached
+- **THEN** Export's reason SHALL read "Trackers unavailable", and its line under Export SHALL be muted, without the warning icon, since the page's alert or the row already shows the failure
 
 #### Scenario: Reason from the keyboard
 

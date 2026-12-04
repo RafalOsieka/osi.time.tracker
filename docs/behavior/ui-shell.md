@@ -128,11 +128,6 @@ The shell navigation SHALL meet WCAG 2.1 AA and be fully keyboard operable. The 
 - **WHEN** the desktop sidebar is collapsed to icon-only
 - **THEN** the user SHALL be able to activate Monthly timesheet from the Reports item's popover and navigate to `/reports/monthly`
 
-#### Scenario: Collapsed Reports shows that it opens a menu
-
-- **WHEN** the desktop sidebar is collapsed to icon-only
-- **THEN** the Reports item SHALL carry a disclosure mark that the destination links do not have
-
 #### Scenario: Remote Sync keeps the Timer item selected
 
 - **WHEN** the user is on `/sync/{date}`, which has no sidebar link of its own

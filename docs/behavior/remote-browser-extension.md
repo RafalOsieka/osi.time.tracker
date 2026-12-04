@@ -204,7 +204,7 @@ The sidebar SHALL show a compact extension-status row right below the user menu,
 
 ### Requirement: Extension status details are accessible and informative
 
-The status row SHALL open a localized popover on hover, focus, click or tap, separating the extension connection and compatibility, this Time Tracker App's approval, and the approval of each Tracker URL, extension-required trackers first and direct-capable ones marked not required. Approving stays in the extension's UI; with a ready connection an unapproved required tracker SHALL offer to send a suggestion and report the result. The collapsed sidebar SHALL keep a clear icon and status.
+The status row SHALL open a localized popover titled "Browser extension" on hover, focus, click or tap, separating the extension connection and compatibility, this Time Tracker App's approval, and each tracker, extension-required ones first, each with a trailing caption saying how it is reached and, once the extension is connected, a required tracker's approval. Approving stays in the extension's UI; with a ready connection an unapproved required tracker SHALL offer to send a suggestion and report the result. The collapsed sidebar SHALL keep a clear icon and status.
 
 #### Scenario: Inspect status with keyboard
 
@@ -214,7 +214,12 @@ The status row SHALL open a localized popover on hover, focus, click or tap, sep
 #### Scenario: Extension not needed is said once
 
 - **WHEN** no active tracker requires the extension and the popover opens
-- **THEN** it SHALL state once, as plain text, that the extension is not needed, and each tracker row SHALL show the tracker without repeating that it connects directly
+- **THEN** it SHALL state once, as plain text, "Not required for your trackers.", and each tracker row SHALL show the tracker with only its trailing "Direct browser access" caption
+
+#### Scenario: Each tracker says how it is reached
+
+- **WHEN** the popover lists a direct-capable tracker and one that requires the extension
+- **THEN** the first SHALL carry the caption "Direct browser access" and the second "Needs the extension", in the warning tone while the extension is unavailable, and only once the extension is connected SHALL the second also show its approval under its name
 
 #### Scenario: Inspect status on touch
 

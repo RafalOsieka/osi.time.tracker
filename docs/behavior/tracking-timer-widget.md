@@ -132,7 +132,7 @@ The running title SHALL be editable in place, committed with `PATCH /api/time-en
 
 ### Requirement: Running start-time editor
 
-While running, the elapsed control SHALL open a popover anchored to it with the shared date and hour–minute fields (`ui-shared-components`), seeded with the start in the user's timezone; Save SHALL be disabled while either is incomplete, and a calendar pick closes only the calendar. Saving SHALL convert to a UTC instant and PATCH `startedAt` (`tracking-api`); a future instant SHALL be blocked inline, a past one allowed even beyond 24 hours, and the ticker SHALL rebase. Dismissing SHALL change nothing.
+While running, the elapsed control SHALL open a popover below the top bar, end-aligned with the timer, with the shared date and hour–minute fields (`ui-shared-components`), seeded with the start in the user's timezone; Save SHALL be disabled while either is incomplete, and a calendar pick closes only the calendar. Saving SHALL convert to a UTC instant and PATCH `startedAt` (`tracking-api`); a future instant SHALL be blocked inline, a past one allowed even beyond 24 hours, and the ticker SHALL rebase. Dismissing SHALL change nothing.
 
 #### Scenario: Elapsed time opens the start edit popover
 
@@ -184,10 +184,10 @@ While running, the elapsed control SHALL open a popover anchored to it with the 
 - **WHEN** the user commits a start on an earlier date
 - **THEN** the change SHALL be accepted and the elapsed time MAY display a duration exceeding 24 hours
 
-#### Scenario: Popover anchored to the elapsed control
+#### Scenario: Popover opens below the top bar
 
 - **WHEN** the user activates the elapsed-time control to edit the start
-- **THEN** the popover SHALL open beside that control, and while it is open it SHALL cover neither the Task title nor its Project chip
+- **THEN** the popover SHALL open below the top bar with its end edge on the timer's end edge, and while it is open the whole top bar, including the Task title and its Project chip, SHALL stay in view
 
 #### Scenario: Editor names its timezone
 
