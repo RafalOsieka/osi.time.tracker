@@ -26,6 +26,8 @@ export type Screen = {
   prepare?: (page: Page) => Promise<void>;
   /** A dialog, popover or menu: captured at viewport height, not grown to the page behind it. */
   overlay?: true;
+  /** Exists only under a touch pointer (a tap popover), so a desktop capture skips it. */
+  touchOnly?: true;
 };
 
 declare global {
@@ -435,6 +437,75 @@ const FEATURES: Screen[] = [
         .first()
         .click({ force: true });
       await page.waitForSelector('[data-testid="extension-status-popover"]');
+    },
+  },
+  {
+    id: 'f19-flagged-value-tap',
+    title: 'Monthly report, flagged value tapped',
+    themes: 'light',
+    shows: 'A flagged timesheet value tapped on a touch screen: its reason in a popover.',
+    as: 'busy',
+    path: '/reports/monthly',
+    ready: '[data-testid^="reports-warning-"]',
+    overlay: true,
+    touchOnly: true,
+    prepare: async (page) => {
+      await page.locator('[data-testid^="reports-warning-"]').first().tap();
+      await page.waitForSelector('[data-testid^="reports-warning-"][data-testid$="-reason"]');
+    },
+  },
+  {
+    id: 'f20-heatmap-day-tap',
+    title: 'Dashboard, 12-month day tapped',
+    themes: 'light',
+    shows:
+      'A day of the 12-month heatmap tapped on a touch screen: its date, time and an action that opens its week.',
+    as: 'busy',
+    path: '/',
+    ready: '[data-testid="dashboard-past-year-cell"].bg-heat-3',
+    overlay: true,
+    touchOnly: true,
+    prepare: async (page) => {
+      const cell = page.locator('[data-testid="dashboard-past-year-cell"].bg-heat-3').last();
+      await cell.scrollIntoViewIfNeeded();
+      await cell.tap();
+      await page.waitForSelector('[data-testid="dashboard-past-year-popover"]');
+    },
+  },
+  {
+    id: 'f21-daily-rhythm-tap',
+    title: 'Dashboard, Daily rhythm cell tapped',
+    themes: 'light',
+    shows:
+      'A Daily rhythm cell tapped on a touch screen: its weekday, hour and average in a popover.',
+    as: 'busy',
+    path: '/',
+    ready: '[data-testid="dashboard-weekday-hours-cell"]:not(.bg-heat-0)',
+    overlay: true,
+    touchOnly: true,
+    prepare: async (page) => {
+      const cell = page
+        .locator('[data-testid="dashboard-weekday-hours-cell"]:not(.bg-heat-0)')
+        .first();
+      await cell.scrollIntoViewIfNeeded();
+      await cell.tap();
+      await page.waitForSelector('[data-testid="dashboard-weekday-hours-popover"]');
+    },
+  },
+  {
+    id: 'f22-sync-state-tap',
+    title: 'Remote sync, row state tapped',
+    themes: 'light',
+    shows:
+      "A Remote sync row's state mark tapped on a touch screen: the state and its reason in a popover.",
+    as: 'busy',
+    path: `/sync/${syncDay()}`,
+    ready: 'button[data-testid^="remote-sync-state-"]',
+    overlay: true,
+    touchOnly: true,
+    prepare: async (page) => {
+      await page.locator('button[data-testid^="remote-sync-state-"]').first().tap();
+      await page.waitForSelector('[data-testid^="remote-sync-state-reason-"]');
     },
   },
 ];

@@ -13,7 +13,8 @@ import {
  * Time-entry title autocomplete shared by the top-bar timer and the add-entry
  * dialog: task suggestions, the create-new-task row, `@project` mentions
  * and the project chip. Callers own the commit
- * (start / PATCH / POST) and call `resolveCommit()` to learn what to send.
+ * (start / PATCH / POST) and call `resolveCommit()` to learn what to send;
+ * `openProjectList()` opens the mention's Project list without an "@".
  *
  * Extra attributes (`id`, `aria-label`, `data-testid`, `class`) go to the
  * underlying `UInputMenu`.
@@ -99,7 +100,17 @@ function syncCaret() {
   caret.value = menuRef.value?.inputRef?.selectionStart ?? text.value.length;
 }
 
+/**
+ * The Project list opened without an "@" (`openProjectList`), for a touch keyboard that keeps
+ * "@" on a second layer. It lasts until the overlay closes or the text changes.
+ */
+const projectListRequested = shallowRef(false);
+watch(overlayOpen, (open) => {
+  if (!open) projectListRequested.value = false;
+});
+
 watch([text, () => project.value?.id], ([query, projectId]) => {
+  projectListRequested.value = false;
   syncCaret();
   searchSuggestions(query, projectId);
   // Editing the text after a pick unbinds the suggestion.
@@ -108,8 +119,15 @@ watch([text, () => project.value?.id], ([query, projectId]) => {
   }
 });
 
-/** Mention token under the caret, when it matches at least one project. */
+/**
+ * Mention token under the caret, when it matches at least one project; a requested Project list is
+ * an empty mention after the whole text.
+ */
 const mention = computed(() => {
+  if (projectListRequested.value) {
+    const projects = rankMentionProjects(mentionProjects.value, '');
+    return projects.length > 0 ? { projects, textWithoutToken: text.value } : null;
+  }
   const token = findMentionAtCaret(text.value, Math.min(caret.value, text.value.length));
   if (!token) return null;
   const projects = rankMentionProjects(mentionProjects.value, token.query);
@@ -236,6 +254,14 @@ function focusInput() {
   menuRef.value?.inputRef?.focus();
 }
 
+/** Opens the Project list an "@" opens, without typing one; picking keeps the title as it is. */
+async function openProjectList() {
+  if (mentionProjects.value.length === 0) await loadMentionProjects();
+  projectListRequested.value = true;
+  focusInput();
+  overlayOpen.value = true;
+}
+
 export interface TitleCommit {
   /** Trimmed title with a resolved typed mention removed; empty for an untitled entry. */
   title: string;
@@ -267,7 +293,7 @@ function resolveCommit(): TitleCommit {
   return { title, projectId, taskId: null, resolved };
 }
 
-defineExpose({ resolveCommit });
+defineExpose({ resolveCommit, openProjectList });
 </script>
 
 <template>

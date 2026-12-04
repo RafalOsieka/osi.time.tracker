@@ -19,19 +19,49 @@ const { snapshot, aggregate, recheck } = useExtensionReadiness();
 const suggestion = useExtensionSuggestion(recheck);
 const detailsOpen = shallowRef(false);
 const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger');
-/** The popover's gap past the sidebar's edge. */
-const SIDEBAR_GAP_PX = 8;
+const coarse = useCoarsePointer();
 /** The popover's distance from its trigger, which sits inset in the sidebar. */
 const sideOffset = shallowRef(24);
+/**
+ * Whether the trigger sits in the drawer (the sidebar below `lg`), which has no room beside it:
+ * there the popover opens above the trigger, as wide as the footer's controls, as the account
+ * menu does, and each Tracker's access caption goes under its name.
+ */
+const inDrawer = shallowRef(false);
 
-/** Measured on open: from the trigger's end edge past the sidebar's (or drawer's) edge. */
+/**
+ * Measured on open: where the trigger is, and how far the popover sits from it. Beside the desktop
+ * sidebar, from the trigger's end edge past the sidebar's edge; in the drawer 8px above the
+ * trigger, or under a coarse pointer 8px above the footer's divider.
+ */
 watch(detailsOpen, (open) => {
   const element = trigger.value?.$el;
-  const sidebar = element?.closest('[data-testid="app-sidebar"]');
-  if (!open || !element || !sidebar) return;
+  if (!open || !element) return;
+  const sidebar = element.closest('[data-testid="app-sidebar"]');
+  inDrawer.value = !sidebar;
+  if (!sidebar) {
+    sideOffset.value = coarse.value
+      ? drawerFooterOverlayOffset(element)
+      : SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+    return;
+  }
   const inset = sidebar.getBoundingClientRect().right - element.getBoundingClientRect().right;
-  sideOffset.value = Math.max(0, inset) + SIDEBAR_GAP_PX;
+  sideOffset.value = Math.max(0, inset) + SIDEBAR_FOOTER_OVERLAY_GAP_PX;
 });
+const content = computed(() =>
+  inDrawer.value
+    ? ({ side: 'top', align: 'start', sideOffset: sideOffset.value } as const)
+    : ({ side: 'right', align: 'end', sideOffset: sideOffset.value } as const),
+);
+/**
+ * The hover card's trigger width (the popover runs in hover mode): the footer's controls'. From the
+ * drawer it also steps up a layer in dark (`DRAWER_OVERLAY_DARK_CLASS`).
+ */
+const popoverUi = computed(() => ({
+  content: inDrawer.value
+    ? `w-(--reka-hover-card-trigger-width) p-4 ${DRAWER_OVERLAY_DARK_CLASS}`
+    : 'w-100 p-4',
+}));
 const orderedTrackers = computed(() => orderReadinessTrackers(snapshot.value.trackers));
 
 const statusLabel = computed(() => {
@@ -183,8 +213,8 @@ function openDetails() {
       :open-delay="50"
       :close-delay="200"
       class="w-full min-w-0"
-      :content="{ side: 'right', align: 'end', sideOffset }"
-      :ui="{ content: 'w-100 p-4' }"
+      :content="content"
+      :ui="popoverUi"
     >
       <UButton
         ref="trigger"
@@ -271,14 +301,18 @@ function openDetails() {
               :data-testid="`extension-status-destination-${tracker.id}`"
               :data-required="tracker.required ? 'required' : 'optional'"
             >
-              <!-- The Tracker's type mark gives each row its identity. The caption trails the
-                   name and wraps under it, still at the end, when both do not fit. -->
+              <!-- The Tracker's type mark gives each row its identity. Beside the desktop
+                   sidebar the caption trails the name and wraps under it, still at the end, when
+                   both do not fit; in the narrow drawer it always goes under the name. -->
               <TrackerTypeMark :system-type="tracker.destination.provider" />
-              <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <div
+                class="flex min-w-0 flex-1 gap-y-0.5"
+                :class="inDrawer ? 'flex-col' : 'flex-wrap items-baseline gap-x-2'"
+              >
                 <p class="m-0 max-w-full truncate text-sm text-default">{{ tracker.name }}</p>
                 <p
-                  class="m-0 ms-auto text-caption"
-                  :class="tracker.captionClass"
+                  class="m-0 text-caption"
+                  :class="[tracker.captionClass, !inDrawer && 'ms-auto']"
                   :data-testid="`extension-status-caption-${tracker.id}`"
                 >
                   {{ tracker.caption }}

@@ -313,10 +313,12 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
           <!--
             Its help is a visible line like the API key's, indented under the checkbox label and
             linked to the checkbox by the form field (aria-describedby). An extra 8px above sets
-            access apart from the connection fields as its own group.
+            access apart from the connection fields as its own group. Under a coarse pointer the
+            checkbox keeps its 44px target, but negative margins take back the target's padding, so
+            the help stays 4px under the label and the block keeps the fields' 12px gaps.
           -->
           <UFormField
-            class="mt-2"
+            class="mt-2 pointer-coarse:mt-0"
             name="directBrowserAccess"
             :help="t('trackers.directBrowserAccessHelp')"
             :ui="{ help: 'mt-1 ps-6' }"
@@ -325,6 +327,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
               id="tracker-direct-browser-access"
               v-model="state.directBrowserAccess"
               :label="t('trackers.directBrowserAccessLabel')"
+              :ui="{ root: 'pointer-coarse:-my-3' }"
               data-testid="tracker-direct-browser-access"
             />
           </UFormField>

@@ -155,7 +155,8 @@ async function shoot(page: Page, file: string, grow: boolean): Promise<void> {
 async function main(): Promise<void> {
   const slice = readArgs();
   const databaseUrl = readDatabaseUrl();
-  const screens = SCREENS[slice.set];
+  const touch = slice.viewport !== 'desktop';
+  const screens = SCREENS[slice.set].filter((screen) => touch || !screen.touchOnly);
   const needs = (persona: Persona) => screens.some((screen) => screen.as === persona);
   mkdirSync(slice.out, { recursive: true });
 

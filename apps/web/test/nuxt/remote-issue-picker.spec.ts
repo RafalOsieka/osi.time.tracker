@@ -320,6 +320,34 @@ describe('RemoteIssuePicker', () => {
     ]);
   });
 
+  it('fills no result under a coarse pointer, while Enter still picks the first', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 7, subject: 'Closed issue' }),
+    });
+    const wrapper = await mount();
+    await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('7');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    const result = wrapper.find('[data-testid="remote-issue-picker-result-7"]');
+    expect(result.attributes('data-active')).toBe('true');
+    expect(result.classes()).not.toContain('bg-elevated');
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.emitted('link')?.[0]?.[0]).toMatchObject({ remoteIssueId: '7' });
+    vi.restoreAllMocks();
+  });
+
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
@@ -332,9 +360,9 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('7');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
-    expect(
-      wrapper.find('[data-testid="remote-issue-picker-result-7"]').attributes('data-active'),
-    ).toBe('true');
+    const first = wrapper.find('[data-testid="remote-issue-picker-result-7"]');
+    expect(first.attributes('data-active')).toBe('true');
+    expect(first.classes()).toContain('bg-elevated');
 
     // Enter again (the form submits) on the same query picks it instead of searching again.
     await wrapper.find('form').trigger('submit');

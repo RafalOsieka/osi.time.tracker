@@ -40,6 +40,7 @@ const { t } = useI18n();
         icon="i-lucide-refresh-cw"
         :label="t('common.retryLoading')"
         :loading="retrying"
+        :class="TOUCH_PILL_CLASS"
         :data-testid="`${testid}-retry`"
         @click="emit('retry')"
       />

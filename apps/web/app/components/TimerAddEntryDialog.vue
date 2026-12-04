@@ -172,12 +172,13 @@ async function onSave() {
       >
         <!--
           The help line says a new title is as welcome as an existing Task; once the create option
-          is picked it says so ("Nowe zadanie") and names the entry's Project, or that it has none.
+          is picked it says so ("Nowe zadanie") and names the entry's Project, or that it has none
+          and how to pick one.
         -->
         <UFormField
           :label="t('timerView.addEntry.titleLabel')"
           :hint="t('common.optional')"
-          :ui="{ help: 'mt-1.5 text-sm text-muted' }"
+          :ui="{ help: 'mt-1.5 text-sm text-muted pointer-coarse:mt-2.5' }"
         >
           <template #help>
             <span
@@ -194,13 +195,30 @@ async function onSave() {
                 class="rounded-full dark:bg-accented"
                 :label="t('timerView.addEntry.newTaskBadge')"
               />
-              <span>
-                {{
-                  chipProject
-                    ? t('timerView.addEntry.newTaskProject', { project: chipProject.name })
-                    : t('timerView.addEntry.newTaskNoProject')
-                }}
+              <span v-if="chipProject">
+                {{ t('timerView.addEntry.newTaskProject', { project: chipProject.name }) }}
               </span>
+              <template v-else>
+                <span class="pointer-coarse:hidden">
+                  {{ t('timerView.addEntry.newTaskNoProject') }}
+                </span>
+                <!-- A touch keyboard keeps "@" on a second layer: under a coarse pointer "Pick
+                     one" is a link, in the link tone, that opens the Project list the "@" opens.
+                     The line sits 8px under the field there, room for the link's 44px target.
+                -->
+                <span class="hidden pointer-coarse:inline">
+                  {{ t('timerView.addEntry.newTaskNoProjectTouch') }}
+                  <UButton
+                    color="neutral"
+                    variant="link"
+                    class="p-0 text-sm font-normal text-primary underline underline-offset-4"
+                    :label="t('timerView.addEntry.newTaskPickOne')"
+                    :aria-label="t('timerView.addEntry.newTaskPickProject')"
+                    data-testid="add-entry-pick-project"
+                    @click="titleInput?.openProjectList()"
+                  />
+                </span>
+              </template>
             </span>
             <template v-else>{{ t('timerView.addEntry.titleHelp') }}</template>
           </template>
@@ -259,10 +277,13 @@ async function onSave() {
               </template>
             </UInputDate>
           </UFormField>
+          <!-- Under a coarse pointer 16px clear on each side of the dash keep the start and the
+               end two targets. -->
           <UFormField :label="t('timerView.addEntry.timesLabel')">
             <TimeField
               v-model="timesValue"
               range
+              :ui="{ separator: 'pointer-coarse:px-4' }"
               :label="t('timerView.addEntry.timesLabel')"
               :invalid="!!rangeError"
               :describedby="rangeError ? 'add-entry-range-error' : undefined"

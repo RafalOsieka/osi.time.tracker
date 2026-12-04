@@ -143,9 +143,14 @@ export const textarea = { slots: { base: 'rounded-lg pointer-coarse:py-3' } };
 const POPOVER_SHADOW = 'shadow-xl';
 export const tooltip = { slots: { content: 'rounded-lg dark:bg-elevated' } };
 export const popover = { slots: { content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}` } };
+/**
+ * An option of a menu or select list under a coarse pointer: a 44 px tall target, its label centred.
+ * A fine pointer keeps the framework's density.
+ */
+export const listItemTouch = 'pointer-coarse:min-h-11 pointer-coarse:items-center';
 /** A menu or select list: the floating surface, its highlighted option a quiet fill. */
 export const floatingList = {
   content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}`,
-  item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
+  item: `${listItemTouch} dark:data-highlighted:not-data-disabled:before:bg-accented/60`,
 };
 export const select = { slots: { base: fieldBase, ...floatingList } };

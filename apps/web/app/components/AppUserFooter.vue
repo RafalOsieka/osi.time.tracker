@@ -39,6 +39,38 @@ const avatar = computed<AvatarProps>(() => ({
 
 const pending = ref(false);
 
+const menuOpen = shallowRef(false);
+const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger');
+const coarse = useCoarsePointer();
+/**
+ * The menu's distance above its trigger: 8px, or in the drawer under a coarse pointer 8px above
+ * the footer's divider (`drawerFooterOverlayOffset`), measured on open.
+ */
+const sideOffset = shallowRef(SIDEBAR_FOOTER_OVERLAY_GAP_PX);
+/** Whether the open menu comes from the drawer, which in dark is itself on the elevated layer. */
+const inDrawer = shallowRef(false);
+watch(menuOpen, (open) => {
+  const element = trigger.value?.$el;
+  if (!open || !element) return;
+  inDrawer.value = !element.closest('[data-testid="app-sidebar"]');
+  sideOffset.value =
+    inDrawer.value && coarse.value
+      ? drawerFooterOverlayOffset(element)
+      : SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+});
+/**
+ * From the drawer, in dark, the menu takes one step above the drawer's surface (`accented`), its
+ * highlighted item a lighter wash over that, so the menu does not melt into the drawer. The desktop
+ * sidebar's menu keeps the default surface.
+ */
+const menuUi = computed(() => ({
+  content: [
+    'min-w-[max(12rem,var(--reka-dropdown-menu-trigger-width))]',
+    inDrawer.value && DRAWER_OVERLAY_DARK_CLASS,
+  ],
+  item: inDrawer.value ? 'dark:data-highlighted:before:bg-inverted/10' : undefined,
+}));
+
 async function onLogout() {
   pending.value = true;
   try {
@@ -115,9 +147,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       UUser is a Primitive that can render as a button. Open upward from the footer.
     -->
     <UDropdownMenu
+      v-model:open="menuOpen"
       :items="menuItems"
-      :content="{ side: 'top', align: 'start', sideOffset: 8 }"
-      :ui="{ content: 'min-w-[max(12rem,var(--reka-dropdown-menu-trigger-width))]' }"
+      :content="{ side: 'top', align: 'start', sideOffset }"
+      :ui="menuUi"
       data-testid="app-user-footer-menu"
     >
       <template #theme-trailing>
@@ -130,6 +163,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       <!-- Expanded: full UUser row is the clickable account control -->
       <UUser
         v-if="!collapsed && primaryLabel"
+        ref="trigger"
         as="button"
         type="button"
         :name="primaryLabel"
@@ -170,6 +204,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       <!-- Collapsed: avatar-only trigger (same menu, same logout item) -->
       <UButton
         v-else
+        ref="trigger"
         color="neutral"
         variant="ghost"
         square

@@ -76,6 +76,7 @@ function reject() {
         <UButton
           color="neutral"
           variant="outline"
+          :class="DIALOG_ACTION_CLASS"
           data-testid="confirm-reject"
           :disabled="pending"
           :label="cancelLabel"
@@ -83,6 +84,7 @@ function reject() {
         />
         <UButton
           :color="confirmColor"
+          :class="DIALOG_PRIMARY_ACTION_CLASS"
           data-testid="confirm-accept"
           :loading="pending"
           :label="confirmLabel"

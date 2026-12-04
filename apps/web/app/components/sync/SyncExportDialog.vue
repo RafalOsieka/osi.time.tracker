@@ -193,6 +193,7 @@ function factsOf(item: ExportDialogIncludedRow) {
         <UButton
           color="neutral"
           variant="outline"
+          :class="DIALOG_ACTION_CLASS"
           :disabled="isRunning"
           :label="t('common.cancel')"
           data-testid="remote-sync-export-cancel"
@@ -200,6 +201,7 @@ function factsOf(item: ExportDialogIncludedRow) {
         />
         <UButton
           color="primary"
+          :class="DIALOG_PRIMARY_ACTION_CLASS"
           :loading="isRunning"
           :label="t('remoteSync.exportDialog.confirm')"
           data-testid="remote-sync-export-confirm"

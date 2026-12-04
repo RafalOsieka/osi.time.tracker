@@ -999,8 +999,11 @@ describe('RemoteSync page', () => {
     const state = wrapper.get('[data-testid="remote-sync-state-task-6"]');
     expect(state.text()).toBe('remoteSync.kind.blocked');
     expect(state.attributes('aria-label')).toMatch(/^remoteSync\.kind\.blocked: \S/);
-    expect(wrapper.get('[data-testid="remote-sync-state-reason-task-6"]').text()).toMatch(
-      /^remoteSync\.kind\.blocked: \S/,
+    expect(wrapper.get('[data-testid="remote-sync-state-title-task-6"]').text()).toBe(
+      'remoteSync.kind.blocked',
+    );
+    expect(wrapper.get('[data-testid="remote-sync-state-reason-task-6"]').text()).toBe(
+      'remoteSync.state.noProject',
     );
   });
 

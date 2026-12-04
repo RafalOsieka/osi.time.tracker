@@ -257,6 +257,34 @@ describe('TaskTitleInput', () => {
     expect(newTask()).toBe(false);
   });
 
+  it('opens the project list without an @ and keeps the title a new task after a pick', async () => {
+    const { wrapper, menu, rows, type, sync, text, project } = await mountInput();
+
+    await type('Sprint planning');
+    rows()[0]?.onSelect();
+    await sync();
+    const newTask = () => wrapper.emitted('update:newTask')?.at(-1)?.[0];
+    expect(newTask()).toBe(true);
+
+    await wrapper.vm.openProjectList();
+    await flushPromises();
+    expect(menu.props('open')).toBe(true);
+    expect(rows().map((r) => r.label)).toEqual([
+      'timer.mention.projectsLabel',
+      'Helios · Acme',
+      'Nordwind',
+    ]);
+    expect(text.value).toBe('Sprint planning');
+
+    const picked = rows()[2]!;
+    picked.onSelect();
+    await menu.vm.$emit('update:modelValue', picked.name);
+    await sync();
+    expect(project.value).toEqual({ id: 'p-nord', name: 'Nordwind' });
+    expect(text.value).toBe('Sprint planning');
+    expect(newTask()).toBe(true);
+  });
+
   it('only emits enter when the overlay is closed', async () => {
     const { wrapper, menu, events } = await mountInput();
     const input = wrapper.find('input');

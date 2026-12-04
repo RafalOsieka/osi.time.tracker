@@ -5,6 +5,7 @@ import {
   fieldBase,
   floatingList,
   formField,
+  listItemTouch,
   input,
   modal,
   popover,
@@ -78,11 +79,17 @@ export default defineAppConfig({
       ...modal,
       // A centred dialog is placed with margins, not a -50% translate: with an odd height the
       // translate leaves it half a pixel off the grid and smears every horizontal 1px stroke.
+      // Under a coarse pointer a form dialog sits 96px from the top, so the on-screen keyboard
+      // leaves its footer in view, and it fits 32px above the bottom; a confirmation stays centred
+      // (`CONFIRM_DIALOG_UI`).
       compoundVariants: [
         {
           scrollable: false,
           fullscreen: false,
-          class: { content: 'inset-0 m-auto h-fit translate-x-0 translate-y-0' },
+          class: {
+            content:
+              'inset-0 m-auto h-fit translate-x-0 translate-y-0 pointer-coarse:mt-24 pointer-coarse:max-h-[calc(100dvh-8rem)]',
+          },
         },
       ],
     },
@@ -121,7 +128,7 @@ export default defineAppConfig({
     popover,
     tooltip,
     dropdownMenu: {
-      slots: { content: floatingList.content },
+      slots: { content: floatingList.content, item: listItemTouch },
       variants: {
         active: {
           false: {

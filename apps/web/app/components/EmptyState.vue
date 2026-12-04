@@ -38,6 +38,7 @@ const emit = defineEmits<{ create: [] }>();
       <UButton
         :label="ctaLabel"
         :icon="ctaIcon"
+        :class="TOUCH_PILL_CLASS"
         data-testid="empty-state-cta"
         @click="emit('create')"
       />
