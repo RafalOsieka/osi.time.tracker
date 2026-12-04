@@ -230,7 +230,7 @@ async function onSaveStartedAt() {
 <template>
   <div
     ref="timerPill"
-    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring pointer-coarse:h-12 pointer-coarse:pe-0.5 ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
+    class="flex h-10 w-full min-w-0 items-center gap-2.5 max-sm:gap-1 rounded-full bg-default ps-4 pe-1 ring pointer-coarse:h-12 pointer-coarse:pe-0.5 ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
     :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
   >
@@ -239,7 +239,8 @@ async function onSaveStartedAt() {
       field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
       on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
       elapsed time in the highlighted text colour. On a phone the Project shows only while the field
-      has the focus, so at rest the pill is the dot, the Task, the elapsed time and Stop.
+      has the focus, so at rest the pill is the dot, the Task, the elapsed time and Stop, on one
+      rhythm: 8px from the dot to the Task, 12px to the time, 8px to Stop.
     -->
     <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
     <div class="flex min-w-0 flex-1 self-stretch">

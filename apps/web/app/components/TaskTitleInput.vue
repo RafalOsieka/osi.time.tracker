@@ -245,7 +245,7 @@ function removeChip() {
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''}`,
+  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${strong ? 'font-medium' : ''}`,
   content: 'min-w-80',
 }));
 
@@ -340,7 +340,7 @@ defineExpose({ resolveCommit, openProjectList });
     <div :class="bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents'">
       <span
         v-if="bare"
-        class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 text-base/5 whitespace-pre md:text-sm/5"
+        class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 max-sm:ps-1 text-base/5 whitespace-pre md:text-sm/5"
         :class="strong && 'font-medium'"
         aria-hidden="true"
       >
