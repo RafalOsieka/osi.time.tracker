@@ -75,7 +75,6 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
     title: t('trackers.deleteConfirmHeader'),
     description: t('trackers.deleteConfirmMessage', { name: tracker.name }),
     emphasis: tracker.name,
-    icon: 'i-lucide-trash-2',
     confirmLabel: t('trackers.deleteConfirmAccept'),
     cancelLabel: t('common.cancel'),
   }).finally(() => {

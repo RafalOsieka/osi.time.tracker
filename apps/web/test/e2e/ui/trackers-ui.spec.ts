@@ -184,7 +184,7 @@ describeTrackersUI('trackers UI flow', async () => {
     // The explanation is a visible help line the checkbox references, not a hover tooltip.
     const helpId = await checkbox.getAttribute('aria-describedby');
     expect(helpId).toBeTruthy();
-    expect(await page.locator(`[id="${helpId}"]`).textContent()).toMatch(/CORS/);
+    expect(await page.locator(`[id="${helpId}"]`).textContent()).toMatch(/browser extension/);
 
     await page
       .locator('[data-testid="tracker-name-input"] input, [data-testid="tracker-name-input"]')

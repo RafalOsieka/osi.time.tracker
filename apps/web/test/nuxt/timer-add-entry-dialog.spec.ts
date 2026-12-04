@@ -388,24 +388,18 @@ describe('TimerAddEntryDialog', () => {
       start: parseTime('09:15'),
       end: parseTime('10:45'),
     });
-    // In words: hours and minutes ("1 godz. 30 min"), dropping a zero part.
-    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe(
-      'timerView.addEntry.durationHours timerView.addEntry.durationMinutes',
-    );
+    // The app's h:mm.
+    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('1:30');
     await findTimesStub(wrapper).vm.$emit('update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('10:00'),
     });
-    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe(
-      'timerView.addEntry.durationHours',
-    );
+    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('1:00');
     await findTimesStub(wrapper).vm.$emit('update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('09:45'),
     });
-    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe(
-      'timerView.addEntry.durationMinutes',
-    );
+    expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('0:45');
 
     await findTimesStub(wrapper).vm.$emit('update:modelValue', {
       start: parseTime('11:00'),

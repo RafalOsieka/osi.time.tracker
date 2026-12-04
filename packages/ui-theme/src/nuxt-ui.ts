@@ -27,15 +27,28 @@ export const colors = {
 const SCRIM = 'bg-stone-950/15 dark:bg-black/60';
 
 /**
- * Dialogs have rounder corners than the cards on the page and no ring, float on the elevated layer
- * in dark mode, and put their footer's actions at the end.
+ * A floating surface (dialog, popover, menu, select list) in dark mode: it sits on the elevated
+ * layer, where the cards' hairline (`--ui-border`) vanishes, so its hairlines move a step up to the
+ * accented layer. Redefining the border colour on the surface gives one warm edge to its ring and to
+ * every divider inside it (a dialog's header and footer, a menu's separator, a list's rows). Light
+ * mode keeps the page's hairline.
+ */
+const FLOATING = 'dark:bg-elevated dark:[--ui-border:var(--ui-bg-accented)]';
+
+/**
+ * Dialogs float on the elevated layer in dark mode, with the floating edge, and put their footer's
+ * actions at the end. A centred dialog has 24 px corners, rounder than the 18 px cards under it;
+ * the framework sets its corner in the `fullscreen` variant, so the corner goes there too.
  */
 export const modal = {
   slots: {
-    content: 'rounded-3xl ring-0 dark:bg-elevated',
+    content: FLOATING,
     footer: 'justify-end gap-2',
   },
-  variants: { overlay: { true: { overlay: SCRIM } } },
+  variants: {
+    overlay: { true: { overlay: SCRIM } },
+    fullscreen: { false: { content: 'rounded-2xl' } },
+  },
 };
 
 export const slideover = { slots: { overlay: SCRIM, content: 'dark:bg-elevated' } };
@@ -109,14 +122,16 @@ export const textarea = { slots: { base: 'rounded-lg' } };
 
 /**
  * Tooltips, popovers and menus float on the elevated layer in dark mode, with rounder corners than
- * the fields; items inside highlight on the accented layer, since the elevated one is their ground.
+ * the fields; popovers and menus take the floating edge and one elevation, a soft neutral shadow
+ * deep enough that a large popover's edge over content reads as lifted, not cut. Items inside
+ * highlight on the accented layer, since the elevated one is their ground.
  */
+const POPOVER_SHADOW = 'shadow-xl';
 export const tooltip = { slots: { content: 'rounded-lg dark:bg-elevated' } };
-export const popover = { slots: { content: 'rounded-xl dark:bg-elevated' } };
-export const select = {
-  slots: {
-    base: 'rounded-lg',
-    content: 'rounded-xl dark:bg-elevated',
-    item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
-  },
+export const popover = { slots: { content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}` } };
+/** A menu or select list: the floating surface, its highlighted option a quiet fill. */
+export const floatingList = {
+  content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}`,
+  item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
 };
+export const select = { slots: { base: 'rounded-lg', ...floatingList } };

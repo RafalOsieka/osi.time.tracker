@@ -54,7 +54,6 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
     title: t('projects.deleteConfirmHeader'),
     description: t('projects.deleteConfirmMessage', { name: project.name }),
     emphasis: project.name,
-    icon: 'i-lucide-trash-2',
     confirmLabel: t('projects.deleteConfirmAccept'),
     cancelLabel: t('common.cancel'),
   }).finally(() => {

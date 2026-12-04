@@ -18,6 +18,20 @@ const { t } = useI18n();
 const { snapshot, aggregate, recheck } = useExtensionReadiness();
 const suggestion = useExtensionSuggestion(recheck);
 const detailsOpen = shallowRef(false);
+const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger');
+/** The popover's gap past the sidebar's edge. */
+const SIDEBAR_GAP_PX = 8;
+/** The popover's distance from its trigger, which sits inset in the sidebar. */
+const sideOffset = shallowRef(24);
+
+/** Measured on open: from the trigger's end edge past the sidebar's (or drawer's) edge. */
+watch(detailsOpen, (open) => {
+  const element = trigger.value?.$el;
+  const sidebar = element?.closest('[data-testid="app-sidebar"]');
+  if (!open || !element || !sidebar) return;
+  const inset = sidebar.getBoundingClientRect().right - element.getBoundingClientRect().right;
+  sideOffset.value = Math.max(0, inset) + SIDEBAR_GAP_PX;
+});
 const orderedTrackers = computed(() => orderReadinessTrackers(snapshot.value.trackers));
 
 const statusLabel = computed(() => {
@@ -102,15 +116,27 @@ const websiteStatus = computed((): StatusPresentation => {
   return presentations[snapshot.value.connection];
 });
 
+/**
+ * Each Tracker as its mark, its name and a trailing muted caption saying how it is reached: by
+ * Direct browser access, or "Needs the extension", in the warning tone only while the extension is
+ * missing. Once the extension is connected, a Tracker that needs it adds its approval under the
+ * name.
+ */
 const destinationRows = computed(() =>
   orderedTrackers.value.map((tracker) => ({
-    // When no Tracker needs the extension the statement above already says they all connect
-    // directly, so the rows show only their mark and name.
-    showStatus: hasRequiredTracker.value,
     id: tracker.id,
     name: tracker.name,
     required: !tracker.directBrowserAccess,
-    status: destinationStatus(tracker),
+    caption: t(
+      tracker.directBrowserAccess
+        ? 'layout.extensionStatus.destinationDirect'
+        : 'layout.extensionStatus.destinationNeedsExtension',
+    ),
+    captionClass:
+      !tracker.directBrowserAccess && snapshot.value.connection === 'unavailable'
+        ? 'text-warning'
+        : 'text-muted',
+    approval: approvalStatus(tracker),
     destination: { provider: tracker.systemType, baseUrl: tracker.baseUrl },
     // Approval stays in the extension; OSI can only ask for it once the bridge is up.
     canRequest:
@@ -120,12 +146,12 @@ const destinationRows = computed(() =>
   })),
 );
 
-function destinationStatus(tracker: {
+/** A Tracker's approval in the connected extension; none for a direct one or while unknown. */
+function approvalStatus(tracker: {
   directBrowserAccess: boolean;
   destinationApproved: boolean | null;
-}): StatusPresentation {
-  // A direct connection is not a state to watch, so it reads as plain text without a mark.
-  if (tracker.directBrowserAccess) return { label: t('layout.extensionStatus.destinationDirect') };
+}): StatusPresentation | null {
+  if (tracker.directBrowserAccess || snapshot.value.connection !== 'ready') return null;
   if (tracker.destinationApproved === true) {
     return {
       label: t('layout.extensionStatus.destinationApproved'),
@@ -140,18 +166,7 @@ function destinationStatus(tracker: {
       iconClass: 'text-error',
     };
   }
-  if (snapshot.value.connection === 'checking') {
-    return {
-      label: t('layout.extensionStatus.checking'),
-      icon: 'i-lucide-loader-circle',
-      iconClass: 'text-muted animate-spin',
-    };
-  }
-  return {
-    label: t('layout.extensionStatus.websiteUnknown'),
-    icon: 'i-lucide-circle-help',
-    iconClass: 'text-muted',
-  };
+  return null;
 }
 
 function openDetails() {
@@ -168,10 +183,11 @@ function openDetails() {
       :open-delay="50"
       :close-delay="200"
       class="w-full min-w-0"
-      :content="{ side: 'right', align: 'end', sideOffset: 24 }"
-      :ui="{ content: 'w-80 p-3' }"
+      :content="{ side: 'right', align: 'end', sideOffset }"
+      :ui="{ content: 'w-100 p-4' }"
     >
       <UButton
+        ref="trigger"
         color="neutral"
         variant="ghost"
         size="xs"
@@ -222,17 +238,10 @@ function openDetails() {
           :aria-label="t('layout.extensionStatus.title')"
         >
           <h2
-            class="m-0 flex items-center gap-2 text-sm font-semibold"
+            class="m-0 text-sm font-semibold text-highlighted"
             data-testid="extension-status-title"
           >
-            <!-- The extension's primary icon chip, as on its own pages. -->
-            <span
-              class="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
-              aria-hidden="true"
-            >
-              <UIcon name="i-lucide-puzzle" class="size-3.5" />
-            </span>
-            <span class="min-w-0">{{ t('layout.extensionStatus.title') }}</span>
+            {{ t('layout.extensionStatus.title') }}
           </h2>
 
           <p
@@ -258,32 +267,37 @@ function openDetails() {
             <li
               v-for="tracker in destinationRows"
               :key="tracker.id"
-              class="flex gap-2"
-              :class="tracker.showStatus ? 'items-start' : 'items-center'"
+              class="flex items-start gap-2"
               :data-testid="`extension-status-destination-${tracker.id}`"
               :data-required="tracker.required ? 'required' : 'optional'"
             >
-              <!-- The Tracker's type mark gives each row its identity; status marks sit by the text. -->
-              <TrackerTypeMark
-                :system-type="tracker.destination.provider"
-                :class="tracker.showStatus && 'mt-px'"
-              />
-              <div class="grid min-w-0 gap-0.5">
-                <p class="m-0 truncate text-sm">{{ tracker.name }}</p>
+              <!-- The Tracker's type mark gives each row its identity. The caption trails the
+                   name and wraps under it, still at the end, when both do not fit. -->
+              <TrackerTypeMark :system-type="tracker.destination.provider" />
+              <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <p class="m-0 max-w-full truncate text-sm text-default">{{ tracker.name }}</p>
                 <p
-                  v-if="tracker.showStatus"
-                  class="m-0 flex items-start gap-1.5 text-sm text-muted"
+                  class="m-0 ms-auto text-caption"
+                  :class="tracker.captionClass"
+                  :data-testid="`extension-status-caption-${tracker.id}`"
+                >
+                  {{ tracker.caption }}
+                </p>
+                <p
+                  v-if="tracker.approval"
+                  class="m-0 flex basis-full items-start gap-1.5 text-sm text-muted"
                 >
                   <UIcon
-                    v-if="tracker.status.icon"
-                    :name="tracker.status.icon"
+                    v-if="tracker.approval.icon"
+                    :name="tracker.approval.icon"
                     class="mt-0.5 size-4 shrink-0"
-                    :class="tracker.status.iconClass"
+                    :class="tracker.approval.iconClass"
                   />
-                  <span class="min-w-0">{{ tracker.status.label }}</span>
+                  <span class="min-w-0">{{ tracker.approval.label }}</span>
                 </p>
                 <ExtensionApprovalRequest
                   v-if="tracker.canRequest"
+                  class="basis-full"
                   :state="suggestion.states.value[suggestionKey(tracker.destination)]"
                   :test-id="`extension-status-request-${tracker.id}`"
                   @request="suggestion.request(tracker.destination)"

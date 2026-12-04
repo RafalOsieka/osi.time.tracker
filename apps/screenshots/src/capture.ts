@@ -144,9 +144,11 @@ async function shoot(page: Page, file: string, grow: boolean): Promise<void> {
     await document.fonts.ready;
   });
   // The dev server's devtools (Nuxt's pill, and the Vite DevTools dock that newer Nuxt devtools
-  // add) are not part of the app.
+  // add) are not part of the app. A dialog's scrim gets its own compositing layer: on an idle page
+  // Chromium paints the raster tiles that hold only the scrim as one solid colour, a level off the
+  // others, which leaves lighter rectangles on the scrim.
   const style =
-    '#nuxt-devtools-container, devframes-dock-embedded, devframes-dock-standalone { display: none !important; }';
+    '#nuxt-devtools-container, devframes-dock-embedded, devframes-dock-standalone { display: none !important; } [data-slot="overlay"] { will-change: opacity; }';
   await page.screenshot({ path: file, animations: 'disabled', style });
 }
 

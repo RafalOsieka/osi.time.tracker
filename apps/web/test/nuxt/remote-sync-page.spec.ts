@@ -179,7 +179,8 @@ const ModalStub = {
 };
 
 const AlertStub = {
-  template: '<div v-bind="$attrs"><slot /><slot name="close" /></div>',
+  template:
+    '<div v-bind="$attrs"><slot /><slot name="description" /><slot name="actions" /><slot name="close" /></div>',
   props: ['title', 'color', 'variant', 'icon', 'close'],
   emits: ['update:open'],
 };
@@ -822,6 +823,47 @@ describe('RemoteSync page', () => {
     );
   });
 
+  it('leaves a failed activity load to the page alert when its tracker did not answer', async () => {
+    dayData = makeDay({
+      rows: [
+        {
+          taskId: 'task-down',
+          taskName: 'Tracker Down',
+          projectName: 'Project',
+          trackerName: 'Client',
+          remoteProjectId: null,
+          remoteProjectTitle: null,
+          totalSeconds: 3600,
+          config: { ...baseConfig, id: 'config-down' },
+          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          entries: [entry({ id: 'entry-down', durationSeconds: 3600 })],
+          exports: [],
+        },
+      ],
+    });
+    dollarFetchMock.mockResolvedValue(dayData);
+    fetchMock.mockResolvedValue({ ok: false, status: 500 });
+    fetchTimeLogsMock.mockRejectedValueOnce(new Error('down'));
+
+    const wrapper = await mount();
+    expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-unavailable"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.find('[data-testid="remote-sync-retry-failed"]').exists()).toBe(true);
+    // The alert tells the failure and retries it: the row has a dash, no retry and no mark.
+    expect(wrapper.get('[data-testid="remote-sync-activity-error-task-down"]').text()).toContain(
+      'remoteSync.emptyCell',
+    );
+    expect(wrapper.find('[data-testid="remote-sync-activity-retry-task-down"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.get('[data-testid="remote-sync-state-task-down"]').classes()).toContain(
+      'sr-only',
+    );
+    // The Export duration comes from local time alone, so it stays, read-only.
+    expect(wrapper.get('[data-testid="remote-sync-to-send-task-down"]').text()).toBe('1:00');
+  });
+
   it('renders no-activity stated reason for a successful empty activity response', async () => {
     dayData = makeDay({
       rows: [
@@ -1163,13 +1205,14 @@ describe('RemoteSync page', () => {
     await wrapper.find('[data-testid="remote-sync-export-button"]').trigger('click');
     await flushPromises();
     // Fixable reasons first, then the deliberate exclusions; each counted once.
-    expect(wrapper.findComponent(SyncExportDialog).props('excludedSummary')).toBe(
-      [
+    expect(wrapper.findComponent(SyncExportDialog).props('excluded')).toEqual({
+      count: 3,
+      reasons: [
         'remoteSync.exportDialog.excluded.noActivityChosen',
         'remoteSync.exportDialog.excluded.unlinked',
         'remoteSync.exportDialog.excluded.localProject',
-      ].join(', '),
-    );
+      ],
+    });
     expect(wrapper.get('[data-testid="remote-sync-state-task-local"]').text()).toBe(
       'remoteSync.kind.excluded',
     );

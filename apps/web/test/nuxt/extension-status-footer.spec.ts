@@ -170,7 +170,7 @@ describe('ExtensionStatusFooter', () => {
     expect(destinations[1]?.text()).toContain('layout.extensionStatus.destinationDirect');
   });
 
-  it('says once that no tracker needs the extension and lists the rows without a status', async () => {
+  it('says once that no tracker needs the extension and captions each row with its access', async () => {
     state.snapshot = { ...state.snapshot, trackers: [optionalTracker] };
     const wrapper = await mountFooter();
     await wrapper.get('[data-testid="extension-status-trigger"]').trigger('focus');
@@ -181,7 +181,28 @@ describe('ExtensionStatusFooter', () => {
     );
     const row = wrapper.get('[data-testid="extension-status-destination-opt"]');
     expect(row.text()).toContain('Optional Tracker');
-    expect(row.text()).not.toContain('layout.extensionStatus.destinationDirect');
+    expect(wrapper.get('[data-testid="extension-status-caption-opt"]').text()).toBe(
+      'layout.extensionStatus.destinationDirect',
+    );
+  });
+
+  it('turns "Needs the extension" to the warning tone only while the extension is missing', async () => {
+    state.snapshot = {
+      connection: 'unavailable',
+      messageKey: 'error.extensionUnavailable',
+      aggregate: 'red',
+      trackers: [requiredTracker, optionalTracker],
+    };
+    const wrapper = await mountFooter();
+    await wrapper.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+
+    const required = wrapper.get('[data-testid="extension-status-caption-req"]');
+    expect(required.text()).toBe('layout.extensionStatus.destinationNeedsExtension');
+    expect(required.classes()).toContain('text-warning');
+    expect(wrapper.get('[data-testid="extension-status-caption-opt"]').classes()).toContain(
+      'text-muted',
+    );
   });
 
   it('opens on tap/click and shows status without approve or recheck actions', async () => {

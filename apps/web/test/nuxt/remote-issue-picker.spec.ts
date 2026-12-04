@@ -63,21 +63,6 @@ const InputStub = {
   props: ['modelValue'],
   emits: ['update:modelValue'],
 };
-const RadioGroupStub = {
-  template: `
-    <div>
-      <button
-        v-for="option in items"
-        :key="option.value"
-        type="button"
-        :aria-pressed="modelValue === option.value"
-        @click="$emit('update:modelValue', option.value)"
-      >{{ option.label }}</button>
-    </div>
-  `,
-  props: ['modelValue', 'items', 'orientation', 'valueKey', 'labelKey'],
-  emits: ['update:modelValue'],
-};
 const PopoverStub = {
   props: {
     open: { type: Boolean, default: false },
@@ -102,7 +87,6 @@ const CheckboxStub = {
 const stubs = {
   UButton: ButtonStub,
   UInput: InputStub,
-  URadioGroup: RadioGroupStub,
   UPopover: PopoverStub,
   UTooltip: TooltipStub,
   UCheckbox: CheckboxStub,
@@ -125,7 +109,7 @@ function testI18n() {
     legacy: false,
     locale: 'en',
     messages: {
-      en: { remoteIssuePicker: { headingFor: 'Link an issue: {task}', linkAction: 'Link issue' } },
+      en: { remoteIssuePicker: { linkAction: 'Link issue' } },
       pl: {},
     },
     missingWarn: false,
@@ -223,15 +207,15 @@ describe('RemoteIssuePicker', () => {
     expect(wrapper.find('[data-testid="remote-issue-picker-query"]').exists()).toBe(true);
   });
 
-  it('names what it links: the heading, then the Task title in it when given', async () => {
+  it('names what it links: the heading, then the Task title on its own line when given', async () => {
     const wrapper = await mount({ contextLabel: 'Release 2.4 smoke test' });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
 
     const group = wrapper.find('[role="group"]');
     const heading = wrapper.find(`#${group.attributes('aria-labelledby')}`);
-    expect(heading.text()).toBe('Link an issue: Release 2.4 smoke test');
-    expect(heading.find('[data-testid="remote-issue-picker-context"]').text()).toBe(
+    expect(heading.text()).toBe('Link issue');
+    expect(wrapper.find('[data-testid="remote-issue-picker-context"]').text()).toBe(
       'Release 2.4 smoke test',
     );
     // Without a day it still names the Tracker the link goes to.
@@ -248,9 +232,9 @@ describe('RemoteIssuePicker', () => {
     await flushPromises();
 
     expect(trigger.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.find('[data-testid="remote-issue-picker-destination"]').text()).toBe(
-      'remoteIssuePicker.dayContext',
-    );
+    const destination = wrapper.find('[data-testid="remote-issue-picker-destination"]');
+    expect(destination.text()).toContain('remoteIssuePicker.dayContext');
+    expect(destination.text()).toContain('Tracker 1');
     // The mode control now comes before the query field.
     const mode = wrapper.find('[data-testid="remote-issue-picker-mode"]').element;
     const query = wrapper.find('[data-testid="remote-issue-picker-query"]').element;
@@ -298,8 +282,11 @@ describe('RemoteIssuePicker', () => {
     const result = wrapper.find('[data-testid="remote-issue-picker-result-42"]');
     expect(result.text()).toContain('Fix login bug');
     expect(result.text()).toContain('Acme Intranet');
-    // The searched text is marked inside the title.
+    // The searched text is marked inside the title, and the count sits in the status caption.
     expect(result.find('mark').text()).toBe('login bug');
+    expect(wrapper.find('[data-testid="remote-issue-picker-status"]').text()).toBe(
+      'remoteIssuePicker.resultCount',
+    );
 
     await result.trigger('click');
     expect(wrapper.emitted('link')).toEqual([

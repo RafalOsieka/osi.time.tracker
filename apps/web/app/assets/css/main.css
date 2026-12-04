@@ -8,9 +8,8 @@
 
 /*
  * A solid primary button held down while the dialog it opened is open (`bg-pressed`,
- * `ring-pressed-ring`) stays clear under the dialog's scrim: a deeper fill with a lighter inset ring
- * in light mode, and in dark mode a deeper fill with a dark ring, so it still reads as a filled
- * button. A note that needs attention sits on a soft amber surface (`bg-attention`) inside a
+ * `PRESSED_SOLID_CLASS`) takes its own fill, no ring: a step deeper than the primary in light
+ * mode, a step lighter in dark mode, so it still reads as a filled button under the scrim. A note that needs attention sits on a soft amber surface (`bg-attention`) inside a
  * slightly deeper amber hairline (`ring-attention-edge`): in light mode a pale golden amber, the
  * hue of its icon rather than a peach; in dark mode the warning colour mixed into the card,
  * opaque, with no edge.
@@ -35,21 +34,18 @@
 
 @theme inline {
   --color-pressed: var(--app-pressed);
-  --color-pressed-ring: var(--app-pressed-ring);
   --color-attention: var(--app-attention);
   --color-attention-edge: var(--app-attention-edge);
 }
 
 :root {
-  --app-pressed: var(--ui-color-primary-900);
-  --app-pressed-ring: var(--ui-color-primary-300);
+  --app-pressed: var(--ui-color-primary-800);
   --app-attention: color-mix(in oklab, var(--ui-color-warning-100) 65%, var(--ui-bg));
   --app-attention-edge: color-mix(in oklab, var(--ui-color-warning-300) 70%, var(--ui-bg));
 }
 
 .dark {
   --app-pressed: var(--ui-color-primary-600);
-  --app-pressed-ring: var(--ui-color-primary-900);
   --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
   --app-attention-edge: transparent;
 }

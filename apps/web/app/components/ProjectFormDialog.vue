@@ -426,9 +426,20 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
                 label-key="label"
                 :loading="catalogLoading"
                 class="w-full"
+                :ui="{ base: 'ps-11' }"
                 data-testid="project-remote-project-select"
                 @update:model-value="onRemoteProjectSelected"
-              />
+              >
+                <!-- A quiet icon in the Tracker mark's slot, so both values start at one inset. -->
+                <template #leading>
+                  <span
+                    class="inline-flex h-5 min-w-7 items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <UIcon name="i-lucide-folder-tree" class="size-4 text-muted" />
+                  </span>
+                </template>
+              </USelect>
               <p
                 v-if="catalogErrorKey"
                 class="mt-1 flex items-center gap-2 text-sm text-error"

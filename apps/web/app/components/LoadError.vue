@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * A page's failed load, in place of the content it could not load (never beside an empty state):
+ * A page's failed load, in place of the content it could not load (never beside an empty state),
+ * on the canvas, so with the card corner:
  * the translated reason and one Retry that loads again (`<testid>-retry`). A request the server
  * refused as invalid (a bad period in the URL) is not `retryable`: the same request fails again.
  */
@@ -28,6 +29,7 @@ const { t } = useI18n();
     icon="i-lucide-circle-alert"
     orientation="horizontal"
     role="alert"
+    class="rounded-xl"
     :title="message"
     :data-testid="testid"
   >

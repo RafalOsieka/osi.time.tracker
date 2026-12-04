@@ -62,7 +62,8 @@ onMounted(() => {
       </template>
 
       <template #footer="{ collapsed: isCollapsed }">
-        <div class="grid w-full gap-0.5">
+        <!-- The navigation's 4px step between items, so the rail's icons keep one rhythm. -->
+        <div class="grid w-full gap-1">
           <AppUserFooter :collapsed="isCollapsed" />
           <ExtensionStatusFooter :collapsed="isCollapsed" />
         </div>

@@ -225,11 +225,8 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
 
     const idMode = page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /id/i });
-    const idChecked =
-      (await idMode.getAttribute('aria-checked')) === 'true' ||
-      (await idMode.getAttribute('data-state')) === 'checked';
-    expect(idChecked).toBe(true);
+      .getByRole('button', { name: /id/i });
+    expect(await idMode.getAttribute('aria-pressed')).toBe('true');
     const queryFocused = await page.evaluate(() => {
       const active = document.activeElement;
       return (
@@ -241,7 +238,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
 
     await page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /title/i })
+      .getByRole('button', { name: /title/i })
       .click();
 
     // Explicit submission: typing alone must not trigger a search.
@@ -294,7 +291,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     await page.waitForSelector('[data-testid="remote-issue-picker-query"]');
     await page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /title/i })
+      .getByRole('button', { name: /title/i })
       .click();
     await page
       .locator(
@@ -396,7 +393,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     await openPickerOnCurrentGroup();
     await page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /id/i })
+      .getByRole('button', { name: /id/i })
       .click();
     await fillQuery('');
     await page.click('[data-testid="remote-issue-picker-submit"]');
@@ -433,7 +430,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     });
     await page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /title/i })
+      .getByRole('button', { name: /title/i })
       .click();
     await fillQuery('Bounded');
     await page.click('[data-testid="remote-issue-picker-submit"]');
@@ -516,7 +513,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
 
     await page
       .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('radio', { name: /title/i })
+      .getByRole('button', { name: /title/i })
       .click();
     await page
       .locator(
