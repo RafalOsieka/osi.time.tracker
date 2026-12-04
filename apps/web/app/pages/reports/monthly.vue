@@ -192,7 +192,8 @@ const remoteSummaryText = computed(() => {
  */
 function durationTd(isTotal: boolean, extra = ''): string {
   const weight = isTotal ? 'font-semibold text-highlighted' : 'font-normal';
-  return `text-end tabular-nums ${weight} ${extra}`;
+  // Positioned under a coarse pointer, so a flagged value's tap target fills the cell.
+  return `text-end tabular-nums pointer-coarse:relative ${weight} ${extra}`;
 }
 
 /**
@@ -265,18 +266,12 @@ function flaggedDuration(input: {
   if (input.warning) {
     const reason = t(ATTENTION_I18N[input.warning]);
     const look = input.warning === 'direct' ? FLAG_NEUTRAL : FLAG_AMBER;
-    return h(resolveComponent('UTooltip'), { text: reason, content: { side: 'bottom' } }, () =>
-      h(
-        'span',
-        {
-          tabindex: 0,
-          class: `rounded-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary ${look}`,
-          'data-testid': input.warningTestId ?? input.testId,
-          'aria-label': `${input.text}. ${reason}`,
-        },
-        input.text,
-      ),
-    );
+    return h(resolveComponent('ReportFlaggedValue'), {
+      text: input.text,
+      reason,
+      lookClass: look,
+      testid: input.warningTestId ?? input.testId,
+    });
   }
   if (input.dashZero && input.zero) {
     return h('span', { class: 'text-muted', 'data-testid': input.testId }, [
@@ -585,7 +580,14 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
             {{ t('reports.monthly.legendDirect') }}
           </span>
         </p>
-        <p class="m-0">{{ t('reports.monthly.legend') }}</p>
+        <!-- How to see a reason follows the pointer; both lines render, so server rendering
+             never shows the wrong one. -->
+        <p class="m-0 pointer-coarse:hidden" data-testid="reports-monthly-legend-hint">
+          {{ t('reports.monthly.legend') }}
+        </p>
+        <p class="m-0 hidden pointer-coarse:block" data-testid="reports-monthly-legend-hint-touch">
+          {{ t('reports.monthly.legendTouch') }}
+        </p>
       </div>
     </div>
   </div>

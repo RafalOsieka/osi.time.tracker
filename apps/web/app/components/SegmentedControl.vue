@@ -3,7 +3,8 @@
  * A choice between a few options in a page or section header (the Dashboard's period kind and
  * grouping) or a popover (the issue picker's search mode): a soft pill track with the selected
  * option raised as a white pill (warm grey in dark mode). Each option is a toggle button exposing
- * `aria-pressed`, inside a named group.
+ * `aria-pressed`, inside a named group. Under a coarse pointer the track is 44px tall and each
+ * option at least 64px wide.
  */
 const {
   options,
@@ -30,7 +31,7 @@ const emit = defineEmits<{ select: [value: Value] }>();
   <div
     role="group"
     :aria-label="label"
-    class="inline-flex h-8 items-center gap-0.5 rounded-full bg-accented/70 p-0.5"
+    class="inline-flex h-8 items-center gap-0.5 rounded-full pointer-coarse:h-11 bg-accented/70 p-0.5"
     :class="floating ? 'dark:bg-default' : 'dark:bg-elevated'"
   >
     <UButton
@@ -39,7 +40,7 @@ const emit = defineEmits<{ select: [value: Value] }>();
       :label="option.label"
       color="neutral"
       variant="ghost"
-      class="h-7 px-3 py-0"
+      class="h-7 justify-center px-3 py-0 pointer-coarse:h-10 pointer-coarse:min-w-16"
       :class="
         option.value === selected
           ? 'bg-default font-semibold text-highlighted shadow-xs hover:bg-default dark:bg-accented dark:hover:bg-accented'

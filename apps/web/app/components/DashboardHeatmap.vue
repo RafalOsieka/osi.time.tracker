@@ -7,7 +7,9 @@ import { formatReportDuration } from '~/utils/format-report-duration';
  * grid of cells in labelled rows and columns. The grid is one tab stop. The arrow keys move by
  * `steps`, Home and End to the first and the last cell, and Enter, Space or a click activate a
  * cell when `activatable`.
- * Hovering or focusing a cell shows its label and time.
+ * Hovering or focusing a cell shows its label and time. Under a coarse pointer a tap on an
+ * activatable cell does not activate it: it selects the cell and opens a popover anchored to it
+ * with its label, its time and the `activateLabel` action that does what a click does.
  */
 const {
   id,
@@ -21,6 +23,9 @@ const {
   columnLabels,
   initialTabStop,
   steps,
+  endLabelShort = undefined,
+  touchHint = undefined,
+  activateLabel = undefined,
   activatable = false,
   startAtEnd = false,
 } = defineProps<{
@@ -29,6 +34,10 @@ const {
   heading: string;
   /** Describes the grid too. */
   hint: string;
+  /** The hint under a coarse pointer, when it differs (both render; CSS shows one). */
+  touchHint?: string;
+  /** The action of an activatable cell's popover under a coarse pointer. */
+  activateLabel?: string;
   /** The grid's accessible name. */
   caption: string;
   /** Names of the levels from none to the top one. */
@@ -41,6 +50,12 @@ const {
   rows: { label: string; cells: (number | null)[] }[];
   /** One per column, empty where a column has none. */
   columnLabels: string[];
+  /**
+   * The last column label in a shorter form (a month without its year), shown when that label
+   * ends at the grid's end and the card is narrower than the desktop's, where the full one would
+   * crowd the label before it.
+   */
+  endLabelShort?: string;
   initialTabStop: number;
   steps: CellSteps;
   activatable?: boolean;
@@ -93,11 +108,13 @@ const placedLabels = computed(() => {
   const starts = columnLabels.flatMap((label, column) => (label ? [column] : []));
   return starts.map((column, index) => {
     const end = starts[index + 1] ?? columnLabels.length;
+    const alignEnd = index === starts.length - 1 && end - column < 3;
     return {
       label: columnLabels[column],
+      short: alignEnd ? endLabelShort : undefined,
       // The first track holds the row labels.
       gridColumn: `${column + 2} / ${end + 2}`,
-      alignEnd: index === starts.length - 1 && end - column < 3,
+      alignEnd,
     };
   });
 });
@@ -130,6 +147,35 @@ function activate(index: number | null): void {
   if (activatable && index !== null) emit('activate', index);
 }
 
+const coarse = useCoarsePointer();
+/** The tapped cell whose popover is open, under a coarse pointer. */
+const selected = shallowRef<{ index: number; element: HTMLElement } | null>(null);
+const selectedCell = computed(() =>
+  selected.value ? shownCells.value[selected.value.index] : undefined,
+);
+/** The popover takes the tooltip's place on a grid that a tap selects. */
+const tapSelects = computed(() => activatable && coarse.value);
+
+function onClick(event: MouseEvent): void {
+  const index = cellOf(event);
+  if (!tapSelects.value) {
+    activate(index);
+    return;
+  }
+  const cell = event.target instanceof Element ? event.target.closest('[role="gridcell"]') : null;
+  selected.value = index !== null && cell instanceof HTMLElement ? { index, element: cell } : null;
+}
+
+function onSelectedOpen(open: boolean): void {
+  if (!open) selected.value = null;
+}
+
+function activateSelected(): void {
+  const index = selected.value?.index ?? null;
+  selected.value = null;
+  activate(index);
+}
+
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Enter' && event.key !== ' ') {
     moveFocus(event);
@@ -154,7 +200,22 @@ function onKeydown(event: KeyboardEvent): void {
         <h2 :id="`${id}-heading`" class="m-0 text-base font-semibold text-highlighted">
           {{ heading }}
         </h2>
-        <p :id="`${id}-hint`" class="m-0 text-sm text-pretty text-muted">{{ hint }}</p>
+        <!-- A touch hint replaces the hint under a coarse pointer; both render, so server
+             rendering never shows the wrong one. -->
+        <p
+          :id="`${id}-hint`"
+          class="m-0 text-sm text-pretty text-muted"
+          :data-testid="`${id}-hint`"
+        >
+          <span :class="touchHint && 'pointer-coarse:hidden'">{{ hint }}</span>
+          <span
+            v-if="touchHint"
+            class="hidden pointer-coarse:inline"
+            :data-testid="`${id}-touch-hint`"
+          >
+            {{ touchHint }}
+          </span>
+        </p>
       </div>
     </div>
 
@@ -164,7 +225,10 @@ function onKeydown(event: KeyboardEvent): void {
     <!-- `min-w-0`: the card, not its scroller, is now the grid item, and must not grow to the cells. -->
     <!-- The card fills its row when a neighbour in a shared row (subgrid) is taller, the grid and
          its legend centred in it as one group. -->
-    <div v-else class="panel flex min-w-0 flex-col justify-center self-stretch p-4">
+    <div
+      v-else
+      class="@container/heatmap panel flex min-w-0 flex-col justify-center self-stretch p-4"
+    >
       <div
         class="overflow-x-auto pb-1"
         :class="{ 'flex flex-row-reverse': startAtEnd }"
@@ -184,8 +248,20 @@ function onKeydown(event: KeyboardEvent): void {
               class="whitespace-nowrap"
               :class="placed.alignEnd && 'justify-self-end'"
               :style="{ gridColumn: placed.gridColumn }"
+              :data-testid="`${id}-column-label`"
             >
-              {{ placed.label }}
+              <template v-if="placed.short">
+                <span class="@max-[52rem]/heatmap:hidden" :data-testid="`${id}-column-label-full`">
+                  {{ placed.label }}
+                </span>
+                <span
+                  class="hidden @max-[52rem]/heatmap:inline"
+                  :data-testid="`${id}-column-label-short`"
+                >
+                  {{ placed.short }}
+                </span>
+              </template>
+              <template v-else>{{ placed.label }}</template>
             </span>
           </div>
           <!-- Each cell is named by its label and time. The cells hold the roving tab stop, and the
@@ -198,7 +274,7 @@ function onKeydown(event: KeyboardEvent): void {
             tabindex="-1"
             class="grid gap-0.75 outline-none"
             @keydown="onKeydown"
-            @click="activate(cellOf($event))"
+            @click="onClick"
             @mouseover="onMouseover"
             @focusin="onFocusin"
             @focusout="onFocusout"
@@ -230,7 +306,8 @@ function onKeydown(event: KeyboardEvent): void {
                     shownCells[index]?.color,
                     {
                       'cursor-pointer': activatable,
-                      'outline-2 outline-inverted': index === shownIndex,
+                      'outline-2 outline-inverted':
+                        index === shownIndex || index === selected?.index,
                     },
                   ]"
                   :data-testid="`${id}-cell`"
@@ -256,7 +333,7 @@ function onKeydown(event: KeyboardEvent): void {
       </ul>
     </div>
     <UTooltip
-      :open="!!shown"
+      :open="!!shown && !tapSelects"
       :reference="shownElement"
       :content="{ side: 'top', sideOffset: 0 }"
       :ui="{ content: 'h-auto p-0' }"
@@ -274,5 +351,28 @@ function onKeydown(event: KeyboardEvent): void {
         </p>
       </template>
     </UTooltip>
+    <UPopover
+      v-if="activatable"
+      :open="!!selectedCell"
+      :reference="selected?.element"
+      :content="{ side: 'top', sideOffset: 4 }"
+      @update:open="onSelectedOpen"
+    >
+      <template #content>
+        <div v-if="selectedCell" class="grid gap-3 p-4" :data-testid="`${id}-popover`">
+          <p class="m-0 flex justify-between gap-4 text-sm">
+            <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
+            <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>
+          </p>
+          <div class="flex justify-end">
+            <UButton
+              :label="activateLabel"
+              :data-testid="`${id}-popover-activate`"
+              @click="activateSelected"
+            />
+          </div>
+        </div>
+      </template>
+    </UPopover>
   </section>
 </template>

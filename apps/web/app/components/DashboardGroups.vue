@@ -118,7 +118,8 @@ const series = computed(() => {
         <USkeleton class="h-40 min-w-0 flex-[2_1_18rem] rounded-xl" aria-hidden="true" />
       </template>
       <template v-else>
-        <div class="panel min-h-72 min-w-0 flex-[3_1_26rem] p-4">
+        <!-- 3:2 on the desktop; below lg about 55:45, so the table's names fit a tablet's row. -->
+        <div class="panel min-h-72 min-w-0 flex-[3_1_26rem] p-4 max-lg:flex-[11_1_20rem]">
           <DashboardChart
             :series="series"
             :buckets="dashboard.buckets"
@@ -129,7 +130,7 @@ const series = computed(() => {
         <!-- A plain table in the shared table style: UTable cannot mark a group's name as its
              row's header, so a screen reader would read the numbers of a column without the
              group. -->
-        <div class="panel relative min-w-0 flex-[2_1_18rem]">
+        <div class="panel relative min-w-0 flex-[2_1_18rem] max-lg:flex-[9_1_18rem]">
           <table class="w-full table-fixed" data-testid="dashboard-groups-table">
             <caption class="sr-only">
               {{ t(`dashboard.groupsCaption.${grouping}`) }}
@@ -137,8 +138,13 @@ const series = computed(() => {
             <thead class="text-xs text-muted">
               <tr class="*:px-4 *:py-2.5 *:font-medium">
                 <th scope="col" class="text-start">{{ t(`dashboard.grouping.${grouping}`) }}</th>
-                <th scope="col" class="w-24 text-end">{{ t('dashboard.columnTime') }}</th>
-                <th scope="col" class="w-20 text-end">{{ t('dashboard.columnShare') }}</th>
+                <!-- Below lg the figure columns fit their figures and the name takes the rest. -->
+                <th scope="col" class="w-24 text-end max-lg:w-20">
+                  {{ t('dashboard.columnTime') }}
+                </th>
+                <th scope="col" class="w-20 text-end max-lg:w-18">
+                  {{ t('dashboard.columnShare') }}
+                </th>
               </tr>
             </thead>
             <tbody class="text-sm">
@@ -147,21 +153,26 @@ const series = computed(() => {
                 :key="dashboardGroupKey(group)"
                 class="border-t border-default *:px-4 *:py-3"
               >
+                <!-- Below lg the swatch and the name are a row, so a wrapped name's second line
+                     hangs at the name's start, not under the swatch; the desktop keeps them
+                     inline, with the space after the swatch. -->
                 <th scope="row" class="text-start font-medium wrap-anywhere text-highlighted">
-                  <span
-                    class="me-2 inline-block size-2.5 rounded-xs"
-                    :class="groupColor(group)"
-                    aria-hidden="true"
-                    data-testid="dashboard-group-swatch"
-                  />
-                  {{ groupName(group) }}
-                  <UBadge
-                    v-if="'deleted' in group && group.deleted"
-                    color="neutral"
-                    variant="soft"
-                    size="sm"
-                    :label="t('dashboard.deleted')"
-                  />
+                  <span class="max-lg:flex max-lg:items-baseline max-lg:gap-2">
+                    <span
+                      class="me-2 inline-block size-2.5 shrink-0 rounded-xs max-lg:me-0"
+                      :class="groupColor(group)"
+                      aria-hidden="true"
+                      data-testid="dashboard-group-swatch"
+                    />
+                    {{ groupName(group) }}
+                    <UBadge
+                      v-if="'deleted' in group && group.deleted"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                      :label="t('dashboard.deleted')"
+                    />
+                  </span>
                 </th>
                 <td class="text-end font-medium tabular-nums text-highlighted">
                   {{ formatReportDuration(group.totalSeconds) }}

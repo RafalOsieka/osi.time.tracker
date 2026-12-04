@@ -329,9 +329,10 @@ defineExpose({ resolveCommit });
         @click="syncCaret"
       />
     </div>
+    <!-- When the bar is short of room the Project truncates before the Task does. -->
     <TaskProjectChip
       v-if="project && bare"
-      class="ms-1.5 shrink-0"
+      class="ms-1.5 min-w-0 shrink-1000"
       plain
       :name="project.name"
       :testid="chipTestid"

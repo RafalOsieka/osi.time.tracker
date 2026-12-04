@@ -374,9 +374,9 @@ async function onExport() {
       testid="client-report-month-error"
     />
 
-    <!-- Desktop split: the form and the summary at 3:2, the form the wider, on the stat-card
-         grids' 16px gutter; stacked below lg. -->
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <!-- The form and the summary side by side at 3:2 from md, the form the wider, tops level: a
+         24px gutter on a tablet, the stat-card grids' 16px one on the desktop; stacked below md. -->
+    <div class="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-6 lg:gap-4">
       <div
         v-if="!formReady"
         class="panel grid content-start gap-5 p-6"
@@ -407,8 +407,8 @@ async function onExport() {
 
           <!-- Who the report is for and from, then what goes into the PDF and how it reads, at the
                form's one field gap and with no rule between: the footer band is the card's one
-               divider. -->
-          <div class="space-y-4">
+               divider. Under a coarse pointer the fields stand a little further apart, 24px. -->
+          <div class="space-y-4 pointer-coarse:space-y-6">
             <UFormField :label="t('clientReport.presetLabel')" name="preset">
               <div class="flex items-center gap-1">
                 <USelect
@@ -516,7 +516,10 @@ async function onExport() {
                 v-model="state.hoursFormat"
                 :items="hoursFormatItems"
                 orientation="horizontal"
-                :ui="{ fieldset: 'flex-wrap gap-x-6 gap-y-2', label: 'font-normal' }"
+                :ui="{
+                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  label: 'font-normal',
+                }"
                 data-testid="client-report-hours-format"
               />
             </UFormField>
@@ -526,7 +529,10 @@ async function onExport() {
                 v-model="state.locale"
                 :items="localeItems"
                 orientation="horizontal"
-                :ui="{ fieldset: 'flex-wrap gap-x-6 gap-y-2', label: 'font-normal' }"
+                :ui="{
+                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  label: 'font-normal',
+                }"
                 data-testid="client-report-locale"
               />
             </UFormField>
@@ -587,11 +593,13 @@ async function onExport() {
           </div>
         </div>
         <USeparator />
+        <!-- From lg a label column beside the values; in the narrower column below it each label
+             sits over its value, 12px between pairs. -->
         <dl
-          class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-3 text-sm"
+          class="m-0 grid gap-y-3 text-sm lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8"
           data-testid="client-report-summary"
         >
-          <template v-for="fact in summaryFacts" :key="fact.key">
+          <div v-for="fact in summaryFacts" :key="fact.key" class="grid gap-0.5 lg:contents">
             <dt class="text-muted">{{ fact.label }}</dt>
             <dd
               class="m-0 grid min-w-0 gap-1"
@@ -610,7 +618,7 @@ async function onExport() {
               </template>
               <template v-else>{{ t('clientReport.summaryNone') }}</template>
             </dd>
-          </template>
+          </div>
         </dl>
       </section>
     </div>

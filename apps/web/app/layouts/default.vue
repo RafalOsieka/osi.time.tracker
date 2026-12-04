@@ -21,6 +21,14 @@ seedRunning(runningData.value ?? null);
 const collapsed = ref(false);
 const open = ref(false);
 const sidebarToggle = sidebarToggleProps();
+/**
+ * The top bar's menu button: under a coarse pointer a 44px target, 4px in, so its glyph lines up
+ * with the page title's left edge.
+ */
+const navbarToggle = {
+  ...sidebarToggle,
+  class: 'pointer-coarse:ms-1 pointer-coarse:size-11 pointer-coarse:justify-center',
+};
 
 onMounted(() => {
   resumeTickerIfNeeded();
@@ -87,7 +95,7 @@ onMounted(() => {
         -->
         <UDashboardNavbar
           data-testid="app-topbar"
-          :toggle="sidebarToggle"
+          :toggle="navbarToggle"
           :ui="{
             root: 'relative z-20 min-h-(--ui-header-height) h-auto bg-(--app-canvas) py-2',
             center: 'flex flex-1 min-w-0 px-2',

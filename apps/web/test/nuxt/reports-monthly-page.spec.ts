@@ -308,3 +308,41 @@ describe('monthly report page month navigation', () => {
     expect(replace).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/reports/monthly' }));
   });
 });
+
+describe('monthly report page under a coarse pointer', () => {
+  /** A finger is the primary pointer: `(pointer: coarse)` matches. */
+  function coarsePointer() {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+  }
+
+  it('opens a flagged value’s reason in a popover on a tap', async () => {
+    coarsePointer();
+    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
+    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    const wrapper = await mountLoadedMonth();
+    const reason = () =>
+      document.body.querySelector('[data-testid="reports-warning-2026-09-01-direct-rm-reason"]');
+    expect(reason()).toBeNull();
+
+    await wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]').trigger('click');
+    await flushPromises();
+    expect(reason()?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
+    wrapper.unmount();
+  });
+
+  it('renders the legend’s hint for each pointer, shown by the pointer', async () => {
+    const wrapper = await mountLoadedMonth();
+
+    const hint = wrapper.get('[data-testid="reports-monthly-legend-hint"]');
+    expect(hint.text()).toBe('reports.monthly.legend');
+    expect(hint.classes()).toContain('pointer-coarse:hidden');
+    const touchHint = wrapper.get('[data-testid="reports-monthly-legend-hint-touch"]');
+    expect(touchHint.text()).toBe('reports.monthly.legendTouch');
+    expect(touchHint.classes()).toEqual(expect.arrayContaining(['hidden', 'pointer-coarse:block']));
+  });
+});

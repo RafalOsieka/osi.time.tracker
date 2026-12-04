@@ -19,6 +19,28 @@
 }
 
 /*
+ * A quiet control's touch target (`touch-target`): under a coarse pointer, an invisible hit area
+ * of at least 44 × 44 px centred on the control, which keeps its glyph, size and resting tone.
+ * The theme gives it to every ghost and link button (`nuxt-ui.ts`); neighbours keep 44 px apart,
+ * or grow visibly instead, so two hit areas never overlap. A fine pointer sees no change.
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/*
  * The wash of a selected item and of a primary icon chip (`bg-wash`): a quiet, low-chroma primary,
  * a pale sage on the light canvas and cards and a restrained deep green in dark mode, under
  * primary text and icon.

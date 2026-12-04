@@ -2,6 +2,7 @@ import {
   button,
   card,
   colors,
+  fieldBase,
   floatingList,
   formField,
   input,
@@ -51,6 +52,8 @@ export default defineAppConfig({
     // The selected navigation item sits on the selection wash (`bg-selected`, `main.css`) rather
     // than a grey one, as the account control does on Profile.
     navigationMenu: {
+      // A navigation item is a 44 px tall target under a coarse pointer.
+      slots: { link: 'pointer-coarse:min-h-11' },
       variants: {
         active: {
           true: {
@@ -130,14 +133,33 @@ export default defineAppConfig({
     select,
     input,
     textarea,
-    selectMenu: { slots: { base: 'rounded-lg', ...floatingList } },
-    inputMenu: { slots: { base: 'rounded-lg', ...floatingList } },
+    selectMenu: { slots: { base: fieldBase, ...floatingList } },
+    inputMenu: { slots: { base: fieldBase, ...floatingList } },
+    // Under a coarse pointer the whole option, control and label, is one 44 px tall target: the
+    // label's hit area covers the option under the control, which stays on top, and side-by-side
+    // options stand 16 px apart.
+    checkbox: {
+      slots: {
+        root: 'pointer-coarse:relative pointer-coarse:py-3',
+        container: 'pointer-coarse:relative pointer-coarse:z-1',
+        label: 'pointer-coarse:before:absolute pointer-coarse:before:inset-0',
+      },
+    },
+    checkboxGroup: { slots: { fieldset: 'pointer-coarse:gap-x-4' } },
+    radioGroup: {
+      slots: {
+        fieldset: 'pointer-coarse:gap-x-4',
+        item: 'pointer-coarse:relative pointer-coarse:py-3',
+        container: 'pointer-coarse:relative pointer-coarse:z-1',
+        label: 'pointer-coarse:before:absolute pointer-coarse:before:inset-0',
+      },
+    },
     // Date and time fields read as one value ("7.11.2026", "09:00"), not as boxes spread across
     // the field: segments take their own width with tabular figures and literals sit tight
     // (`LITERAL_TIGHT`).
     inputDate: {
       slots: {
-        base: 'rounded-lg',
+        base: fieldBase,
         segment: LITERAL_TIGHT,
       },
       variants: { size: tightSegments(DATE_SEGMENT) },
@@ -145,7 +167,7 @@ export default defineAppConfig({
     },
     inputTime: {
       slots: {
-        base: 'rounded-lg',
+        base: fieldBase,
         segment: LITERAL_TIGHT,
       },
       variants: { size: tightSegments(TIME_SEGMENT) },

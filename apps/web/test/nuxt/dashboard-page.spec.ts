@@ -874,12 +874,17 @@ describe('Dashboard past year', () => {
       },
     });
     await mountPage();
-    const months = byTestId('dashboard-past-year-columns')
-      .findAll('span')
-      .filter((month) => month.text());
+    const months = byTestId('dashboard-past-year-columns').findAll(
+      '[data-testid="dashboard-past-year-column-label"]',
+    );
     expect(months.map((month) => month.text()).slice(0, 2)).toEqual(['Dec 2025', 'Jan']);
-    // The last label carries its year too.
-    expect(months.at(-1)?.text()).toBe('Dec 2026');
+    // The last label carries its year too, and a form without it that a card narrower than the
+    // desktop's shows, where the full one would crowd the label before it.
+    const last = months.at(-1);
+    expect(last?.get('[data-testid="dashboard-past-year-column-label-full"]').text()).toBe(
+      'Dec 2026',
+    );
+    expect(last?.get('[data-testid="dashboard-past-year-column-label-short"]').text()).toBe('Dec');
     // The first track holds the row labels, so the first week is grid column 2.
     expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
   });
@@ -1035,6 +1040,49 @@ describe('Dashboard past year', () => {
     expect(scroller.scrollTop).toBe(0);
     await flushPromises();
     expect(document.activeElement?.getAttribute('data-testid')).toBe('dashboard-kind-week');
+  });
+
+  it('on a tap under a coarse pointer, selects the day in a popover that opens its week', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    await mountPage();
+    const popover = () =>
+      document.body.querySelector('[data-testid="dashboard-past-year-popover"]');
+
+    await day('Thu, Nov 19').trigger('click');
+    await flushPromises();
+    expect(push).not.toHaveBeenCalled();
+    expect(popover()?.textContent).toContain('Thu, Nov 19');
+    expect(byTestId('dashboard-past-year-tooltip').exists()).toBe(false);
+
+    const open = document.body.querySelector(
+      '[data-testid="dashboard-past-year-popover-activate"]',
+    );
+    if (!(open instanceof HTMLElement)) throw new Error('The popover has its action');
+    expect(open.textContent?.trim()).toBe('Open week');
+    open.click();
+    await flushPromises();
+    expect(push).toHaveBeenLastCalledWith({
+      path: '/',
+      query: { period: 'week', date: '2026-11-19' },
+    });
+    expect(popover()).toBeNull();
+  });
+
+  it('words its hint for each pointer, shown by the pointer', async () => {
+    await mountPage();
+    const hint = byTestId('dashboard-past-year-hint');
+    expect(hint.find('span').text()).toBe('Select a day to open its week.');
+    expect(hint.find('span').classes()).toContain('pointer-coarse:hidden');
+    const touchHint = byTestId('dashboard-past-year-touch-hint');
+    expect(touchHint.text()).toBe('Tap a day, then open its week.');
+    expect(touchHint.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'pointer-coarse:inline']),
+    );
   });
 
   it('stays in a period without entries and while another period loads', async () => {

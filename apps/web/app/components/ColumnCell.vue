@@ -1,20 +1,30 @@
 <script setup lang="ts" generic="Key extends string">
 import type { ColumnDefinition } from './ColumnList.vue';
 
-/** Where a cell sits below 40rem of list width: grid lines of the list's `narrow` tracks. */
-export type NarrowPlacement = { col: readonly [start: number, end: number]; row: number };
+/**
+ * Where a cell sits in one of the list's other layouts: grid lines of its tracks and the line of
+ * the row it takes.
+ */
+export type CellPlacement = { col: readonly [start: number, end: number]; row: number };
 
 const {
   columns,
   col,
   to = undefined,
   narrow,
+  medium = undefined,
   align = 'start',
 } = defineProps<{
   columns: readonly ColumnDefinition<Key>[];
   col: NoInfer<Key>;
   to?: NoInfer<Key>;
-  narrow: NarrowPlacement;
+  /** Below 40rem of list width, on the list's `narrow` tracks. */
+  narrow: CellPlacement;
+  /**
+   * Below 52rem, in a list with a medium layout (`ColumnDefinition.medium`), on its columns; a
+   * cell without one keeps its desktop column on the row's first line.
+   */
+  medium?: CellPlacement;
   align?: 'start' | 'end' | 'center';
 }>();
 
@@ -27,6 +37,10 @@ const placement = computed(() => {
     '--col': `${start} / ${end}`,
     '--narrow-col': `${narrow.col[0]} / ${narrow.col[1]}`,
     '--narrow-row': String(narrow.row),
+    ...(medium && {
+      '--medium-col': `${medium.col[0]} / ${medium.col[1]}`,
+      '--medium-row': String(medium.row),
+    }),
   };
 });
 </script>
@@ -35,7 +49,10 @@ const placement = computed(() => {
   <div
     role="cell"
     class="col-(--col) min-w-0 @max-[40rem]/list:col-(--narrow-col) @max-[40rem]/list:row-(--narrow-row)"
-    :class="align === 'end' && 'text-end'"
+    :class="[
+      align === 'end' && 'text-end',
+      medium && '@max-[52rem]/list:col-(--medium-col) @max-[52rem]/list:row-(--medium-row)',
+    ]"
     :style="placement"
   >
     <slot />

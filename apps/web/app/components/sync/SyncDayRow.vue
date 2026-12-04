@@ -270,7 +270,12 @@ function onEditToSend() {
 </script>
 
 <template>
-  <ColumnRow :data-testid="`remote-sync-row-${row.taskId}`" :joined="expanded || hasGuidance">
+  <!-- In the list's medium layout a Task takes two lines (`SYNC_MEDIUM`), 8px apart. -->
+  <ColumnRow
+    :data-testid="`remote-sync-row-${row.taskId}`"
+    :joined="expanded || hasGuidance"
+    class="@max-[52rem]/list:gap-y-2"
+  >
     <ColumnCell :columns="columns" col="expand" :narrow="{ col: [1, 2], row: 1 }">
       <!-- The Timer's toggle: a plain ghost chevron. No hover/active tile, so a row never looks
            selected while the pointer rests on it; the glyph darkens instead. -->
@@ -347,7 +352,12 @@ function onEditToSend() {
       </span>
     </ColumnCell>
 
-    <ColumnCell :columns="columns" col="issue" :narrow="{ col: [3, 4], row: 2 }">
+    <ColumnCell
+      :columns="columns"
+      col="issue"
+      :narrow="{ col: [3, 4], row: 2 }"
+      :medium="SYNC_MEDIUM.issue"
+    >
       <!-- The issue, then the Tracker it lives in as a quiet second line: two connections of
            one type stay distinguishable, and the two lines fit the 44px row. -->
       <div v-if="issueTitle && issueId" class="grid min-w-0">
@@ -358,7 +368,10 @@ function onEditToSend() {
             :data-testid="`remote-sync-issue-${row.taskId}`"
           >
             <span class="shrink-0 text-xs tabular-nums text-muted">#{{ issueId }}</span>
-            <span class="truncate text-default">
+            <!-- Below the desktop width the title has room to wrap to a second line. -->
+            <span
+              class="truncate text-default @max-[52rem]/list:line-clamp-2 @max-[52rem]/list:whitespace-normal"
+            >
               {{ issueTitle }}
             </span>
           </span>
@@ -392,8 +405,14 @@ function onEditToSend() {
       <span v-else class="text-sm text-dimmed">{{ t('remoteSync.emptyCell') }}</span>
     </ColumnCell>
 
-    <ColumnCell :columns="columns" col="activity" :narrow="{ col: [3, 4], row: 3 }">
-      <div class="min-w-0">
+    <ColumnCell
+      :columns="columns"
+      col="activity"
+      :narrow="{ col: [3, 4], row: 3 }"
+      :medium="SYNC_MEDIUM.activity"
+    >
+      <!-- Under the Export comment (medium layout) its frame starts on the comment's frame. -->
+      <div class="min-w-0 @max-[52rem]/list:-ms-2 @max-[52rem]/list:w-[calc(100%+0.5rem)]">
         <!-- The failure stays inside the cell, an icon carrying the message (muted: the
              row's state icon is its one amber mark) and a compact retry, so a day of failed rows
              stays calm. -->
@@ -406,7 +425,7 @@ function onEditToSend() {
           <span class="sr-only">{{ t('remoteSync.activityFetchError') }}</span>
         </span>
         <template v-else-if="activityError">
-          <div class="-ms-1 flex min-w-0 items-center gap-0.5">
+          <div class="-ms-1 flex min-w-0 items-center gap-0.5 pointer-coarse:gap-5">
             <UPopover mode="hover" enable-touch :content="{ side: 'top' }">
               <UButton
                 icon="i-lucide-unplug"
@@ -540,7 +559,7 @@ function onEditToSend() {
                 :key="option.id"
                 variant="ghost"
                 color="neutral"
-                class="w-full justify-start rounded-md font-normal hover:bg-elevated dark:hover:bg-accented/60"
+                class="w-full justify-start rounded-md font-normal hover:bg-elevated pointer-coarse:min-h-11 dark:hover:bg-accented/60"
                 :class="[
                   option.id === selectedActivityId && 'text-highlighted',
                   option.id === activeOptionId && 'bg-elevated dark:bg-accented/60',
@@ -569,7 +588,13 @@ function onEditToSend() {
       </div>
     </ColumnCell>
 
-    <ColumnCell :columns="columns" col="tracked" align="end" :narrow="{ col: [4, 5], row: 2 }">
+    <ColumnCell
+      :columns="columns"
+      col="tracked"
+      align="end"
+      :narrow="{ col: [4, 5], row: 2 }"
+      :medium="SYNC_MEDIUM.tracked"
+    >
       <!-- Tracked time is valid local data on every row, never shown as disabled: the body tone,
            a step below the editable export duration. -->
       <span
@@ -579,7 +604,13 @@ function onEditToSend() {
         {{ trackedLabel }}
       </span>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="toSend" align="end" :narrow="{ col: [4, 5], row: 3 }">
+    <ColumnCell
+      :columns="columns"
+      col="toSend"
+      align="end"
+      :narrow="{ col: [4, 5], row: 3 }"
+      :medium="SYNC_MEDIUM.toSend"
+    >
       <UTooltip :text="rowDeltaTooltip" :disabled="editingToSend" :content="{ side: 'top' }">
         <div
           class="flex w-full items-baseline justify-end gap-1 text-sm tabular-nums"

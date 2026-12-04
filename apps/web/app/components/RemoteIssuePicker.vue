@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
   <span
     ref="rootEl"
     v-bind="$attrs"
-    class="group/ri relative inline-flex h-7 min-w-7 items-center justify-start"
+    class="group/ri relative inline-flex h-7 min-w-7 items-center justify-start pointer-coarse:h-auto"
   >
     <UTooltip
       v-if="currentRef && currentRef.url"
@@ -358,7 +358,7 @@ onBeforeUnmount(() => {
           icon="i-lucide-pencil"
           color="neutral"
           variant="ghost"
-          class="w-full justify-start"
+          class="w-full justify-start pointer-coarse:min-h-11"
           :label="t('common.edit')"
           :aria-label="t('timerView.remoteIssue.editLabel')"
           data-testid="remote-issue-picker-trigger"
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
           icon="i-lucide-unlink"
           color="error"
           variant="ghost"
-          class="w-full justify-start"
+          class="w-full justify-start pointer-coarse:min-h-11"
           :label="t('remoteIssuePicker.unlinkButton')"
           :aria-label="t('remoteIssuePicker.unlinkButton')"
           data-testid="remote-issue-picker-unlink"
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
                 color="neutral"
                 variant="ghost"
                 block
-                class="h-auto justify-start rounded-md px-2.5 py-1 text-left hover:bg-elevated focus-visible:bg-elevated dark:hover:bg-accented/60 dark:focus-visible:bg-accented/60"
+                class="h-auto justify-start rounded-md px-2.5 py-1 text-left pointer-coarse:min-h-11 hover:bg-elevated focus-visible:bg-elevated dark:hover:bg-accented/60 dark:focus-visible:bg-accented/60"
                 :class="index === activeIndex && 'bg-elevated dark:bg-accented/60'"
                 :data-active="index === activeIndex || undefined"
                 :aria-label="resultAccessibleName(result)"

@@ -331,6 +331,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="activity"
           :narrow="{ col: [3, 4], row: 2 }"
+          :medium="SYNC_MEDIUM.activity"
           class="truncate text-muted"
         >
           {{ log.activityName ?? t('remoteSync.emptyCell') }}

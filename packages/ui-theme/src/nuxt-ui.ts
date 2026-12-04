@@ -54,16 +54,25 @@ export const modal = {
 export const slideover = { slots: { overlay: SCRIM, content: 'dark:bg-elevated' } };
 
 /**
- * Buttons are semibold pills at the framework's desktop sizes. A solid primary button is the same
- * deep green with white text in both themes (the brighter dark-mode primary stays for text and
- * marks), and a destructive one a deep red with white text. A disabled solid button greys out, so
- * it can't pass for a live one. Soft tiles and chips carry real colour in both themes: a pale wash
- * in light mode, a stronger tint with an inset edge in dark mode, where a thin tint sinks into the
- * card.
+ * Buttons are semibold pills at the framework's desktop sizes; under a coarse pointer a filled or
+ * outlined one grows to 44 px (a square one to a 44 px square), while a ghost or link one keeps its
+ * look and gets an invisible 44 × 44 px hit area (`touch-target`, `theme.css`). A solid primary
+ * button is the same deep green with white text in both themes (the brighter dark-mode primary
+ * stays for text and marks), and a destructive one a deep red with white text. A disabled solid
+ * button greys out, so it can't pass for a live one. Soft tiles and chips carry real colour in both
+ * themes: a pale wash in light mode, a stronger tint with an inset edge in dark mode, where a thin
+ * tint sinks into the card.
  */
 export const button = {
   slots: { base: 'rounded-full font-semibold' },
   compoundVariants: [
+    { variant: ['solid', 'outline', 'soft', 'subtle'], class: 'pointer-coarse:min-h-11' },
+    {
+      variant: ['solid', 'outline', 'soft', 'subtle'],
+      square: true,
+      class: 'pointer-coarse:min-w-11 pointer-coarse:justify-center',
+    },
+    { variant: ['ghost', 'link'], class: 'touch-target' },
     {
       color: 'primary',
       variant: 'solid',
@@ -116,9 +125,14 @@ export const card = {
 /** Pretty wrapping keeps a single word from ending a short help or description alone. */
 export const formField = { slots: { help: 'text-pretty', description: 'text-pretty' } };
 
-/** Fields have 12 px corners, between the pill buttons and the 18 px cards. */
-export const input = { slots: { base: 'rounded-lg' } };
-export const textarea = { slots: { base: 'rounded-lg' } };
+/**
+ * A field's control: 12 px corners, between the pill buttons and the 18 px cards, and 44 px tall
+ * under a coarse pointer (inputs, selects, date and time fields).
+ */
+export const fieldBase = 'rounded-lg pointer-coarse:min-h-11';
+export const input = { slots: { base: fieldBase } };
+/** A textarea keeps its rows; under a coarse pointer it takes the taller fields' padding. */
+export const textarea = { slots: { base: 'rounded-lg pointer-coarse:py-3' } };
 
 /**
  * Tooltips, popovers and menus float on the elevated layer in dark mode, with rounder corners than
@@ -134,4 +148,4 @@ export const floatingList = {
   content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}`,
   item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
 };
-export const select = { slots: { base: 'rounded-lg', ...floatingList } };
+export const select = { slots: { base: fieldBase, ...floatingList } };

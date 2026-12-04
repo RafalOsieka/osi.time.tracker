@@ -8,12 +8,15 @@ const { columns } = defineProps<{ columns: readonly ColumnDefinition<Key>[] }>()
   The column captions of a `ColumnList`, a row on its columns with a hairline under it. A list that
   is one card puts it on top (`ColumnList`); a list on the canvas puts it at the top of its first
   `ColumnSection`, so the first section's heading sits above its card like every other one's.
-  Below 40rem of list width the rows leave the columns, and the captions stay for screen readers.
+  In the list's medium layout a caption with a `medium.header` placement moves with its cells (the
+  inline desktop column gives way, hence `!`). Below 40rem of list width the rows leave the
+  columns, and the captions stay for screen readers.
 -->
 <template>
   <div
     role="row"
     class="col-span-full grid min-h-8 grid-cols-subgrid items-center border-b border-default @max-[40rem]/list:sr-only"
+    :class="columns.some((column) => column.medium?.header) && '@max-[52rem]/list:py-2'"
   >
     <!-- An end-aligned header stays on one line over its figures, running into the gap before
          it when longer than a fixed duration column. -->
@@ -22,8 +25,18 @@ const { columns } = defineProps<{ columns: readonly ColumnDefinition<Key>[] }>()
       :key="column.key"
       role="columnheader"
       class="min-w-0 text-xs font-medium text-muted"
-      :class="column.align === 'end' && 'flex justify-end text-end whitespace-nowrap'"
-      :style="{ gridColumn: index + 1 }"
+      :class="[
+        column.align === 'end' && 'flex justify-end text-end whitespace-nowrap',
+        column.medium?.header &&
+          '@max-[52rem]/list:col-(--medium-col)! @max-[52rem]/list:row-(--medium-row)',
+      ]"
+      :style="{
+        gridColumn: index + 1,
+        ...(column.medium?.header && {
+          '--medium-col': `${column.medium.header.col[0]} / ${column.medium.header.col[1]}`,
+          '--medium-row': String(column.medium.header.row),
+        }),
+      }"
     >
       <span :class="column.headerSrOnly && 'sr-only'">{{ column.header }}</span>
     </div>

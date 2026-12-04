@@ -99,10 +99,10 @@ function onTimezoneChange(value: string | undefined) {
 
     <div class="grid gap-6">
       <section
-        class="grid gap-x-10 gap-y-4 lg:grid-cols-[13rem_minmax(0,28rem)]"
+        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-account-heading"
       >
-        <div class="grid content-start gap-1 lg:pt-5.5">
+        <div class="grid content-start gap-1 md:pt-5.5">
           <h2 id="profile-account-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.account') }}
           </h2>
@@ -143,10 +143,10 @@ function onTimezoneChange(value: string | undefined) {
       </section>
 
       <section
-        class="grid gap-x-10 gap-y-4 lg:grid-cols-[13rem_minmax(0,28rem)]"
+        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-preferences-heading"
       >
-        <div class="grid content-start gap-1 lg:pt-5.5">
+        <div class="grid content-start gap-1 md:pt-5.5">
           <h2 id="profile-preferences-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.preferences') }}
           </h2>

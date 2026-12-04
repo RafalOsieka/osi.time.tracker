@@ -125,6 +125,8 @@
     "pastYear": {
       "heading": "Last 12 months",
       "hint": "Select a day to open its week.",
+      "touchHint": "Tap a day, then open its week.",
+      "openWeek": "Open week",
       "caption": "Time per day over the last 12 months",
       "levelUpTo": "Up to {hours} h",
       "levelOver": "Over {hours} h"
@@ -144,6 +146,7 @@
     "monthly": {
       "pageTitle": "Monthly timesheet",
       "legend": "Hover an underlined value, or move to it with Tab, to see why.",
+      "legendTouch": "Tap an underlined value to see why.",
       "legendInColumn": "{column}:",
       "legendUnexported": "No time in any tracker for that day",
       "zeroDash": "–",

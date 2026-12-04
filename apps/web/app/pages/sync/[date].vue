@@ -130,28 +130,64 @@ const reconciling = ref(false);
 
 /** Narrow layout: expand, state, text, durations, actions. */
 const narrowColumns = '1.5rem 1.5rem minmax(0,1fr) 6rem 1.75rem';
+/**
+ * The medium layout (a tablet): each Task takes two lines on the same columns. Line 1 the chevron,
+ * the state, a wide Export comment and the Issue across to the Export duration's edge; line 2,
+ * from the Export comment's start, the Activity, then Tracked time, the Export duration and the
+ * actions. The Activity column is folded away, and the chevron and state columns widen so their
+ * 44px touch targets stand apart. `SYNC_MEDIUM` holds the moved cells' places and captions'.
+ */
 const columns = computed(
   () =>
     [
-      { key: 'expand', track: '1.5rem' },
-      { key: 'state', track: '1.5rem', header: t('remoteSync.columns.state'), headerSrOnly: true },
+      { key: 'expand', track: '1.5rem', medium: { track: '2rem' } },
+      {
+        key: 'state',
+        track: '1.5rem',
+        header: t('remoteSync.columns.state'),
+        headerSrOnly: true,
+        medium: { track: '2rem' },
+      },
       // Title, issue and activity share the flexible width, sized to what each holds at desktop
       // width: the activity column fits its "Wybierz czynność" select (160px) and no more, and
       // the export comment and the issue split the rest about evenly: the issue keeps room for a
       // usual title, and a Task-length comment fits its field with room to spare. Longer ones give
       // way with an ellipsis (the issue number never truncates).
-      { key: 'title', track: { fr: 1, min: '8rem' }, header: t('remoteSync.columns.title') },
-      { key: 'issue', track: { fr: 1.12, min: '6rem' }, header: t('remoteSync.columns.issue') },
+      {
+        key: 'title',
+        track: { fr: 1, min: '8rem' },
+        header: t('remoteSync.columns.title'),
+        medium: { track: { fr: 2, min: '10rem' } },
+      },
+      {
+        key: 'issue',
+        track: { fr: 1.12, min: '6rem' },
+        header: t('remoteSync.columns.issue'),
+        medium: { track: { fr: 1, min: '4rem' }, header: SYNC_MEDIUM.issue },
+      },
       {
         key: 'activity',
         track: { fr: 0.5, min: '10rem' },
         header: t('remoteSync.columns.activity'),
+        medium: { track: '0rem', header: SYNC_MEDIUM.activity },
       },
       // Tracked time fits its header; the Export duration column is wider than its header by
       // the list's 24px gutter less the 12px column gap, so the two end-aligned headers stand
       // 24px apart (its frame hangs into the gap). The room comes from the text columns.
-      { key: 'tracked', track: '4.75rem', header: t('remoteSync.columns.tracked'), align: 'end' },
-      { key: 'toSend', track: '6.5rem', header: t('remoteSync.columns.toSend'), align: 'end' },
+      {
+        key: 'tracked',
+        track: '4.75rem',
+        header: t('remoteSync.columns.tracked'),
+        align: 'end',
+        medium: { header: SYNC_MEDIUM.tracked },
+      },
+      {
+        key: 'toSend',
+        track: '6.5rem',
+        header: t('remoteSync.columns.toSend'),
+        align: 'end',
+        medium: { header: SYNC_MEDIUM.toSend },
+      },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
       // 8px end inset, so the tile never sits flush on the inset's edge.
       { key: 'actions', track: '2.25rem' },

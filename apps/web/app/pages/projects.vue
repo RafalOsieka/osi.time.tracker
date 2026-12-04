@@ -71,6 +71,11 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
   }
 }
 
+/** A wrapping item of the Tracker cell below `lg`: one that is too long still truncates. */
+const SCOPE_ITEM = 'max-lg:max-w-full max-lg:truncate max-lg:ps-4';
+/** The " · " before the scope, in the scope's start inset below `lg`. */
+const SCOPE_SEPARATOR = 'max-lg:absolute max-lg:start-0 max-lg:w-4 max-lg:text-center';
+
 const columns = computed<TableColumn<ProjectDto>[]>(() => {
   // Read here, not only inside a cell callback, so the actions cells rebuild when it changes.
   const pressed = pressedAction.value;
@@ -79,7 +84,8 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       accessorKey: 'name',
       header: t('projects.columnName'),
       cell: ({ row }) => h('span', { class: 'font-medium text-highlighted' }, row.original.name),
-      meta: { class: { th: 'w-[34%]', td: 'truncate' } },
+      // Below `lg` the name gives the Tracker column room for its name and scope.
+      meta: { class: { th: 'w-[34%] max-lg:w-[24%]', td: 'truncate' } },
     },
     {
       id: 'tracker',
@@ -95,15 +101,20 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
         }
         // The Tracker's type mark, as on Trackers, then its remote scope in a quieter
         // tone, or "whole tracker" when unscoped, so a missing scope never looks like missing data.
-        return h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+        // From `lg` the name and scope are one truncating line. Below it the scope that does not
+        // fit moves whole to a second line under the name: the name and the scope are wrapping
+        // items shifted 16px past a clipping edge, and the " · " sits in the scope's start inset,
+        // so it shows between them on one line and is clipped away at the start of the next.
+        return h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: trackerSystemType }),
           h('span', { class: 'truncate', 'data-testid': `project-tracker-${row.original.id}` }, [
-            trackerName,
-            h(
-              'span',
-              { class: 'text-muted' },
-              ` · ${remoteProjectTitle ?? t('projects.remoteProjectPlaceholder')}`,
-            ),
+            h('span', { class: 'lg:contents max-lg:-ms-4 max-lg:flex max-lg:flex-wrap' }, [
+              h('span', { class: SCOPE_ITEM }, trackerName),
+              h('span', { class: `${SCOPE_ITEM} max-lg:relative text-muted` }, [
+                h('span', { class: SCOPE_SEPARATOR }, ' · '),
+                remoteProjectTitle ?? t('projects.remoteProjectPlaceholder'),
+              ]),
+            ]),
           ]),
         ]);
       },
@@ -120,7 +131,8 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
           formatReportDuration(seconds),
         );
       },
-      meta: { class: { th: 'w-36 text-end', td: 'text-end tabular-nums' } },
+      // Below `lg` sized to its caption and figures, so the Tracker column takes the rest.
+      meta: { class: { th: 'w-36 max-lg:w-28 text-end', td: 'text-end tabular-nums' } },
     },
     {
       id: 'actions',
@@ -129,8 +141,9 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       enableSorting: false,
       meta: {
         class: {
-          // Fixed widths (the table is fixed-layout): two 32px icons plus the cell padding.
-          th: 'w-28 text-end',
+          // Fixed widths (the table is fixed-layout): two 32px icons plus the cell padding; under
+          // a coarse pointer two 44px targets 8px apart.
+          th: 'w-28 pointer-coarse:w-32 text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px).
           td: 'whitespace-nowrap py-1.5 pe-2 text-end',

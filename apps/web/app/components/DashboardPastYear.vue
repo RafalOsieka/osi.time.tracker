@@ -6,7 +6,8 @@ import { calendarFormat, weekdaysFrom } from '~/utils/calendar-format';
 /**
  * The time of each day over the past year as a calendar heatmap: a column per week, a row per
  * weekday from the first day of the week. Arrow keys move by a day up and down and by a week left
- * and right, Home and End to the first and the last day, and activating a day opens its week.
+ * and right, Home and End to the first and the last day, and activating a day opens its week (on
+ * touch, its popover's "Open week").
  */
 const { pastYear, firstDayOfWeek } = defineProps<{
   /** None until the first answer arrives. */
@@ -112,6 +113,15 @@ const monthLabels = computed(() => {
   });
 });
 
+/** The last label without its year, which a narrow card shows when it would crowd its neighbour. */
+const endLabelShort = computed(() => {
+  const week = monthLabels.value.findLastIndex(Boolean);
+  const day = Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
+    .map((index) => (index === null ? undefined : days.value?.[index]))
+    .find((entry) => entry?.dayOfMonth === 1);
+  return day ? formats.value.month.date(day.date) : undefined;
+});
+
 function open(index: number): void {
   const day = days.value?.[index];
   if (day) emit('open', day.date);
@@ -123,12 +133,15 @@ function open(index: number): void {
     id="dashboard-past-year"
     :heading="t('dashboard.pastYear.heading')"
     :hint="t('dashboard.pastYear.hint')"
+    :touch-hint="t('dashboard.pastYear.touchHint')"
+    :activate-label="t('dashboard.pastYear.openWeek')"
     :caption="t('dashboard.pastYear.caption')"
     :legend="legend"
     :levels="LEVELS"
     :cells="days"
     :rows="rows"
     :column-labels="monthLabels"
+    :end-label-short="endLabelShort"
     :initial-tab-stop="(pastYear?.daySeconds.length ?? 1) - 1"
     :steps="{ right: DAYS_PER_WEEK, down: 1 }"
     activatable

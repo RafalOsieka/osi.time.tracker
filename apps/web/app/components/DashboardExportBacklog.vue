@@ -25,7 +25,11 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
     <span :id="labelId" class="font-medium text-highlighted">
       {{ t('dashboard.exportBacklog') }}:
     </span>
-    <ul class="m-0 flex list-none flex-wrap gap-y-1 p-0" :aria-labelledby="labelId">
+    <!-- Under a coarse pointer each date is a 44px tall target and wrapped lines stand apart. -->
+    <ul
+      class="m-0 flex list-none flex-wrap gap-y-1 p-0 pointer-coarse:gap-y-6"
+      :aria-labelledby="labelId"
+    >
       <li
         v-for="day in days"
         :key="day"
@@ -33,7 +37,7 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
       >
         <ULink
           :to="`/sync/${day}`"
-          class="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          class="touch-target rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
           {{ dayFormat.date(day) }}
         </ULink>

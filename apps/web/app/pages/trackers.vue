@@ -94,6 +94,11 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
   }
 }
 
+/** A Tracker's address as shown: its URL without the scheme. */
+function displayAddress(baseUrl: string) {
+  return baseUrl.replace(/^https?:\/\//, '');
+}
+
 const columns = computed<TableColumn<TrackerDto>[]>(() => {
   // Read at the top level so this computed re-evaluates (and rebuilds the
   // `actions` cell closures below) once `secretsReady` flips post-mount -
@@ -107,13 +112,37 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       accessorKey: 'name',
       header: t('trackers.columnName'),
-      // Led by the type mark, as on Projects.
+      // Led by the type mark, as on Projects. Below `lg`, where the Tracker URL column is left
+      // out, the address is a muted second line under the name: a link to the Tracker with the
+      // external arrow trailing it, a 44px tall target under a coarse pointer.
       cell: ({ row }) =>
-        h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+        h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
-          h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+          h('span', { class: 'grid min-w-0' }, [
+            h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+            h(
+              resolveComponent('ULink'),
+              {
+                to: row.original.baseUrl,
+                target: '_blank',
+                external: true,
+                class:
+                  'touch-target inline-flex max-w-full items-center gap-0.5 justify-self-start rounded-sm text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                'data-testid': `tracker-address-${row.original.id}`,
+              },
+              () => [
+                h('span', { class: 'min-w-0 truncate' }, displayAddress(row.original.baseUrl)),
+                h(resolveComponent('UIcon'), {
+                  name: 'i-lucide-arrow-up-right',
+                  class: 'size-3.5 shrink-0',
+                  'aria-hidden': 'true',
+                }),
+              ],
+            ),
+          ]),
         ]),
-      meta: { class: { th: 'w-[12.25rem]' } },
+      // Below `lg` the column takes the room the Tracker URL column leaves.
+      meta: { class: { th: 'w-[12.25rem] max-lg:w-auto' } },
     },
     {
       accessorKey: 'systemType',
@@ -151,7 +180,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                     h(
                       'span',
                       { class: 'min-w-0 truncate', 'data-overflow-text': '' },
-                      row.original.baseUrl.replace(/^https?:\/\//, ''),
+                      displayAddress(row.original.baseUrl),
                     ),
                     h(resolveComponent('UIcon'), {
                       name: 'i-lucide-arrow-up-right',
@@ -163,8 +192,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
               ),
           },
         ),
-      // An 8px end inset: the Access icon after it still stands 24px off.
-      meta: { class: { th: 'pe-2', td: 'pe-2' } },
+      // An 8px end inset: the Access icon after it still stands 24px off. Left out below `lg`,
+      // where the address is the Name cell's second line.
+      meta: { class: { th: 'pe-2 max-lg:hidden', td: 'pe-2 max-lg:hidden' } },
     },
     {
       // How the browser reaches the tracker: directly, or through the OSI extension.
@@ -187,7 +217,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
         ]);
       },
       // Wide enough for "Direct browser access"; the longer Polish label wraps instead of hiding.
-      meta: { class: { th: 'w-[12.5rem]', td: 'whitespace-normal' } },
+      meta: { class: { th: 'w-[12.5rem] max-lg:w-40', td: 'whitespace-normal' } },
     },
     {
       id: 'actions',
@@ -197,8 +227,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       meta: {
         class: {
           // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
-          // cell padding; the rest goes to the Tracker URL column.
-          th: 'w-[13.25rem] text-end',
+          // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
+          // goes to the Tracker URL column.
+          th: 'w-[13.25rem] pointer-coarse:w-64 text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
           // inset gives the pill a 24px gutter after Access.

@@ -25,9 +25,13 @@ const emit = defineEmits<{ edit: []; delete: []; extra: [] }>();
 
 /**
  * Quiet 32px round icons with a 16px glyph: neutral ghost at rest, so a column of them does not
- * shout; Delete turns red on hover and focus.
+ * shout; Delete turns red on hover and focus. Under a coarse pointer each is a 44px target and the
+ * actions stand 8px apart, the glyph unchanged.
  */
-const ICON_UI = { base: 'size-8 justify-center text-muted', leadingIcon: 'size-4' };
+const ICON_UI = {
+  base: 'size-8 pointer-coarse:size-11 justify-center text-muted',
+  leadingIcon: 'size-4',
+};
 const EDIT_CLASS = 'hover:text-highlighted focus-visible:text-highlighted';
 const DELETE_CLASS = 'hover:bg-error/10 hover:text-error focus-visible:text-error';
 
@@ -40,7 +44,7 @@ function pressedClass(action: 'extra' | 'edit' | 'delete') {
 </script>
 
 <template>
-  <div class="flex shrink-0 items-center justify-end gap-1">
+  <div class="flex shrink-0 items-center justify-end gap-1 pointer-coarse:gap-2">
     <UTooltip
       v-if="extraText"
       :text="extraLabel"
