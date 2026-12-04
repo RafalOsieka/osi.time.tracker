@@ -265,15 +265,15 @@ watch(focusWithin, (focused) => emit('focusWithin', focused));
 const phoneChipShown = computed(() => bare && focusWithin.value && !!project.value);
 
 /**
- * The phone's focused pill shares its text room about evenly. The chip takes at most half of what
- * the field's 12px of padding, its "·" (about 10px), its 44px remove lane and the spacer's 4px
- * leave (`(100% - 70px) / 2` plus its fixed parts), and the Task's field takes the rest, so the
- * Project always ends one remove lane and 8px (the spacer and the pill's gap) before Stop's
- * target, and a short Project leaves its room to the Task.
+ * The phone's focused pill shares its text room, the Task a little ahead. The chip takes at most
+ * 45% of what the field's 12px of padding, its "·" (about 10px), its 44px remove lane and the
+ * spacer's 4px leave (`0.45 * (100% - 70px)` plus its 54px of fixed parts), and the Task's field
+ * takes the rest (55% when both are cut), so the Project always ends one remove lane and 8px (the
+ * spacer and the pill's gap) before Stop's target, and a short Project leaves its room to the Task.
  */
 const PHONE_CHIP = {
   field: 'max-sm:flex-1',
-  chip: 'max-sm:ms-0 max-sm:max-w-[calc(50%+1.1875rem)] max-sm:shrink-0',
+  chip: 'max-sm:ms-0 max-sm:max-w-[calc(45%+1.40625rem)] max-sm:shrink-0',
   spacer: 'max-sm:w-1 max-sm:flex-none',
 };
 

@@ -308,18 +308,27 @@ const SELECTED_OUTLINE_PX = 3;
 type TapSide = 'bottom' | 'left' | 'right';
 /**
  * On a phone the popover keeps its compact width and its side, inside the card's inner edge on the
- * right and clear of the weekday axis on the left, and its edges fall on the grid's gaps, so no
- * row or column shows in part and the cells it leaves are whole and can be tapped again. Beside a
- * 12-month day it starts past the neighbouring week (one column pitch from the tapped cell); below
- * or above a Daily rhythm hour it starts past the next row (one row pitch) and its height is
- * snapped to whole rows (`snapToRows`). The tapped cell's outline is drawn inside it there
- * (`SELECTED_INSET`), so the pitch is all the offset needs.
+ * right and clear of the weekday axis on the left, and its edges fall in the middle of the grid's
+ * gaps, so no row or column shows in part and the cells it leaves are whole and can be tapped
+ * again. Beside a 12-month day its near edge sits in the gap past the neighbouring week and its far
+ * edge is grown into a gap too; below or above a Daily rhythm hour it starts in the gap past the
+ * next row and its height is snapped to whole rows. The tapped cell's outline is drawn inside it
+ * there (`SELECTED_INSET`). Pitches are measured, not the cells' boxes alone: a Daily rhythm row
+ * is taller than its cells (the weekday label sets its height).
  */
+type GridLane = {
+  /** From one row (or column) of cells to the next. */
+  pitch: number;
+  /** The clear space between two rows (or columns) of cells. */
+  gap: number;
+};
 type PhonePlacement = {
   collisionPadding: { left: number; right: number };
   sideOffset: number;
-  /** Below or above an hour: the row pitch and gap its height snaps to. */
-  rows: { pitch: number; gap: number } | null;
+  /** Below or above an hour: the rows its height snaps to (`snapToLanes`). */
+  rows: GridLane | null;
+  /** Beside a day: the columns its far edge falls between (`farEdgeInset`). */
+  columns: GridLane | null;
 };
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 
@@ -354,23 +363,28 @@ function phonePlacementFor(cell: HTMLElement, side: TapSide): PhonePlacement | n
   const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 0;
   const axis = row.firstElementChild ?? scroller.value;
   const area = scroller.value.getBoundingClientRect();
-  const beside = side !== 'bottom';
-  return {
-    collisionPadding: {
-      left: axis.getBoundingClientRect().right + columnGap,
-      right: window.innerWidth - area.right,
-    },
-    sideOffset: beside ? columnGap + cellBox.width : rowGap + cellBox.height,
-    rows: beside ? null : { pitch: cellBox.height + rowGap, gap: rowGap },
+  const collisionPadding = {
+    left: axis.getBoundingClientRect().right + columnGap,
+    right: window.innerWidth - area.right,
   };
+  if (side === 'bottom') {
+    const pitch = row.getBoundingClientRect().height + rowGap;
+    const rows = { pitch, gap: pitch - cellBox.height };
+    return { collisionPadding, sideOffset: pitch + rows.gap / 2, rows, columns: null };
+  }
+  const pitch = cellBox.width + columnGap;
+  const columns = { pitch, gap: columnGap };
+  return { collisionPadding, sideOffset: pitch + columns.gap / 2, rows: null, columns };
 }
 
 /**
- * A height for a popover that starts on a row gap (one pitch from the tapped row) whose far edge
- * also falls on a gap: kept when it already does, else grown to the next gap's start.
+ * The popover starts in the middle of a gap, so its far edge falls in a gap too when its length
+ * (from that start) is within half a gap of a whole number of pitches; otherwise it grows to the
+ * middle of the next gap, by less than one pitch.
  */
-function snapToRows(height: number, { pitch, gap }: { pitch: number; gap: number }): number {
-  return height % pitch <= gap ? height : Math.ceil(height / pitch) * pitch;
+function snapToLanes(length: number, { pitch, gap }: GridLane): number {
+  const rest = length % pitch;
+  return rest <= gap / 2 || rest >= pitch - gap / 2 ? length : Math.ceil(length / pitch) * pitch;
 }
 /**
  * On a phone the tapped cell's outline sits inside the cell: one outside it would be cut by the
@@ -416,17 +430,32 @@ function onClick(event: MouseEvent): void {
 }
 
 const tapPopover = useTemplateRef<HTMLElement>('tapPopover');
-/** On a phone, the snapped height of a popover below or above an hour (`snapToRows`). */
-const tapPopoverHeight = shallowRef<number | null>(null);
+/**
+ * On a phone, the snapped size of the open popover: its height below or above an hour, or beside a
+ * day the inset that grows its far side (the side away from the tapped cell), its content staying
+ * against the near side (`snapToLanes`).
+ */
+const tapPopoverStyle = shallowRef<Record<string, string> | undefined>(undefined);
 watch(
   selected,
   async (tapped) => {
-    tapPopoverHeight.value = null;
-    const rows = tapped?.phonePlacement?.rows;
-    if (!rows) return;
+    tapPopoverStyle.value = undefined;
+    const placement = tapped?.phonePlacement;
+    if (!placement) return;
     await nextTick();
-    const height = tapPopover.value?.offsetHeight;
-    if (height) tapPopoverHeight.value = snapToRows(height, rows);
+    const element = tapPopover.value;
+    if (!element) return;
+    if (placement.rows) {
+      const height = element.offsetHeight;
+      tapPopoverStyle.value = { height: `${snapToLanes(height, placement.rows)}px` };
+    } else if (placement.columns) {
+      // Measured from the tapped cell's edge: the near offset plus the popover's width.
+      const length = placement.sideOffset + element.offsetWidth;
+      const grow = snapToLanes(length, placement.columns) - length;
+      const far = tapped.side === 'left' ? 'paddingLeft' : 'paddingRight';
+      const inset = parseFloat(getComputedStyle(element)[far]) || 0;
+      if (grow > 0) tapPopoverStyle.value = { [far]: `${inset + grow}px` };
+    }
   },
   { flush: 'post' },
 );
@@ -660,7 +689,7 @@ function onKeydown(event: KeyboardEvent): void {
           v-if="selectedCell"
           ref="tapPopover"
           class="grid content-center gap-3 p-4"
-          :style="tapPopoverHeight ? { height: `${tapPopoverHeight}px` } : undefined"
+          :style="tapPopoverStyle"
           :data-testid="`${id}-popover`"
         >
           <p class="m-0 flex justify-between gap-4 text-sm">
