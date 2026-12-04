@@ -37,7 +37,6 @@ const formats = computed(() => {
     weekday: format({ weekday: 'short' }),
     month: format({ month: 'short' }),
     monthYear: format({ month: 'short', year: 'numeric' }),
-    year: format({ year: 'numeric' }),
     day: format({ weekday: 'short', day: 'numeric', month: 'short' }),
     dayYear: format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
   };
@@ -123,15 +122,21 @@ const monthLabels = computed(() => {
 });
 
 /**
- * A narrow card has no room for a year in a label: every label names its month alone, and the
- * first label's year stands once in the corner above the weekday names.
+ * A narrow section has no room for a year in a label: every label names its month alone, and the
+ * line under the title opens with the range the labels span ("Dec 2025 – Dec 2026").
  */
 const narrowMonthLabels = computed(() =>
   namedDays.value.map((date) => (date ? formats.value.month.date(date) : '')),
 );
-const firstYear = computed(() => {
+const yearRange = computed(() => {
   const first = namedDays.value.find(Boolean);
-  return first ? formats.value.year.date(first) : undefined;
+  const last = namedDays.value.findLast(Boolean);
+  return first && last
+    ? t('dashboard.pastYear.range', {
+        first: formats.value.monthYear.date(first),
+        last: formats.value.monthYear.date(last),
+      })
+    : undefined;
 });
 
 function open(index: number): void {
@@ -154,7 +159,7 @@ function open(index: number): void {
     :rows="rows"
     :column-labels="monthLabels"
     :narrow-column-labels="narrowMonthLabels"
-    :narrow-corner="firstYear"
+    :narrow-hint-lead="yearRange"
     :initial-tab-stop="(pastYear?.daySeconds.length ?? 1) - 1"
     :steps="{ right: DAYS_PER_WEEK, down: 1 }"
     activatable

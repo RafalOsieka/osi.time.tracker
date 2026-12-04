@@ -135,7 +135,8 @@ const narrowColumns = '1.5rem 1.5rem minmax(0,1fr) 6rem 1.75rem';
  * the state, a wide Export comment and the Issue across to the Export duration's edge; line 2,
  * from the Export comment's start, the Activity, then Tracked time, the Export duration and the
  * actions. The Activity column is folded away, and the chevron and state columns widen so their
- * 44px touch targets stand apart. `SYNC_MEDIUM` holds the moved cells' places and captions'.
+ * 44px touch targets stand 8px apart (the state centred in its column). `SYNC_MEDIUM` holds the
+ * moved cells' places and captions'.
  */
 const columns = computed(
   () =>
@@ -146,7 +147,7 @@ const columns = computed(
         track: '1.5rem',
         header: t('remoteSync.columns.state'),
         headerSrOnly: true,
-        medium: { track: '2rem' },
+        medium: { track: '2.5rem' },
       },
       // Title, issue and activity share the flexible width, sized to what each holds at desktop
       // width: the activity column fits its "Wybierz czynność" select (160px) and no more, and

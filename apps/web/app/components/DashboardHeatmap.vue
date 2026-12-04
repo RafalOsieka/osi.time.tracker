@@ -25,7 +25,7 @@ const {
   initialTabStop,
   steps,
   narrowColumnLabels = undefined,
-  narrowCorner = undefined,
+  narrowHintLead = undefined,
   touchHint = undefined,
   activateLabel = undefined,
   activatable = false,
@@ -53,12 +53,15 @@ const {
   /** One per column, empty where a column has none. */
   columnLabels: string[];
   /**
-   * The column labels when the card is narrower than the desktop's (52rem), where a long label
-   * would crowd the next one: months without their year.
+   * The column labels when the section is narrower than the desktop's (52rem), where a long
+   * label would crowd the next one: months without their year.
    */
   narrowColumnLabels?: string[];
-  /** Shown in the corner above the row labels in a narrow card, such as the year labels drop. */
-  narrowCorner?: string;
+  /**
+   * Leads the hint when the section is narrower than the desktop's (52rem), saying what the
+   * narrow labels leave out, such as the range of years they span.
+   */
+  narrowHintLead?: string;
   initialTabStop: number;
   steps: CellSteps;
   activatable?: boolean;
@@ -197,8 +200,11 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <!-- The heading and hint sit on the canvas above the card, as every Dashboard section's; the
        legend follows the cells it keys, one gap under them. -->
+  <!-- Only a heatmap with narrow labels or a hint lead is a size container: containment would stop
+       the Daily rhythm's section from being the subgrid it is beside the top Tasks. -->
   <section
     class="grid content-start items-start gap-3"
+    :class="(narrowColumnLabels || narrowHintLead) && '@container/heatmap'"
     :aria-labelledby="`${id}-heading`"
     :data-testid="id"
   >
@@ -214,6 +220,13 @@ function onKeydown(event: KeyboardEvent): void {
           class="m-0 text-sm text-pretty text-muted"
           :data-testid="`${id}-hint`"
         >
+          <span
+            v-if="narrowHintLead"
+            class="hidden after:content-['_·_'] @max-[52rem]/heatmap:inline"
+            :data-testid="`${id}-hint-lead`"
+          >
+            {{ narrowHintLead }}
+          </span>
           <span :class="touchHint && 'pointer-coarse:hidden'">{{ hint }}</span>
           <span
             v-if="touchHint"
@@ -232,10 +245,7 @@ function onKeydown(event: KeyboardEvent): void {
     <!-- `min-w-0`: the card, not its scroller, is now the grid item, and must not grow to the cells. -->
     <!-- The card fills its row when a neighbour in a shared row (subgrid) is taller, the grid and
          its legend centred in it as one group. -->
-    <div
-      v-else
-      class="@container/heatmap panel flex min-w-0 flex-col justify-center self-stretch p-4"
-    >
+    <div v-else class="panel flex min-w-0 flex-col justify-center self-stretch p-4">
       <div
         class="overflow-x-auto pb-1"
         :class="{ 'flex flex-row-reverse': startAtEnd }"
@@ -248,15 +258,7 @@ function onKeydown(event: KeyboardEvent): void {
             aria-hidden="true"
             :data-testid="`${id}-columns`"
           >
-            <span class="sticky start-0 bg-default">
-              <span
-                v-if="narrowCorner"
-                class="hidden @max-[52rem]/heatmap:inline"
-                :data-testid="`${id}-corner`"
-              >
-                {{ narrowCorner }}
-              </span>
-            </span>
+            <span class="sticky start-0 bg-default" />
             <span
               v-for="placed in placedLabels"
               :key="placed.gridColumn"

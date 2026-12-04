@@ -134,7 +134,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 target: '_blank',
                 external: true,
                 class:
-                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-7 pointer-coarse:after:bottom-0 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
                 'data-testid': `tracker-address-${row.original.id}`,
               },
               () => [
@@ -148,8 +148,16 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
             ),
           ]),
         ]),
-      // Below `lg` the column takes the room the Tracker URL column leaves.
-      meta: { class: { th: 'w-[12.25rem] max-lg:w-auto', td: 'pointer-coarse:relative' } },
+      // Below `lg` the column takes the room the Tracker URL column leaves, and its caption sits
+      // on the first lane of the two-line caption band. Under a coarse pointer there the text
+      // cells grow evenly and the address stands 4px off the name, so its target, from under the
+      // name's glyphs to the row's bottom, is 44px tall while the two text cells stay level.
+      meta: {
+        class: {
+          th: 'w-[12.25rem] max-lg:w-auto max-lg:align-top',
+          td: 'pointer-coarse:relative max-lg:pointer-coarse:py-5',
+        },
+      },
     },
     {
       accessorKey: 'systemType',
@@ -163,9 +171,13 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       cell: ({ row }) =>
         h('span', { class: 'grid min-w-0' }, [
           h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
-          h('span', { class: 'text-caption text-muted lg:hidden' }, accessLabel(row.original)),
+          h(
+            'span',
+            { class: 'text-caption text-muted lg:hidden max-lg:pointer-coarse:mt-1' },
+            accessLabel(row.original),
+          ),
         ]),
-      meta: { class: { th: 'w-28 max-lg:w-44', td: 'truncate' } },
+      meta: { class: { th: 'w-28 max-lg:w-44', td: 'truncate max-lg:pointer-coarse:py-5' } },
     },
     {
       accessorKey: 'baseUrl',
@@ -244,8 +256,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
         class: {
           // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
           // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
-          // goes to the Tracker URL column.
-          th: 'w-[13.25rem] pointer-coarse:w-64 text-end',
+          // goes to the Tracker URL column. Below `lg` 40px more, so Tracker type sits nearer the
+          // names and the pill stands further from Access.
+          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
           // inset gives the pill a 24px gutter after Access.

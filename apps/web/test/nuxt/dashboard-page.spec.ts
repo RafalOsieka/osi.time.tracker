@@ -881,14 +881,17 @@ describe('Dashboard past year', () => {
       month?.get('[data-testid="dashboard-past-year-column-label-full"]').text();
     const short = (month: (typeof months)[number] | undefined) =>
       month?.get('[data-testid="dashboard-past-year-column-label-short"]').text();
-    // The first and the last label carry their year; a card narrower than the desktop's shows
-    // every label without it, and the first label's year once in the corner.
+    // The first and the last label carry their year; a section narrower than the desktop's shows
+    // every label without it, and the line under the title opens with the range they span.
     expect(full(months[0])).toBe('Dec 2025');
     expect(short(months[0])).toBe('Dec');
     expect(months[1]?.text()).toBe('Jan');
     expect(full(months.at(-1))).toBe('Dec 2026');
     expect(short(months.at(-1))).toBe('Dec');
-    expect(byTestId('dashboard-past-year-corner').text()).toBe('2025');
+    expect(byTestId('dashboard-past-year-hint-lead').text()).toBe('Dec 2025 – Dec 2026');
+    expect(byTestId('dashboard-past-year-hint-lead').classes()).toEqual(
+      expect.arrayContaining(['hidden', '@max-[52rem]/heatmap:inline']),
+    );
     // The first track holds the row labels, so the first week is grid column 2.
     expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
   });
@@ -1082,8 +1085,8 @@ describe('Dashboard past year', () => {
   it('words its hint for each pointer, shown by the pointer', async () => {
     await mountPage();
     const hint = byTestId('dashboard-past-year-hint');
-    expect(hint.find('span').text()).toBe('Select a day to open its week.');
-    expect(hint.find('span').classes()).toContain('pointer-coarse:hidden');
+    const fineHint = hint.findAll('span').find((span) => span.classes('pointer-coarse:hidden'));
+    expect(fineHint?.text()).toBe('Select a day to open its week.');
     const touchHint = byTestId('dashboard-past-year-touch-hint');
     expect(touchHint.text()).toBe('Tap a day, then open its week.');
     expect(touchHint.classes()).toEqual(

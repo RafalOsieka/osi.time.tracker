@@ -127,6 +127,7 @@
       "hint": "Select a day to open its week.",
       "touchHint": "Tap a day, then open its week.",
       "openWeek": "Open week",
+      "range": "{first} – {last}",
       "caption": "Time per day over the last 12 months",
       "levelUpTo": "Up to {hours} h",
       "levelOver": "Over {hours} h"

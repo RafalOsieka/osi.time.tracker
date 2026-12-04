@@ -91,13 +91,15 @@ const tableStyle = computed(() => ({
       closes the list, so the last row or detail block drops its own divider. On the canvas, each
       `ColumnSection` draws its own card and closes its rows the same way.
     -->
-    <!-- The medium tracks and text start outrank the inline desktop ones, hence `!`. -->
+    <!-- The medium tracks and text start outrank the inline desktop ones, hence `!`. Its rows
+         carry an 8px inset of their own there, so 8px more closes the card 16px under the last,
+         as on its sides. -->
     <div
       role="table"
       class="grid gap-x-3 *:last:border-b-0 @max-[40rem]/list:block"
       :class="
         hasMedium &&
-        '@max-[52rem]/list:grid-cols-(--medium-cols)! @max-[52rem]/list:[--text-start:var(--medium-text-start)]!'
+        '@max-[52rem]/list:grid-cols-(--medium-cols)! @max-[52rem]/list:[--text-start:var(--medium-text-start)]! @max-[52rem]/list:pb-2 @max-[40rem]/list:pb-0'
       "
       :style="tableStyle"
     >

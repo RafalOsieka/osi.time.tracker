@@ -128,6 +128,15 @@ const { t } = useI18n();
  */
 const coarse = useCoarsePointer();
 const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
+
+/**
+ * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
+ * end, its content centred, so the chevron, the state and the Export comment, a field or plain
+ * text, centre on the "Link issue" pill or the comment field beside them. The narrow layout drops
+ * it.
+ */
+const LINE_ONE_LANE =
+  '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:block @max-[40rem]/list:min-h-0 @max-[40rem]/list:self-auto @max-[40rem]/list:pointer-coarse:min-h-0';
 const extensionActivityErrorKey = computed(() =>
   Object.values(EXTENSION_ERROR_MESSAGE_KEYS).find((key) => key === activityErrorKey),
 );
@@ -276,15 +285,21 @@ function onEditToSend() {
 </script>
 
 <template>
-  <!-- In the list's medium layout a Task takes two lines (`SYNC_MEDIUM`) inside an 8px inset; the
-       Export comment sits at the end of line 1, so it stands 8px above the Activity whatever the
-       Issue's height. -->
+  <!-- In the list's medium layout a Task takes two lines (`SYNC_MEDIUM`) inside an 8px inset.
+       The chevron, the state and the Export comment share a lane at the end of line 1, as tall as
+       a field (`LINE_ONE_LANE`), so they centre on each other and the comment stands 8px above the
+       Activity whatever the Issue's height. -->
   <ColumnRow
     :data-testid="`remote-sync-row-${row.taskId}`"
     :joined="expanded || hasGuidance"
     class="@max-[52rem]/list:gap-y-2 @max-[52rem]/list:py-2"
   >
-    <ColumnCell :columns="columns" col="expand" :narrow="{ col: [1, 2], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="expand"
+      :narrow="{ col: [1, 2], row: 1 }"
+      :class="LINE_ONE_LANE"
+    >
       <!-- The Timer's toggle: a plain ghost chevron. No hover/active tile, so a row never looks
            selected while the pointer rests on it; the glyph darkens instead. -->
       <UButton
@@ -300,7 +315,13 @@ function onEditToSend() {
         @click="emit('toggle')"
       />
     </ColumnCell>
-    <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
+    <!-- Centred in its wider medium column, so its target keeps 8px from the chevron's. -->
+    <ColumnCell
+      :columns="columns"
+      col="state"
+      :narrow="{ col: [2, 3], row: 1 }"
+      :class="[LINE_ONE_LANE, '@max-[52rem]/list:justify-center @max-[40rem]/list:justify-start']"
+    >
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
@@ -341,7 +362,7 @@ function onEditToSend() {
       :columns="columns"
       col="title"
       :narrow="{ col: [3, 5], row: 1 }"
-      class="@max-[52rem]/list:self-end @max-[40rem]/list:self-auto"
+      :class="LINE_ONE_LANE"
     >
       <InlineEditText
         v-if="showEditors"

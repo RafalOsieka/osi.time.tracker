@@ -127,6 +127,7 @@
       "hint": "Wybierz dzień, aby otworzyć jego tydzień.",
       "touchHint": "Stuknij dzień, a potem otwórz jego tydzień.",
       "openWeek": "Otwórz tydzień",
+      "range": "{first} – {last}",
       "caption": "Czas dzienny w ostatnich 12 miesiącach",
       "levelUpTo": "Do {hours} h",
       "levelOver": "Ponad {hours} h"
