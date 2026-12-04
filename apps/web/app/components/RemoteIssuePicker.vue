@@ -34,7 +34,7 @@ const {
    * Timer); both say "Link issue".
    */
   pill?: boolean;
-  /** What is being linked (the Task title), shown under the popover's heading. */
+  /** What is being linked (the Task title), on its own line under the popover's heading. */
   contextLabel?: string;
   /**
    * The day whose entries a link moves, e.g. "7 listopada 2026", named with the
@@ -89,21 +89,6 @@ const editMenuClass = computed(() => [
   'group-focus-within/ri:pointer-events-auto group-focus-within/ri:opacity-100',
 ]);
 
-/**
- * The radio group drawn as a compact segmented control: joined cells, the checked one primary. Each
- * radio is stretched, transparent, over its whole cell, so the cell is the radio itself.
- */
-const MODE_UI = {
-  fieldset: 'w-fit',
-  item: [
-    'relative flex h-8 cursor-pointer items-center border-accented px-3 py-0 text-muted',
-    'first-of-type:rounded-s-md last-of-type:rounded-e-md',
-    'has-data-[state=checked]:border-primary has-data-[state=checked]:bg-wash has-data-[state=checked]:text-primary',
-  ].join(' '),
-  base: 'not-sr-only absolute inset-0 z-[3] size-auto cursor-pointer rounded-none opacity-0 ring-0',
-  label: 'text-xs font-medium text-current',
-};
-
 const searchModeLabelKeys = {
   title: 'remoteIssuePicker.modeTitle',
   id: 'remoteIssuePicker.modeId',
@@ -115,10 +100,11 @@ const queryPlaceholderKey = computed(() =>
     : 'remoteIssuePicker.queryPlaceholderTitle',
 );
 
-const modeItems = computed(() =>
+const modeOptions = computed(() =>
   REMOTE_ISSUE_SEARCH_MODE_ORDER.map((value) => ({
     label: t(searchModeLabelKeys[value]),
     value,
+    testid: `remote-issue-picker-mode-${value}`,
   })),
 );
 
@@ -455,20 +441,21 @@ onBeforeUnmount(() => {
           class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-3"
         >
           <!--
-            Two lines: a heading naming what gets linked (with the Task title, when the caller
-            knows it), then where it goes: the day whose entries move and the Tracker.
+            The action's one label as the heading, then the Task being linked (when the caller
+            knows it) on its own line, then where the link goes: the day whose entries move and
+            the Tracker.
           -->
           <div class="grid min-w-0 gap-0.5">
-            <h3 :id="headingId" class="m-0 truncate text-sm font-semibold text-highlighted">
-              <i18n-t v-if="contextLabel" keypath="remoteIssuePicker.headingFor" scope="global">
-                <template #task>
-                  <span class="font-medium text-default" data-testid="remote-issue-picker-context">
-                    {{ contextLabel }}
-                  </span>
-                </template>
-              </i18n-t>
-              <template v-else>{{ t('remoteIssuePicker.heading') }}</template>
+            <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
+              {{ t('remoteIssuePicker.linkAction') }}
             </h3>
+            <p
+              v-if="contextLabel"
+              class="m-0 truncate text-sm text-default"
+              data-testid="remote-issue-picker-context"
+            >
+              {{ contextLabel }}
+            </p>
             <p
               class="m-0 truncate text-xs text-muted"
               data-testid="remote-issue-picker-destination"
@@ -484,36 +471,19 @@ onBeforeUnmount(() => {
             @submit="submit"
           >
             <!--
-              The search mode first, as a compact segmented control (still a radio group), since
-              it decides what the query means; the search status sits beside it. The query still
-              takes the popover's initial focus.
+              The search mode first, the app's segmented control, since it decides what the query
+              means. The query still takes the popover's initial focus.
             -->
-            <div class="flex min-w-0 items-center gap-3">
-              <URadioGroup
-                id="remote-issue-mode"
-                v-model="state.mode"
-                :items="modeItems"
-                :aria-label="t('remoteIssuePicker.modeLabel')"
-                orientation="horizontal"
-                variant="table"
-                indicator="hidden"
-                size="xs"
-                value-key="value"
-                label-key="label"
-                :ui="MODE_UI"
-                class="shrink-0"
-                data-testid="remote-issue-picker-mode"
-              />
-              <p
-                class="m-0 ms-auto min-w-0 text-end text-xs text-muted"
-                role="status"
-                aria-live="polite"
-              >
-                {{ statusMessage }}
-              </p>
-            </div>
+            <SegmentedControl
+              class="w-fit"
+              :options="modeOptions"
+              :selected="state.mode"
+              :label="t('remoteIssuePicker.modeLabel')"
+              data-testid="remote-issue-picker-mode"
+              @select="(mode) => (state.mode = mode)"
+            />
             <!--
-              The search submit is the input's own quiet trailing icon. Enter searches, and on an
+              The search submit is the input's own quiet leading icon. Enter searches, and on an
               unchanged query picks the active result; the down arrow moves into the results. Its
               primary ring shows on any focus, also when a search hands focus back to it.
             -->
@@ -522,13 +492,13 @@ onBeforeUnmount(() => {
               ref="queryInput"
               v-model="state.query"
               class="w-full"
-              :ui="{ trailing: 'pe-1', base: 'focus:ring-2 focus:ring-primary' }"
+              :ui="{ leading: 'ps-1', base: 'focus:ring-2 focus:ring-primary' }"
               :aria-label="t('remoteIssuePicker.queryLabel')"
               :placeholder="t(queryPlaceholderKey)"
               data-testid="remote-issue-picker-query"
               @keydown.down.prevent="moveActive(1)"
             >
-              <template #trailing>
+              <template #leading>
                 <UTooltip :text="t('remoteIssuePicker.submitButton')" :content="{ side: 'top' }">
                   <UButton
                     type="submit"
@@ -556,10 +526,22 @@ onBeforeUnmount(() => {
             data-testid="remote-issue-picker-scope-toggle"
           />
 
+          <!-- The search status (the result count, nothing found, an error) as a muted caption
+               between the field and the results. -->
+          <p
+            class="m-0 -mt-1 text-caption text-muted empty:hidden"
+            role="status"
+            aria-live="polite"
+            data-testid="remote-issue-picker-status"
+          >
+            {{ statusMessage }}
+          </p>
+
           <!--
-            Full-width option rows, aligned with the input: its edges and its text inset. The
-            active row (the first after a search) carries a neutral 3:1 outline rather than only a
-            wash, quieter than the query's primary focus ring: Enter in the query picks it.
+            Full-width option rows, aligned with the input: its edges and its text inset, 8px
+            below it. The active row (the first after a search) carries a quiet tonal fill, no
+            frame, so the query's primary focus ring stays the only one: Enter in the query picks
+            it.
           -->
           <ul
             v-if="hasSearched && results.length > 0"
@@ -575,10 +557,7 @@ onBeforeUnmount(() => {
                 variant="ghost"
                 block
                 class="h-auto justify-start rounded-md px-2.5 py-1 text-left hover:bg-elevated focus-visible:bg-elevated dark:hover:bg-accented/60 dark:focus-visible:bg-accented/60"
-                :class="
-                  index === activeIndex &&
-                  'bg-elevated ring-1 ring-accented ring-inset dark:bg-accented/60'
-                "
+                :class="index === activeIndex && 'bg-elevated dark:bg-accented/60'"
                 :data-active="index === activeIndex || undefined"
                 :aria-label="resultAccessibleName(result)"
                 :data-testid="`remote-issue-picker-result-${result.remoteIssueId}`"
@@ -588,23 +567,24 @@ onBeforeUnmount(() => {
                 @keydown.up.prevent="moveActive(-1)"
               >
                 <span class="flex min-w-0 flex-col items-start gap-0.5">
-                  <span class="w-full truncate text-sm font-medium text-default">
+                  <!-- The searched text in the title is semibold, highlighted, with no wash. -->
+                  <span class="w-full truncate text-sm font-normal text-default">
                     <template
                       v-for="(part, partIndex) in titleParts(result.title)"
                       :key="partIndex"
                     >
-                      <mark v-if="part.match" class="rounded-[3px] bg-wash text-highlighted">
+                      <mark v-if="part.match" class="bg-transparent font-semibold text-highlighted">
                         {{ part.text }}
                       </mark>
                       <template v-else>{{ part.text }}</template>
                     </template>
                   </span>
-                  <!-- The id with tabular figures, as in the rows; one separator glyph (·) across
-                       the app. -->
-                  <span class="flex w-full min-w-0 items-baseline gap-1.5 text-xs text-muted">
-                    <span class="shrink-0 text-toned tabular-nums">
-                      #{{ result.remoteIssueId }}
-                    </span>
+                  <!-- A regular-weight muted caption: the id with tabular figures, as in the rows,
+                       then the remote project; one separator glyph (·) across the app. -->
+                  <span
+                    class="flex w-full min-w-0 items-baseline gap-1.5 text-caption font-normal text-muted"
+                  >
+                    <span class="shrink-0 tabular-nums">#{{ result.remoteIssueId }}</span>
                     <span
                       v-if="visibleProjectTitle(result)"
                       class="truncate before:me-1.5 before:content-['·']"
@@ -614,7 +594,7 @@ onBeforeUnmount(() => {
                   </span>
                   <span
                     v-if="result.remoteIssueId === outOfScopeId"
-                    class="truncate text-xs text-warning"
+                    class="truncate text-caption font-normal text-warning"
                     data-testid="remote-issue-picker-out-of-scope-hint"
                   >
                     {{ t('remoteIssuePicker.outOfScopeHint') }}

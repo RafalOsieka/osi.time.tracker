@@ -28,6 +28,11 @@ const startDate = shallowRef<CalendarDate | null>(null);
 const startTime = shallowRef<Time | null>(null);
 const startEditorError = ref('');
 const savingStartedAt = ref(false);
+const elapsedTrigger = useTemplateRef<{ $el: HTMLElement }>('elapsedTrigger');
+/** The gap between the top bar's bottom edge and the start editor. */
+const START_EDITOR_GAP_PX = 8;
+/** The start editor's distance from its trigger: down past the top bar, then the gap. */
+const startEditorOffset = shallowRef(START_EDITOR_GAP_PX);
 
 const isRunning = computed(() => running.value !== null);
 const isLoading = computed(() => loading.value);
@@ -145,8 +150,20 @@ async function onEnter() {
   }
 }
 
+/** Measures how far the top bar reaches below the trigger, so the editor opens below the bar. */
+function measureStartEditorOffset() {
+  const trigger = elapsedTrigger.value?.$el;
+  const bar = trigger?.closest('[data-testid="app-topbar"]');
+  const inset =
+    trigger && bar
+      ? bar.getBoundingClientRect().bottom - trigger.getBoundingClientRect().bottom
+      : 0;
+  startEditorOffset.value = Math.max(0, inset) + START_EDITOR_GAP_PX;
+}
+
 function openStartEditor() {
   if (!running.value) return;
+  measureStartEditorOffset();
   const current = instantToZoned(running.value.startedAt, effective.value.timeZone);
   startDate.value = parseDate(current.toPlainDate().toString());
   startTime.value = new Time(current.hour, current.minute);
@@ -212,12 +229,7 @@ async function onSaveStartedAt() {
       elapsed time in the highlighted text colour.
     -->
     <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-    <!--
-      While the start editor is open the title area stops short of it (the editor's width plus a
-      gap), so the editor covers no part of the Task or its Project, and the title text is
-      capped at a fixed 12rem, so it ends in the same ellipsis in both themes.
-    -->
-    <div class="flex min-w-0 flex-1 self-stretch" :class="startEditorOpen && 'me-[22.5rem]'">
+    <div class="flex min-w-0 flex-1 self-stretch">
       <TaskTitleInput
         ref="titleInput"
         v-model:text="inputText"
@@ -228,7 +240,6 @@ async function onSaveStartedAt() {
         :aria-label="t('timer.titleLabel')"
         bare
         :strong="isRunning"
-        :text-max-width="startEditorOpen ? '12rem' : undefined"
         chip-testid="timer-project"
         data-testid="timer-title-input"
         @pick-project="onPickProject"
@@ -240,31 +251,29 @@ async function onSaveStartedAt() {
     </div>
 
     <!--
-      Always UButton for a consistent size, with tabular figures so a ticking time never shifts. Idle: disabled (no popover).
-      Running: opens the start-time editor 4px to its left (the picker's gap too), its top 4px
-      inside the timer card's top edge (the 28px time chip sits 6px inside it), so it floats over
-      the card without its edge running into the card's border. Kept short (the timezone shares
-      the actions' row), it ends above the list's column headers: it hides no header, no day total
-      and no header button.
+      Always UButton for a consistent size, with tabular figures so a ticking time never shifts.
+      Idle: disabled (no popover), its zeros dimmed. Running: opens the start-time editor below the
+      top bar, 8px under it, its end edge on the trigger's, so the whole bar (the Running time
+      entry's title included) stays in view.
     -->
     <UPopover
       v-model:open="startEditorOpen"
       :content="{
-        side: 'left',
-        align: 'start',
-        sideOffset: 4,
-        alignOffset: -2,
+        side: 'bottom',
+        align: 'end',
+        sideOffset: startEditorOffset,
         collisionPadding: { top: 8, right: 16, bottom: 16, left: 16 },
       }"
     >
       <UButton
+        ref="elapsedTrigger"
         color="neutral"
         variant="link"
         class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
           isRunning
             ? 'text-highlighted hover:text-highlighted active:text-highlighted'
-            : 'text-dimmed',
+            : 'text-dimmed disabled:text-dimmed',
           startEditorOpen && 'bg-wash',
         ]"
         role="timer"
@@ -278,10 +287,11 @@ async function onSaveStartedAt() {
         <div
           role="group"
           aria-labelledby="timer-start-editor-heading"
-          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-3"
+          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-4"
           data-testid="timer-start-editor-popover"
         >
-          <!-- Date and time share one row, so the editor stays short over the page below. -->
+          <!-- The heading, Date and Time on one row, the zone of the clock times under them, then
+               Cancel and Save alone on a row at the end. -->
           <h3
             id="timer-start-editor-heading"
             class="col-span-full m-0 text-sm font-semibold text-highlighted"
@@ -339,10 +349,10 @@ async function onSaveStartedAt() {
           >
             {{ startEditorError }}
           </p>
-          <div class="col-span-full flex items-center gap-2">
-            <div class="me-auto min-w-0">
-              <TimeZoneNote :zone="startTimeZone" testid="timer-start-editor-time-zone" />
-            </div>
+          <div class="col-span-full -mt-1 min-w-0">
+            <TimeZoneNote :zone="startTimeZone" testid="timer-start-editor-time-zone" />
+          </div>
+          <div class="col-span-full flex justify-end gap-2">
             <UButton
               color="neutral"
               variant="outline"

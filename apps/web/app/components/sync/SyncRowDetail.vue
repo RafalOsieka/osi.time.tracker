@@ -136,7 +136,13 @@ const displayedRemoteLogs = computed(() => {
 </script>
 
 <template>
-  <ColumnDetail :id="`remote-sync-detail-${taskId}`" :data-testid="`remote-sync-detail-${taskId}`">
+  <!-- The block ends 16px below its last line, the inset of a regular row's text, also where it
+       is the card's last item. -->
+  <ColumnDetail
+    :id="`remote-sync-detail-${taskId}`"
+    class="pb-2.5"
+    :data-testid="`remote-sync-detail-${taskId}`"
+  >
     <ColumnRow kind="label">
       <ColumnCell
         :columns="columns"
@@ -278,24 +284,26 @@ const displayedRemoteLogs = computed(() => {
         :data-testid="`remote-sync-remote-log-${log.remoteLogId}`"
       >
         <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
-          <!-- The one "already in the tracker" mark: a cloud. Linked, the cloud carries a check
-               in the success colour (counted as this Task's export); unlinked, a plain neutral cloud (in the
-               tracker, not counted yet). Neither reads as pending or loading. -->
-          <UTooltip :text="linkStateText(log)" :content="{ side: 'top' }">
+          <!-- A Matched log carries a cloud with a check in the success colour (counted as this
+               Task's export). An Unmatched one leaves the slot empty: its Match action at the end
+               already says it is not counted yet, and its state is told to assistive tech. -->
+          <UTooltip v-if="isLinked(log)" :text="linkStateText(log)" :content="{ side: 'top' }">
             <span
               tabindex="0"
               class="inline-flex size-6 items-center justify-center"
               :data-testid="`remote-sync-remote-log-state-${log.remoteLogId}`"
             >
-              <UIcon
-                :name="isLinked(log) ? 'i-lucide-cloud-check' : 'i-lucide-cloud'"
-                class="size-4"
-                :class="isLinked(log) ? 'text-success' : 'text-muted'"
-                aria-hidden="true"
-              />
+              <UIcon name="i-lucide-cloud-check" class="size-4 text-success" aria-hidden="true" />
               <span class="sr-only">{{ linkStateText(log) }}</span>
             </span>
           </UTooltip>
+          <span
+            v-else
+            class="sr-only"
+            :data-testid="`remote-sync-remote-log-state-${log.remoteLogId}`"
+          >
+            {{ linkStateText(log) }}
+          </span>
         </ColumnCell>
         <!-- The log's comment is the same kind of text as a title to send, so it sits on the
              title edge, after the log's own number; the issue it was logged on is the row's. -->

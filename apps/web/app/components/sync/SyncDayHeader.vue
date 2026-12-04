@@ -9,6 +9,7 @@ const {
   exportLabel,
   exportDisabled,
   exportDisabledReason = null,
+  exportReasonQuiet = false,
   exportOpen = false,
 } = defineProps<{
   date: string;
@@ -20,6 +21,11 @@ const {
   exportDisabled: boolean;
   /** Why Export is disabled, shown under it and in its tooltip. */
   exportDisabledReason?: string | null;
+  /**
+   * The reason repeats a problem the page already tells in amber (its alert, a row's mark): a
+   * muted line without the amber icon, so the problem is amber once.
+   */
+  exportReasonQuiet?: boolean;
   /** The export review is open: Export shows its pressed state, like every dialog trigger. */
   exportOpen?: boolean;
 }>();
@@ -56,8 +62,8 @@ function onCalendarSelect(value: CalendarDate | null) {
 
 <template>
   <!-- The header row, then one reserved sub-row (from md up) for Export's unavailable reason, a
-       quiet line with the amber icon right under Export, where the user looks for why it is
-       disabled: the stepper and Export never move, and the content below keeps the standard 24px
+       quiet line (with the amber icon unless the page tells the problem in amber already) right
+       under Export, where the user looks for why it is disabled: the stepper and Export never move, and the content below keeps the standard 24px
        gap whether a reason shows or not. -->
   <div class="grid gap-1">
     <PageHeader
@@ -137,6 +143,7 @@ function onCalendarSelect(value: CalendarDate | null) {
         data-testid="remote-sync-export-reason"
       >
         <UIcon
+          v-if="!exportReasonQuiet"
           name="i-lucide-triangle-alert"
           class="size-4 shrink-0 text-warning"
           aria-hidden="true"

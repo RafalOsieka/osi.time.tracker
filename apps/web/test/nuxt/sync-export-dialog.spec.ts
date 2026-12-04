@@ -21,37 +21,44 @@ function item(
   };
 }
 
+/** The dialog's own parts: its description (a prop), body and footer. */
+const MODAL_STUB = {
+  props: ['description'],
+  template:
+    '<div><p data-testid="modal-description">{{ description }}</p><slot name="body" /><slot name="footer" /></div>',
+};
+
 describe('SyncExportDialog', () => {
   it('lists comments, durations, destinations and the batch total', async () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'November 7, 2026',
+        dateLabel: 'Thursday, December 3',
         included: [
           item('a', 'Override for Alpha', 1800, {
             trackerName: 'Acme OpenProject',
             issueId: '4821',
             activityName: 'Development',
           }),
-          item('b', 'Beta', 900),
+          item('b', 'Beta', 900, { trackerName: 'Globex Redmine' }),
+          item('c', 'Gamma', 600, { trackerName: 'Acme OpenProject' }),
         ],
-        toSendSeconds: 2700,
+        toSendSeconds: 3300,
         isRunning: false,
         completedCount: 0,
-        totalCount: 2,
+        totalCount: 3,
       },
-      global: {
-        stubs: { UModal: { template: '<div><slot name="body" /><slot name="footer" /></div>' } },
-      },
+      global: { stubs: { UModal: MODAL_STUB } },
     });
-    expect(wrapper.get('[data-testid="remote-sync-export-intro"]').text()).toContain(
-      'Time export for November 7, 2026',
+    // The description counts the Remote logs and names each Tracker once.
+    expect(wrapper.get('[data-testid="modal-description"]').text()).toBe(
+      'Creates 3 remote logs in Acme OpenProject and Globex Redmine for Thursday, December 3.',
     );
     expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain(
       'Override for Alpha',
     );
     expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain('0:30');
-    // The destination reads as separate pieces: Tracker, issue and activity.
+    // The facts read as separate pieces: Tracker, issue and activity.
     expect(wrapper.get('[data-testid="remote-sync-export-destination-tracker-a"]').text()).toBe(
       'Acme OpenProject',
     );
@@ -61,12 +68,11 @@ describe('SyncExportDialog', () => {
     expect(wrapper.get('[data-testid="remote-sync-export-destination-activity-a"]').text()).toBe(
       'Development',
     );
-    expect(wrapper.get('[data-testid="remote-sync-export-intro"]').text()).toContain(
-      '1 remote log per task will be created in its tracker.',
+    expect(wrapper.find('[data-testid="remote-sync-export-destination-issue-b"]').exists()).toBe(
+      false,
     );
-    expect(wrapper.find('[data-testid="remote-sync-export-destination-b"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="remote-sync-export-dialog-to-send"]').text()).toContain(
-      '0:45',
+      '0:55',
     );
     expect(wrapper.find('[data-testid="remote-sync-export-not-ready"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="remote-sync-export-confirm"]').exists()).toBe(true);
@@ -77,24 +83,22 @@ describe('SyncExportDialog', () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'November 7, 2026',
-        included: [item('a', 'Alpha', 1800)],
+        dateLabel: 'Thursday, December 3',
+        included: [item('a', 'Alpha', 1800, { trackerName: 'Acme OpenProject' })],
         toSendSeconds: 1800,
-        excludedSummary: '3 without an activity, 1 from a local project',
+        excludedSummary: '3 tasks without an activity, 1 in a local project',
         isRunning: false,
         completedCount: 0,
         totalCount: 1,
       },
-      global: {
-        stubs: { UModal: { template: '<div><slot name="body" /><slot name="footer" /></div>' } },
-      },
+      global: { stubs: { UModal: MODAL_STUB } },
     });
     expect(wrapper.get('[data-testid="remote-sync-export-not-ready"]').text()).toBe(
-      'Not in this export: 3 without an activity, 1 from a local project.',
+      'Left out: 3 tasks without an activity, 1 in a local project.',
     );
-    // One Task: the introduction speaks of it in the singular.
-    expect(wrapper.get('[data-testid="remote-sync-export-intro"]').text()).toContain(
-      '1 remote log will be created in the tracker.',
+    // One Task: the description speaks of it in the singular.
+    expect(wrapper.get('[data-testid="modal-description"]').text()).toBe(
+      'Creates 1 remote log in Acme OpenProject for Thursday, December 3.',
     );
     expect(wrapper.findAll('[data-testid^="remote-sync-export-row-"]')).toHaveLength(1);
     // One Task: its row already shows the duration, so no separate total repeats it.
@@ -106,7 +110,7 @@ describe('SyncExportDialog', () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'November 7, 2026',
+        dateLabel: 'Thursday, December 3',
         included: [item('a', 'Alpha', 1800)],
         toSendSeconds: 1800,
         isRunning: true,
@@ -115,7 +119,7 @@ describe('SyncExportDialog', () => {
       },
       global: {
         stubs: {
-          UModal: { template: '<div><slot name="body" /><slot name="footer" /></div>' },
+          UModal: MODAL_STUB,
           UButton: {
             props: ['label', 'loading', 'disabled'],
             emits: ['click'],

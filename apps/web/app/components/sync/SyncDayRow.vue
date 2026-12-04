@@ -11,7 +11,8 @@ import type { ColumnDefinition } from '../ColumnList.vue';
 /**
  * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
  * can fix (no Project, a failed load), excluded by design (a local Project), or pending: a gap its
- * own field already shows (the "Link issue" picker, an empty Activity), which needs no state mark.
+ * own field already shows (the "Link issue" picker, an empty Activity) or the page's alert tells
+ * (a failed load it retries), which needs no state mark.
  */
 export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
 
@@ -50,6 +51,7 @@ const {
   activityLoading,
   activityError,
   activityErrorKey = null,
+  activityErrorCovered = false,
   activityOptions,
   selectedActivityId,
   noActivity,
@@ -82,6 +84,11 @@ const {
   activityLoading: boolean;
   activityError: boolean;
   activityErrorKey?: string | null;
+  /**
+   * The failed activity load is told and retried by the page's alert: the cell shows a dimmed
+   * dash, with no icon and no retry of its own.
+   */
+  activityErrorCovered?: boolean;
   activityOptions: RemoteFieldOption[];
   selectedActivityId: string | undefined;
   noActivity: boolean;
@@ -187,8 +194,8 @@ const activityDisplayValue = computed(() => {
 });
 
 /**
- * The option the keyboard is on: marked with the neutral 3:1 outline (as in the issue picker), so
- * the open trigger's primary ring stays the only primary frame; picked by Enter.
+ * The option the keyboard is on: a quiet tonal fill (as in the issue picker), so the open
+ * trigger's primary ring stays the only frame; picked by Enter.
  */
 const activeOptionId = ref<string | null>(null);
 
@@ -383,7 +390,15 @@ function onEditToSend() {
         <!-- The failure stays inside the cell, an icon carrying the message (muted: the
              row's state icon is its one amber mark) and a compact retry, so a day of failed rows
              stays calm. -->
-        <template v-if="activityError">
+        <span
+          v-if="activityError && activityErrorCovered"
+          class="block text-sm text-dimmed"
+          :data-testid="`remote-sync-activity-error-${row.taskId}`"
+        >
+          <span aria-hidden="true">{{ t('remoteSync.emptyCell') }}</span>
+          <span class="sr-only">{{ t('remoteSync.activityFetchError') }}</span>
+        </span>
+        <template v-else-if="activityError">
           <div class="-ms-1 flex min-w-0 items-center gap-0.5">
             <UPopover mode="hover" enable-touch :content="{ side: 'top' }">
               <UButton
@@ -472,7 +487,7 @@ function onEditToSend() {
           :modal="false"
           :content="{
             side: 'bottom',
-            align: 'end',
+            align: 'start',
             sideOffset: 4,
             onOpenAutoFocus: onActivityMenuAutoFocus,
           }"
@@ -500,37 +515,30 @@ function onEditToSend() {
               :data-testid="`remote-sync-activity-select-${row.taskId}`"
             />
           </OverflowTooltip>
+          <!-- The menu starts at the trigger's start edge and grows past its width to fit the
+               longest option, up to 280px. The options are one Tracker's activities, so no group
+               caption names it. -->
           <template #content>
             <div
               ref="activityList"
               tabindex="-1"
-              class="flex max-h-60 w-(--reka-popover-trigger-width) flex-col overflow-auto p-1 outline-none"
+              class="flex max-h-60 w-max max-w-70 min-w-(--reka-popover-trigger-width) flex-col overflow-auto p-1 outline-none"
               role="listbox"
               :aria-label="t('remoteSync.activityLabel')"
               :data-testid="`remote-sync-activity-list-${row.taskId}`"
               @keydown="onActivityListKeydown"
             >
-              <!-- Which tracker the activities come from, as a one-line group label: the
-                   Tracker's name alone fits the trigger's width. -->
-              <p
-                v-if="row.trackerName"
-                class="m-0 truncate px-2.5 pt-1 pb-1.5 text-xs font-medium text-muted"
-                aria-hidden="true"
-              >
-                {{ row.trackerName }}
-              </p>
               <UButton
                 v-for="option in activityOptions"
                 :key="option.id"
                 variant="ghost"
                 color="neutral"
-                class="w-full justify-start hover:bg-elevated dark:hover:bg-accented/60"
+                class="w-full justify-start rounded-md font-normal hover:bg-elevated dark:hover:bg-accented/60"
                 :class="[
-                  option.id === selectedActivityId && 'font-medium text-highlighted',
-                  option.id === activeOptionId &&
-                    'bg-elevated ring-1 ring-accented ring-inset dark:bg-accented/60',
+                  option.id === selectedActivityId && 'text-highlighted',
+                  option.id === activeOptionId && 'bg-elevated dark:bg-accented/60',
                 ]"
-                :ui="{ trailingIcon: 'ms-auto size-4 text-primary' }"
+                :ui="{ label: 'truncate', trailingIcon: 'ms-auto size-4 text-primary' }"
                 role="option"
                 :aria-selected="option.id === selectedActivityId"
                 :trailing-icon="option.id === selectedActivityId ? 'i-lucide-check' : undefined"

@@ -226,11 +226,15 @@ describe('TrackerImportDialog', () => {
     expect(new Date(toValue).getFullYear() - new Date(fromValue).getFullYear()).toBe(5);
   });
 
-  it('range phase flags the unscoped project and starts a scan on submit', async () => {
+  it('range phase lists each project with its scope and starts a scan on submit', async () => {
     const wrapper = await mount();
 
     expect(wrapper.text()).toContain('Scoped Project');
-    expect(wrapper.text()).toContain('trackerImport.unscopedHint');
+    // An unscoped Project reads "Whole tracker", as in its Edit project dialog.
+    expect(wrapper.get('[data-testid="tracker-import-unscoped-proj-2"]').text()).toContain(
+      'trackerImport.wholeTracker',
+    );
+    expect(wrapper.find('[data-testid="tracker-import-unscoped-help"]').exists()).toBe(false);
 
     await wrapper.find('[data-testid="tracker-import-scan"]').trigger('click');
     expect(startScanMock).toHaveBeenCalledTimes(1);
@@ -239,17 +243,15 @@ describe('TrackerImportDialog', () => {
     expect(call.from < call.to).toBe(true);
   });
 
-  it('replaces the per-row warnings with one warning when no project is linked', async () => {
+  it('shows one warning instead of the list when no project has a scope', async () => {
     fetchMock.mockResolvedValue([
       project({ id: 'proj-1', remoteProjectId: null }),
       project({ id: 'proj-2', remoteProjectId: null }),
     ]);
     const wrapper = await mount();
 
-    // Rows still name their (missing) link, but quietly: only the one warning is amber.
-    const row = wrapper.get('[data-testid="tracker-import-unscoped-proj-1"]');
-    expect(row.text()).toContain('trackerImport.unscopedHint');
-    expect(row.find('.text-warning').exists()).toBe(false);
+    // The list would only repeat the missing scope on every row.
+    expect(wrapper.find('[data-testid="tracker-import-project-scopes"]').exists()).toBe(false);
     expect(
       wrapper.get('[data-testid="tracker-import-unscoped-help"]').attributes('data-title'),
     ).toBe('trackerImport.allUnscopedWarning');

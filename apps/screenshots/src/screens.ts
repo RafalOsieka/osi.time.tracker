@@ -227,8 +227,7 @@ const FEATURES: Screen[] = [
     overlay: true,
     prepare: async (page) => {
       await page.locator('[data-testid^="timer-group-remote-issue-unlinked-"]').first().click();
-      // The modes are ID, then title, in every language; search by title.
-      await page.locator('[data-testid="remote-issue-picker-mode"] [role="radio"]').nth(1).click();
+      await page.click('[data-testid="remote-issue-picker-mode-title"]');
       await page.fill('[data-testid="remote-issue-picker-query"]', 'release');
       await page.click('[data-testid="remote-issue-picker-submit"]');
       await page.waitForSelector('[data-testid="remote-issue-picker-results"]');

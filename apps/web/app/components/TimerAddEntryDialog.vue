@@ -81,15 +81,8 @@ const previewDuration = computed(() => {
   const startedAt = Date.parse(wallClockToInstant(state.date, state.startTime, timeZone));
   const stoppedAt = Date.parse(wallClockToInstant(state.date, state.endTime, timeZone));
   if (!(stoppedAt >= startedAt)) return null;
-  // A preview inside a form reads as words ("1 godz. 30 min"); tables keep their mono formats.
-  const totalMinutes = Math.floor((stoppedAt - startedAt) / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  const parts = [
-    hours > 0 ? t('timerView.addEntry.durationHours', { count: hours }) : '',
-    minutes > 0 || hours === 0 ? t('timerView.addEntry.durationMinutes', { count: minutes }) : '',
-  ];
-  return parts.filter(Boolean).join(' ');
+  // The app's `h:mm`, as every duration it shows.
+  return formatReportDuration(Math.floor((stoppedAt - startedAt) / 1000));
 });
 
 /** Whether the title came from the create-new-task option, for the "new Task" cue. */
@@ -192,8 +185,9 @@ async function onSave() {
               class="flex flex-wrap items-center gap-x-2 gap-y-1"
               data-testid="add-entry-new-task"
             >
+              <!-- A passive mark, so neutral. -->
               <UBadge
-                color="primary"
+                color="neutral"
                 variant="soft"
                 size="md"
                 class="rounded-full"
@@ -223,11 +217,12 @@ async function onSave() {
         </UFormField>
 
         <!--
-          Date and range share one row, like the top bar's start editor, so neither field runs
-          long for its short value. Under them: the entry's length in words (a mistyped range is
-          caught before saving), then, quieter as metadata, the timezone the times are in.
+          Date and range share the row 1:1, like the top bar's start editor, so neither field runs
+          long for its short value. Under the range: a mistyped range, else the entry's length it
+          gives (caught before saving); then, quieter as metadata and the form's last line, the
+          timezone the times are in.
         -->
-        <div class="grid grid-cols-[minmax(0,11fr)_minmax(0,9fr)] gap-3">
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1">
           <UFormField :label="t('timerView.addEntry.dateLabel')">
             <UInputDate
               v-model="dateValue"
@@ -273,23 +268,23 @@ async function onSave() {
               testid="add-entry-time-input"
             />
           </UFormField>
-        </div>
-        <div class="-mt-2 grid gap-1">
           <p
             v-if="rangeError"
             id="add-entry-range-error"
-            class="m-0 text-sm text-error"
+            class="col-start-2 m-0 text-sm text-error"
             role="alert"
             data-testid="add-entry-range-error"
           >
             {{ rangeError }}
           </p>
-          <p v-if="previewDuration" class="m-0 text-sm text-muted">
+          <p v-else-if="previewDuration" class="col-start-2 m-0 text-sm text-muted">
             {{ t('timerView.addEntry.durationHint') }}
-            <span class="ms-1 font-medium text-toned" data-testid="add-entry-duration">
+            <span class="ms-1 font-medium tabular-nums text-toned" data-testid="add-entry-duration">
               {{ previewDuration }}
             </span>
           </p>
+        </div>
+        <div class="-mt-2 min-w-0">
           <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
         </div>
 

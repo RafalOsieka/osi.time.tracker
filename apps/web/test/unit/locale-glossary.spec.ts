@@ -56,6 +56,7 @@ const WEB_PLAIN_SENSE = new Set([
   'auth.showPassword: hasło',
   'error.authCredentialsRequired: hasło',
   'trackers.secretHelp: serwer', // OSI's own server
+  'trackers.emptyState: serwer',
   'trackerImport.unscopedHelp: strona', // a page of the app
   'clientReport.contractorDetailsHint: strona', // a page of the PDF
   'clientReport.missingSecret: strona',

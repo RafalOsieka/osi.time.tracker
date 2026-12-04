@@ -110,21 +110,24 @@ describe('count-sensitive catalogs', () => {
     expect(applyPipePlural(review.titleReview, polishPluralRule(5, 3), { count: 5 })).toBe(
       'Wyeksportować 5 zadań?',
     );
-    expect(applyPipePlural(review.introHint, polishPluralRule(1, 3), {})).toBe(
-      'W trackerze powstanie 1 zdalny wpis.',
-    );
-    expect(applyPipePlural(review.introHint, polishPluralRule(3, 3), {})).toBe(
-      'W trackerach powstanie po 1 zdalnym wpisie na zadanie.',
-    );
+    const created = (count: number) =>
+      applyPipePlural(review.description, polishPluralRule(count, 3), {
+        count,
+        trackers: 'Acme OpenProject',
+        date: 'czwartek, 3 grudnia',
+      });
+    expect(created(1)).toBe('Utworzy 1 zdalny wpis w Acme OpenProject (czwartek, 3 grudnia).');
+    expect(created(3)).toBe('Utworzy 3 zdalne wpisy w Acme OpenProject (czwartek, 3 grudnia).');
+    expect(created(5)).toBe('Utworzy 5 zdalnych wpisów w Acme OpenProject (czwartek, 3 grudnia).');
+    const tasks = review.excludedTasks;
+    expect(applyPipePlural(tasks, polishPluralRule(3, 3), { count: 3 })).toBe('3 zadania');
+    expect(applyPipePlural(tasks, polishPluralRule(5, 3), { count: 5 })).toBe('5 zadań');
     const local = review.excluded.localProject;
-    expect(applyPipePlural(local, polishPluralRule(1, 3), { count: 1 })).toBe(
-      '1 z projektu lokalnego',
+    expect(applyPipePlural(local, polishPluralRule(1, 3), { subject: '1' })).toBe(
+      '1 w projekcie lokalnym',
     );
-    expect(applyPipePlural(local, polishPluralRule(2, 3), { count: 2 })).toBe(
-      '2 z projektów lokalnych',
-    );
-    expect(applyPipePlural(local, polishPluralRule(5, 3), { count: 5 })).toBe(
-      '5 z projektów lokalnych',
+    expect(applyPipePlural(local, polishPluralRule(2, 3), { subject: '2' })).toBe(
+      '2 w projektach lokalnych',
     );
     expect(applyPipePlural(en.remoteSync.exportDialog.titleReview, 0, { count: 1 })).toBe(
       'Export 1 task?',

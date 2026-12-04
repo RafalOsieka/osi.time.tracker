@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EXTENSION_ERROR_MESSAGE_KEYS } from '@osi/time-tracker-extension-protocol';
 import type {
   RemoteSyncConfigSurfaceDto,
   RemoteSyncDayDto,
@@ -53,8 +54,9 @@ const isEmpty = computed(
 );
 
 /**
- * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"), a
- * short form for phones, and the plain date the export review names ("7 listopada"); a day of
+ * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"),
+ * which the export review names too, a short form for phones, and the plain date the issue
+ * picker names ("7 listopada"); a day of
  * the user's current year leaves the year out, as every single day the app names does.
  * SSR and hydration keep the ISO date so Node vs browser `toLocaleDateString` cannot mismatch;
  * format after mount.
@@ -320,6 +322,8 @@ function stateKindFor(row: RemoteSyncDayRowDto): SyncRowKind {
       return 'loading';
     case 'unlinked':
       return row.config ? 'pending' : 'blocked';
+    case 'activity_error':
+      return activityFailureCovered(row) ? 'pending' : 'blocked';
     default:
       return isExcluded(row) ? 'excluded' : 'blocked';
   }
@@ -603,8 +607,9 @@ function activitiesFailedFor(trackerName: string): boolean {
 
 /**
  * The failed Trackers grouped by reason, so the page alert states each reason once. The generic
- * fetch failure says "try again"; beside the alert's own retry button the page's wording says it
- * without the repetition, and names the activities too when they failed for the same Tracker.
+ * fetch failure is a sentence naming the Trackers that did not answer ("A and B did not answer.
+ * …"), which names the activities too when they failed for the same Tracker; any other reason
+ * reads "A, B: <reason>". Beside the alert's own retry button neither says "try again".
  */
 const inTrackerFailures = computed(() => {
   const summary = inTrackerSummary.value;
@@ -614,13 +619,43 @@ const inTrackerFailures = computed(() => {
     let messageKey = tracker.messageKey;
     if (messageKey === 'error.remoteTimeLogsFetchFailed') {
       messageKey = activitiesFailedFor(tracker.name)
-        ? 'remoteSync.remoteLogsAndActivitiesError'
-        : 'remoteSync.remoteLogsError';
+        ? 'remoteSync.trackersNoAnswer'
+        : 'remoteSync.trackersNoAnswerLogs';
     }
     byReason.set(messageKey, [...(byReason.get(messageKey) ?? []), tracker.name]);
   }
-  return [...byReason].map(([messageKey, names]) => ({ messageKey, names: names.join(', ') }));
+  const list = new Intl.ListFormat(locale.value, { type: 'conjunction' });
+  return [...byReason].map(([messageKey, names]) => ({
+    messageKey,
+    names: names.join(', '),
+    sentence: messageKey.startsWith('remoteSync.trackersNoAnswer')
+      ? { trackers: list.format(names), count: names.length }
+      : null,
+  }));
 });
+
+/**
+ * A row's failed activity load that the page's alert already tells (its Tracker's remote logs
+ * failed too, and the alert's one retry reloads both): the row shows no amber mark and no retry
+ * of its own. An extension failure keeps its own guidance under the row.
+ */
+function activityFailureCovered(row: RemoteSyncDayRowDto): boolean {
+  const errorKey = activitiesFor(row).errorKey;
+  return (
+    !!errorKey &&
+    !Object.values(EXTENSION_ERROR_MESSAGE_KEYS).some((key) => key === errorKey) &&
+    inTrackerSummary.value.status === 'unavailable' &&
+    !!remoteLogsFor(row).errorKey
+  );
+}
+
+/**
+ * Whether Export waits for Trackers whose activities did not load: the page's alert or the row's
+ * own mark tells that problem in amber, so the line under Export stays quiet.
+ */
+const exportWaitsForTrackers = computed(() =>
+  rows.value.some((row) => stateFor(row) === 'activity_error'),
+);
 
 /**
  * Why Export is disabled, under it and in its tooltip: the Trackers cannot be reached (their
@@ -629,9 +664,7 @@ const inTrackerFailures = computed(() => {
  */
 const exportDisabledReason = computed(() => {
   if (exporting.value || pushableRows().length > 0) return null;
-  if (rows.value.some((row) => stateFor(row) === 'activity_error')) {
-    return t('remoteSync.exportTrackersUnreachable');
-  }
+  if (exportWaitsForTrackers.value) return t('remoteSync.exportTrackersUnreachable');
   const awaiting = awaitingActivityCount.value;
   return awaiting > 0
     ? t('remoteSync.exportNeedsActivity', { count: awaiting }, awaiting)
@@ -808,12 +841,19 @@ const exportExcludedSummary = computed(() => {
     if (reason) counts.set(reason, (counts.get(reason) ?? 0) + 1);
   }
   // SAFETY: EXCLUSION_I18N is a literal object, so its keys are exactly ExclusionReason.
-  return (Object.keys(EXCLUSION_I18N) as ExclusionReason[])
-    .flatMap((reason) => {
-      const count = counts.get(reason);
-      // Each counted phrase stays on one line ("1 z projektu lokalnego"); lines break only
+  const reasons = (Object.keys(EXCLUSION_I18N) as ExclusionReason[]).filter((reason) =>
+    counts.has(reason),
+  );
+  return reasons
+    .map((reason, index) => {
+      const count = counts.get(reason) ?? 0;
+      // The first phrase names the Tasks ("3 tasks without an activity"), the rest only count
+      // them ("1 without an issue").
+      const subject =
+        index === 0 ? t('remoteSync.exportDialog.excludedTasks', { count }, count) : String(count);
+      // Each counted phrase stays on one line ("1 w projekcie lokalnym"); lines break only
       // between phrases.
-      return count ? [t(EXCLUSION_I18N[reason], { count }, count).replaceAll(' ', ' ')] : [];
+      return t(EXCLUSION_I18N[reason], { subject }, count).replaceAll(' ', ' ');
     })
     .join(', ');
 });
@@ -996,6 +1036,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       :export-label="exporting ? t('remoteSync.exporting') : t('remoteSync.exportButton')"
       :export-disabled="exporting || pushableRows().length === 0"
       :export-disabled-reason="exportDisabledReason"
+      :export-reason-quiet="exportWaitsForTrackers"
       :export-open="exportDialogOpen"
       @navigate="navigateToDate"
       @export="openExportDialog"
@@ -1042,8 +1083,9 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
             aria-hidden="true"
           />
         </template>
+        <!-- Nothing loaded to count: a dimmed dash, as an empty figure in a table. -->
         <span v-else-if="inTrackerSummary.status === 'unavailable'" class="text-dimmed">
-          {{ t('remoteSync.unknownDuration') }}
+          {{ t('remoteSync.emptyCell') }}
         </span>
         <!-- What is true now leads: the time already in the trackers. -->
         <template v-else>{{ formatReportDuration(inTrackerSummary.logsSeconds) }}</template>
@@ -1096,8 +1138,9 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       </StatCard>
     </div>
 
-    <!-- Why the in-tracker total is missing, told once for the page: the failed
-         Trackers grouped by reason, and one retry for all of them. -->
+    <!-- Why the in-tracker total is missing, told once for the page: the page's one amber
+         surface and its one recovery point. The failed Trackers grouped by reason, and one
+         retry for all of them. On the canvas, it takes the card corner. -->
     <UAlert
       v-if="inTrackerSummary.status === 'unavailable'"
       color="warning"
@@ -1105,23 +1148,36 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       icon="i-lucide-unplug"
       orientation="horizontal"
       role="alert"
+      class="rounded-xl"
       :ui="{ root: 'py-3', description: 'grid gap-0.5 opacity-100' }"
       data-testid="remote-sync-total-in-tracker-unavailable"
     >
       <template #description>
-        <p v-for="failure in inTrackerFailures" :key="failure.messageKey" class="m-0">
-          <span class="font-medium">{{ failure.names }}:</span>
-          {{ lowerFirst(t(failure.messageKey)) }}
-        </p>
+        <template v-for="failure in inTrackerFailures" :key="failure.messageKey">
+          <i18n-t
+            v-if="failure.sentence"
+            :keypath="failure.messageKey"
+            :plural="failure.sentence.count"
+            tag="p"
+            class="m-0"
+            scope="global"
+          >
+            <template #trackers>
+              <span class="font-medium text-highlighted">{{ failure.sentence.trackers }}</span>
+            </template>
+          </i18n-t>
+          <p v-else class="m-0">
+            <span class="font-medium text-highlighted">{{ failure.names }}:</span>
+            {{ lowerFirst(t(failure.messageKey)) }}
+          </p>
+        </template>
       </template>
       <template v-if="inTrackerSummary.trackers.some((tracker) => tracker.retryable)" #actions>
-        <!-- The page's one retry style: a neutral outline control (the rows use its icon-only
-             tile). It reloads every failed load, remote time entries and activities. -->
+        <!-- The page's one retry: it reloads every failed load, remote logs and activities. -->
         <UButton
           color="neutral"
           variant="outline"
-          icon="i-lucide-refresh-cw"
-          :label="t('common.retryLoading')"
+          :label="t('common.retry')"
           data-testid="remote-sync-retry-failed"
           @click="retryFailedLoads"
         />
@@ -1169,6 +1225,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         :activity-loading="stateFor(row) === 'activity_loading'"
         :activity-error="!!activitiesFor(row).errorKey"
         :activity-error-key="activitiesFor(row).errorKey"
+        :activity-error-covered="activityFailureCovered(row)"
         :activity-options="activitiesFor(row).options"
         :selected-activity-id="selectedActivity(row)"
         :no-activity="stateFor(row) === 'no_activity'"
@@ -1234,7 +1291,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 
     <SyncExportDialog
       v-model:open="exportDialogOpen"
-      :date-label="dayLabels.plain"
+      :date-label="dayLabels.long"
       :included="exportIncludedRows"
       :to-send-seconds="exportIncludedTotalSeconds"
       :excluded-summary="exportExcludedSummary"

@@ -2,6 +2,7 @@ import {
   button,
   card,
   colors,
+  floatingList,
   formField,
   input,
   modal,
@@ -17,6 +18,15 @@ import {
 const DATE_SEGMENT =
   'data-[segment=day]:w-auto data-[segment=month]:w-auto data-[segment=year]:w-auto';
 const TIME_SEGMENT = 'not-data-[segment=literal]:w-auto';
+
+/**
+ * Each value segment keeps a 2px inset, so the wash of the segment being typed in does not hug its
+ * digits; a literal ("/", ":") overlaps those insets on both sides and paints above the wash, so the
+ * separators sit tight ("12/3/2026", "23:25") in the digits' colour. An empty literal (the space
+ * left by a hidden time zone) keeps its place, so a range's dash stays centred.
+ */
+const LITERAL_TIGHT =
+  'px-0.5 tabular-nums data-[segment=literal]:relative data-[segment=literal]:not-empty:-mx-0.5 data-[segment=literal]:px-0 data-[segment=literal]:text-current';
 
 /** The segment being typed in carries one primary wash in both themes (the framework's grey focus
  * fill is invisible on a white field). */
@@ -58,8 +68,9 @@ export default defineAppConfig({
         },
       ],
     },
-    // Floating surfaces rise above the cards in dark mode (the elevated layer); items inside a
-    // raised surface highlight on the accented layer, since the elevated one is their ground.
+    // Floating surfaces rise above the cards in dark mode (the elevated layer) with a warm edge a
+    // step above it (`nuxt-ui.ts`); items inside a raised surface highlight on the accented layer,
+    // since the elevated one is their ground.
     modal: {
       ...modal,
       // A centred dialog is placed with margins, not a -50% translate: with an odd height the
@@ -74,9 +85,11 @@ export default defineAppConfig({
     },
     slideover,
     button,
-    // Warning and error alerts share one recipe in both themes: a neutral surface and body text,
-    // with the status colour only on the edge and the icon (an amber wash read beige over white
-    // and brown over stone).
+    // A warning alert is a note that needs attention, the same surface as the Dashboard's Export
+    // backlog (`bg-attention` inside `ring-attention-edge`, `main.css`): the title highlighted, the
+    // icon in the warning colour. An error alert keeps a neutral surface and body, with the status
+    // colour only on the edge and the icon. Both take the field corner; one on the page canvas
+    // takes the card corner (`rounded-xl`) at its call site.
     alert: {
       // Pretty wrapping keeps a single word from ending a short help or alert text alone.
       slots: { description: 'text-pretty' },
@@ -85,9 +98,9 @@ export default defineAppConfig({
           color: 'warning',
           variant: ['soft', 'subtle'],
           class: {
-            root: 'bg-default text-default ring-amber-400/70 dark:bg-elevated dark:ring-amber-400/40',
+            root: 'bg-attention text-default ring ring-attention-edge ring-inset',
             title: 'text-highlighted',
-            icon: 'text-amber-600 dark:text-amber-400',
+            icon: 'text-warning',
           },
         },
         {
@@ -105,7 +118,7 @@ export default defineAppConfig({
     popover,
     tooltip,
     dropdownMenu: {
-      slots: { content: 'rounded-xl dark:bg-elevated' },
+      slots: { content: floatingList.content },
       variants: {
         active: {
           false: {
@@ -117,27 +130,15 @@ export default defineAppConfig({
     select,
     input,
     textarea,
-    selectMenu: {
-      slots: {
-        base: 'rounded-lg',
-        content: 'rounded-xl dark:bg-elevated',
-        item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
-      },
-    },
-    inputMenu: {
-      slots: {
-        base: 'rounded-lg',
-        content: 'rounded-xl dark:bg-elevated',
-        item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
-      },
-    },
+    selectMenu: { slots: { base: 'rounded-lg', ...floatingList } },
+    inputMenu: { slots: { base: 'rounded-lg', ...floatingList } },
     // Date and time fields read as one value ("7.11.2026", "09:00"), not as boxes spread across
-    // the field: segments take their own width with tabular figures and literals sit tight.
+    // the field: segments take their own width with tabular figures and literals sit tight
+    // (`LITERAL_TIGHT`).
     inputDate: {
       slots: {
         base: 'rounded-lg',
-        segment:
-          'px-0.5 tabular-nums data-[segment=literal]:px-0 data-[segment=literal]:text-current',
+        segment: LITERAL_TIGHT,
       },
       variants: { size: tightSegments(DATE_SEGMENT) },
       compoundVariants: [FOCUSED_SEGMENT],
@@ -145,8 +146,7 @@ export default defineAppConfig({
     inputTime: {
       slots: {
         base: 'rounded-lg',
-        segment:
-          'px-0.5 tabular-nums data-[segment=literal]:px-0 data-[segment=literal]:text-current',
+        segment: LITERAL_TIGHT,
       },
       variants: { size: tightSegments(TIME_SEGMENT) },
       compoundVariants: [FOCUSED_SEGMENT],
