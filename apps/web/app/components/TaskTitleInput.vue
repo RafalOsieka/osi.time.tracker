@@ -265,14 +265,16 @@ watch(focusWithin, (focused) => emit('focusWithin', focused));
 const phoneChipShown = computed(() => bare && focusWithin.value && !!project.value);
 
 /**
- * The phone's focused pill shares its text room about evenly: the Task and the Project each take
- * at most half of what the field's 12px of padding, the chip's "·" (about 10px), its 48px remove
- * lane and the spacer's 4px leave (`(100% - 74px) / 2` each), so the Task's lane is that plus its
- * padding and the chip's that plus its fixed parts.
+ * The phone's focused pill shares its text room about evenly. The chip takes at most half of what
+ * the field's 12px of padding, its "·" (about 10px), its 44px remove lane and the spacer's 4px
+ * leave (`(100% - 70px) / 2` plus its fixed parts), and the Task's field takes the rest, so the
+ * Project always ends one remove lane and 8px (the spacer and the pill's gap) before Stop's
+ * target, and a short Project leaves its room to the Task.
  */
 const PHONE_CHIP = {
-  field: 'max-sm:max-w-[calc(50%-1.5rem)]',
-  chip: 'max-sm:ms-0 max-sm:max-w-[calc(50%+1.25rem)] max-sm:shrink-0',
+  field: 'max-sm:flex-1',
+  chip: 'max-sm:ms-0 max-sm:max-w-[calc(50%+1.1875rem)] max-sm:shrink-0',
+  spacer: 'max-sm:w-1 max-sm:flex-none',
 };
 
 function onFocusOut(event: FocusEvent) {
@@ -411,7 +413,7 @@ defineExpose({ resolveCommit, openProjectList });
     <div
       v-if="bare"
       class="min-w-4 flex-1 self-stretch cursor-text"
-      :class="phoneChipShown ? 'max-sm:min-w-1' : 'max-sm:min-w-0'"
+      :class="phoneChipShown ? PHONE_CHIP.spacer : 'max-sm:min-w-0'"
       aria-hidden="true"
       @click="focusInput"
     />

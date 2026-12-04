@@ -660,17 +660,19 @@ describe('AppTimer', () => {
       const input = wrapper.get('[data-testid="timer-title-input"]');
       await input.trigger('focusin');
       expect(elapsed().classes()).toContain('max-sm:hidden');
-      // The Task and the Project share the text room; the field ends 8px before the "·".
+      // The Project takes at most half the text room and the Task the rest, the field ending 8px
+      // before the "·"; the remove lane and 8px separate the Project from Stop.
       expect(chip().classes()).toEqual(
         expect.arrayContaining([
           'max-sm:shrink-0',
           'max-sm:ms-0',
-          'max-sm:max-w-[calc(50%+1.25rem)]',
+          'max-sm:max-w-[calc(50%+1.1875rem)]',
         ]),
       );
       const menu = wrapper.findComponent(InputMenuStub);
-      expect(menu.element.parentElement?.classList).toContain('max-sm:max-w-[calc(50%-1.5rem)]');
+      expect(menu.element.parentElement?.classList).toContain('max-sm:flex-1');
       expect(menu.props('ui').base).toContain('max-sm:pe-2');
+      expect(chip().element.nextElementSibling?.classList).toContain('max-sm:w-1');
 
       await input.trigger('focusout', { relatedTarget: null });
       expect(elapsed().classes()).not.toContain('max-sm:hidden');

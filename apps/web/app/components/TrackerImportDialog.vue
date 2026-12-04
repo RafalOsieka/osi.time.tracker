@@ -251,7 +251,10 @@ function closeDialog() {
       <div class="grid gap-4" data-testid="tracker-import-dialog">
         <!-- Range phase -->
         <div v-if="phase === 'range'" class="grid gap-4" data-testid="tracker-import-range">
-          <p class="m-0 text-sm text-muted">{{ t('trackerImport.description') }}</p>
+          <!-- On a phone a line break in the copy starts its second clause on a line of its own. -->
+          <p class="m-0 text-sm text-muted max-sm:whitespace-pre-line">
+            {{ t('trackerImport.description') }}
+          </p>
 
           <UFormField
             :label="t('trackerImport.rangeLabel')"

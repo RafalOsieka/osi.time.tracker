@@ -280,7 +280,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
             :label="t('trackers.secretLabel')"
             :hint="t('common.optional')"
             :help="t('trackers.secretHelp')"
-            :ui="{ help: 'mt-1 whitespace-pre-line' }"
+            :ui="{ help: 'mt-1' }"
             name="secret"
           >
             <UInput
