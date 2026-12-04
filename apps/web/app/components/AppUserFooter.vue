@@ -39,6 +39,22 @@ const avatar = computed<AvatarProps>(() => ({
 
 const pending = ref(false);
 
+const menuOpen = shallowRef(false);
+const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger');
+const coarse = useCoarsePointer();
+/**
+ * The menu's distance above its trigger: 8px, or in the drawer under a coarse pointer 8px above
+ * the footer's divider (`drawerFooterOverlayOffset`), measured on open.
+ */
+const sideOffset = shallowRef(SIDEBAR_FOOTER_OVERLAY_GAP_PX);
+watch(menuOpen, (open) => {
+  const element = trigger.value?.$el;
+  if (!open || !element) return;
+  const inDrawer = !element.closest('[data-testid="app-sidebar"]');
+  sideOffset.value =
+    inDrawer && coarse.value ? drawerFooterOverlayOffset(element) : SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+});
+
 async function onLogout() {
   pending.value = true;
   try {
@@ -115,8 +131,9 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       UUser is a Primitive that can render as a button. Open upward from the footer.
     -->
     <UDropdownMenu
+      v-model:open="menuOpen"
       :items="menuItems"
-      :content="{ side: 'top', align: 'start', sideOffset: 8 }"
+      :content="{ side: 'top', align: 'start', sideOffset }"
       :ui="{ content: 'min-w-[max(12rem,var(--reka-dropdown-menu-trigger-width))]' }"
       data-testid="app-user-footer-menu"
     >
@@ -130,6 +147,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       <!-- Expanded: full UUser row is the clickable account control -->
       <UUser
         v-if="!collapsed && primaryLabel"
+        ref="trigger"
         as="button"
         type="button"
         :name="primaryLabel"
@@ -170,6 +188,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       <!-- Collapsed: avatar-only trigger (same menu, same logout item) -->
       <UButton
         v-else
+        ref="trigger"
         color="neutral"
         variant="ghost"
         square

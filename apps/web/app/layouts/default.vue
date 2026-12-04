@@ -40,7 +40,9 @@ onMounted(() => {
     <!--
       The shell is one surface: the sidebar and the top bar sit on the canvas, split from the
       content by hairlines, so only the content's cards lift. Below `lg` the sidebar is a drawer,
-      320px wide from `sm` (the framework's is 448px), full width on a phone.
+      320px wide from `sm` (the framework's is 448px), full width on a phone. Under a coarse
+      pointer its footer keeps 16px under the last control, or the device's bottom safe area when
+      that is taller.
     -->
     <UDashboardSidebar
       id="osi-sidebar"
@@ -52,7 +54,11 @@ onMounted(() => {
       :max-size="20"
       :collapsed-size="4"
       :toggle="sidebarToggle"
-      :ui="{ root: 'bg-(--app-canvas)', content: 'sm:max-w-80' }"
+      :ui="{
+        root: 'bg-(--app-canvas)',
+        content: 'sm:max-w-80',
+        footer: 'pointer-coarse:pb-[max(1rem,env(safe-area-inset-bottom))]',
+      }"
       data-testid="app-sidebar"
     >
       <template #header="{ collapsed: isCollapsed }">

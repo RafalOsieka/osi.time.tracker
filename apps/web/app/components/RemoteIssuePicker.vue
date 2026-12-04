@@ -224,10 +224,14 @@ function sideForOpen(): 'top' | 'bottom' {
 
 /** The gap between the popover and the row it belongs to, the same 4px as the start editor's. */
 const POPOVER_GAP_PX = 4;
+/** How far the quiet trigger's touch pressed fill reaches past its text (its 0.375rem spread). */
+const PRESSED_FILL_SPREAD_PX = 6;
 /**
  * The popover's distance from its reference: 4px, or with `alignTo` (a cell inside the row) the
  * distance from that cell's edge to the row's edge on the popover's side plus 4px, so the popover
- * starts just past the row and the row keeps its divider.
+ * starts just past the row and the row keeps its divider. Above the row (a coarse pointer) from the
+ * quiet Link issue trigger, it ends a tap popover's 8px above the trigger's pressed fill instead,
+ * so the gap reads from the pressed trigger, not from the row.
  */
 const sideOffset = shallowRef(POPOVER_GAP_PX);
 
@@ -239,6 +243,12 @@ function measureSideOffset() {
   }
   const rowBox = row.getBoundingClientRect();
   const cellBox = alignTo.getBoundingClientRect();
+  const trigger = rootEl.value;
+  if (side.value === 'top' && !currentRef && !pill && trigger) {
+    const fillTop = trigger.getBoundingClientRect().top - PRESSED_FILL_SPREAD_PX;
+    sideOffset.value = cellBox.top - fillTop + TAP_POPOVER_CONTENT.sideOffset;
+    return;
+  }
   const inset = side.value === 'top' ? cellBox.top - rowBox.top : rowBox.bottom - cellBox.bottom;
   sideOffset.value = Math.max(0, inset) + POPOVER_GAP_PX;
 }
@@ -406,7 +416,8 @@ onBeforeUnmount(() => {
     <!--
       A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
       hover, on focus and while its picker is open; under a coarse pointer the open trigger also
-      sits on the pressed wash, 6px past its text, drawn as a spread shadow so nothing moves.
+      sits on the touch pressed fill (`bg-touch-pressed`), 6px past its text, drawn as a spread
+      shadow so nothing moves.
     -->
     <UButton
       v-else-if="!currentRef"
@@ -414,7 +425,7 @@ onBeforeUnmount(() => {
       color="neutral"
       variant="link"
       size="xs"
-      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline pointer-coarse:aria-expanded:bg-selected pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-selected)]"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline pointer-coarse:aria-expanded:bg-touch-pressed pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)]"
       :class="open ? 'text-primary underline' : 'text-muted'"
       :ui="{ leadingIcon: 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
@@ -557,7 +568,8 @@ onBeforeUnmount(() => {
             Full-width option rows, aligned with the input: its edges and its text inset, 8px
             below it. The active row (the first after a search) carries a quiet tonal fill, no
             frame, so the query's primary focus ring stays the only one: Enter in the query picks
-            it.
+            it. Under a coarse pointer no row is filled until a finger presses it or the arrow keys
+            reach it; Enter still picks the first.
           -->
           <ul
             v-if="hasSearched && results.length > 0"
@@ -572,8 +584,8 @@ onBeforeUnmount(() => {
                 color="neutral"
                 variant="ghost"
                 block
-                class="h-auto justify-start rounded-md px-2.5 py-1 text-left pointer-coarse:min-h-11 hover:bg-elevated focus-visible:bg-elevated dark:hover:bg-accented/60 dark:focus-visible:bg-accented/60"
-                :class="index === activeIndex && 'bg-elevated dark:bg-accented/60'"
+                class="h-auto justify-start rounded-md px-2.5 py-1 text-left pointer-coarse:min-h-11 hover:bg-elevated focus-visible:bg-elevated pointer-coarse:active:bg-elevated dark:hover:bg-accented/60 dark:focus-visible:bg-accented/60 dark:pointer-coarse:active:bg-accented/60"
+                :class="index === activeIndex && !coarse && 'bg-elevated dark:bg-accented/60'"
                 :data-active="index === activeIndex || undefined"
                 :aria-label="resultAccessibleName(result)"
                 :data-testid="`remote-issue-picker-result-${result.remoteIssueId}`"

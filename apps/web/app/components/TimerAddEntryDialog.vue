@@ -178,7 +178,7 @@ async function onSave() {
         <UFormField
           :label="t('timerView.addEntry.titleLabel')"
           :hint="t('common.optional')"
-          :ui="{ help: 'mt-1.5 text-sm text-muted' }"
+          :ui="{ help: 'mt-1.5 text-sm text-muted pointer-coarse:mt-2.5' }"
         >
           <template #help>
             <span
@@ -203,13 +203,15 @@ async function onSave() {
                   {{ t('timerView.addEntry.newTaskNoProject') }}
                 </span>
                 <!-- A touch keyboard keeps "@" on a second layer: under a coarse pointer "Pick
-                     one" is a quiet link that opens the Project list the "@" opens. -->
+                     one" is a link, in the link tone, that opens the Project list the "@" opens.
+                     The line sits 8px under the field there, room for the link's 44px target.
+                -->
                 <span class="hidden pointer-coarse:inline">
                   {{ t('timerView.addEntry.newTaskNoProjectTouch') }}
                   <UButton
                     color="neutral"
                     variant="link"
-                    class="p-0 text-sm font-normal text-muted underline underline-offset-4"
+                    class="p-0 text-sm font-normal text-primary underline underline-offset-4"
                     :label="t('timerView.addEntry.newTaskPickOne')"
                     :aria-label="t('timerView.addEntry.newTaskPickProject')"
                     data-testid="add-entry-pick-project"

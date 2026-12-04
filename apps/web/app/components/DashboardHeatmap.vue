@@ -8,7 +8,7 @@ import { formatReportDuration } from '~/utils/format-report-duration';
  * `steps`, Home and End to the first and the last cell, and Enter, Space or a click activate a
  * cell when `activatable`.
  * Hovering or focusing a cell shows its label and time. Under a coarse pointer, which cannot
- * hover, a tap selects the cell and opens a popover anchored to it with its label and time; on an
+ * hover, a tap selects the cell and opens a popover below it with its label and time; on an
  * activatable grid the tap does not activate the cell, and the popover adds the `activateLabel`
  * action that does what a click does.
  */
@@ -159,9 +159,39 @@ function activate(index: number | null): void {
   if (activatable && index !== null) emit('activate', index);
 }
 
+/**
+ * The tap popover's placement, kept inside the card's content edge as well as the page gutter (the
+ * card's 16px inset on top of `TAP_POPOVER_CONTENT`'s padding), so a cell at the grid's end does
+ * not put it on the card's hairline. It leaves the grid's axis labels readable: below the tapped
+ * cell for the short Daily rhythm grid, and beside it, towards the grid's middle, for the 12-month
+ * one, whose bottom rows sit on the card's lower edge.
+ */
+const CARD_INSET_PX = 16;
+type TapSide = 'bottom' | 'left' | 'right';
+function tapPopoverContent(side: TapSide) {
+  return {
+    ...TAP_POPOVER_CONTENT,
+    side,
+    collisionPadding: {
+      left: TAP_POPOVER_CONTENT.collisionPadding.left + CARD_INSET_PX,
+      right: TAP_POPOVER_CONTENT.collisionPadding.right + CARD_INSET_PX,
+    },
+  };
+}
+
+/** Beside a 12-month cell, on the side of the grid's middle; below a Daily rhythm cell. */
+function tapSideFor(cell: HTMLElement): TapSide {
+  if (!activatable) return 'bottom';
+  const grid = cell.closest('[role="grid"]');
+  if (!grid) return 'left';
+  const cellBox = cell.getBoundingClientRect();
+  const gridBox = grid.getBoundingClientRect();
+  return cellBox.left + cellBox.width / 2 > gridBox.left + gridBox.width / 2 ? 'left' : 'right';
+}
+
 const coarse = useCoarsePointer();
 /** The tapped cell whose popover is open, under a coarse pointer, where it replaces the tooltip. */
-const selected = shallowRef<{ index: number; element: HTMLElement } | null>(null);
+const selected = shallowRef<{ index: number; element: HTMLElement; side: TapSide } | null>(null);
 const selectedCell = computed(() =>
   selected.value ? shownCells.value[selected.value.index] : undefined,
 );
@@ -173,7 +203,10 @@ function onClick(event: MouseEvent): void {
     return;
   }
   const cell = event.target instanceof Element ? event.target.closest('[role="gridcell"]') : null;
-  selected.value = index !== null && cell instanceof HTMLElement ? { index, element: cell } : null;
+  selected.value =
+    index !== null && cell instanceof HTMLElement
+      ? { index, element: cell, side: tapSideFor(cell) }
+      : null;
 }
 
 function onSelectedOpen(open: boolean): void {
@@ -369,11 +402,12 @@ function onKeydown(event: KeyboardEvent): void {
       </template>
     </UTooltip>
     <!-- One tap popover shape (`TAP_POPOVER_CONTENT`) for both grids: the label and time on one
-         line, the activatable grid's action on its own row under them. -->
+         line, the activatable grid's action on its own row under them. It opens below the cell,
+         so the column labels above the grid stay readable. -->
     <UPopover
       :open="!!selectedCell"
       :reference="selected?.element"
-      :content="{ side: 'top', ...TAP_POPOVER_CONTENT }"
+      :content="tapPopoverContent(selected?.side ?? 'bottom')"
       @update:open="onSelectedOpen"
     >
       <template #content>

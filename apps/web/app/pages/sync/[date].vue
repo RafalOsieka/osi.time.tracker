@@ -745,6 +745,13 @@ const awaitingActivitySeconds = computed(() =>
 const readyToSendSeconds = computed(() =>
   Math.max(0, dayTotalsSafe.value.toSend - awaitingActivitySeconds.value),
 );
+/**
+ * One fact of the In trackers forecast, never broken, behind its "·" separator: a 15px box with
+ * the dot centred, the width of the app's padded separator (6px each side of the dot), so the line
+ * can be pulled out by exactly one separator (`-ms-3.75`).
+ */
+const FORECAST_FACT =
+  "whitespace-nowrap before:inline-block before:w-3.75 before:text-center before:text-dimmed before:content-['·']";
 
 function trackedSecondsFor(row: RemoteSyncDayRowDto): number {
   return selectedSecondsFor(row);
@@ -1162,38 +1169,42 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
                activity · 9:00 if exported", with the Ready time "to export" first when there is
                any. The header's reason line already counts the Tasks, so this line gives time
                only. The figures are caption text (tabular, 400, the caption's colour), never
-               heavier than the words around them. A narrow card wraps it only after a "·", never
-               inside a fact. -->
-          <span v-else data-testid="remote-sync-total-in-tracker-parts">
-            <span
-              v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0"
-              class="whitespace-nowrap"
-            >
-              <span class="tabular-nums">{{ formatReportDuration(readyToSendSeconds) }}</span>
-              {{ t('remoteSync.inTrackerToSend') }}
-            </span>
-            <template v-if="awaitingActivitySeconds > 0">
-              <template v-if="readyToSendSeconds > 0">
-                <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
+               heavier than the words around them. A narrow card wraps it only before a "·", never
+               inside a fact, and no line ends or starts with one: each fact carries its "·" in
+               front, and the line is pulled out by one separator's width into a clipping box, so
+               the separator that starts a line, the first one included, falls outside it. -->
+          <span
+            v-else
+            class="block overflow-hidden"
+            data-testid="remote-sync-total-in-tracker-parts"
+          >
+            <span class="-ms-3.75 block">
+              <span
+                v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0"
+                :class="FORECAST_FACT"
+              >
+                <span class="tabular-nums">{{ formatReportDuration(readyToSendSeconds) }}</span>
+                {{ t('remoteSync.inTrackerToSend') }}
+              </span>
+              <template v-if="awaitingActivitySeconds > 0">
                 <wbr />
+                <span :class="FORECAST_FACT">
+                  <span class="tabular-nums">
+                    {{ formatReportDuration(awaitingActivitySeconds) }}
+                  </span>
+                  {{ t('remoteSync.inTrackerAwaitingActivity') }}
+                </span>
               </template>
-              <span class="whitespace-nowrap">
-                <span class="tabular-nums">
-                  {{ formatReportDuration(awaitingActivitySeconds) }}
+              <template v-if="inTrackerSummary.toSendSeconds > 0">
+                <wbr />
+                <span :class="FORECAST_FACT">
+                  <span class="tabular-nums">
+                    {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
+                  </span>
+                  {{ t('remoteSync.inTrackerIfExported') }}
                 </span>
-                {{ t('remoteSync.inTrackerAwaitingActivity') }}
-              </span>
-            </template>
-            <template v-if="inTrackerSummary.toSendSeconds > 0">
-              <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
-              <wbr />
-              <span class="whitespace-nowrap">
-                <span class="tabular-nums">
-                  {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
-                </span>
-                {{ t('remoteSync.inTrackerIfExported') }}
-              </span>
-            </template>
+              </template>
+            </span>
           </span>
         </template>
       </StatCard>
@@ -1226,6 +1237,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           color="neutral"
           variant="outline"
           :label="t('common.retry')"
+          :class="TOUCH_PILL_CLASS"
           data-testid="remote-sync-retry-failed"
           @click="retryFailedLoads"
         />

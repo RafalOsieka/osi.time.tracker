@@ -320,35 +320,38 @@ describe('monthly report page under a coarse pointer', () => {
     });
   }
 
-  it('opens a flagged value’s reason in a popover on a tap', async () => {
+  it('opens a flagged value’s explanation in a popover on a tap, titled with its flag', async () => {
     coarsePointer();
     harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
     adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
     const wrapper = await mountLoadedMonth();
-    const reason = () =>
-      document.body.querySelector('[data-testid="reports-warning-2026-09-01-direct-rm-reason"]');
-    expect(reason()).toBeNull();
+    const part = (name: 'title' | 'reason') =>
+      document.body.querySelector(`[data-testid="reports-warning-2026-09-01-direct-rm-${name}"]`);
+    expect(part('reason')).toBeNull();
 
     await wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]').trigger('click');
     await flushPromises();
-    expect(reason()?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
+    expect(part('title')?.textContent?.trim()).toBe('reports.monthly.flagDirect');
+    expect(part('reason')?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
     wrapper.unmount();
   });
 
   it('opens a legend sample’s explanation on a tap, as the values it keys do', async () => {
     coarsePointer();
     const wrapper = await mountLoadedMonth();
-    const reason = (flag: string) =>
+    const part = (flag: string, name: 'title' | 'reason') =>
       document.body
-        .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-reason"]`)
+        .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-${name}"]`)
         ?.textContent?.trim();
 
     await wrapper.get('[data-testid="reports-monthly-legend-sample-unexported"]').trigger('click');
     await flushPromises();
-    expect(reason('unexported')).toBe('reports.monthly.reasonUnexported');
+    expect(part('unexported', 'title')).toBe('reports.monthly.flagUnexported');
+    expect(part('unexported', 'reason')).toBe('reports.monthly.reasonUnexported');
     await wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').trigger('click');
     await flushPromises();
-    expect(reason('direct')).toBe('reports.monthly.reasonDirect');
+    expect(part('direct', 'title')).toBe('reports.monthly.flagDirect');
+    expect(part('direct', 'reason')).toBe('reports.monthly.reasonDirect');
     wrapper.unmount();
   });
 

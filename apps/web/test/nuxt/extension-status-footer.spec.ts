@@ -176,6 +176,38 @@ describe('ExtensionStatusFooter', () => {
     drawer.unmount();
   });
 
+  it('stacks each Tracker’s access caption under its name in the drawer only', async () => {
+    state.snapshot = { ...state.snapshot, trackers: [optionalTracker] };
+    const captionBox = (wrapper: Awaited<ReturnType<typeof mountFooter>>) => {
+      const caption = wrapper.get('[data-testid="extension-status-caption-opt"]');
+      return {
+        caption: caption.classes(),
+        row: [...(caption.element.parentElement?.classList ?? [])],
+      };
+    };
+
+    const sidebar = document.createElement('div');
+    sidebar.dataset.testid = 'app-sidebar';
+    document.body.append(sidebar);
+    const desktop = await mountFooter(false, sidebar);
+    await desktop.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+    const beside = captionBox(desktop);
+    expect(beside.row).toContain('flex-wrap');
+    expect(beside.row).not.toContain('flex-col');
+    expect(beside.caption).toContain('ms-auto');
+    desktop.unmount();
+    sidebar.remove();
+
+    const drawer = await mountFooter(false, document.body);
+    await drawer.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+    const stacked = captionBox(drawer);
+    expect(stacked.row).toContain('flex-col');
+    expect(stacked.caption).not.toContain('ms-auto');
+    drawer.unmount();
+  });
+
   it('opens details from keyboard focus and lists required trackers first', async () => {
     state.snapshot = {
       connection: 'ready',

@@ -337,7 +337,7 @@ function onEditToSend() {
     >
       <!-- The state is the explanation's title and the reason its own sentence under it. Under a
            coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
-           open mark keeps the round fill of a pressed row icon. -->
+           open mark sits on the touch pressed fill (`bg-touch-pressed`). -->
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
@@ -352,7 +352,7 @@ function onEditToSend() {
           variant="ghost"
           square
           size="xs"
-          class="pointer-coarse:aria-expanded:bg-elevated"
+          class="pointer-coarse:aria-expanded:bg-touch-pressed"
           :ui="{ leadingIcon: stateIcons[kind].iconClass }"
           :aria-label="`${kindLabel}: ${reason}`"
           :data-testid="`remote-sync-state-${row.taskId}`"

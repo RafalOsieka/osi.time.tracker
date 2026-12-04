@@ -143,12 +143,22 @@ function goMonth(delta: number) {
   void router.push({ path: '/reports/monthly', query: { month: addCalendarMonths(month, delta) } });
 }
 
+/** Each flag's name, the title of its tap popover, and the reason it explains. */
 const ATTENTION_I18N = {
-  direct: 'reports.monthly.reasonDirect',
-  unexported: 'reports.monthly.reasonUnexported',
-  remoteOnly: 'reports.monthly.reasonRemoteOnly',
-  fetchFailed: 'reports.monthly.reasonFetchFailed',
-} as const;
+  direct: { title: 'reports.monthly.flagDirect', reason: 'reports.monthly.reasonDirect' },
+  unexported: {
+    title: 'reports.monthly.flagUnexported',
+    reason: 'reports.monthly.reasonUnexported',
+  },
+  remoteOnly: {
+    title: 'reports.monthly.flagRemoteOnly',
+    reason: 'reports.monthly.reasonRemoteOnly',
+  },
+  fetchFailed: {
+    title: 'reports.monthly.flagFetchFailed',
+    reason: 'reports.monthly.reasonFetchFailed',
+  },
+} as const satisfies Record<AttentionReason, { title: string; reason: string }>;
 
 const rows = computed<TimesheetRow[]>(() =>
   reportData.value
@@ -264,11 +274,12 @@ function flaggedDuration(input: {
   dashZero?: boolean;
 }) {
   if (input.warning) {
-    const reason = t(ATTENTION_I18N[input.warning]);
+    const keys = ATTENTION_I18N[input.warning];
     const look = input.warning === 'direct' ? FLAG_NEUTRAL : FLAG_AMBER;
     return h(resolveComponent('ReportFlaggedValue'), {
       text: input.text,
-      reason,
+      title: t(keys.title),
+      reason: t(keys.reason),
       lookClass: `underline-offset-4 ${look}`,
       testid: input.warningTestId ?? input.testId,
     });
@@ -568,7 +579,8 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
           <span>
             <ReportFlaggedValue
               :text="t('reports.monthly.legendSample')"
-              :reason="t(ATTENTION_I18N.unexported)"
+              :title="t(ATTENTION_I18N.unexported.title)"
+              :reason="t(ATTENTION_I18N.unexported.reason)"
               :look-class="`${LEGEND_SAMPLE} ${FLAG_AMBER}`"
               :fill-cell="false"
               testid="reports-monthly-legend-sample-unexported"
@@ -579,7 +591,8 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
           <span>
             <ReportFlaggedValue
               :text="t('reports.monthly.legendSample')"
-              :reason="t(ATTENTION_I18N.direct)"
+              :title="t(ATTENTION_I18N.direct.title)"
+              :reason="t(ATTENTION_I18N.direct.reason)"
               :look-class="`${LEGEND_SAMPLE} ${FLAG_NEUTRAL}`"
               :fill-cell="false"
               testid="reports-monthly-legend-sample-direct"
