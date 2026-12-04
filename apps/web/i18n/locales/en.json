@@ -382,6 +382,9 @@
       "newTaskBadge": "New task",
       "newTaskProject": "Project: {project}",
       "newTaskNoProject": "No project. Type {'@'} to pick one.",
+      "newTaskNoProjectTouch": "No project.",
+      "newTaskPickOne": "Pick one",
+      "newTaskPickProject": "Pick a project",
       "rangeError": "End time cannot be before the start time.",
       "saveButton": "Add entry",
       "toastSuccessSummary": "Entry added"

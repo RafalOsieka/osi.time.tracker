@@ -387,6 +387,9 @@
       "newTaskBadge": "Nowe zadanie",
       "newTaskProject": "Projekt: {project}",
       "newTaskNoProject": "Bez projektu. Wpisz {'@'}, aby wybrać projekt.",
+      "newTaskNoProjectTouch": "Bez projektu.",
+      "newTaskPickOne": "Wybierz",
+      "newTaskPickProject": "Wybierz projekt",
       "rangeError": "Czas zakończenia nie może być wcześniejszy niż czas rozpoczęcia.",
       "saveButton": "Dodaj wpis",
       "toastSuccessSummary": "Wpis dodany"

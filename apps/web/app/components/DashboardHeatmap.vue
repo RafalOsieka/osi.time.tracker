@@ -368,19 +368,16 @@ function onKeydown(event: KeyboardEvent): void {
         </p>
       </template>
     </UTooltip>
+    <!-- One tap popover shape (`TAP_POPOVER_CONTENT`) for both grids: the label and time on one
+         line, the activatable grid's action on its own row under them. -->
     <UPopover
       :open="!!selectedCell"
       :reference="selected?.element"
-      :content="{ side: 'top', sideOffset: 4 }"
+      :content="{ side: 'top', ...TAP_POPOVER_CONTENT }"
       @update:open="onSelectedOpen"
     >
       <template #content>
-        <div
-          v-if="selectedCell"
-          class="grid"
-          :class="activatable ? 'gap-3 p-4' : 'px-3 py-2'"
-          :data-testid="`${id}-popover`"
-        >
+        <div v-if="selectedCell" class="grid gap-3 p-4" :data-testid="`${id}-popover`">
           <p class="m-0 flex justify-between gap-4 text-sm">
             <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
             <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>

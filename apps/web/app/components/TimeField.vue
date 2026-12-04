@@ -46,7 +46,8 @@ const {
   clampSeconds?: boolean;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'outline' | 'soft' | 'subtle' | 'ghost' | 'none';
-  ui?: { base?: string; segment?: string };
+  /** Slot classes; `separator` styles the range's dash, the rest go to `UInputTime`. */
+  ui?: { base?: string; segment?: string; separator?: string };
   disabled?: boolean;
   id?: string;
   /** Accessible label for the whole field (both segments in range mode). */
@@ -63,7 +64,7 @@ const {
  * ("09:00"), not as tinted segments; callers' slot classes come after it.
  */
 const fieldUi = computed(() => ({
-  ...ui,
+  base: ui?.base,
   segment: ['data-[segment=literal]:text-current', ui?.segment].filter(Boolean).join(' '),
 }));
 
@@ -269,7 +270,7 @@ function onFocusOut(event: FocusEvent) {
     @keydown.esc.prevent="cancel"
   >
     <template v-if="range" #separator>
-      <span class="px-1.5 text-muted" aria-hidden="true">
+      <span class="px-1.5 text-muted" :class="ui?.separator" aria-hidden="true">
         {{ separator ?? t('timerView.entryRow.separator') }}
       </span>
     </template>

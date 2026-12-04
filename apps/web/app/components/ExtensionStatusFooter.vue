@@ -23,15 +23,31 @@ const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger');
 const SIDEBAR_GAP_PX = 8;
 /** The popover's distance from its trigger, which sits inset in the sidebar. */
 const sideOffset = shallowRef(24);
+/**
+ * Whether the trigger sits in the drawer (the sidebar below `lg`), which has no room beside it:
+ * there the popover opens above the trigger, as wide as the footer's controls, as the account
+ * menu does.
+ */
+const inDrawer = shallowRef(false);
 
-/** Measured on open: from the trigger's end edge past the sidebar's (or drawer's) edge. */
+/** Measured on open: where the trigger is, and from its end edge past the sidebar's edge. */
 watch(detailsOpen, (open) => {
   const element = trigger.value?.$el;
-  const sidebar = element?.closest('[data-testid="app-sidebar"]');
-  if (!open || !element || !sidebar) return;
+  if (!open || !element) return;
+  const sidebar = element.closest('[data-testid="app-sidebar"]');
+  inDrawer.value = !sidebar;
+  if (!sidebar) return;
   const inset = sidebar.getBoundingClientRect().right - element.getBoundingClientRect().right;
   sideOffset.value = Math.max(0, inset) + SIDEBAR_GAP_PX;
 });
+const content = computed(() =>
+  inDrawer.value
+    ? ({ side: 'top', align: 'start', sideOffset: SIDEBAR_GAP_PX } as const)
+    : ({ side: 'right', align: 'end', sideOffset: sideOffset.value } as const),
+);
+const popoverUi = computed(() => ({
+  content: inDrawer.value ? 'w-(--reka-popover-trigger-width) p-4' : 'w-100 p-4',
+}));
 const orderedTrackers = computed(() => orderReadinessTrackers(snapshot.value.trackers));
 
 const statusLabel = computed(() => {
@@ -183,8 +199,8 @@ function openDetails() {
       :open-delay="50"
       :close-delay="200"
       class="w-full min-w-0"
-      :content="{ side: 'right', align: 'end', sideOffset }"
-      :ui="{ content: 'w-100 p-4' }"
+      :content="content"
+      :ui="popoverUi"
     >
       <UButton
         ref="trigger"

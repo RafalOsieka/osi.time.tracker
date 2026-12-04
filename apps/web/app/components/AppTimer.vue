@@ -159,6 +159,19 @@ function measureStartEditorOffset() {
   startEditorOffset.value = Math.max(0, inset) + START_EDITOR_GAP_PX;
 }
 
+const coarse = useCoarsePointer();
+const startEditorGroup = useTemplateRef<HTMLElement>('startEditorGroup');
+
+/**
+ * Under a coarse pointer the start editor opens with the focus on itself, not on the date: a
+ * focused field would bring up the on-screen keyboard over it before a field is tapped.
+ */
+function onStartEditorAutoFocus(event: Event) {
+  if (!coarse.value) return;
+  event.preventDefault();
+  startEditorGroup.value?.focus();
+}
+
 function openStartEditor() {
   if (!running.value) return;
   measureStartEditorOffset();
@@ -263,6 +276,7 @@ async function onSaveStartedAt() {
         align: 'end',
         sideOffset: startEditorOffset,
         collisionPadding: { top: 8, right: 16, bottom: 16, left: 16 },
+        onOpenAutoFocus: onStartEditorAutoFocus,
       }"
     >
       <UButton
@@ -284,9 +298,11 @@ async function onSaveStartedAt() {
       />
       <template #content>
         <div
+          ref="startEditorGroup"
           role="group"
+          tabindex="-1"
           aria-labelledby="timer-start-editor-heading"
-          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-4"
+          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-4 outline-none"
           data-testid="timer-start-editor-popover"
         >
           <!-- The heading, Date and Time on one row, the zone of the clock times under them, then
@@ -355,11 +371,13 @@ async function onSaveStartedAt() {
             <UButton
               color="neutral"
               variant="outline"
+              :class="DIALOG_ACTION_CLASS"
               :label="t('common.cancel')"
               data-testid="timer-start-editor-cancel-button"
               @click="startEditorOpen = false"
             />
             <UButton
+              :class="DIALOG_PRIMARY_ACTION_CLASS"
               :label="t('common.save')"
               :loading="savingStartedAt"
               :disabled="!startDate || !startTime"

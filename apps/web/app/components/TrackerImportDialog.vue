@@ -257,9 +257,10 @@ function closeDialog() {
               :aria-label="t('trackerImport.rangeLabel')"
               data-testid="tracker-import-range-input"
             >
-              <!-- The same en dash as every other range field, not the framework's wide minus. -->
+              <!-- The same en dash as every other range field, not the framework's wide minus;
+                   under a coarse pointer 16px clear on each side keep the two dates two targets. -->
               <template #separator>
-                <span class="px-1.5 text-muted" aria-hidden="true">
+                <span class="px-1.5 text-muted pointer-coarse:px-4" aria-hidden="true">
                   {{ t('timerView.entryRow.separator') }}
                 </span>
               </template>
@@ -606,12 +607,14 @@ function closeDialog() {
           <UButton
             color="neutral"
             variant="outline"
+            :class="DIALOG_ACTION_CLASS"
             :label="t('common.cancel')"
             data-testid="tracker-import-cancel"
             @click="closeDialog"
           />
           <UButton
             color="primary"
+            :class="DIALOG_PRIMARY_ACTION_CLASS"
             :disabled="!projectsLoaded"
             :label="t('trackerImport.scanButton')"
             data-testid="tracker-import-scan"
@@ -623,6 +626,7 @@ function closeDialog() {
           <UButton
             color="neutral"
             variant="outline"
+            :class="DIALOG_ACTION_CLASS"
             :label="t('common.cancel')"
             data-testid="tracker-import-cancel-scan"
             @click="importState.cancelScan()"
@@ -633,12 +637,14 @@ function closeDialog() {
           <UButton
             color="neutral"
             variant="outline"
+            :class="DIALOG_ACTION_CLASS"
             :label="t('trackerImport.backButton')"
             data-testid="tracker-import-mapping-back"
             @click="backToRange"
           />
           <UButton
             color="primary"
+            :class="DIALOG_PRIMARY_ACTION_CLASS"
             :loading="advancingToPreview"
             :label="t('trackerImport.continueButton')"
             data-testid="tracker-import-mapping-continue"
@@ -650,12 +656,14 @@ function closeDialog() {
           <UButton
             color="neutral"
             variant="outline"
+            :class="DIALOG_ACTION_CLASS"
             :label="t('trackerImport.backButton')"
             data-testid="tracker-import-back"
             @click="importState.backToMapping()"
           />
           <UButton
             color="primary"
+            :class="DIALOG_PRIMARY_ACTION_CLASS"
             :disabled="hasNothingToImport"
             :label="t('trackerImport.importButton', { count: totalWouldImport })"
             data-testid="tracker-import-confirm"
@@ -666,6 +674,7 @@ function closeDialog() {
         <template v-else-if="phase === 'done'">
           <UButton
             color="primary"
+            :class="DIALOG_PRIMARY_ACTION_CLASS"
             :label="t('common.close')"
             data-testid="tracker-import-close"
             @click="closeDialog"
@@ -676,12 +685,14 @@ function closeDialog() {
           <UButton
             color="neutral"
             variant="outline"
+            :class="DIALOG_ACTION_CLASS"
             :label="t('common.close')"
             data-testid="tracker-import-error-close"
             @click="closeDialog"
           />
           <UButton
             color="primary"
+            :class="DIALOG_PRIMARY_ACTION_CLASS"
             :label="t('common.retry')"
             data-testid="tracker-import-retry"
             @click="importState.retry()"

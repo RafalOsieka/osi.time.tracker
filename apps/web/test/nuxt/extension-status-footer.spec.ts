@@ -34,7 +34,10 @@ vi.mock('vue-i18n', async (importOriginal) => {
 });
 
 const PopoverStub = {
-  props: { open: { type: Boolean, default: false } },
+  props: {
+    open: { type: Boolean, default: false },
+    content: { type: Object, default: undefined },
+  },
   emits: ['update:open'],
   template: `
     <div>
@@ -46,7 +49,12 @@ const PopoverStub = {
       >
         <slot />
       </div>
-      <div v-if="open" data-testid="extension-status-popover-host">
+      <div
+        v-if="open"
+        data-testid="extension-status-popover-host"
+        :data-side="content?.side"
+        :data-align="content?.align"
+      >
         <slot name="content" />
       </div>
     </div>
@@ -84,10 +92,11 @@ const optionalTracker = {
   destinationApproved: false,
 };
 
-async function mountFooter(collapsed = false) {
+async function mountFooter(collapsed = false, attachTo?: HTMLElement) {
   return mountSuspended(ExtensionStatusFooter, {
     props: { collapsed },
     global: { stubs },
+    attachTo,
   });
 }
 
@@ -144,6 +153,27 @@ describe('ExtensionStatusFooter', () => {
     expect(wrapper.get('[data-testid="extension-status-trigger"]').classes()).toContain(
       'justify-start',
     );
+  });
+
+  it('opens beside the desktop sidebar, and above its trigger in the drawer', async () => {
+    const sidebar = document.createElement('div');
+    sidebar.dataset.testid = 'app-sidebar';
+    document.body.append(sidebar);
+    const desktop = await mountFooter(false, sidebar);
+    await desktop.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+    const desktopHost = desktop.get('[data-testid="extension-status-popover-host"]');
+    expect(desktopHost.attributes('data-side')).toBe('right');
+    desktop.unmount();
+    sidebar.remove();
+
+    const drawer = await mountFooter(false, document.body);
+    await drawer.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+    const drawerHost = drawer.get('[data-testid="extension-status-popover-host"]');
+    expect(drawerHost.attributes('data-side')).toBe('top');
+    expect(drawerHost.attributes('data-align')).toBe('start');
+    drawer.unmount();
   });
 
   it('opens details from keyboard focus and lists required trackers first', async () => {

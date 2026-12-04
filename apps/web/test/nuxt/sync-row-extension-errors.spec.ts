@@ -150,14 +150,16 @@ describe('sync row extension errors', () => {
       },
       global: globalOptions(),
     });
-    const reason = () =>
-      document.body.querySelector('[data-testid="remote-sync-state-reason-task"]')?.textContent;
+    const text = (testid: string) =>
+      document.body.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
     await flushPromises();
-    expect(reason()).toBeUndefined();
+    expect(text('remote-sync-state-reason-task')).toBeUndefined();
 
     await wrapper.get('[data-testid="remote-sync-state-task"]').trigger('click');
     await flushPromises();
-    expect(reason()?.trim()).toBe('Excluded: Local project');
+    // The state is the popover's title, the reason its own sentence under it.
+    expect(text('remote-sync-state-title-task')).toBe('Excluded');
+    expect(text('remote-sync-state-reason-task')).toBe('Local project');
     wrapper.unmount();
     vi.restoreAllMocks();
   });

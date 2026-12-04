@@ -211,12 +211,23 @@ function makeRoomBelow() {
   if (missing > 0) scrollParent(element)?.scrollBy({ top: missing, behavior: 'instant' });
 }
 
+const coarse = useCoarsePointer();
+/**
+ * Below its row, or above it under a coarse pointer, where the on-screen keyboard the focused query
+ * brings up would cover a picker below it; the popover flips below only when it does not fit above.
+ */
+const side = shallowRef<'top' | 'bottom'>('bottom');
+
+function sideForOpen(): 'top' | 'bottom' {
+  return coarse.value ? 'top' : 'bottom';
+}
+
 /** The gap between the popover and the row it belongs to, the same 4px as the start editor's. */
 const POPOVER_GAP_PX = 4;
 /**
  * The popover's distance from its reference: 4px, or with `alignTo` (a cell inside the row) the
- * distance from that cell's edge to the row's edge plus 4px, so the popover starts just past the
- * row and the row keeps its divider.
+ * distance from that cell's edge to the row's edge on the popover's side plus 4px, so the popover
+ * starts just past the row and the row keeps its divider.
  */
 const sideOffset = shallowRef(POPOVER_GAP_PX);
 
@@ -226,12 +237,15 @@ function measureSideOffset() {
     sideOffset.value = POPOVER_GAP_PX;
     return;
   }
-  const inset = row.getBoundingClientRect().bottom - alignTo.getBoundingClientRect().bottom;
+  const rowBox = row.getBoundingClientRect();
+  const cellBox = alignTo.getBoundingClientRect();
+  const inset = side.value === 'top' ? cellBox.top - rowBox.top : rowBox.bottom - cellBox.bottom;
   sideOffset.value = Math.max(0, inset) + POPOVER_GAP_PX;
 }
 
 async function onTriggerClick() {
-  makeRoomBelow();
+  side.value = sideForOpen();
+  if (side.value === 'bottom') makeRoomBelow();
   measureSideOffset();
   open.value = true;
   await resetForOpen();
@@ -391,7 +405,8 @@ onBeforeUnmount(() => {
     />
     <!--
       A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
-      hover, on focus and while its picker is open.
+      hover, on focus and while its picker is open; under a coarse pointer the open trigger also
+      sits on the pressed wash, 6px past its text, drawn as a spread shadow so nothing moves.
     -->
     <UButton
       v-else-if="!currentRef"
@@ -399,7 +414,7 @@ onBeforeUnmount(() => {
       color="neutral"
       variant="link"
       size="xs"
-      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline pointer-coarse:aria-expanded:bg-selected pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-selected)]"
       :class="open ? 'text-primary underline' : 'text-muted'"
       :ui="{ leadingIcon: 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
@@ -413,7 +428,7 @@ onBeforeUnmount(() => {
       :modal="false"
       :reference="alignTo ?? rootEl ?? undefined"
       :content="{
-        side: 'bottom',
+        side,
         align: alignTo ? 'end' : 'start',
         sideOffset,
         collisionPadding: 16,
@@ -424,9 +439,10 @@ onBeforeUnmount(() => {
       <template #content>
         <!--
           448px wide. With `alignTo` (the Timer's duration cell) its end edge lines up with that
-          column's end, below the row, flipping above only when there is no room: it stays inside
-          the list, covers the Project, Issue and Time columns whole and leaves the Task column and
-          the row tiles (the running row's stop) in view. Otherwise it opens from the trigger.
+          column's end, below the row (above it under a coarse pointer, clear of the on-screen
+          keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
+          Issue and Time columns whole and leaves the Task column and the row tiles (the running
+          row's stop) in view. Otherwise it opens from the trigger.
         -->
         <div
           role="group"

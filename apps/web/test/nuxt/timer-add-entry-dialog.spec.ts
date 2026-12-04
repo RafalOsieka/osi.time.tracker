@@ -302,6 +302,30 @@ describe('TimerAddEntryDialog', () => {
       });
     });
 
+    it('opens the project list from "No project" and saves the new task in the pick', async () => {
+      const { wrapper, menu, rows, save } = await mountReady();
+      await menu.vm.$emit('update:searchTerm', 'review');
+      rows()
+        .find((row) => row.id === '__create_new_task__')!
+        .onSelect();
+      await flushPromises();
+
+      await wrapper.get('[data-testid="add-entry-pick-project"]').trigger('click');
+      await flushPromises();
+      expect(rows()[0]).toMatchObject({ type: 'label' });
+      const picked = rows()[1]!;
+      picked.onSelect();
+      await menu.vm.$emit('update:modelValue', picked.name);
+      await flushPromises();
+      expect(wrapper.find('[data-testid="add-entry-project-chip"]').text()).toContain('Helios');
+
+      await save();
+      expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
+        method: 'POST',
+        body: { title: 'review', projectId: 'p-helios', ...range },
+      });
+    });
+
     it('resolves a fully typed mention on save', async () => {
       const { menu, save } = await mountReady();
       await menu.vm.$emit('update:searchTerm', 'review @helios');

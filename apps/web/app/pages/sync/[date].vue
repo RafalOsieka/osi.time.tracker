@@ -1162,19 +1162,22 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
                activity · 9:00 if exported", with the Ready time "to export" first when there is
                any. The header's reason line already counts the Tasks, so this line gives time
                only. The figures are caption text (tabular, 400, the caption's colour), never
-               heavier than the words around them. -->
+               heavier than the words around them. A narrow card wraps it only after a "·", never
+               inside a fact. -->
           <span v-else data-testid="remote-sync-total-in-tracker-parts">
-            <span v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0">
+            <span
+              v-if="readyToSendSeconds > 0 || awaitingActivitySeconds === 0"
+              class="whitespace-nowrap"
+            >
               <span class="tabular-nums">{{ formatReportDuration(readyToSendSeconds) }}</span>
               {{ t('remoteSync.inTrackerToSend') }}
             </span>
             <template v-if="awaitingActivitySeconds > 0">
-              <span
-                v-if="readyToSendSeconds > 0"
-                class="mx-1.5 text-dimmed before:content-['·']"
-                aria-hidden="true"
-              />
-              <span>
+              <template v-if="readyToSendSeconds > 0">
+                <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
+                <wbr />
+              </template>
+              <span class="whitespace-nowrap">
                 <span class="tabular-nums">
                   {{ formatReportDuration(awaitingActivitySeconds) }}
                 </span>
@@ -1183,7 +1186,8 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
             </template>
             <template v-if="inTrackerSummary.toSendSeconds > 0">
               <span class="mx-1.5 text-dimmed before:content-['·']" aria-hidden="true" />
-              <span>
+              <wbr />
+              <span class="whitespace-nowrap">
                 <span class="tabular-nums">
                   {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
                 </span>

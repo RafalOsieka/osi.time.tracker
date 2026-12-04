@@ -217,7 +217,8 @@ const activityDisplayValue = computed(() => {
 
 /**
  * The option the keyboard is on: a quiet tonal fill (as in the issue picker), so the open
- * trigger's primary ring stays the only frame; picked by Enter.
+ * trigger's primary ring stays the only frame; picked by Enter. A tap opens the list with none:
+ * a finger picks by tapping, so no option is singled out before it does.
  */
 const activeOptionId = ref<string | null>(null);
 
@@ -226,7 +227,11 @@ function onActivityOpen(open: boolean) {
     activityOpen.value = false;
     return;
   }
-  if (open) activeOptionId.value = selectedActivityId ?? activityOptions[0]?.id ?? null;
+  if (open) {
+    activeOptionId.value = coarse.value
+      ? null
+      : (selectedActivityId ?? activityOptions[0]?.id ?? null);
+  }
   activityOpen.value = open;
 }
 
@@ -236,9 +241,17 @@ function activityOptionElements(): HTMLElement[] {
   return [...(activityList.value?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
 }
 
-/** Opening the menu focuses the chosen activity (else the first), as a native select does. */
+/**
+ * Opening the menu focuses the chosen activity (else the first), as a native select does; under a
+ * coarse pointer the list itself, so no option takes the focus fill (the arrow keys still reach
+ * them).
+ */
 function onActivityMenuAutoFocus(event: Event) {
   event.preventDefault();
+  if (coarse.value) {
+    activityList.value?.focus();
+    return;
+  }
   const options = activityOptionElements();
   (
     options.find((option) => option.getAttribute('aria-selected') === 'true') ?? options[0]
@@ -322,11 +335,16 @@ function onEditToSend() {
       :narrow="{ col: [2, 3], row: 1 }"
       :class="[LINE_ONE_LANE, '@max-[52rem]/list:justify-center @max-[40rem]/list:justify-start']"
     >
+      <!-- The state is the explanation's title and the reason its own sentence under it. Under a
+           coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
+           open mark keeps the round fill of a pressed row icon. -->
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
         :mode="explainMode"
-        :content="{ side: 'top' }"
+        :content="
+          coarse ? { side: 'top', align: 'start', ...TAP_POPOVER_CONTENT } : { side: 'top' }
+        "
       >
         <UButton
           :icon="stateIcons[kind].icon"
@@ -334,6 +352,7 @@ function onEditToSend() {
           variant="ghost"
           square
           size="xs"
+          class="pointer-coarse:aria-expanded:bg-elevated"
           :ui="{ leadingIcon: stateIcons[kind].iconClass }"
           :aria-label="`${kindLabel}: ${reason}`"
           :data-testid="`remote-sync-state-${row.taskId}`"
@@ -341,9 +360,19 @@ function onEditToSend() {
           <span class="sr-only">{{ kindLabel }}</span>
         </UButton>
         <template #content>
-          <p class="max-w-xs p-2 text-xs" :data-testid="`remote-sync-state-reason-${row.taskId}`">
-            {{ kindLabel }}: {{ reason }}
-          </p>
+          <div
+            class="grid max-w-xs gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
+          >
+            <p
+              class="m-0 font-semibold text-highlighted"
+              :data-testid="`remote-sync-state-title-${row.taskId}`"
+            >
+              {{ kindLabel }}
+            </p>
+            <p class="m-0" :data-testid="`remote-sync-state-reason-${row.taskId}`">
+              {{ reason }}
+            </p>
+          </div>
         </template>
       </UPopover>
       <!-- A pending row shows its gap in its own field, so it has no visible mark; screen
@@ -563,7 +592,8 @@ function onEditToSend() {
             <!-- A quiet row field (`row-field`) like the Export comment and Export duration beside
                  it, filling its column at their 32px height (inside it, so the issue column keeps
                  the full 12px gutter), with a muted placeholder until an activity is chosen; the
-                 field's primary ring shows while it has focus or its menu is open. -->
+                 field's primary ring shows while it has focus or its menu is open (under a coarse
+                 pointer, the open field's pressed fill instead). -->
             <UButton
               variant="ghost"
               color="neutral"

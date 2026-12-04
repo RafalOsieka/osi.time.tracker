@@ -76,6 +76,26 @@
   &[aria-expanded='true'] {
     box-shadow: inset 0 0 0 2px var(--ui-primary);
   }
+
+  /*
+   * Under a coarse pointer an open select's trigger (Remote sync's Activity) looks pressed instead,
+   * a fill inside its hairline, and a tapped one keeps no ring once its menu closes; the ring stays
+   * for keyboard focus.
+   */
+  @media (pointer: coarse) {
+    &:is(button):focus:not(:focus-visible) {
+      box-shadow: inset 0 0 0 1px var(--ui-border);
+    }
+
+    &[aria-expanded='true'] {
+      box-shadow: inset 0 0 0 1px var(--ui-border);
+      background-color: var(--ui-bg-elevated);
+    }
+
+    &[aria-expanded='true']:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--ui-primary);
+    }
+  }
 }
 
 /*
