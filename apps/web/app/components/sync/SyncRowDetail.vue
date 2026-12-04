@@ -283,7 +283,13 @@ const displayedRemoteLogs = computed(() => {
         kind="sub"
         :data-testid="`remote-sync-remote-log-${log.remoteLogId}`"
       >
-        <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
+        <!-- Centred like the rows' state marks in the medium layout's wider column. -->
+        <ColumnCell
+          :columns="columns"
+          col="state"
+          :narrow="{ col: [2, 3], row: 1 }"
+          class="@max-[52rem]/list:flex @max-[52rem]/list:justify-center @max-[40rem]/list:block"
+        >
           <!-- A Matched log carries a cloud with a check in the success colour (counted as this
                Task's export). An Unmatched one leaves the slot empty: its Match action at the end
                already says it is not counted yet, and its state is told to assistive tech. -->
@@ -331,6 +337,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="activity"
           :narrow="{ col: [3, 4], row: 2 }"
+          :medium="SYNC_MEDIUM.activity"
           class="truncate text-muted"
         >
           {{ log.activityName ?? t('remoteSync.emptyCell') }}
@@ -354,7 +361,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="actions"
           :narrow="{ col: [5, 6], row: 1 }"
-          class="flex justify-end"
+          class="flex justify-end pointer-coarse:justify-center"
         >
           <UTooltip
             v-if="canReconcile && !isLinked(log) && !hasFinalizedExport"

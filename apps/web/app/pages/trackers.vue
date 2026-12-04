@@ -94,6 +94,16 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
   }
 }
 
+/** A Tracker's address as shown: its URL without the scheme. */
+function displayAddress(baseUrl: string) {
+  return baseUrl.replace(/^https?:\/\//, '');
+}
+
+/** How the browser reaches a Tracker, in words: directly, or through the OSI extension. */
+function accessLabel(tracker: Pick<TrackerDto, 'directBrowserAccess'>): string {
+  return tracker.directBrowserAccess ? t('trackers.accessDirect') : t('trackers.accessExtension');
+}
+
 const columns = computed<TableColumn<TrackerDto>[]>(() => {
   // Read at the top level so this computed re-evaluates (and rebuilds the
   // `actions` cell closures below) once `secretsReady` flips post-mount -
@@ -107,20 +117,67 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
     {
       accessorKey: 'name',
       header: t('trackers.columnName'),
-      // Led by the type mark, as on Projects.
+      // Led by the type mark, as on Projects. Below `lg`, where the Tracker URL column is left
+      // out, the address is a muted second line under the name: a link to the Tracker with the
+      // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
+      // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
+      // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
       cell: ({ row }) =>
-        h('span', { class: 'flex min-w-0 items-center gap-2' }, [
+        h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
-          h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+          h('span', { class: 'grid min-w-0' }, [
+            h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+            h(
+              resolveComponent('ULink'),
+              {
+                to: row.original.baseUrl,
+                target: '_blank',
+                external: true,
+                class:
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                'data-testid': `tracker-address-${row.original.id}`,
+              },
+              () => [
+                h('span', { class: 'min-w-0 truncate' }, displayAddress(row.original.baseUrl)),
+                h(resolveComponent('UIcon'), {
+                  name: 'i-lucide-arrow-up-right',
+                  class: 'size-3.5 shrink-0',
+                  'aria-hidden': 'true',
+                }),
+              ],
+            ),
+          ]),
         ]),
-      meta: { class: { th: 'w-[12.25rem]' } },
+      // Below `lg` the column takes the room the Tracker URL column leaves, and its caption sits
+      // on the first lane of the two-line caption band. Under a coarse pointer there the text
+      // cells grow evenly and the address stands 4px off the name, so its target, from under the
+      // name's glyphs to the row's bottom, is 44px tall while the two text cells stay level.
+      meta: {
+        class: {
+          th: 'w-[12.25rem] max-lg:w-auto max-lg:align-top',
+          td: 'pointer-coarse:relative max-lg:pointer-coarse:py-5',
+        },
+      },
     },
     {
       accessorKey: 'systemType',
-      header: t('trackers.columnSystemType'),
+      // Below `lg` the Access column folds in as this column's second line, as the address does
+      // under the name, so each row reads name over address beside type over access.
+      header: () =>
+        h('span', { class: 'grid' }, [
+          t('trackers.columnSystemType'),
+          h('span', { class: 'lg:hidden' }, t('trackers.columnAccess')),
+        ]),
       cell: ({ row }) =>
-        h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
-      meta: { class: { th: 'w-28', td: 'truncate' } },
+        h('span', { class: 'grid min-w-0' }, [
+          h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
+          h(
+            'span',
+            { class: 'text-caption text-muted lg:hidden max-lg:pointer-coarse:mt-1' },
+            accessLabel(row.original),
+          ),
+        ]),
+      meta: { class: { th: 'w-28 max-lg:w-44', td: 'truncate max-lg:pointer-coarse:py-5' } },
     },
     {
       accessorKey: 'baseUrl',
@@ -151,7 +208,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                     h(
                       'span',
                       { class: 'min-w-0 truncate', 'data-overflow-text': '' },
-                      row.original.baseUrl.replace(/^https?:\/\//, ''),
+                      displayAddress(row.original.baseUrl),
                     ),
                     h(resolveComponent('UIcon'), {
                       name: 'i-lucide-arrow-up-right',
@@ -163,31 +220,32 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
               ),
           },
         ),
-      // An 8px end inset: the Access icon after it still stands 24px off.
-      meta: { class: { th: 'pe-2', td: 'pe-2' } },
+      // An 8px end inset: the Access icon after it still stands 24px off. Left out below `lg`,
+      // where the address is the Name cell's second line.
+      meta: { class: { th: 'pe-2 max-lg:hidden', td: 'pe-2 max-lg:hidden' } },
     },
     {
-      // How the browser reaches the tracker: directly, or through the OSI extension.
+      // How the browser reaches the tracker: directly, or through the OSI extension. Left out below
+      // `lg`, where it is the Tracker type cell's second line.
       accessorKey: 'directBrowserAccess',
       header: t('trackers.columnAccess'),
-      cell: ({ row }) => {
-        const direct = row.original.directBrowserAccess;
-        // A muted value beside the emerald link, its icon in the same tone.
-        return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
+      // A muted value beside the emerald link, its icon in the same tone.
+      cell: ({ row }) =>
+        h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
           h(resolveComponent('UIcon'), {
-            name: direct ? 'i-lucide-globe' : 'i-lucide-puzzle',
+            name: row.original.directBrowserAccess ? 'i-lucide-globe' : 'i-lucide-puzzle',
             class: 'size-4 shrink-0',
             'aria-hidden': 'true',
           }),
-          h(
-            'span',
-            { class: 'min-w-0' },
-            direct ? t('trackers.accessDirect') : t('trackers.accessExtension'),
-          ),
-        ]);
-      },
+          h('span', { class: 'min-w-0' }, accessLabel(row.original)),
+        ]),
       // Wide enough for "Direct browser access"; the longer Polish label wraps instead of hiding.
-      meta: { class: { th: 'w-[12.5rem]', td: 'whitespace-normal' } },
+      meta: {
+        class: {
+          th: 'w-[12.5rem] max-lg:hidden',
+          td: 'whitespace-normal max-lg:hidden',
+        },
+      },
     },
     {
       id: 'actions',
@@ -197,8 +255,10 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       meta: {
         class: {
           // Fixed widths (the table is fixed-layout): the import pill and two 32px icons plus the
-          // cell padding; the rest goes to the Tracker URL column.
-          th: 'w-[13.25rem] text-end',
+          // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
+          // goes to the Tracker URL column. Below `lg` 40px more, so Tracker type sits nearer the
+          // names and the pill stands further from Access.
+          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
           // inset gives the pill a 24px gutter after Access.

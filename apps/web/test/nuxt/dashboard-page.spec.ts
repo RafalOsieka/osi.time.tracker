@@ -874,12 +874,24 @@ describe('Dashboard past year', () => {
       },
     });
     await mountPage();
-    const months = byTestId('dashboard-past-year-columns')
-      .findAll('span')
-      .filter((month) => month.text());
-    expect(months.map((month) => month.text()).slice(0, 2)).toEqual(['Dec 2025', 'Jan']);
-    // The last label carries its year too.
-    expect(months.at(-1)?.text()).toBe('Dec 2026');
+    const months = byTestId('dashboard-past-year-columns').findAll(
+      '[data-testid="dashboard-past-year-column-label"]',
+    );
+    const full = (month: (typeof months)[number] | undefined) =>
+      month?.get('[data-testid="dashboard-past-year-column-label-full"]').text();
+    const short = (month: (typeof months)[number] | undefined) =>
+      month?.get('[data-testid="dashboard-past-year-column-label-short"]').text();
+    // The first and the last label carry their year; a section narrower than the desktop's shows
+    // every label without it, and the line under the title opens with the range they span.
+    expect(full(months[0])).toBe('Dec 2025');
+    expect(short(months[0])).toBe('Dec');
+    expect(months[1]?.text()).toBe('Jan');
+    expect(full(months.at(-1))).toBe('Dec 2026');
+    expect(short(months.at(-1))).toBe('Dec');
+    expect(byTestId('dashboard-past-year-hint-lead').text()).toBe('Dec 2025 – Dec 2026');
+    expect(byTestId('dashboard-past-year-hint-lead').classes()).toEqual(
+      expect.arrayContaining(['hidden', '@max-[52rem]/heatmap:inline']),
+    );
     // The first track holds the row labels, so the first week is grid column 2.
     expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
   });
@@ -910,8 +922,10 @@ describe('Dashboard past year', () => {
     // today's year are named without it.
     expect(days()[0]!.attributes('aria-label')).toBe('Mon, Dec 1, 2025: 0:00');
     expect(days()[52]!.attributes('aria-label')).toBe('Tue, Nov 25, 2025: 0:00');
-    const months = byTestId('dashboard-past-year-columns').findAll('span');
-    expect(months.map((month) => month.text()).filter(Boolean)).toEqual([
+    const months = byTestId('dashboard-past-year-columns').findAll(
+      '[data-testid="dashboard-past-year-column-label-full"], [data-testid="dashboard-past-year-column-label"]:not(:has(span))',
+    );
+    expect(months.map((month) => month.text())).toEqual([
       'Dec 2025',
       'Jan',
       'Feb',
@@ -1035,6 +1049,49 @@ describe('Dashboard past year', () => {
     expect(scroller.scrollTop).toBe(0);
     await flushPromises();
     expect(document.activeElement?.getAttribute('data-testid')).toBe('dashboard-kind-week');
+  });
+
+  it('on a tap under a coarse pointer, selects the day in a popover that opens its week', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    await mountPage();
+    const popover = () =>
+      document.body.querySelector('[data-testid="dashboard-past-year-popover"]');
+
+    await day('Thu, Nov 19').trigger('click');
+    await flushPromises();
+    expect(push).not.toHaveBeenCalled();
+    expect(popover()?.textContent).toContain('Thu, Nov 19');
+    expect(byTestId('dashboard-past-year-tooltip').exists()).toBe(false);
+
+    const open = document.body.querySelector(
+      '[data-testid="dashboard-past-year-popover-activate"]',
+    );
+    if (!(open instanceof HTMLElement)) throw new Error('The popover has its action');
+    expect(open.textContent?.trim()).toBe('Open week');
+    open.click();
+    await flushPromises();
+    expect(push).toHaveBeenLastCalledWith({
+      path: '/',
+      query: { period: 'week', date: '2026-11-19' },
+    });
+    expect(popover()).toBeNull();
+  });
+
+  it('words its hint for each pointer, shown by the pointer', async () => {
+    await mountPage();
+    const hint = byTestId('dashboard-past-year-hint');
+    const fineHint = hint.findAll('span').find((span) => span.classes('pointer-coarse:hidden'));
+    expect(fineHint?.text()).toBe('Select a day to open its week.');
+    const touchHint = byTestId('dashboard-past-year-touch-hint');
+    expect(touchHint.text()).toBe('Tap a day, then open its week.');
+    expect(touchHint.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'pointer-coarse:inline']),
+    );
   });
 
   it('stays in a period without entries and while another period loads', async () => {
@@ -1232,6 +1289,28 @@ describe('Dashboard weekday-by-hour heatmap', () => {
 
     await press('Enter');
     await cell('Mon, 0:00–1:00').trigger('click');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('shows the hours and time of a tapped cell in a popover under a coarse pointer', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    await mountPage();
+    const popover = () =>
+      document.body.querySelector('[data-testid="dashboard-weekday-hours-popover"]');
+
+    await cell('Mon, 9:00–10:00').trigger('click');
+    await flushPromises();
+    expect(
+      [...(popover()?.querySelectorAll('p > span') ?? [])].map((part) => part.textContent),
+    ).toEqual(['Mon, 9:00–10:00', '0:42']);
+    // A cell has nothing to open: no action, and the tooltip stays away.
+    expect(popover()?.querySelector('button')).toBeNull();
+    expect(byTestId('dashboard-weekday-hours-tooltip').exists()).toBe(false);
     expect(push).not.toHaveBeenCalled();
   });
 

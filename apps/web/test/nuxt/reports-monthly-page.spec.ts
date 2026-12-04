@@ -308,3 +308,65 @@ describe('monthly report page month navigation', () => {
     expect(replace).not.toHaveBeenCalledWith(expect.objectContaining({ path: '/reports/monthly' }));
   });
 });
+
+describe('monthly report page under a coarse pointer', () => {
+  /** A finger is the primary pointer: `(pointer: coarse)` matches. */
+  function coarsePointer() {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+  }
+
+  it('opens a flagged value’s reason in a popover on a tap', async () => {
+    coarsePointer();
+    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
+    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    const wrapper = await mountLoadedMonth();
+    const reason = () =>
+      document.body.querySelector('[data-testid="reports-warning-2026-09-01-direct-rm-reason"]');
+    expect(reason()).toBeNull();
+
+    await wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]').trigger('click');
+    await flushPromises();
+    expect(reason()?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
+    wrapper.unmount();
+  });
+
+  it('opens a legend sample’s explanation on a tap, as the values it keys do', async () => {
+    coarsePointer();
+    const wrapper = await mountLoadedMonth();
+    const reason = (flag: string) =>
+      document.body
+        .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-reason"]`)
+        ?.textContent?.trim();
+
+    await wrapper.get('[data-testid="reports-monthly-legend-sample-unexported"]').trigger('click');
+    await flushPromises();
+    expect(reason('unexported')).toBe('reports.monthly.reasonUnexported');
+    await wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').trigger('click');
+    await flushPromises();
+    expect(reason('direct')).toBe('reports.monthly.reasonDirect');
+    wrapper.unmount();
+  });
+
+  it('names a legend sample’s explanation for hover, focus and assistive technology', async () => {
+    const wrapper = await mountLoadedMonth();
+    expect(
+      wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').attributes('aria-label'),
+    ).toBe('reports.monthly.legendSample. reports.monthly.reasonDirect');
+  });
+
+  it('renders the legend’s hint for each pointer, shown by the pointer', async () => {
+    const wrapper = await mountLoadedMonth();
+
+    const hint = wrapper.get('[data-testid="reports-monthly-legend-hint"]');
+    expect(hint.text()).toBe('reports.monthly.legend');
+    expect(hint.classes()).toContain('pointer-coarse:hidden');
+    const touchHint = wrapper.get('[data-testid="reports-monthly-legend-hint-touch"]');
+    expect(touchHint.text()).toBe('reports.monthly.legendTouch');
+    expect(touchHint.classes()).toEqual(expect.arrayContaining(['hidden', 'pointer-coarse:block']));
+  });
+});

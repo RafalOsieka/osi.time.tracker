@@ -189,7 +189,8 @@ async function onDelete() {
       :narrow="{ col: [3, 4], row: 1 }"
       class="flex min-w-0 items-center gap-2"
     >
-      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0">
+      <!-- Under a coarse pointer the taller frame starts on the Task names' edge instead. -->
+      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0 pointer-coarse:ms-0">
         <TimeField
           v-if="entry.stoppedAt"
           v-model="timesModel"
@@ -227,7 +228,8 @@ async function onDelete() {
           </span>
         </div>
       </div>
-      <!-- The title editor's quiet trigger, right after the times it belongs with. -->
+      <!-- The title editor's quiet trigger, right after the times it belongs with; under a coarse
+           pointer a 44px target, 8px clear of the 44px times field. -->
       <UTooltip :text="t('timerView.entryRow.editTitleLabel')" :content="{ side: 'top' }">
         <UButton
           icon="i-lucide-pencil"
@@ -235,7 +237,7 @@ async function onDelete() {
           square
           size="sm"
           color="neutral"
-          class="size-7 shrink-0 justify-center text-muted hover:text-primary focus-visible:text-primary"
+          class="size-7 shrink-0 justify-center text-muted hover:text-primary focus-visible:text-primary pointer-coarse:size-11"
           :ui="{ leadingIcon: 'size-4' }"
           :aria-label="t('timerView.entryRow.editTitleLabel')"
           :aria-pressed="editingField === 'title'"

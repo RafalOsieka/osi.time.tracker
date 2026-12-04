@@ -374,9 +374,9 @@ async function onExport() {
       testid="client-report-month-error"
     />
 
-    <!-- Desktop split: the form and the summary at 3:2, the form the wider, on the stat-card
-         grids' 16px gutter; stacked below lg. -->
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <!-- The form and the summary side by side at 3:2 from md, the form the wider, tops level: a
+         24px gutter on a tablet, the stat-card grids' 16px one on the desktop; stacked below md. -->
+    <div class="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-6 lg:gap-4">
       <div
         v-if="!formReady"
         class="panel grid content-start gap-5 p-6"
@@ -407,8 +407,8 @@ async function onExport() {
 
           <!-- Who the report is for and from, then what goes into the PDF and how it reads, at the
                form's one field gap and with no rule between: the footer band is the card's one
-               divider. -->
-          <div class="space-y-4">
+               divider. Under a coarse pointer the fields stand a little further apart, 24px. -->
+          <div class="space-y-4 pointer-coarse:space-y-6">
             <UFormField :label="t('clientReport.presetLabel')" name="preset">
               <div class="flex items-center gap-1">
                 <USelect
@@ -511,12 +511,19 @@ async function onExport() {
               </p>
             </UFormField>
 
+            <!-- An option that does not fit its line moves whole to the next one, its label never
+                 wrapping beside its radio while there is room for it below. -->
             <UFormField :label="t('clientReport.hoursFormatLabel')" name="hoursFormat">
               <URadioGroup
                 v-model="state.hoursFormat"
                 :items="hoursFormatItems"
                 orientation="horizontal"
-                :ui="{ fieldset: 'flex-wrap gap-x-6 gap-y-2', label: 'font-normal' }"
+                :ui="{
+                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  item: 'max-w-full shrink-0',
+                  wrapper: 'w-auto',
+                  label: 'font-normal',
+                }"
                 data-testid="client-report-hours-format"
               />
             </UFormField>
@@ -526,7 +533,12 @@ async function onExport() {
                 v-model="state.locale"
                 :items="localeItems"
                 orientation="horizontal"
-                :ui="{ fieldset: 'flex-wrap gap-x-6 gap-y-2', label: 'font-normal' }"
+                :ui="{
+                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  item: 'max-w-full shrink-0',
+                  wrapper: 'w-auto',
+                  label: 'font-normal',
+                }"
                 data-testid="client-report-locale"
               />
             </UFormField>
@@ -569,29 +581,32 @@ async function onExport() {
         aria-labelledby="client-report-preview-title"
         data-testid="client-report-preview"
       >
-        <div class="flex items-start gap-3">
+        <!-- From lg the title and its line stack beside the chip; in the narrower column below it
+             the line runs under the chip and title at the card's full width. -->
+        <div
+          class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 lg:items-start lg:gap-y-0.5"
+        >
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted dark:bg-accented/60"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted lg:row-span-2 dark:bg-accented/60"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />
           </span>
-          <div class="grid gap-0.5">
-            <h2
-              id="client-report-preview-title"
-              class="m-0 text-base font-semibold text-highlighted"
-            >
-              {{ t('clientReport.previewTitle') }}
-            </h2>
-            <p class="m-0 text-sm text-muted">{{ t('clientReport.previewDescription') }}</p>
-          </div>
+          <h2 id="client-report-preview-title" class="m-0 text-base font-semibold text-highlighted">
+            {{ t('clientReport.previewTitle') }}
+          </h2>
+          <p class="col-span-2 m-0 text-sm text-muted lg:col-span-1 lg:col-start-2">
+            {{ t('clientReport.previewDescription') }}
+          </p>
         </div>
         <USeparator />
+        <!-- From lg a label column beside the values; in the narrower column below it each label
+             sits over its value, 12px between pairs. -->
         <dl
-          class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-3 text-sm"
+          class="m-0 grid gap-y-3 text-sm lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-8"
           data-testid="client-report-summary"
         >
-          <template v-for="fact in summaryFacts" :key="fact.key">
+          <div v-for="fact in summaryFacts" :key="fact.key" class="grid gap-0.5 lg:contents">
             <dt class="text-muted">{{ fact.label }}</dt>
             <dd
               class="m-0 grid min-w-0 gap-1"
@@ -610,7 +625,7 @@ async function onExport() {
               </template>
               <template v-else>{{ t('clientReport.summaryNone') }}</template>
             </dd>
-          </template>
+          </div>
         </dl>
       </section>
     </div>

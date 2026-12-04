@@ -6,7 +6,8 @@ import { calendarFormat, weekdaysFrom } from '~/utils/calendar-format';
 /**
  * The time of each day over the past year as a calendar heatmap: a column per week, a row per
  * weekday from the first day of the week. Arrow keys move by a day up and down and by a week left
- * and right, Home and End to the first and the last day, and activating a day opens its week.
+ * and right, Home and End to the first and the last day, and activating a day opens its week (on
+ * touch, its popover's "Open week").
  */
 const { pastYear, firstDayOfWeek } = defineProps<{
   /** None until the first answer arrives. */
@@ -88,10 +89,9 @@ const rows = computed(() =>
 /**
  * The month whose first day falls in a week names its column. The first column, when no month
  * starts in it, names the month it opens in, unless a month starts within the next two columns,
- * whose label would run into it. The first and the last label carry their year ("Dec 2025" …
- * "Dec 2026"), so the two ends of the year tell themselves apart.
+ * whose label would run into it. Each named column's day, by column.
  */
-const monthLabels = computed(() => {
+const namedDays = computed(() => {
   const weekDays = (week: number) =>
     Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
       .map((index) => (index === null ? undefined : days.value?.[index]))
@@ -103,6 +103,15 @@ const monthLabels = computed(() => {
   );
   const opening = weekDays(0)[0];
   if (opening && !named[0] && !named[1] && !named[2]) named[0] = opening.date;
+  return named;
+});
+
+/**
+ * The first and the last label carry their year ("Dec 2025" … "Dec 2026"), so the two ends of the
+ * year tell themselves apart.
+ */
+const monthLabels = computed(() => {
+  const named = namedDays.value;
   const first = named.findIndex(Boolean);
   const last = named.findLastIndex(Boolean);
   return named.map((date, week) => {
@@ -110,6 +119,24 @@ const monthLabels = computed(() => {
     const format = week === first || week === last ? formats.value.monthYear : formats.value.month;
     return format.date(date);
   });
+});
+
+/**
+ * A narrow section has no room for a year in a label: every label names its month alone, and the
+ * line under the title opens with the range the labels span ("Dec 2025 – Dec 2026").
+ */
+const narrowMonthLabels = computed(() =>
+  namedDays.value.map((date) => (date ? formats.value.month.date(date) : '')),
+);
+const yearRange = computed(() => {
+  const first = namedDays.value.find(Boolean);
+  const last = namedDays.value.findLast(Boolean);
+  return first && last
+    ? t('dashboard.pastYear.range', {
+        first: formats.value.monthYear.date(first),
+        last: formats.value.monthYear.date(last),
+      })
+    : undefined;
 });
 
 function open(index: number): void {
@@ -123,12 +150,16 @@ function open(index: number): void {
     id="dashboard-past-year"
     :heading="t('dashboard.pastYear.heading')"
     :hint="t('dashboard.pastYear.hint')"
+    :touch-hint="t('dashboard.pastYear.touchHint')"
+    :activate-label="t('dashboard.pastYear.openWeek')"
     :caption="t('dashboard.pastYear.caption')"
     :legend="legend"
     :levels="LEVELS"
     :cells="days"
     :rows="rows"
     :column-labels="monthLabels"
+    :narrow-column-labels="narrowMonthLabels"
+    :narrow-hint-lead="yearRange"
     :initial-tab-stop="(pastYear?.daySeconds.length ?? 1) - 1"
     :steps="{ right: DAYS_PER_WEEK, down: 1 }"
     activatable

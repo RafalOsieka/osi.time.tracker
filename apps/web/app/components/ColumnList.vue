@@ -1,10 +1,26 @@
 <script setup lang="ts" generic="Key extends string">
+import type { CellPlacement } from './ColumnCell.vue';
+
+export type ColumnTrack = `${number}rem` | { fr: number; min: `${number}rem` };
+
 export type ColumnDefinition<Key extends string = string> = {
   key: Key;
-  track: `${number}rem` | { fr: number; min: `${number}rem` };
+  track: ColumnTrack;
   header?: string;
   headerSrOnly?: boolean;
   align?: 'start' | 'end' | 'center';
+  /**
+   * The column in the list's medium layout, below 52rem of list width (a tablet, a narrow desktop
+   * window): its track there, and where its caption sits when the rows take two lines. Rows keep
+   * the shared columns; a cell moves with its own `medium` placement. A list without any stays in
+   * its desktop layout down to the `narrow` one.
+   */
+  medium?: { track?: ColumnTrack; header?: CellPlacement };
+  /**
+   * The column holds a finger's target (a row's trailing action): under a coarse pointer its
+   * track is at least 44px (`--touch-target-min`, `main.css`), in every layout.
+   */
+  touchTarget?: boolean;
 };
 
 const {
@@ -32,27 +48,40 @@ const {
 /** The column gap (`gap-x-3`), in rem. */
 const GAP_REM = 0.75;
 
-const template = computed(() =>
-  columns
-    .map((column) =>
-      column.track instanceof Object
-        ? `minmax(${column.track.min},${column.track.fr}fr)`
-        : column.track,
-    )
-    .join(' '),
-);
+function trackTemplate(tracks: readonly ColumnTrack[]) {
+  return tracks
+    .map((track, index) => {
+      const css = track instanceof Object ? `minmax(${track.min},${track.fr}fr)` : track;
+      return columns[index]?.touchTarget ? `max(${css},var(--touch-target-min))` : css;
+    })
+    .join(' ');
+}
 
 /**
  * Where the first text column starts (`--text-start`): the fixed tracks before it and their gaps.
  * A detail block's inset hairline starts there.
  */
-const textStart = computed(() => {
-  const first = columns.findIndex((column) => column.track instanceof Object);
-  const fixed = columns
+function textStartOf(tracks: readonly ColumnTrack[]) {
+  const first = tracks.findIndex((track) => track instanceof Object);
+  const fixed = tracks
     .slice(0, Math.max(first, 0))
-    .reduce((sum, column) => sum + Number.parseFloat(String(column.track)) + GAP_REM, 0);
+    .reduce((sum, track) => sum + Number.parseFloat(String(track)) + GAP_REM, 0);
   return `${fixed}rem`;
-});
+}
+
+const tracks = computed(() => columns.map((column) => column.track));
+const hasMedium = computed(() => columns.some((column) => column.medium));
+const mediumTracks = computed(() => columns.map((column) => column.medium?.track ?? column.track));
+
+const tableStyle = computed(() => ({
+  gridTemplateColumns: trackTemplate(tracks.value),
+  '--narrow-cols': narrow,
+  '--text-start': textStartOf(tracks.value),
+  ...(hasMedium.value && {
+    '--medium-cols': trackTemplate(mediumTracks.value),
+    '--medium-text-start': textStartOf(mediumTracks.value),
+  }),
+}));
 </script>
 
 <template>
@@ -62,10 +91,17 @@ const textStart = computed(() => {
       closes the list, so the last row or detail block drops its own divider. On the canvas, each
       `ColumnSection` draws its own card and closes its rows the same way.
     -->
+    <!-- The medium tracks and text start outrank the inline desktop ones, hence `!`. Its rows
+         carry an 8px inset of their own there, so 8px more closes the card 16px under the last,
+         as on its sides. -->
     <div
       role="table"
       class="grid gap-x-3 *:last:border-b-0 @max-[40rem]/list:block"
-      :style="{ gridTemplateColumns: template, '--narrow-cols': narrow, '--text-start': textStart }"
+      :class="
+        hasMedium &&
+        '@max-[52rem]/list:grid-cols-(--medium-cols)! @max-[52rem]/list:[--text-start:var(--medium-text-start)]! @max-[52rem]/list:pb-2 @max-[40rem]/list:pb-0'
+      "
+      :style="tableStyle"
     >
       <ColumnHeaderRow
         v-if="surface === 'card'"

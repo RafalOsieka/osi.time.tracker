@@ -135,9 +135,10 @@ const shown = computed(() =>
         {{ tick.label }}
       </span>
     </div>
-    <!-- A narrow screen scrolls the columns here, never the page. -->
+    <!-- A narrow screen scrolls the columns here, never the page. At 10px a column, a month
+         still fits a tablet's half of the page beside its table. -->
     <div class="min-w-0 flex-1 overflow-x-auto" data-testid="dashboard-chart-scroll">
-      <div class="relative" :style="{ minWidth: `${buckets.length * 0.875}rem` }">
+      <div class="relative" :style="{ minWidth: `${buckets.length * 0.625}rem` }">
         <div class="absolute inset-x-0 top-0 h-56" aria-hidden="true">
           <div
             v-for="tick in scale.ticks"

@@ -192,7 +192,7 @@ function openDetails() {
         variant="ghost"
         size="xs"
         block
-        class="h-8 w-full min-w-0 gap-2 font-normal text-muted"
+        class="h-8 w-full min-w-0 gap-2 font-normal text-muted pointer-coarse:h-11"
         :class="[
           collapsed ? 'justify-center px-1' : 'justify-start px-1',
           SIDEBAR_FOOTER_PRESSED_CLASS,

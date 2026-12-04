@@ -217,7 +217,7 @@ async function onSaveStartedAt() {
 <template>
   <div
     ref="timerPill"
-    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
+    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring pointer-coarse:h-12 pointer-coarse:pe-0.5 ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
     :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
   >
@@ -373,8 +373,9 @@ async function onSaveStartedAt() {
 
     <!--
       A 32px round solid primary control, the Timer view's running-row Stop, in the 40px pill: the
-      same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Stopping
-      is not destructive, so it is never red.
+      same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Under a
+      coarse pointer it is 44px (the theme's touch size, as on the running row) in a 48px pill,
+      2px in. Stopping is not destructive, so it is never red.
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton

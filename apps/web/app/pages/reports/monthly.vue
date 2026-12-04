@@ -192,7 +192,8 @@ const remoteSummaryText = computed(() => {
  */
 function durationTd(isTotal: boolean, extra = ''): string {
   const weight = isTotal ? 'font-semibold text-highlighted' : 'font-normal';
-  return `text-end tabular-nums ${weight} ${extra}`;
+  // Positioned under a coarse pointer, so a flagged value's tap target fills the cell.
+  return `text-end tabular-nums pointer-coarse:relative ${weight} ${extra}`;
 }
 
 /**
@@ -209,7 +210,7 @@ const FLAG_NEUTRAL =
 
 /**
  * A legend entry's key: a format sample ("h:mm", never a figure that could pass for table data)
- * in its flag's look, in miniature (12px, tabular).
+ * in its flag's look, in miniature (12px, tabular), explaining itself as the values it keys do.
  */
 const LEGEND_SAMPLE = 'me-1.5 text-xs tabular-nums underline-offset-[3px]';
 
@@ -265,18 +266,12 @@ function flaggedDuration(input: {
   if (input.warning) {
     const reason = t(ATTENTION_I18N[input.warning]);
     const look = input.warning === 'direct' ? FLAG_NEUTRAL : FLAG_AMBER;
-    return h(resolveComponent('UTooltip'), { text: reason, content: { side: 'bottom' } }, () =>
-      h(
-        'span',
-        {
-          tabindex: 0,
-          class: `rounded-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary ${look}`,
-          'data-testid': input.warningTestId ?? input.testId,
-          'aria-label': `${input.text}. ${reason}`,
-        },
-        input.text,
-      ),
-    );
+    return h(resolveComponent('ReportFlaggedValue'), {
+      text: input.text,
+      reason,
+      lookClass: `underline-offset-4 ${look}`,
+      testid: input.warningTestId ?? input.testId,
+    });
   }
   if (input.dashZero && input.zero) {
     return h('span', { class: 'text-muted', 'data-testid': input.testId }, [
@@ -571,21 +566,36 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       >
         <p class="m-0">
           <span>
-            <span :class="[LEGEND_SAMPLE, FLAG_AMBER]" aria-hidden="true">
-              {{ t('reports.monthly.legendSample') }}
-            </span>
+            <ReportFlaggedValue
+              :text="t('reports.monthly.legendSample')"
+              :reason="t(ATTENTION_I18N.unexported)"
+              :look-class="`${LEGEND_SAMPLE} ${FLAG_AMBER}`"
+              :fill-cell="false"
+              testid="reports-monthly-legend-sample-unexported"
+            />
             {{ t('reports.monthly.legendUnexported') }}
           </span>
           <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
           <span>
-            <span :class="[LEGEND_SAMPLE, FLAG_NEUTRAL]" aria-hidden="true">
-              {{ t('reports.monthly.legendSample') }}
-            </span>
+            <ReportFlaggedValue
+              :text="t('reports.monthly.legendSample')"
+              :reason="t(ATTENTION_I18N.direct)"
+              :look-class="`${LEGEND_SAMPLE} ${FLAG_NEUTRAL}`"
+              :fill-cell="false"
+              testid="reports-monthly-legend-sample-direct"
+            />
             {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnDirect') }) }}
             {{ t('reports.monthly.legendDirect') }}
           </span>
         </p>
-        <p class="m-0">{{ t('reports.monthly.legend') }}</p>
+        <!-- How to see a reason follows the pointer; both lines render, so server rendering
+             never shows the wrong one. -->
+        <p class="m-0 pointer-coarse:hidden" data-testid="reports-monthly-legend-hint">
+          {{ t('reports.monthly.legend') }}
+        </p>
+        <p class="m-0 hidden pointer-coarse:block" data-testid="reports-monthly-legend-hint-touch">
+          {{ t('reports.monthly.legendTouch') }}
+        </p>
       </div>
     </div>
   </div>

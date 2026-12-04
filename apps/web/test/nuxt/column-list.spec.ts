@@ -67,6 +67,66 @@ describe('ColumnList', () => {
     expect(wrapper.find('[role="row"]').classes()).toContain('bg-default');
   });
 
+  it('moves to its medium tracks, cells and captions below 52rem when it has them', async () => {
+    const twoLine = [
+      { key: 'state', track: '1.5rem', medium: { track: '2rem' } },
+      { key: 'title', track: { fr: 3, min: '8rem' }, header: 'Task' },
+      {
+        key: 'actions',
+        track: '1.5rem',
+        header: 'Actions',
+        medium: { header: { col: [2, 3], row: 2 } },
+      },
+    ] as const;
+    const wrapper = await mountSuspended(ColumnList, {
+      props: { columns: twoLine, narrow: '1fr' },
+      slots: {
+        default: () =>
+          h(ColumnRow, null, () => [
+            h(
+              ColumnCell,
+              {
+                columns: twoLine,
+                col: 'actions',
+                narrow: { col: [1, 2], row: 1 },
+                medium: { col: [2, 3], row: 2 },
+                'data-testid': 'moved',
+              },
+              () => 'Edit',
+            ),
+            h(
+              ColumnCell,
+              { columns: twoLine, col: 'title', narrow: { col: [1, 2], row: 1 } },
+              () => 'Task',
+            ),
+          ]),
+      },
+    });
+
+    const table = wrapper.find('[role="table"]');
+    expect(table.attributes('style')).toContain('--medium-cols: 2rem minmax(8rem,3fr) 1.5rem');
+    expect(table.attributes('style')).toContain('--medium-text-start: 2.75rem');
+    expect(table.classes()).toContain('@max-[52rem]/list:grid-cols-(--medium-cols)!');
+    const moved = wrapper.find('[data-testid="moved"]');
+    expect(moved.attributes('style')).toContain('--medium-col: 2 / 3');
+    expect(moved.attributes('style')).toContain('--medium-row: 2');
+    expect(moved.classes()).toContain('@max-[52rem]/list:row-(--medium-row)');
+    // A cell without a medium place keeps its desktop column.
+    expect(wrapper.findAll('[role="cell"]')[1]?.classes()).not.toContain(
+      '@max-[52rem]/list:row-(--medium-row)',
+    );
+    const actionsHeader = wrapper.findAll('[role="columnheader"]')[2];
+    expect(actionsHeader?.attributes('style')).toContain('--medium-col: 2 / 3');
+    expect(actionsHeader?.attributes('style')).toContain('--medium-row: 2');
+  });
+
+  it('stays in its desktop layout down to the narrow one without medium columns', async () => {
+    const wrapper = await mountSuspended(ColumnList, { props: { columns, narrow: '1fr' } });
+    const table = wrapper.find('[role="table"]');
+    expect(table.attributes('style')).not.toContain('--medium-cols');
+    expect(table.classes()).not.toContain('@max-[52rem]/list:grid-cols-(--medium-cols)!');
+  });
+
   it('can disable the sticky header', async () => {
     const wrapper = await mountSuspended(ColumnList, {
       props: { columns, narrow: '1fr', stickyHeader: false },

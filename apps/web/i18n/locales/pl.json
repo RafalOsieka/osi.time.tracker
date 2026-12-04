@@ -125,6 +125,9 @@
     "pastYear": {
       "heading": "Ostatnie 12 miesięcy",
       "hint": "Wybierz dzień, aby otworzyć jego tydzień.",
+      "touchHint": "Stuknij dzień, a potem otwórz jego tydzień.",
+      "openWeek": "Otwórz tydzień",
+      "range": "{first} – {last}",
       "caption": "Czas dzienny w ostatnich 12 miesiącach",
       "levelUpTo": "Do {hours} h",
       "levelOver": "Ponad {hours} h"
@@ -144,6 +147,7 @@
     "monthly": {
       "pageTitle": "Zestawienie miesięczne",
       "legend": "Najedź na podkreśloną wartość lub przejdź do niej klawiszem Tab, aby zobaczyć powód.",
+      "legendTouch": "Stuknij podkreśloną wartość, aby zobaczyć powód.",
       "legendInColumn": "{column}:",
       "legendUnexported": "Tego dnia brak czasu w trackerach",
       "zeroDash": "–",

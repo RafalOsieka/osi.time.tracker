@@ -84,17 +84,19 @@ const errorText = computed(
           autocomplete="current-password"
           size="lg"
           class="w-full"
-          :ui="{ trailing: 'pe-1' }"
+          :ui="{ trailing: 'pe-1 pointer-coarse:pe-0', base: 'pointer-coarse:pe-11' }"
           data-testid="password"
           :aria-invalid="showError || undefined"
           :aria-describedby="showError ? 'login-error' : undefined"
         >
+          <!-- Under a coarse pointer the eye is a 44px square the text never runs under. -->
           <template #trailing>
             <UButton
               color="neutral"
               variant="link"
               size="sm"
               :icon="passwordVisible ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+              class="pointer-coarse:size-11 pointer-coarse:justify-center"
               :aria-label="t('auth.showPassword')"
               :aria-pressed="passwordVisible"
               aria-controls="password"
