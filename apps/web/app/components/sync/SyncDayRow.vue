@@ -135,8 +135,15 @@ const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
  * text, centre on the "Link issue" pill or the comment field beside them. The narrow layout drops
  * it.
  */
-const LINE_ONE_LANE =
-  '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:block @max-[40rem]/list:min-h-0 @max-[40rem]/list:self-auto @max-[40rem]/list:pointer-coarse:min-h-0';
+const LINE_ONE_MEDIUM =
+  '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11';
+const LINE_ONE_LANE = `${LINE_ONE_MEDIUM} @max-[40rem]/list:block @max-[40rem]/list:min-h-0 @max-[40rem]/list:self-auto @max-[40rem]/list:pointer-coarse:min-h-0`;
+/**
+ * The state mark on a phone: in the chevron's lane on line 2, its 44px target (under a coarse
+ * pointer) 8px under the chevron's, which takes line 1's 44px.
+ */
+const STATE_NARROW =
+  '@max-[40rem]/list:mt-2 @max-[40rem]/list:min-h-6 @max-[40rem]/list:self-start @max-[40rem]/list:justify-start';
 const extensionActivityErrorKey = computed(() =>
   Object.values(EXTENSION_ERROR_MESSAGE_KEYS).find((key) => key === activityErrorKey),
 );
@@ -319,12 +326,7 @@ function onEditToSend() {
     :joined="expanded || hasGuidance"
     class="@max-[52rem]/list:gap-y-2 @max-[52rem]/list:py-2"
   >
-    <ColumnCell
-      :columns="columns"
-      col="expand"
-      :narrow="{ col: [1, 2], row: 1 }"
-      :class="LINE_ONE_LANE"
-    >
+    <ColumnCell :columns="columns" col="expand" :narrow="SYNC_NARROW.expand" :class="LINE_ONE_LANE">
       <!-- The Timer's toggle: a plain ghost chevron. No hover/active tile, so a row never looks
            selected while the pointer rests on it; the glyph darkens instead. -->
       <UButton
@@ -340,12 +342,13 @@ function onEditToSend() {
         @click="emit('toggle')"
       />
     </ColumnCell>
-    <!-- Centred in its wider medium column, so its target keeps 8px from the chevron's. -->
+    <!-- Centred in its wider medium column, so its target keeps 8px from the chevron's; on a
+         phone under the chevron (`STATE_NARROW`). -->
     <ColumnCell
       :columns="columns"
       col="state"
-      :narrow="{ col: [2, 3], row: 1 }"
-      :class="[LINE_ONE_LANE, '@max-[52rem]/list:justify-center @max-[40rem]/list:justify-start']"
+      :narrow="SYNC_NARROW.state"
+      :class="[LINE_ONE_MEDIUM, '@max-[52rem]/list:justify-center', STATE_NARROW]"
     >
       <!-- The state is the explanation's title and the reason its own sentence under it. Under a
            coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
@@ -402,7 +405,7 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="title"
-      :narrow="{ col: [3, 5], row: 1 }"
+      :narrow="SYNC_NARROW.title"
       :class="[LINE_ONE_LANE, '@max-[40rem]/list:-me-2']"
     >
       <!-- On a phone the Export comment ends on the Export duration field's edge, which hangs 8px
@@ -437,8 +440,9 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="issue"
-      :narrow="{ col: [3, 4], row: 2 }"
+      :narrow="SYNC_NARROW.issue"
       :medium="SYNC_MEDIUM.issue"
+      class="@max-[40rem]/list:py-2"
     >
       <!-- The issue, then the Tracker it lives in as a quiet second line: two connections of
            one type stay distinguishable, and the two lines fit the 44px row. -->
@@ -494,7 +498,7 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="activity"
-      :narrow="{ col: [3, 4], row: 3 }"
+      :narrow="SYNC_NARROW.activity"
       :medium="SYNC_MEDIUM.activity"
       :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
@@ -685,13 +689,14 @@ function onEditToSend() {
       :columns="columns"
       col="tracked"
       align="end"
-      :narrow="{ col: [4, 5], row: 2 }"
+      :narrow="SYNC_NARROW.tracked"
       :medium="SYNC_MEDIUM.tracked"
+      class="@max-[40rem]/list:self-start @max-[40rem]/list:pt-2"
     >
       <!-- Tracked time is valid local data on every row, never shown as disabled: the body tone,
-           a step below the editable export duration. -->
+           a step below the editable export duration. On a phone on the issue's first line. -->
       <span
-        class="text-sm tabular-nums text-default"
+        class="text-sm tabular-nums text-default @max-[40rem]/list:block"
         :data-testid="`remote-sync-tracked-${row.taskId}`"
       >
         {{ trackedLabel }}
@@ -701,7 +706,7 @@ function onEditToSend() {
       :columns="columns"
       col="toSend"
       align="end"
-      :narrow="{ col: [4, 5], row: 3 }"
+      :narrow="SYNC_NARROW.toSend"
       :medium="SYNC_MEDIUM.toSend"
       :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
@@ -761,7 +766,7 @@ function onEditToSend() {
         </div>
       </UTooltip>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="actions" :narrow="{ col: [5, 6], row: 1 }" />
+    <ColumnCell :columns="columns" col="actions" :narrow="SYNC_NARROW.actions" />
   </ColumnRow>
   <ColumnRow
     v-if="hasGuidance"
@@ -773,7 +778,7 @@ function onEditToSend() {
       :columns="columns"
       col="title"
       to="actions"
-      :narrow="{ col: [3, 6], row: 1 }"
+      :narrow="{ col: [2, 5], row: 1 }"
       class="text-xs text-muted"
     >
       {{ t('trackers.extensionSetupGuidance') }}

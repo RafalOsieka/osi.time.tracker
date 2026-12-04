@@ -889,6 +889,12 @@ describe('Dashboard past year', () => {
     expect(full(months.at(-1))).toBe('Dec 2026');
     expect(short(months.at(-1))).toBe('Dec');
     expect(byTestId('dashboard-past-year-hint-lead').text()).toBe('Dec 2025 – Dec 2026');
+    // Under touch on a phone, where the grid scrolls, the hint says so first.
+    const swipe = byTestId('dashboard-past-year-swipe-hint');
+    expect(swipe.text()).toBe('Swipe for earlier months.');
+    expect(swipe.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'max-sm:pointer-coarse:inline']),
+    );
     expect(byTestId('dashboard-past-year-hint-lead').classes()).toEqual(
       expect.arrayContaining(['hidden', '@max-[52rem]/heatmap:inline']),
     );

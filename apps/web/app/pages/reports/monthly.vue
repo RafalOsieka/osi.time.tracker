@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue';
 import type { TableColumn, TableProps } from '@nuxt/ui';
 import type { MonthlyReportDto } from '~~/shared/types/report';
 import type { TrackerDto } from '~~/shared/types/tracker';
@@ -253,6 +254,33 @@ const PINNED_TOTAL_FILL =
 function pinnedTd(isTotal: boolean): string {
   return isTotal ? PINNED_TOTAL_FILL : ROW_LINE;
 }
+
+/**
+ * Whether the table is wider than its card (only a phone's), so the legend says it scrolls. Measured
+ * on the table's own scroller whenever it or the table changes size.
+ */
+const timesheetTable = useTemplateRef<ComponentPublicInstance>('timesheetTable');
+const tableOverflows = ref(false);
+let tableResize: ResizeObserver | undefined;
+
+function measureTableOverflow() {
+  const scroller = timesheetTable.value?.$el;
+  tableOverflows.value =
+    scroller instanceof HTMLElement && scroller.scrollWidth > scroller.clientWidth + 1;
+}
+
+watch(timesheetTable, (table) => {
+  tableResize?.disconnect();
+  const scroller = table?.$el;
+  if (!(scroller instanceof HTMLElement) || !('ResizeObserver' in globalThis)) return;
+  tableResize = new ResizeObserver(measureTableOverflow);
+  tableResize.observe(scroller);
+  const element = scroller.querySelector('table');
+  if (element) tableResize.observe(element);
+  measureTableOverflow();
+});
+
+onBeforeUnmount(() => tableResize?.disconnect());
 
 // The totals row reads as the table's footer: a divider-weight rule, a soft neutral fill and
 // semibold label and figures.
@@ -598,6 +626,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
          value's own reason. -->
     <div v-if="!reportErrorKey && !showEmpty" class="panel overflow-hidden">
       <UTable
+        ref="timesheetTable"
         :data="rows"
         :columns="columns"
         :meta="tableMeta"
@@ -609,7 +638,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         class="w-full"
       />
       <div
-        class="grid gap-0.5 border-t border-default px-4 py-3 text-caption text-muted"
+        class="grid gap-0.5 border-t border-default px-4 py-3 text-caption text-muted max-sm:text-balance"
         data-testid="reports-monthly-legend"
       >
         <!-- On a phone each key takes its own line, its text hanging after the sample. -->
@@ -646,6 +675,14 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         </p>
         <p class="m-0 hidden pointer-coarse:block" data-testid="reports-monthly-legend-hint-touch">
           {{ t('reports.monthly.legendTouch') }}
+        </p>
+        <!-- Under touch on a phone, when the table runs past its card. -->
+        <p
+          v-if="tableOverflows"
+          class="m-0 hidden max-sm:pointer-coarse:block"
+          data-testid="reports-monthly-legend-swipe"
+        >
+          {{ t('reports.monthly.legendSwipe') }}
         </p>
       </div>
     </div>

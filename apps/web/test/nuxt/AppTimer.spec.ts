@@ -623,16 +623,25 @@ describe('AppTimer', () => {
   });
 
   describe('on a phone', () => {
-    it('puts a running Project on a second line under the Task, Stop beside both', async () => {
+    it('gives the Task line 1 and puts the Project and elapsed time on line 2, Stop beside both', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
 
       const pill = wrapper.get('[data-testid="app-timer"]');
-      // The two 44px lines meet without a gap, and the elapsed time hugs its figures.
+      // The two 44px lines stand 8px apart; Stop is as far in from the end as the dot from the start.
       expect(pill.classes()).toEqual(
-        expect.arrayContaining(['max-sm:grid', 'max-sm:gap-y-0', 'max-sm:rounded-3xl', 'sm:flex']),
+        expect.arrayContaining([
+          'max-sm:grid',
+          'max-sm:gap-y-2',
+          'max-sm:pe-4',
+          'max-sm:rounded-3xl',
+          'sm:flex',
+        ]),
       );
-      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toContain('max-sm:min-w-0');
+      // The elapsed time hugs its figures at line 2's end, under the Task's end.
+      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toEqual(
+        expect.arrayContaining(['max-sm:row-start-2', 'max-sm:min-w-0', 'max-sm:justify-self-end']),
+      );
       const chip = wrapper.get('[data-testid="timer-project-chip"]');
       // The second line replaces the " · " before the Project.
       expect(chip.classes()).toEqual(

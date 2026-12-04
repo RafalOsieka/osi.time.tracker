@@ -12,3 +12,20 @@ export const SYNC_MEDIUM = {
   tracked: { col: [6, 7], row: 2 },
   toSend: { col: [7, 8], row: 2 },
 } as const satisfies Record<string, CellPlacement>;
+
+/**
+ * Remote sync's narrow layout (a phone) on its four narrow tracks (the chevron, the text, the
+ * durations, the actions): line 1 the chevron and the Export comment across to the durations'
+ * edge; line 2 the state mark under the chevron, the issue, then Tracked time; line 3 the
+ * Activity, then the Export duration. The caption band above the rows takes the same places.
+ */
+export const SYNC_NARROW = {
+  expand: { col: [1, 2], row: 1 },
+  state: { col: [1, 2], row: 2 },
+  title: { col: [2, 4], row: 1 },
+  issue: { col: [2, 3], row: 2 },
+  activity: { col: [2, 3], row: 3 },
+  tracked: { col: [3, 4], row: 2 },
+  toSend: { col: [3, 4], row: 3 },
+  actions: { col: [4, 5], row: 1 },
+} as const satisfies Record<string, CellPlacement>;

@@ -176,9 +176,11 @@ const shown = computed(() =>
               :class="{ 'bg-elevated': index === shownIndex }"
               data-testid="dashboard-chart-column"
             >
+              <!-- On a phone a day's bar leaves 3px to the next and its segments 1px apart, so a
+                   day reads as one column. -->
               <div class="flex h-56 w-full items-end justify-center" aria-hidden="true">
                 <div
-                  class="flex w-[70%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm"
+                  class="flex w-[70%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm max-sm:w-[calc(100%-0.1875rem)] max-sm:gap-px"
                   :style="{ height: `${(column.totalSeconds / scale.topSeconds) * 100}%` }"
                 >
                   <div

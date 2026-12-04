@@ -176,11 +176,11 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
         class: {
           // Fixed widths (the table is fixed-layout): two 32px icons plus the cell padding; under
           // a coarse pointer two 44px targets 8px apart.
-          th: 'w-28 pointer-coarse:w-32 text-end max-sm:pointer-coarse:w-28',
+          th: 'w-28 pointer-coarse:w-32 text-end max-sm:pointer-coarse:w-30',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px). On a phone the
-          // start inset is 8px, the two 44px targets filling the rest.
-          td: 'whitespace-nowrap py-1.5 pe-2 text-end max-sm:ps-2',
+          // start inset is 8px and the last target ends on the card's 16px inset.
+          td: 'whitespace-nowrap py-1.5 pe-2 text-end max-sm:ps-2 max-sm:pe-4',
         },
       },
       cell: ({ row }) =>

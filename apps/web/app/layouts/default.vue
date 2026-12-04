@@ -99,7 +99,8 @@ onMounted(() => {
       <template #header>
         <!--
           Center is `hidden lg:flex` in Nuxt UI by default; override so the timer stays
-          visible at every breakpoint. Mobile toggle is lg:hidden; desktop collapse is
+          visible at every breakpoint. On a phone the pill starts 12px after the menu button's
+          target and ends on the 16px gutter. Mobile toggle is lg:hidden; desktop collapse is
           hidden lg:flex (via UDashboardSidebarCollapse theme).
         -->
         <UDashboardNavbar
@@ -107,7 +108,7 @@ onMounted(() => {
           :toggle="navbarToggle"
           :ui="{
             root: 'relative z-20 min-h-(--ui-header-height) h-auto bg-(--app-canvas) py-2 max-sm:gap-0',
-            center: 'flex flex-1 min-w-0 px-2 max-sm:pe-0',
+            center: 'flex flex-1 min-w-0 px-2 max-sm:ps-3 max-sm:pe-0',
             left: 'flex items-center gap-1.5 shrink-0',
             right: 'flex items-center shrink-0 gap-1.5',
           }"

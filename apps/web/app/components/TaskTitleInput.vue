@@ -45,7 +45,7 @@ const {
   strong?: boolean;
   /**
    * Below `sm`, a bare field with a Project lays its parts out on the caller's grid (the top bar's
-   * two-line pill): the text in column 2 of line 1, the Project under it on line 2, no separator.
+   * two-line pill): the text across line 1, the Project under it on line 2, no separator.
    */
   stacked?: boolean;
 }>();
@@ -254,7 +254,7 @@ const onTwoLines = computed(() => bare && stacked && !!project.value);
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  // On two lines the text runs to the field's end, the elapsed time 8px after it.
+  // On two lines the text runs to the field's end, 8px before Stop.
   base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''} ${onTwoLines.value ? 'max-sm:pe-0' : ''}`,
   content: 'min-w-80',
 }));
@@ -335,7 +335,7 @@ defineExpose({ resolveCommit, openProjectList });
     <div
       :class="[
         bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents',
-        onTwoLines && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:grid-cols-[minmax(0,1fr)]',
+        onTwoLines && 'max-sm:col-[2/4] max-sm:row-start-1 max-sm:grid-cols-[minmax(0,1fr)]',
       ]"
     >
       <span
@@ -372,12 +372,13 @@ defineExpose({ resolveCommit, openProjectList });
       />
     </div>
     <!-- When the bar is short of room the Project truncates before the Task does. On two lines
-         it starts under the Task's text and runs to the elapsed time's end. -->
+         it starts under the Task's text, the elapsed time after it. -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
       :class="
-        onTwoLines && 'max-sm:col-[2/4] max-sm:row-start-2 max-sm:ms-2.5 max-sm:justify-self-start'
+        onTwoLines &&
+        'max-sm:col-start-2 max-sm:row-start-2 max-sm:ms-2.5 max-sm:justify-self-stretch'
       "
       plain
       :own-line="onTwoLines"

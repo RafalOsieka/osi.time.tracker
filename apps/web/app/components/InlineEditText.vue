@@ -51,9 +51,12 @@ const editUi = computed(() =>
   framed ? { ...slotInputUi, base: `${slotInputUi.base} ${FRAME}` } : slotInputUi,
 );
 // `displayClass` goes on the input itself: UInput sets its own text color there.
-/** The wrapping copy's text: the input's size, a line of 20px, inset like the input's text. */
+/**
+ * The wrapping copy's text: the input's size, a line of 20px, inset like the input's text, and
+ * set at the bottom of its lane, so a one-line name sits right above the row's second line.
+ */
 const WRAP_COPY =
-  'pointer-events-none hidden min-h-6 items-center px-2 py-0.5 text-sm/5 pointer-coarse:min-h-11 @max-[40rem]/list:flex';
+  'pointer-events-none hidden min-h-6 items-end px-2 py-0.5 text-sm/5 pointer-coarse:min-h-11 @max-[40rem]/list:flex';
 const WRAP_INPUT = '@max-[40rem]/list:absolute @max-[40rem]/list:inset-0';
 const displayUi = computed(() => ({
   ...slotInputUi,

@@ -217,8 +217,18 @@ async function unlinkRemoteIssue() {
 </script>
 
 <template>
+  <!--
+    On a phone the row's two lines keep their 44px lanes, but line 1 sits at the bottom of its lane
+    (the chevron, the count, the name's last line, the duration and the action together) and line 2
+    at the top of its own, so the name and its Project line read as one block in every row.
+  -->
   <ColumnRow :data-testid="`timer-group-${group.key}`" :joined="expanded">
-    <ColumnCell :columns="columns" col="toggle" :narrow="{ col: [1, 2], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="toggle"
+      :narrow="{ col: [1, 2], row: 1 }"
+      class="@max-[40rem]/list:self-end"
+    >
       <UTooltip
         :text="expanded ? t('timerView.collapseLabel') : t('timerView.expandLabel')"
         :content="{ side: 'top' }"
@@ -237,14 +247,20 @@ async function unlinkRemoteIssue() {
         />
       </UTooltip>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="count" :narrow="{ col: [2, 3], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="count"
+      :narrow="{ col: [2, 3], row: 1 }"
+      class="@max-[40rem]/list:self-end @max-[40rem]/list:pb-1"
+    >
       <!--
         Small muted figures, no box: the count is context, not a control. A single entry shows none,
-        and the toggle's name says the count, so the figure is hidden from assistive technology.
+        and the toggle's name says the count, so the figure is hidden from assistive technology. On a
+        phone it starts on its lane's edge, the edge the expanded entries' times start on.
       -->
       <span
         v-if="entryCount > 1"
-        class="block w-5 text-center text-xs tabular-nums text-muted"
+        class="block w-5 text-center text-xs tabular-nums text-muted @max-[40rem]/list:text-start"
         aria-hidden="true"
         :data-testid="`timer-group-count-${group.key}`"
       >
@@ -272,11 +288,13 @@ async function unlinkRemoteIssue() {
       On a phone the Project and the issue share line 2, from the Task name's start to the
       duration's end: the Project as wide as its name, truncating only when the line is full, then
       the issue. The gap keeps their 44px targets 8px apart (the issue's hit area reaches a few px
-      past its key). Elsewhere the wrapper is not drawn and both stay in their columns.
+      past its key), and under a coarse pointer the issue's control is its own 44px box, its text
+      at the top like the Project's. Elsewhere the wrapper is not drawn and both stay in their
+      columns.
     -->
     <div
       role="none"
-      class="contents @max-[40rem]/list:col-[3/5] @max-[40rem]/list:row-2 @max-[40rem]/list:flex @max-[40rem]/list:min-w-0 @max-[40rem]/list:items-center @max-[40rem]/list:gap-3"
+      class="contents @max-[40rem]/list:col-[3/5] @max-[40rem]/list:row-2 @max-[40rem]/list:flex @max-[40rem]/list:min-w-0 @max-[40rem]/list:items-start @max-[40rem]/list:gap-3"
     >
       <ColumnCell :columns="columns" col="project" :narrow="{ col: [3, 4], row: 2 }">
         <div class="min-w-0">
@@ -291,7 +309,7 @@ async function unlinkRemoteIssue() {
                 color="neutral"
                 size="xs"
                 disabled
-                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11 disabled:opacity-40"
+                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11 disabled:opacity-40 @max-[40rem]/list:items-start"
                 :label="projectDisplayValue"
                 :aria-label="t('timerView.projectRequiresTitle')"
                 :data-testid="`timer-group-project-${group.key}`"
@@ -310,7 +328,7 @@ async function unlinkRemoteIssue() {
                 variant="ghost"
                 color="neutral"
                 size="xs"
-                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11"
+                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11 @max-[40rem]/list:items-start"
                 :label="projectDisplayValue"
                 :aria-label="t('timerView.editor.projectLabel')"
                 :data-testid="`timer-group-project-${group.key}`"
@@ -353,7 +371,7 @@ async function unlinkRemoteIssue() {
         :columns="columns"
         col="issue"
         :narrow="{ col: [4, 5], row: 2 }"
-        class="@max-[40rem]/list:shrink-0"
+        class="@max-[40rem]/list:shrink-0 @max-[40rem]/list:pointer-coarse:[&>span>[data-slot=base]]:h-11 @max-[40rem]/list:pointer-coarse:[&>span>[data-slot=base]]:items-start"
       >
         <RemoteIssuePicker
           v-if="showRemoteIssueControl"
@@ -379,7 +397,7 @@ async function unlinkRemoteIssue() {
         <UTooltip v-else :text="remoteIssueUnavailableLabel" :content="{ side: 'top' }">
           <span
             tabindex="0"
-            class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary @max-[40rem]/list:items-center @max-[40rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:pointer-coarse:min-w-11"
+            class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary @max-[40rem]/list:items-start @max-[40rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:pointer-coarse:min-w-11 @max-[40rem]/list:pointer-coarse:pt-1"
             :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
           >
             <span aria-hidden="true">{{ t('timerView.remoteIssue.none') }}</span>
@@ -389,7 +407,13 @@ async function unlinkRemoteIssue() {
       </ColumnCell>
     </div>
 
-    <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [4, 5], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="duration"
+      align="end"
+      :narrow="{ col: [4, 5], row: 1 }"
+      class="@max-[40rem]/list:self-end @max-[40rem]/list:pb-0.5"
+    >
       <!-- Neutral on the running group too: emerald marks only the running entry and Stop. -->
       <span
         ref="durationCell"
@@ -404,7 +428,7 @@ async function unlinkRemoteIssue() {
       :columns="columns"
       col="action"
       :narrow="{ col: [5, 6], row: 1 }"
-      class="flex justify-center"
+      class="flex justify-center @max-[40rem]/list:-mb-1 @max-[40rem]/list:self-end"
     >
       <!--
         A 32px round action: continue is a quiet neutral ghost icon that turns primary on hover and

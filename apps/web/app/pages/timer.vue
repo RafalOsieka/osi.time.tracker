@@ -18,10 +18,11 @@ const columns = computed(
     ] as const satisfies readonly ColumnDefinition[],
 );
 /**
- * Narrow layout: toggle, count, text, duration, action. A group's Task name runs from the count to
- * the duration; its second line (Project, then the issue) runs on to the duration's end.
+ * Narrow layout: toggle, count, text, duration, action. The duration is as wide as its figures, so
+ * a group's Task name runs to 8px before them; its second line (Project, then the issue) runs on
+ * to the duration's end.
  */
-const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 4.5rem max(2rem,var(--touch-target-min))';
+const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) auto max(2rem,var(--touch-target-min))';
 usePageTitle(() => t('timerView.pageTitle'));
 const { running, elapsedSeconds, start, stop, fetchRunning } = useTimer();
 const { effective } = useProfile();
@@ -383,7 +384,7 @@ async function onEntryDeleted() {
           <ColumnRow
             kind="heading"
             :data-testid="`timer-day-${day.dayKey}`"
-            class="pb-2 font-semibold text-highlighted"
+            class="pb-2 font-semibold text-highlighted @max-[40rem]/list:pb-3"
             :class="dayIndex === 0 ? 'pt-1' : 'pt-6 @max-[40rem]/list:pt-5'"
           >
             <ColumnCell
@@ -403,7 +404,8 @@ async function onEntryDeleted() {
               </h2>
               <!--
                 A quiet link-style action, not a chip (chips only display), at 14px and at the end of
-                the cell, so every day puts it in the same place, right before the day total.
+                the cell, so every day puts it in the same place, right before the day total. On a
+                phone the heading keeps 12px under it, so its 44px target ends above the day's card.
               -->
               <UButton
                 :to="`/sync/${day.dayKey}`"

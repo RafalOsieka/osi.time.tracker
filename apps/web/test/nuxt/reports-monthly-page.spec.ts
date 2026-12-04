@@ -256,6 +256,32 @@ describe('monthly report page remote hours', () => {
     expect(trackedCell?.classList.contains('max-sm:border-e')).toBe(true);
   });
 
+  it('says the table scrolls only when it is wider than its card', async () => {
+    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
+    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    const fits = await mountLoadedMonth();
+    expect(fits.find('[data-testid="reports-monthly-legend-swipe"]').exists()).toBe(false);
+    fits.unmount();
+
+    const scrollWidth = vi
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.slot === 'root' ? 720 : 0;
+      });
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(358);
+    try {
+      const wide = await mountLoadedMonth();
+      const swipe = wide.get('[data-testid="reports-monthly-legend-swipe"]');
+      expect(swipe.text()).toBe('reports.monthly.legendSwipe');
+      expect(swipe.classes()).toEqual(
+        expect.arrayContaining(['hidden', 'max-sm:pointer-coarse:block']),
+      );
+    } finally {
+      scrollWidth.mockRestore();
+      clientWidth.mockRestore();
+    }
+  });
+
   it("shows a day row's unflagged zero as a dash and keeps the Total row's 0:00", async () => {
     harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
     adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });

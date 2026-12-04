@@ -129,11 +129,11 @@ const exportDialogOpen = ref(false);
 const reconciling = ref(false);
 
 /**
- * Narrow layout: expand, state, text, durations, actions. The durations column is as wide as its
- * values, so lines 2 and 3 give the issue and the Activity the rest; the actions column holds a
- * 44px target under a coarse pointer.
+ * Narrow layout (`SYNC_NARROW`): the chevron (and the state mark under it), the text, the durations,
+ * the actions. The durations column is as wide as its values, so lines 2 and 3 give the issue and
+ * the Activity the rest; the actions column holds a 44px target under a coarse pointer.
  */
-const narrowColumns = '1.5rem 1.5rem minmax(0,1fr) auto max(1.75rem,var(--touch-target-min))';
+const narrowColumns = '1.5rem minmax(0,1fr) auto max(1.75rem,var(--touch-target-min))';
 /**
  * The medium layout (a tablet): each Task takes two lines on the same columns. Line 1 the chevron,
  * the state, a wide Export comment and the Issue across to the Export duration's edge; line 2,
@@ -163,18 +163,21 @@ const columns = computed(
         track: { fr: 1, min: '8rem' },
         header: t('remoteSync.columns.title'),
         medium: { track: { fr: 2, min: '10rem' } },
+        narrowHeader: SYNC_NARROW.title,
       },
       {
         key: 'issue',
         track: { fr: 1.12, min: '6rem' },
         header: t('remoteSync.columns.issue'),
         medium: { track: { fr: 1, min: '4rem' }, header: SYNC_MEDIUM.issue },
+        narrowHeader: SYNC_NARROW.issue,
       },
       {
         key: 'activity',
         track: { fr: 0.5, min: '10rem' },
         header: t('remoteSync.columns.activity'),
         medium: { track: '0rem', header: SYNC_MEDIUM.activity },
+        narrowHeader: SYNC_NARROW.activity,
       },
       // Tracked time fits its header; the Export duration column is wider than its header by
       // the list's 24px gutter less the 12px column gap, so the two end-aligned headers stand
@@ -185,6 +188,7 @@ const columns = computed(
         header: t('remoteSync.columns.tracked'),
         align: 'end',
         medium: { header: SYNC_MEDIUM.tracked },
+        narrowHeader: SYNC_NARROW.tracked,
       },
       {
         key: 'toSend',
@@ -192,6 +196,7 @@ const columns = computed(
         header: t('remoteSync.columns.toSend'),
         align: 'end',
         medium: { header: SYNC_MEDIUM.toSend },
+        narrowHeader: SYNC_NARROW.toSend,
       },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
       // 8px end inset, so the tile never sits flush on the inset's edge; under a coarse pointer
@@ -753,10 +758,11 @@ const readyToSendSeconds = computed(() =>
  * One fact of the In trackers forecast, never broken, behind its "·" separator: a 15px box with
  * the dot centred, the width of the app's padded separator (6px each side of the dot), so the line
  * can be pulled out by exactly one separator (`-ms-3.75`). On a phone's half-width card each fact
- * takes a line of its own, without the separator, and wraps only when it is wider than the card.
+ * takes a line of its own, without the separator, and wraps only when it is wider than the card,
+ * its wrapped words hanging 12px in.
  */
 const FORECAST_FACT =
-  "whitespace-nowrap before:inline-block before:w-3.75 before:text-center before:text-dimmed before:content-['·'] max-sm:block max-sm:whitespace-normal max-sm:before:hidden";
+  "whitespace-nowrap before:inline-block before:w-3.75 before:text-center before:text-dimmed before:content-['·'] max-sm:block max-sm:ps-3 max-sm:-indent-3 max-sm:whitespace-normal max-sm:before:hidden";
 
 function trackedSecondsFor(row: RemoteSyncDayRowDto): number {
   return selectedSecondsFor(row);
@@ -1198,7 +1204,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
                 {{ t('remoteSync.inTrackerToSend') }}
               </span>
               <template v-if="awaitingActivitySeconds > 0">
-                <wbr />
+                <wbr class="max-sm:hidden" />
                 <span :class="FORECAST_FACT">
                   <span class="tabular-nums">
                     {{ formatReportDuration(awaitingActivitySeconds) }}
@@ -1207,7 +1213,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
                 </span>
               </template>
               <template v-if="inTrackerSummary.toSendSeconds > 0">
-                <wbr />
+                <wbr class="max-sm:hidden" />
                 <span :class="FORECAST_FACT">
                   <span class="tabular-nums">
                     {{ formatReportDuration(inTrackerSummary.totalSeconds) }}
@@ -1343,7 +1349,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         <ColumnCell
           :columns="columns"
           col="title"
-          :narrow="{ col: [3, 4], row: 1 }"
+          :narrow="{ col: [2, 3], row: 1 }"
           class="truncate text-sm font-medium text-muted"
         >
           {{ t('remoteSync.untitledBucketLabel') }}
@@ -1351,7 +1357,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         <ColumnCell
           :columns="columns"
           col="tracked"
-          :narrow="{ col: [4, 5], row: 1 }"
+          :narrow="{ col: [3, 4], row: 1 }"
           align="end"
           class="text-sm tabular-nums text-muted"
           data-testid="remote-sync-untitled-duration"

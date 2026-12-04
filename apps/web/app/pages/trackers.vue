@@ -166,10 +166,10 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
       // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
       // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
-      // On a phone the cell holds the whole row's text: the name (wrapping before it truncates)
-      // and address, then the Tracker type and access joined by " · " (running on under Edit and
-      // Delete), then the "Import history" pill 8px below, the other columns folded away. The address's target is then 44px tall
-      // around its own line, clear of the pill.
+      // On a phone the cell holds the whole row's text, the other columns folded away: the name
+      // (wrapping before it truncates); 12px under it, clear of Edit and Delete, the Tracker type
+      // and access joined by " · " (running on under them); the address, its 44px target its own
+      // box, bordering no other text; then the "Import history" pill 8px below.
       cell: ({ row }) =>
         h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
@@ -189,7 +189,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 target: '_blank',
                 external: true,
                 class:
-                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 max-sm:pointer-coarse:relative max-sm:pointer-coarse:after:top-1/2 max-sm:pointer-coarse:after:bottom-auto max-sm:pointer-coarse:after:h-11 max-sm:pointer-coarse:after:-translate-y-1/2 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 max-sm:order-2 max-sm:mt-1 max-sm:pointer-coarse:relative max-sm:pointer-coarse:min-h-11 max-sm:pointer-coarse:after:top-1/2 max-sm:pointer-coarse:after:bottom-auto max-sm:pointer-coarse:after:h-11 max-sm:pointer-coarse:after:-translate-y-1/2 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
                 'data-testid': `tracker-address-${row.original.id}`,
               },
               () => [
@@ -204,12 +204,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
             // The type and the access as wrapping items shifted 16px past a clipping edge, the
             // " · " in the access's start inset, as on Projects: a line break drops the separator.
             // The line runs on under Edit and Delete (they stand on line 1), to the card's inset,
-            // so the two usually share one line.
+            // so the two usually share one line. On a phone it follows the name (`order`).
             h(
               'span',
               {
                 class:
-                  'mt-1 hidden overflow-hidden max-sm:block max-sm:-me-21 max-sm:pointer-coarse:-me-28',
+                  'hidden overflow-hidden max-sm:order-1 max-sm:mt-3 max-sm:block max-sm:-me-23 max-sm:pointer-coarse:-me-30',
               },
               [
                 h(
@@ -237,7 +237,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 ),
               ],
             ),
-            h('span', { class: 'mt-2 hidden max-sm:block' }, [importPill(row.original)]),
+            h('span', { class: 'mt-2 hidden max-sm:order-3 max-sm:block' }, [
+              importPill(row.original),
+            ]),
           ]),
         ]),
       // Below `lg` the column takes the room the Tracker URL column leaves, and its caption sits
@@ -355,12 +357,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
           // goes to the Tracker URL column. Below `lg` 40px more, so Tracker type sits nearer the
           // names and the pill stands further from Access.
-          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 max-sm:w-21 max-sm:pointer-coarse:w-28 text-end',
+          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 max-sm:w-23 max-sm:pointer-coarse:w-30 text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
           // inset gives the pill a 24px gutter after Access. On a phone Edit and Delete alone, on
           // the name's line (the pill is the Name cell's last line).
-          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end max-sm:align-top max-sm:pointer-coarse:pt-2',
+          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end max-sm:align-top max-sm:pe-4 max-sm:pointer-coarse:pt-2',
         },
       },
       cell: ({ row }) => {

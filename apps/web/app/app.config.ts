@@ -124,7 +124,13 @@ export default defineAppConfig({
         },
       ],
     },
-    formField,
+    // On a phone a help or description line wraps balanced, never leaving a word alone.
+    formField: {
+      slots: {
+        help: `${formField.slots.help} max-sm:text-balance`,
+        description: `${formField.slots.description} max-sm:text-balance`,
+      },
+    },
     popover,
     tooltip,
     dropdownMenu: {

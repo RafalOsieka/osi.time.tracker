@@ -28,6 +28,7 @@ const {
   narrowColumnLabels = undefined,
   narrowHintLead = undefined,
   touchHint = undefined,
+  swipeHint = undefined,
   activateLabel = undefined,
   activatable = false,
   startAtEnd = false,
@@ -40,6 +41,8 @@ const {
   hint: string;
   /** The hint under a coarse pointer, when it differs (both render; CSS shows one). */
   touchHint?: string;
+  /** Leads the touch hint on a phone, where the grid scrolls: how to see the rest of it. */
+  swipeHint?: string;
   /** The action of an activatable cell's popover under a coarse pointer. */
   activateLabel?: string;
   /** The grid's accessible name. */
@@ -195,12 +198,13 @@ function keepLabel(element: Element | ComponentPublicInstance | null, index: num
   }
 }
 
-onMounted(() => {
-  const root = scroller.value;
-  if (!root || !startAtEnd || !('IntersectionObserver' in globalThis)) return;
+/** The pinned row labels and their gap, which cover the scrolling grid's start edge, in px. */
+function pinnedWidthPx(): number {
   const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-  // The pinned row labels and their gap cover the grid's start edge.
-  const pinnedPx = Math.round((LABEL_REM + GAP_REM) * remPx);
+  return (LABEL_REM + GAP_REM) * remPx;
+}
+
+function observeLabels(root: HTMLElement): void {
   labelObserver = new IntersectionObserver(
     (entries) => {
       const next = new Set(cutLabels.value);
@@ -214,13 +218,60 @@ onMounted(() => {
       }
       cutLabels.value = next;
     },
-    { root, rootMargin: `0px 0px 0px -${pinnedPx}px`, threshold: LABEL_THRESHOLDS },
+    {
+      root,
+      rootMargin: `0px 0px 0px -${Math.round(pinnedWidthPx())}px`,
+      threshold: LABEL_THRESHOLDS,
+    },
   );
   for (const element of labelElements.values()) labelObserver.observe(element);
-});
+}
+
+/**
+ * The scrolling grid rests at its end, which can leave a sliver of a week under the pinned labels
+ * (a phone). It then rests that sliver further on, so the first week in view is whole, starting on
+ * the pinned column's edge; the last week keeps that much room after it.
+ */
+const cellsBox = useTemplateRef<HTMLElement>('cellsBox');
+const restShiftPx = ref(0);
+
+async function alignRestingWeek(): Promise<void> {
+  restShiftPx.value = 0;
+  await nextTick();
+  const root = scroller.value;
+  const firstRow = cellsBox.value?.querySelector('[role="row"]');
+  if (!root || !firstRow || root.scrollWidth <= root.clientWidth + 1) return;
+  const edge = root.getBoundingClientRect().left + pinnedWidthPx();
+  const gapPx = Number.parseFloat(getComputedStyle(firstRow).columnGap) || 0;
+  // The row's first child is its pinned label.
+  const cut = [...firstRow.children]
+    .slice(1)
+    .map((cell) => cell.getBoundingClientRect())
+    .find((box) => box.left < edge - 0.5 && box.right > edge + 0.5);
+  if (cut) restShiftPx.value = cut.right - edge + gapPx;
+}
+
+let restResize: ResizeObserver | undefined;
+
+watch(
+  scroller,
+  (root) => {
+    labelObserver?.disconnect();
+    restResize?.disconnect();
+    if (!root || !startAtEnd) return;
+    if ('IntersectionObserver' in globalThis) observeLabels(root);
+    if ('ResizeObserver' in globalThis) {
+      restResize = new ResizeObserver(() => void alignRestingWeek());
+      restResize.observe(root);
+    }
+    void alignRestingWeek();
+  },
+  { flush: 'post' },
+);
 
 onBeforeUnmount(() => {
   labelObserver?.disconnect();
+  restResize?.disconnect();
 });
 
 function activate(index: number | null): void {
@@ -321,7 +372,7 @@ function onKeydown(event: KeyboardEvent): void {
              rendering never shows the wrong one. -->
         <p
           :id="`${id}-hint`"
-          class="m-0 text-sm text-pretty text-muted"
+          class="m-0 text-sm text-pretty text-muted max-sm:text-balance"
           :data-testid="`${id}-hint`"
         >
           <!-- On a phone the range takes its own line, the instruction under it. -->
@@ -333,6 +384,13 @@ function onKeydown(event: KeyboardEvent): void {
             {{ narrowHintLead }}
           </span>
           <span :class="touchHint && 'pointer-coarse:hidden'">{{ hint }}</span>
+          <span
+            v-if="swipeHint"
+            class="me-1 hidden max-sm:pointer-coarse:inline"
+            :data-testid="`${id}-swipe-hint`"
+          >
+            {{ swipeHint }}
+          </span>
           <span
             v-if="touchHint"
             class="hidden pointer-coarse:inline"
@@ -357,7 +415,11 @@ function onKeydown(event: KeyboardEvent): void {
         :class="{ 'flex flex-row-reverse': startAtEnd }"
         :data-testid="`${id}-scroll`"
       >
-        <div class="grid grow gap-0.75" :style="{ minWidth }">
+        <div
+          ref="cellsBox"
+          class="grid grow gap-0.75"
+          :style="{ minWidth, marginInlineEnd: restShiftPx ? `${restShiftPx}px` : undefined }"
+        >
           <div
             class="grid h-4 gap-0.75 text-xs text-muted"
             :style="columns"
@@ -450,8 +512,9 @@ function onKeydown(event: KeyboardEvent): void {
           </div>
         </div>
       </div>
+      <!-- On a phone the five levels wrap three and two, on three columns. -->
       <ul
-        class="m-0 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted"
+        class="m-0 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted max-sm:grid max-sm:grid-cols-[repeat(3,max-content)]"
         :aria-label="t('dashboard.heatmap.legend')"
         :data-testid="`${id}-legend`"
       >

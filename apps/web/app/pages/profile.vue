@@ -100,7 +100,7 @@ function onTimezoneChange(value: string | undefined) {
   <div data-testid="page-profile" class="space-y-6">
     <PageHeader :title="t('profile.title')">
       <template #subtitle>
-        <p class="m-0 text-sm text-muted" data-testid="profile-changes-note">
+        <p class="m-0 text-sm text-muted max-sm:text-balance" data-testid="profile-changes-note">
           {{ t('profile.changesNote') }}
         </p>
       </template>
@@ -115,9 +115,11 @@ function onTimezoneChange(value: string | undefined) {
           <h2 id="profile-account-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.account') }}
           </h2>
-          <p class="m-0 text-sm text-pretty text-muted">{{ t('profile.accountDescription') }}</p>
+          <p class="m-0 text-sm text-pretty text-muted max-sm:text-balance">
+            {{ t('profile.accountDescription') }}
+          </p>
         </div>
-        <UCard :ui="{ body: 'grid gap-5 p-6 sm:p-6' }">
+        <UCard :ui="{ body: 'grid gap-5 p-6 max-sm:p-4 sm:p-6' }">
           <UFormField
             :label="t('profile.displayName')"
             name="displayName"
@@ -181,11 +183,11 @@ function onTimezoneChange(value: string | undefined) {
           <h2 id="profile-preferences-heading" class="m-0 text-base font-semibold text-highlighted">
             {{ t('profile.preferences') }}
           </h2>
-          <p class="m-0 text-sm text-pretty text-muted">
+          <p class="m-0 text-sm text-pretty text-muted max-sm:text-balance">
             {{ t('profile.preferencesDescription') }}
           </p>
         </div>
-        <UCard :ui="{ body: 'grid gap-5 p-6 sm:p-6' }">
+        <UCard :ui="{ body: 'grid gap-5 p-6 max-sm:p-4 sm:p-6' }">
           <UFormField
             :label="t('profile.timezone')"
             :help="t('profile.timezoneHelp')"

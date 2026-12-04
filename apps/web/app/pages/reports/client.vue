@@ -596,7 +596,9 @@ async function onExport() {
           <h2 id="client-report-preview-title" class="m-0 text-base font-semibold text-highlighted">
             {{ t('clientReport.previewTitle') }}
           </h2>
-          <p class="col-span-2 m-0 text-sm text-muted lg:col-span-1 lg:col-start-2">
+          <p
+            class="col-span-2 m-0 text-sm text-muted max-sm:text-balance lg:col-span-1 lg:col-start-2"
+          >
             {{ t('clientReport.previewDescription') }}
           </p>
         </div>

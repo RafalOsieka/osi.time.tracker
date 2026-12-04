@@ -17,6 +17,12 @@ export type ColumnDefinition<Key extends string = string> = {
    */
   medium?: { track?: ColumnTrack; header?: CellPlacement };
   /**
+   * Where the column's caption sits below 40rem of list width, on the `narrow` tracks: a list
+   * with any shows a caption band whose lines mirror its rows' lines; a list with none keeps its
+   * captions for screen readers only there.
+   */
+  narrowHeader?: CellPlacement;
+  /**
    * The column holds a finger's target (a row's trailing action): under a coarse pointer its
    * track is at least 44px (`--touch-target-min`, `main.css`), in every layout.
    */
