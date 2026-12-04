@@ -114,6 +114,20 @@ A themed tooltip SHALL be shown when a control has no visible text label (its te
 - **WHEN** displayed text fits entirely in its slot
 - **THEN** the control SHALL NOT show an overflow tooltip
 
+### Requirement: Explanations open on tap under a coarse pointer
+
+An explanation a page depends on SHALL NOT be reachable only by hover. Under a coarse pointer, which cannot hover, a tap on the value, glyph or grid cell SHALL open it in a popover anchored to it, closed by a tap outside: a flagged timesheet value and its legend samples (`tracking-reports`), a Dashboard heatmap's day or hour (`tracking-dashboard`), and a Remote Sync row's state and activity error icons (`remote-sync-review`). A fine pointer SHALL keep the hover and focus tooltip. Copy that names an input SHALL name the one in use.
+
+#### Scenario: Tap opens the explanation
+
+- **WHEN**, under a coarse pointer, the user taps a flagged value on the monthly timesheet
+- **THEN** its reason SHALL open in a popover beside it, and a tap outside SHALL close it
+
+#### Scenario: Copy follows the pointer
+
+- **WHEN** a line tells the user how to reach an explanation, such as the timesheet legend
+- **THEN** it SHALL speak of hovering or Tab with a fine pointer and of tapping under a coarse pointer, already in the first render from the server
+
 ### Requirement: Triggers show that their overlay is open
 
 A control that opens a popover, menu or dialog SHALL show a pressed state while that overlay is open, so the user can tell which control it belongs to. A popover or menu trigger SHALL also expose whether it is open through `aria-expanded`. Closing the overlay SHALL return the control to its resting state.

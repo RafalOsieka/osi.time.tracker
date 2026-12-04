@@ -176,7 +176,7 @@ After successful fetches the table SHALL flag the duration itself, not via a sta
 
 ### Requirement: Flagged and zero duration styling
 
-A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-accessibility`), and a themed hover and focus tooltip giving the reason (`ui-accessibility`). A Direct flag SHALL use the neutral look (body color and weight); every other flag, the warning look (warning-colored **semibold**). An unflagged zero SHALL read as a muted "–" in a day row, exposed to screen readers as `0:00`, and as a dimmed `0:00` in the totals row. The table SHALL NOT have an attention column.
+A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-accessibility`), and explain its reason: with a fine pointer in a themed tooltip on hover and keyboard focus, under a coarse pointer in a small popover that a tap anywhere in its cell opens, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). A Direct flag SHALL use the neutral look (body color and weight); every other flag, the warning look (warning-colored **semibold**). An unflagged zero SHALL read as a muted "–" in a day row, exposed to screen readers as `0:00`, and as a dimmed `0:00` in the totals row. The table SHALL NOT have an attention column.
 
 #### Scenario: Zero durations recede
 
@@ -192,6 +192,11 @@ A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-acce
 
 - **WHEN** a cell is flagged
 - **THEN** its duration SHALL carry a dotted underline in either look, and its reason SHALL be available from its tooltip on hover and keyboard focus
+
+#### Scenario: Reading a flag by touch
+
+- **WHEN**, under a coarse pointer, the user taps a flagged cell anywhere around its duration
+- **THEN** a popover anchored to the duration SHALL give its reason, and a tap outside SHALL close it
 
 #### Scenario: Direct hours are flagged without alarm
 
@@ -228,12 +233,22 @@ All user-visible reports copy SHALL come from the `en` and `pl` catalogs in pari
 
 ### Requirement: Timesheet legend explains flagged values
 
-Under the monthly timesheet a legend SHALL explain the flags at a glance: what a warning-look value and a flagged Direct value usually mean, each keyed by a format sample (`h:mm`, `g:mm` in Polish) in that flag's look, and how to reveal each value's own reason with the pointer or the keyboard. The legend SHALL NOT redefine the columns and SHALL be translated.
+Under the monthly timesheet a legend SHALL explain the flags at a glance: what a warning-look value and a flagged Direct value usually mean, each keyed by a format sample (`h:mm`, `g:mm` in Polish) in that flag's look, and how to reveal each value's own reason for the pointer in use. Each sample SHALL be focusable and explain itself as the values it stands for do. The legend SHALL NOT redefine the columns and SHALL be translated.
 
 #### Scenario: Legend under the timesheet
 
-- **WHEN** the monthly timesheet is shown
-- **THEN** a legend under it SHALL say that a warning-look value means no time in any tracker for that day, that a flagged Direct value is in the tracker but not matched to an export, and that hovering an underlined value or moving to it with Tab shows why
+- **WHEN** the monthly timesheet is shown with a fine pointer
+- **THEN** a legend under it SHALL say that a warning-look value means no time in any tracker for that day, that a flagged Direct value is in the tracker but not matched to an export, and "Hover an underlined value, or move to it with Tab, to see why."
+
+#### Scenario: Legend under a coarse pointer
+
+- **WHEN** the monthly timesheet is shown under a coarse pointer
+- **THEN** the legend's last line SHALL read "Tap an underlined value to see why." instead
+
+#### Scenario: Legend samples explain themselves
+
+- **WHEN** the user hovers or focuses the warning-look sample, or taps it under a coarse pointer
+- **THEN** it SHALL give the reason a day without time in any tracker gives in the table, and the Direct sample the reason of a flagged Direct value
 
 #### Scenario: Legend keys look like the flag
 

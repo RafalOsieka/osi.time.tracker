@@ -424,7 +424,7 @@ The Timer view and the Remote Sync day page SHALL each render their rows as one 
 
 ### Requirement: Column widths follow only the list width
 
-Column widths SHALL depend only on the list's own width, never on row content. Columns for predictable content (icons, counts, issue numbers, times, durations, actions) SHALL keep a fixed width; text columns SHALL share the remaining width in fixed proportions, each above a minimum. Text longer than its column SHALL be truncated with an ellipsis, with the full text on hover and focus.
+Column widths SHALL depend only on the list's own width, never on row content. Columns for predictable content (icons, counts, issue numbers, times, durations, actions) SHALL keep a fixed width; text columns SHALL share the remaining width in fixed proportions, each above a minimum. Text longer than its column SHALL be truncated with an ellipsis, with the full text on hover and focus; where a list's two-line rows give a cell the room, it MAY first wrap to a second line ("Two-line list layout").
 
 #### Scenario: Editing does not resize columns
 
@@ -508,12 +508,26 @@ When the list itself is narrower than 40rem (640 CSS pixels at the default font 
 - **WHEN** the viewport is wide but the list is narrower than 40rem, for example because the sidebar is widened
 - **THEN** the list SHALL use the narrow layout
 
-#### Scenario: A wide list on a small screen keeps its columns
+#### Scenario: A list of 40rem or more keeps its columns
 
-- **WHEN** the viewport is tablet-sized and the list is at least 40rem wide
-- **THEN** the list SHALL keep its column layout
+- **WHEN** the viewport is small but the list is at least 40rem wide
+- **THEN** the list SHALL keep its columns, on one line per row or, below 52rem, on its two-line rows ("Two-line list layout")
 
 #### Scenario: Narrow rows share the right edge
 
 - **WHEN** several rows are shown in the narrow layout
 - **THEN** their durations SHALL share one end edge and their action controls one column
+
+### Requirement: Two-line list layout
+
+A list MAY define two-line rows for when the list itself is narrower than 52rem but not narrower than 40rem (Remote Sync, "Two-line Sync rows below 52rem" in `remote-sync-review`). Its rows SHALL then keep the list's columns and take two lines on them, without horizontal overflow, and each column header SHALL move with its cells to the line it labels. A list without them SHALL keep one line per row down to the narrow layout. Like the narrow layout, it SHALL follow the list's own width.
+
+#### Scenario: Headers move with their cells
+
+- **WHEN** a list with two-line rows is 48rem wide
+- **THEN** its header row SHALL take two lines too, each header over its column's cells
+
+#### Scenario: A list without two-line rows
+
+- **WHEN** the Timer view's list is 48rem wide
+- **THEN** each of its rows SHALL stay on one line

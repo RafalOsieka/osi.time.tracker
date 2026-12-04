@@ -370,7 +370,7 @@ Each Ready task SHALL have an editable comment sent as the remote log's note: th
 
 ### Requirement: Row state indicator
 
-Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason. A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
+Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason; the tooltip opens on hover and focus with a fine pointer and on a tap under a coarse pointer. A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
 
 #### Scenario: Activities in flight show Loading, not blocked
 
@@ -382,6 +382,11 @@ Each collapsed row SHALL show its state as an icon in its own column, with a dis
 - **WHEN** the user hovers or focuses a row's state icon, or assistive technology reads it
 - **THEN** the tooltip and the accessible name SHALL give the translated state label followed by the full reason
 
+#### Scenario: State by touch
+
+- **WHEN**, under a coarse pointer, the user taps a row's state icon
+- **THEN** the same label and reason SHALL open beside it, and a tap outside SHALL close them
+
 #### Scenario: Kinds differ by icon
 
 - **WHEN** rows of different kinds are shown
@@ -391,6 +396,25 @@ Each collapsed row SHALL show its state as an icon in its own column, with a dis
 
 - **WHEN** the list shows its column headers
 - **THEN** the state column SHALL have a header that assistive technology reads and that is not visible
+
+### Requirement: Two-line Sync rows below 52rem
+
+When the list is narrower than 52rem and not in the narrow layout (`ui-shared-components`), each task row SHALL take two lines on the list's columns: expansion, state, export comment and the issue reference, running to the export duration's end edge, first; activity, starting under the export comment, then tracked and export duration second. Each column caption SHALL sit on the line it labels. An issue title SHALL wrap to a second line before it is truncated. An expanded remote log SHALL put its activity on a second line under its comment.
+
+#### Scenario: Rows take two lines
+
+- **WHEN** the Remote Sync list is 48rem wide
+- **THEN** each task row SHALL show state, export comment and issue on its first line, and activity, tracked and export duration on its second, without horizontal overflow
+
+#### Scenario: Captions follow their lines
+
+- **WHEN** the list's rows take two lines
+- **THEN** its header row SHALL caption export comment and issue on its first line, and activity, tracked and export duration on its second
+
+#### Scenario: A long issue title wraps
+
+- **WHEN** a linked issue's title is longer than its cell in two-line rows
+- **THEN** it SHALL wrap onto a second line and end with an ellipsis only there, its full title still available on hover and focus, with the Tracker's name under it
 
 ### Requirement: Narrow Sync rows and the actions column
 
@@ -408,7 +432,7 @@ In the narrow layout (`ui-shared-components`) a task row SHALL use three lines: 
 
 ### Requirement: Activity load errors stay in their cell
 
-When a row's activities fail to load, its activity cell SHALL show an error icon, whose accessible name and tooltip carry the translated message, and the retry action, without widening the column, unless the page's alert covers the failure ("The page alert covers a row's failed activities"). Guidance that needs more room, such as browser-extension setup or an approval request, SHALL appear in a full-width row directly under the task row, visible without expanding it.
+When a row's activities fail to load, its activity cell SHALL show an error icon, whose accessible name and tooltip carry the translated message, the tooltip opening on a tap under a coarse pointer, and the retry action, without widening the column, unless the page's alert covers the failure ("The page alert covers a row's failed activities"). Guidance that needs more room, such as browser-extension setup or an approval request, SHALL appear in a full-width row directly under the task row, visible without expanding it.
 
 #### Scenario: Failure shows a compact error
 

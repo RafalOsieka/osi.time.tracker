@@ -379,7 +379,7 @@ Each project from `GET /api/projects` SHALL include `recentTrackedSeconds`: the 
 
 ### Requirement: Projects page rows show their binding and recent time
 
-Each row of the Projects page SHALL show where the project's time goes and how much it received lately: a tracker-bound project its Tracker's system type and name, then its remote project title or, when unscoped, that it covers the whole tracker; a local project a local mark and label. Instead of a creation date, each row SHALL show its `recentTrackedSeconds` as an `H:MM` duration under a translated last-30-days header.
+Each row of the Projects page SHALL show where the project's time goes and how much it received lately: a tracker-bound project its Tracker's system type and name, then its remote project title or, when unscoped, that it covers the whole tracker; a local project a local mark and label. At or above the `lg` breakpoint the Tracker's name and the scope SHALL share one line, truncated with an ellipsis when too long; below it a scope that does not fit beside the name SHALL move whole to a muted second line under it, and only a name or a scope too long for a line of its own SHALL be truncated. Instead of a creation date, each row SHALL show its `recentTrackedSeconds` as an `H:MM` duration under a translated last-30-days header.
 
 #### Scenario: Bound and scoped project
 
@@ -390,6 +390,11 @@ Each row of the Projects page SHALL show where the project's time goes and how m
 
 - **WHEN** a project is bound to a Tracker without a remote project
 - **THEN** its row SHALL show the Tracker's type and name followed by a translated "whole tracker" label
+
+#### Scenario: Scope wraps below the lg breakpoint
+
+- **WHEN** below the `lg` breakpoint a project's Tracker name and scope do not fit on one line of its cell
+- **THEN** the scope SHALL show whole on a second line under the Tracker's name, without the " · " that separates them on one line
 
 #### Scenario: Local project
 

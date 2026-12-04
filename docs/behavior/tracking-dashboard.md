@@ -314,7 +314,7 @@ The page SHALL list the top Tasks in a captioned table, in the order of the resp
 
 ### Requirement: 12-month heatmap
 
-Below the period sections the page SHALL show the past year as a grid with a column per week and a row per weekday, the rows from the first day of the week, labelled with short weekday names and the months whose first day falls in a column. When no month starts in the first three columns, the first column SHALL name the month it opens in. The first and the last month label SHALL carry their year. The heatmap SHALL stay the same across periods. All text SHALL have `en`/`pl` parity.
+Below the period sections the page SHALL show the past year as a grid with a column per week and a row per weekday, the rows from the first day of the week, labelled with short weekday names and the months whose first day falls in a column. When no month starts in the first three columns, the first column SHALL name the month it opens in. The heatmap SHALL stay the same across periods. All text SHALL have `en`/`pl` parity.
 
 #### Scenario: Sunday first
 
@@ -336,10 +336,29 @@ Below the period sections the page SHALL show the past year as a grid with a col
 - **WHEN** the request fails or the account has no Time entry
 - **THEN** the heatmap SHALL be absent
 
-#### Scenario: Phone
+#### Scenario: The whole year fits
 
-- **WHEN** the page is shown on a phone
+- **WHEN** the heatmap's card fits every week of the year at the smallest day, 9 CSS pixels wide at the default font size
+- **THEN** it SHALL show the whole year without scrolling
+
+#### Scenario: A card too narrow for the year
+
+- **WHEN** the heatmap's card is narrower than every week of the year at the smallest day
 - **THEN** the weeks SHALL scroll inside the heatmap, starting at the latest one with the weekday labels in view, and the page SHALL NOT scroll sideways
+
+### Requirement: Years of the 12-month heatmap
+
+When the heatmap's section is at least 52rem wide, its first and last month label SHALL carry their year. When it is narrower, no month label SHALL carry a year, and the line under the title SHALL open with the range of months the labels span, each with its year, before the hint.
+
+#### Scenario: Wide heatmap names the years in its labels
+
+- **WHEN** today is 2026-12-04 and the heatmap's section is at least 52rem wide
+- **THEN** the first month label SHALL read "Dec 2025" and the last "Dec 2026", every other label its month alone
+
+#### Scenario: Narrow heatmap names the years under its title
+
+- **WHEN** today is 2026-12-04 and the heatmap's section is narrower than 52rem
+- **THEN** every month label SHALL name its month alone, and the line under the title SHALL open with "Dec 2025 – Dec 2026 · " before the hint
 
 ### Requirement: Heatmap levels
 
@@ -366,7 +385,7 @@ The heatmap SHALL be one tab stop, held by today until the user moves it. Up and
 
 ### Requirement: Reading a heatmap day
 
-Hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and each day's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
+With a fine pointer, hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL select the day and open a popover anchored to it with the same date and time, closed by a tap outside or Escape. Each day's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -380,8 +399,13 @@ Hovering or focusing a day SHALL show its date, with the year only for a day bef
 
 #### Scenario: Hover
 
-- **WHEN** today is in 2026 and the pointer rests on November 2, 2026, with 1:00
+- **WHEN** today is in 2026 and a fine pointer rests on November 2, 2026, with 1:00
 - **THEN** the page SHALL show `Mon, Nov 2` and `1:00` beside the day
+
+#### Scenario: Tap
+
+- **WHEN** today is in 2026 and, under a coarse pointer, the user taps November 2, 2026, with 1:00
+- **THEN** the day SHALL be marked as selected, a popover beside it SHALL show `Mon, Nov 2`, `1:00` and an "Open week" action, and the week SHALL NOT open yet
 
 ### Requirement: Weekday-by-hour heatmap
 
@@ -397,9 +421,9 @@ Beside the top Tasks, or in their place when the period has none, the page SHALL
 - **WHEN** the period has no entries
 - **THEN** the heatmap SHALL show the last 12 weeks without the Tasks beside it
 
-#### Scenario: Phone
+#### Scenario: A card too narrow for the day
 
-- **WHEN** the page is shown on a phone
+- **WHEN** the heatmap's card is narrower than 24 hours at the smallest hour, 9 CSS pixels wide at the default font size
 - **THEN** the hours SHALL scroll inside the heatmap, starting at midnight with the weekday labels in view, and the page SHALL NOT scroll sideways
 
 ### Requirement: Weekday-by-hour levels
@@ -427,7 +451,7 @@ The heatmap SHALL be one tab stop, held by the first weekday's first hour until 
 
 ### Requirement: Reading a weekday hour
 
-Hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and each hour's accessible name SHALL hold the same. Escape SHALL hide it until the pointer or the focus moves.
+With a fine pointer, hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL open the same in a popover anchored to the hour, without an action, closed by a tap outside or Escape. Each hour's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -439,14 +463,24 @@ Hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour cl
 - **WHEN** a screen reader reaches Monday's last hour
 - **THEN** it SHALL announce its hours as "23:00–0:00"
 
+#### Scenario: Tap
+
+- **WHEN**, under a coarse pointer, the user taps Monday's 9:00 to 10:00 with an average of 42 minutes
+- **THEN** a popover beside it SHALL show `Mon, 9:00–10:00` and `0:42`, with no action
+
 ### Requirement: Opening a week from the heatmap
 
-Activating a day by click, Enter or Space SHALL open the week that contains it, putting `period=week` and the day as `date` in the URL as a new history entry. The page SHALL scroll to the top and move the focus to the selected kind of period.
+Activating a day SHALL open the week that contains it, putting `period=week` and the day as `date` in the URL as a new history entry: by a click with a fine pointer, Enter or Space, or under a coarse pointer by the "Open week" action of the day's popover ("Reading a heatmap day"). The page SHALL scroll to the top and move the focus to the selected kind of period. The line under the heatmap's title SHALL say how for the pointer in use: "Select a day to open its week.", or under a coarse pointer "Tap a day, then open its week.".
 
 #### Scenario: Opening a week
 
 - **WHEN** the user activates 2026-11-19 far down the page
 - **THEN** the URL SHALL be `/?period=week&date=2026-11-19`, the page SHALL show that week, scrolled to the top, and the week control SHALL have the focus
+
+#### Scenario: Opening a week by touch
+
+- **WHEN**, under a coarse pointer, the user taps 2026-11-19 and then its popover's "Open week"
+- **THEN** the popover SHALL close and the page SHALL open that week as a click would
 
 ### Requirement: Dashboard period in the URL
 
@@ -520,7 +554,7 @@ The page SHALL list every group in a captioned table with its name, its time as 
 
 ### Requirement: Time chart
 
-Beside the groups table the page SHALL show stacked columns, one per day of a week or month and one per month of a year, with an axis in whole hours. A column SHALL stack, from the bottom, the groups with a slot largest first, then "Other" with the time of every other named group, then "No project", with a gap between segments. Below a narrow screen's width the chart SHALL scroll in its own box, never the page.
+Beside the groups table the page SHALL show stacked columns, one per day of a week or month and one per month of a year, with an axis in whole hours. A column SHALL stack, from the bottom, the groups with a slot largest first, then "Other" with the time of every other named group, then "No project", with a gap between segments. When its box is narrower than its columns at 10 CSS pixels each (at the default font size), the chart SHALL scroll in its own box, never the page.
 
 #### Scenario: A week
 
@@ -532,9 +566,9 @@ Beside the groups table the page SHALL show stacked columns, one per day of a we
 - **WHEN** a day has time in eight Projects and without a Project
 - **THEN** its column SHALL have the six largest Projects in color, one "Other" segment with the two smallest and "No project" on top
 
-#### Scenario: Phone
+#### Scenario: A box too narrow for the month
 
-- **WHEN** a month is shown on a phone
+- **WHEN** a month of 31 days is shown in a box narrower than 310 CSS pixels
 - **THEN** its columns SHALL scroll inside the chart, and the page SHALL NOT scroll sideways
 
 ### Requirement: Chart colors
