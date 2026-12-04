@@ -265,7 +265,7 @@ The duration input SHALL take its accessible label and `data-testid` from its ow
 
 ### Requirement: Inline-edit affordance uses a Nuxt UI input
 
-The Timer group title, the Timer entry title (`tracking-timer-view`) and the Remote Sync export comment SHALL share one inline editor: plain text at rest for the group title, a quiet row field at rest on Remote Sync ("Fields inside table rows are quiet at rest"). It SHALL commit the normalized value on blur or Enter and revert on Escape or invalid input without a model update or request. Its width SHALL come from the layout slot; overflow SHALL be truncated; activating it SHALL fill the same slot without shifting neighbors. It SHALL keep its accessible label and `data-testid`.
+The Timer group title, the Timer entry title (`tracking-timer-view`) and the Remote Sync export comment SHALL share one inline editor: plain text at rest for the group title, a quiet row field at rest on Remote Sync ("Fields inside table rows are quiet at rest"). It SHALL commit the normalized value on blur or Enter and revert on Escape or invalid input without a model update or request. Its width SHALL come from the layout slot; overflow SHALL be truncated, except that the Timer group title in the narrow layout ("Narrow list layout") SHALL first wrap to a second line at rest; activating it SHALL fill the same slot without shifting neighbors. It SHALL keep its accessible label and `data-testid`.
 
 #### Scenario: Text field reads as plain text until edited
 
@@ -443,7 +443,7 @@ The Timer view and the Remote Sync day page SHALL each render their rows as one 
 
 ### Requirement: Column widths follow only the list width
 
-Column widths SHALL depend only on the list's own width, never on row content. Columns for predictable content (icons, counts, issue numbers, times, durations, actions) SHALL keep a fixed width; text columns SHALL share the remaining width in fixed proportions, each above a minimum. Text longer than its column SHALL be truncated with an ellipsis, with the full text on hover and focus; where a list's two-line rows give a cell the room, it MAY first wrap to a second line ("Two-line list layout").
+Column widths SHALL depend only on the list's own width, never on row content, except a narrow row's durations ("Narrow list layout"). Columns for predictable content (icons, counts, issue numbers, times, durations, actions) SHALL keep a fixed width; text columns SHALL share the remaining width in fixed proportions, each above a minimum. Text longer than its column SHALL be truncated with an ellipsis, with the full text on hover and focus; where a list's two-line rows or its narrow layout give a cell the room, it MAY first wrap to a second line ("Two-line list layout").
 
 #### Scenario: Editing does not resize columns
 
@@ -491,7 +491,7 @@ In every cell the first character or icon of the content SHALL sit on the column
 
 ### Requirement: Column headers label the list
 
-In the column layout, a header row SHALL label the list's columns. A list that is one card (Remote Sync) SHALL keep its header row visible at the top of the scrolling area while the list scrolls; a list of cards on the canvas (the Timer view's days) SHALL show its header row once, at the top of its first card, scrolling with it. A column whose content is only an icon MAY have a header that only assistive technology reads. In the narrow layout the headers SHALL be available to assistive technology only.
+In the column layout, a header row SHALL label the list's columns. A list that is one card (Remote Sync) SHALL keep its header row visible at the top of the scrolling area while the list scrolls; a list of cards on the canvas (the Timer view's days) SHALL show its header row once, at the top of its first card, scrolling with it. A column whose content is only an icon MAY have a header that only assistive technology reads. In the narrow layout a list MAY show its headers as a caption band whose lines mirror its rows' lines, each header over the lane it labels (Remote Sync, "Narrow Sync rows and the actions column" in `remote-sync-review`); a list without one SHALL keep its headers for assistive technology only there.
 
 #### Scenario: Headers label the columns
 
@@ -510,12 +510,17 @@ In the column layout, a header row SHALL label the list's columns. A list that i
 
 #### Scenario: Narrow list keeps headers for assistive technology
 
-- **WHEN** the list uses the narrow layout
+- **WHEN** the Timer view's list uses the narrow layout
 - **THEN** no header row SHALL be visible and assistive technology SHALL still read the column headers
+
+#### Scenario: A narrow list with a caption band
+
+- **WHEN** the Remote Sync list uses the narrow layout
+- **THEN** its header row SHALL be visible as a caption band on the rows' lines, and a header with no place in it, such as the state column's, SHALL stay for assistive technology only
 
 ### Requirement: Narrow list layout
 
-When the list itself is narrower than 40rem (640 CSS pixels at the default font size), each row SHALL wrap onto several lines without horizontal overflow. Durations and actions SHALL keep a fixed right edge shared by all rows, and every line after the first SHALL start at the title's edge. The layout SHALL follow the list's own width, not the viewport's.
+When the list itself is narrower than 40rem (640 CSS pixels at the default font size), each row SHALL wrap onto several lines without horizontal overflow. Durations and actions SHALL keep a fixed right edge shared by all rows, and every line after the first SHALL start its text at the title's edge, though an icon MAY sit before it in the expansion control's lane. A row's durations MAY be only as wide as their figures, its text then running to just before them. The layout SHALL follow the list's own width, not the viewport's.
 
 #### Scenario: Phone uses the narrow layout
 

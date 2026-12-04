@@ -375,7 +375,7 @@ Each Ready task SHALL have an editable comment sent as the remote log's note: th
 
 ### Requirement: Row state indicator
 
-Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone, explained as in "Row state explanation". A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
+Each collapsed row SHALL show its state as an icon in its own column (in the narrow layout under the expansion control, "Narrow Sync rows and the actions column"), with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone, explained as in "Row state explanation". A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
 
 #### Scenario: Activities in flight show Loading, not blocked
 
@@ -432,12 +432,32 @@ When the list is narrower than 52rem and not in the narrow layout (`ui-shared-co
 
 ### Requirement: Narrow Sync rows and the actions column
 
-In the narrow layout (`ui-shared-components`) a task row SHALL use three lines: expansion, state and title first; issue reference with tracked second; activity with export duration third, export duration marked as following tracked. The actions column SHALL be present and empty, sized for one icon button, so a later action does not reflow the row.
+In the narrow layout (`ui-shared-components`) a task row SHALL use three lines: expansion and export comment first, the comment running to the durations' end edge; the state icon under the expansion control, then the issue reference with tracked time at its end second; activity with export duration third, export duration marked as following tracked. A caption band above the rows SHALL label the same lines. The actions column SHALL be present and empty, sized for one icon button, so a later action does not reflow the row.
 
 #### Scenario: Narrow list uses three lines
 
 - **WHEN** the Remote Sync list uses the narrow layout
-- **THEN** each task row SHALL show state and title on its first line, issue and tracked on its second, and activity and export duration on its third, without horizontal overflow
+- **THEN** each task row SHALL show the expansion control and export comment on its first line, the state icon, issue and tracked time on its second, and activity and export duration on its third, without horizontal overflow
+
+#### Scenario: Captions on the lines they label
+
+- **WHEN** the Remote Sync list uses the narrow layout
+- **THEN** a caption band above its rows SHALL show "Export comment" on its first line, the issue and tracked time captions on its second, and the activity and export duration captions on its third, each over the lane it labels
+
+#### Scenario: A row with nothing to set takes two lines
+
+- **WHEN**, in the narrow layout, a row is outside the export with no activity to show, such as a Local project's Task or one without a linked issue
+- **THEN** it SHALL leave out its third line, its activity and export duration still read by assistive technology
+
+#### Scenario: First lines sit at one height
+
+- **WHEN**, in the narrow layout, a Sent or read-only row shows its export comment as text and a Ready row shows it as a field
+- **THEN** both first lines SHALL take the field's height, so expansion controls and first texts line up down the list
+
+#### Scenario: A long issue title wraps with its number
+
+- **WHEN**, in the narrow layout, a linked issue's number and title are longer than one line
+- **THEN** they SHALL wrap as one block of text, the title's second line starting under the number, and end with an ellipsis only on that second line, the Tracker's name on a muted line under them and tracked time level with their first line
 
 #### Scenario: Actions column is reserved and empty
 
@@ -500,6 +520,11 @@ Expanding a row SHALL reveal information only, as rows of the same list: the tas
 
 - **WHEN** a linked task row is expanded and its remote logs are loaded
 - **THEN** the logs SHALL sit under a heading saying they are already in the tracker, with a "Logged" caption over the export duration column; each log's duration SHALL carry no visible label but SHALL have an accessible name naming it as time already in the tracker, a Matched log's state icon SHALL say the same in its tooltip and accessible name, and its number and comment SHALL start on the title column's start edge
+
+#### Scenario: Narrow details start on the export comment's edge
+
+- **WHEN** a task row is expanded in the narrow layout and a remote log's comment is longer than one line
+- **THEN** its entries and remote logs SHALL start on the export comment's start edge, a Matched log's check mark in the lane of the expansion control, and the log's number and comment SHALL wrap as one block of text instead of being truncated
 
 #### Scenario: Unmatched log has no state icon
 

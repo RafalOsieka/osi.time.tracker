@@ -78,6 +78,20 @@ The monthly timesheet SHALL be a table with a Local column (OSI hours, captioned
 - **WHEN** the user has a soft-deleted tracker with historical exports
 - **THEN** that tracker SHALL NOT appear as a column group
 
+### Requirement: The timesheet scrolls inside its card below the sm breakpoint
+
+From the `sm` breakpoint the timesheet table SHALL fit its card. Below it each column SHALL take its content's width, and a table wider than its card SHALL scroll sideways inside the card, never the page, with Date and Tracked time pinned at its start edge and the other columns passing under them. Each tracker group's name SHALL sit at the start of its group, so the next group's name shows at the card's edge.
+
+#### Scenario: Two trackers on a narrow page
+
+- **WHEN** the user has two active trackers and the page is narrower than the `sm` breakpoint
+- **THEN** the table SHALL scroll sideways inside its card, the page SHALL NOT, and each day's date and tracked time SHALL stay in view while the tracker columns scroll
+
+#### Scenario: A table that fits does not scroll
+
+- **WHEN** the page is narrower than the `sm` breakpoint and the table's columns fit its card
+- **THEN** the table SHALL NOT scroll
+
 ### Requirement: Combined remote-hours summary
 
 The timesheet SHALL show a month-level Remote summary, the sum of all fetched remote log durations across active trackers without an Exported/Direct split, in `H:MM`, beside a Local summary captioned "Tracked time". A failed fetch SHALL NOT count as `0:00`: if every tracker fails, the summary SHALL show the failure state; if some succeed, it SHALL show their sum marked incomplete by color plus tooltip, not color alone.
@@ -247,7 +261,7 @@ All user-visible reports copy SHALL come from the `en` and `pl` catalogs in pari
 
 ### Requirement: Timesheet legend explains flagged values
 
-Under the monthly timesheet a legend SHALL explain the flags at a glance: what a warning-look value and a flagged Direct value usually mean, each keyed by a format sample (`h:mm`, `g:mm` in Polish) in that flag's look, and how to reveal each value's own reason for the pointer in use. Each sample SHALL be focusable and explain itself as the values it stands for do. The legend SHALL NOT redefine the columns and SHALL be translated.
+Under the monthly timesheet a legend SHALL explain the flags at a glance: what a warning-look value and a flagged Direct value usually mean, each keyed by a format sample (`h:mm`, `g:mm` in Polish) in that flag's look, and how to reveal each value's own reason for the pointer in use. Below the `sm` breakpoint each explanation SHALL take a line of its own, and under a coarse pointer a table wider than its card SHALL add that it scrolls. Each sample SHALL be focusable and explain itself as the values it stands for do. The legend SHALL NOT redefine the columns and SHALL be translated.
 
 #### Scenario: Legend under the timesheet
 
@@ -257,7 +271,12 @@ Under the monthly timesheet a legend SHALL explain the flags at a glance: what a
 #### Scenario: Legend under a coarse pointer
 
 - **WHEN** the monthly timesheet is shown under a coarse pointer
-- **THEN** the legend's last line SHALL read "Tap an underlined value to see why." instead
+- **THEN** the legend's line on revealing a reason SHALL read "Tap an underlined value to see why." instead
+
+#### Scenario: Legend of a table that scrolls
+
+- **WHEN** below the `sm` breakpoint, under a coarse pointer, the table is wider than its card
+- **THEN** the legend SHALL end with "Swipe the table to see every tracker.", a line it SHALL NOT show when the table fits its card
 
 #### Scenario: Legend samples explain themselves
 

@@ -295,6 +295,20 @@ Each row of the Trackers page SHALL show the tracker's name, system type, base U
 - **WHEN** the user views a tracker with `directBrowserAccess: false`
 - **THEN** its row SHALL show a translated label saying that it connects through the extension
 
+### Requirement: Trackers rows below the sm breakpoint
+
+Below the `sm` breakpoint each row of the Trackers page SHALL be one cell, without the Tracker type, Access and actions columns: the name, wrapping to a second line before it is truncated; under it a muted line of the system type and the mode, the mode with its icon, joined by a " · " that a wrap drops; the base URL link; then a last line with Import history at its start and edit and delete at its end.
+
+#### Scenario: A tracker below the sm breakpoint
+
+- **WHEN** the user views a Redmine tracker named "Acme" at `https://redmine.example.com` with `directBrowserAccess: true` below the `sm` breakpoint
+- **THEN** its row SHALL show "Acme", then "Redmine · Direct browser access", then `redmine.example.com` as a link to the tracker, then Import history, edit and delete on one line
+
+#### Scenario: The type and the mode wrap without a separator
+
+- **WHEN** below the `sm` breakpoint a tracker's system type and mode do not fit on one line
+- **THEN** the mode SHALL move whole to the next line, without the " · "
+
 ### Requirement: The API key field explains and reveals the secret
 
 The tracker form's API key field SHALL carry visible help text, not a placeholder, saying that the secret stays in this browser and never reaches the server. A toggle button in the field SHALL show the secret as plain text and mask it again, with a translated accessible name and its state exposed through `aria-pressed`. The field SHALL be masked each time the form opens.

@@ -153,7 +153,7 @@ Picking a project SHALL remove the `@` and query from the text, collapse leftove
 #### Scenario: Chip placement per field
 
 - **WHEN** a chip is set in the top-bar timer and in the add-entry dialog
-- **THEN** the top-bar chip SHALL follow the title text, and the dialog chip SHALL precede it
+- **THEN** the top-bar chip SHALL follow the title text, below the `sm` breakpoint only while the title field has the focus ("The Project chip below the sm breakpoint" in `tracking-timer-widget`), and the dialog chip SHALL precede it
 
 #### Scenario: Remove control on a touch screen
 
@@ -215,7 +215,7 @@ Starting the timer from a free-form title SHALL send `title` with the chip's `pr
 
 ### Requirement: The chip follows the running time entry
 
-While a timer runs, the chip SHALL show the running time entry's project and follow it on every refresh. Picking or removing a project SHALL immediately PATCH the entry with the current title and the explicit `projectId` (or `null`) — a discrete selection, not a per-keystroke edit — and a retitle on blur or Enter SHALL send the chip's `projectId` explicitly. For an untitled running time entry the chip SHALL stay local, sending nothing until a non-empty title is committed.
+While a timer runs, the chip SHALL hold the running time entry's project and follow it on every refresh, shown as the top bar allows ("The Project chip below the sm breakpoint" in `tracking-timer-widget`). Picking or removing a project SHALL immediately PATCH the entry with the current title and the explicit `projectId` (or `null`) — a discrete selection, not a per-keystroke edit — and a retitle on blur or Enter SHALL send the chip's `projectId` explicitly. For an untitled running time entry the chip SHALL stay local, sending nothing until a non-empty title is committed.
 
 #### Scenario: Re-project the running time entry
 
@@ -229,7 +229,7 @@ While a timer runs, the chip SHALL show the running time entry's project and fol
 
 #### Scenario: Running time entry shows its project
 
-- **WHEN** a running time entry belongs to "Helios", including after a reload
+- **WHEN** a running time entry belongs to "Helios", including after a reload, and the page is at least as wide as the `sm` breakpoint or the title field has the focus
 - **THEN** the chip SHALL show "Helios"
 
 ### Requirement: Accessible, localized mentions

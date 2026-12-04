@@ -346,9 +346,19 @@ Below the period sections the page SHALL show the past year as a grid with a col
 - **WHEN** the heatmap's card is narrower than every week of the year at the smallest day
 - **THEN** the weeks SHALL scroll inside the heatmap, starting at the latest one with the weekday labels in view, and the page SHALL NOT scroll sideways
 
+#### Scenario: The scroll rests on whole weeks
+
+- **WHEN** the weeks scroll inside the heatmap and the user has not scrolled them
+- **THEN** the days SHALL grow by a fraction of a pixel where needed, so the first week in view starts at the weekday labels and the last ends on the card's inner edge, no week cut at either end
+
+#### Scenario: A month label cut by the scroll is hidden
+
+- **WHEN** the weeks scroll and a month label's text is not wholly in view beside the weekday labels
+- **THEN** that label SHALL be hidden until its text is wholly in view again
+
 ### Requirement: Years of the 12-month heatmap
 
-When the heatmap's section is at least 52rem wide, its first and last month label SHALL carry their year. When it is narrower, no month label SHALL carry a year, and the line under the title SHALL open with the range of months the labels span, each with its year, before the hint.
+When the heatmap's section is at least 52rem wide, its first and last month label SHALL carry their year. When it is narrower, no month label SHALL carry a year, and the line under the title SHALL open with the range of months the labels span, each with its year, before the hint: after a " · " on the same line, or below the `sm` breakpoint on a line of its own above the hint.
 
 #### Scenario: Wide heatmap names the years in its labels
 
@@ -359,6 +369,11 @@ When the heatmap's section is at least 52rem wide, its first and last month labe
 
 - **WHEN** today is 2026-12-04 and the heatmap's section is narrower than 52rem
 - **THEN** every month label SHALL name its month alone, and the line under the title SHALL open with "Dec 2025 – Dec 2026 · " before the hint
+
+#### Scenario: The range takes its own line below the sm breakpoint
+
+- **WHEN** today is 2026-12-04 and the page is narrower than the `sm` breakpoint
+- **THEN** the line under the title SHALL read "Dec 2025 – Dec 2026" on its own, without the " · ", with the hint on the next line
 
 ### Requirement: Heatmap levels
 
@@ -414,7 +429,7 @@ With a fine pointer, hovering or focusing a day SHALL show its date, with the ye
 
 ### Requirement: Weekday-by-hour heatmap
 
-Beside the top Tasks, or in their place when the period has none, the page SHALL show the average time per weekday and hour as a grid, a row per weekday from the first day of the week and a column per hour from midnight, labelled with short weekday names and every third hour on the 24-hour clock in every language (`0:00`, `3:00` … `21:00`), and SHALL say that it averages the last 12 weeks. It SHALL stay the same across periods, like the 12-month heatmap while another period loads, and be absent with it. All text SHALL have `en`/`pl` parity.
+Beside the top Tasks, or in their place when the period has none, the page SHALL show the average time per weekday and hour as a grid, a row per weekday from the first day of the week and a column per hour from midnight, labelled with short weekday names and every third hour on the 24-hour clock in every language (`0:00`, `3:00` … `21:00`), below the `sm` breakpoint every sixth hour, each label centred on its hour, and SHALL say that it averages the last 12 weeks. It SHALL stay the same across periods, like the 12-month heatmap while another period loads, and be absent with it. All text SHALL have `en`/`pl` parity.
 
 #### Scenario: Sunday first
 
@@ -425,6 +440,11 @@ Beside the top Tasks, or in their place when the period has none, the page SHALL
 
 - **WHEN** the period has no entries
 - **THEN** the heatmap SHALL show the last 12 weeks without the Tasks beside it
+
+#### Scenario: Fewer hour labels below the sm breakpoint
+
+- **WHEN** the page is narrower than the `sm` breakpoint
+- **THEN** the hours SHALL be labelled `0:00`, `6:00`, `12:00` and `18:00`, each centred on its column, and no label SHALL be clipped
 
 #### Scenario: A card too narrow for the day
 
@@ -475,7 +495,7 @@ With a fine pointer, hovering or focusing an hour SHALL show its weekday, its ho
 
 ### Requirement: Opening a week from the heatmap
 
-Activating a day SHALL open the week that contains it, putting `period=week` and the day as `date` in the URL as a new history entry: by a click with a fine pointer, Enter or Space, or under a coarse pointer by the "Open week" action of the day's popover ("Reading a heatmap day"). The page SHALL scroll to the top and move the focus to the selected kind of period. The line under the heatmap's title SHALL say how for the pointer in use: "Select a day to open its week.", or under a coarse pointer "Tap a day, then open its week.".
+Activating a day SHALL open the week that contains it, putting `period=week` and the day as `date` in the URL as a new history entry: by a click with a fine pointer, Enter or Space, or under a coarse pointer by the "Open week" action of the day's popover ("Reading a heatmap day"). The page SHALL scroll to the top and move the focus to the selected kind of period. The line under the heatmap's title SHALL say how for the pointer in use: "Select a day to open its week.", or under a coarse pointer "Tap a day, then open its week.", led below the `sm` breakpoint, where the weeks scroll, by "Swipe for earlier months.".
 
 #### Scenario: Opening a week
 
@@ -486,6 +506,11 @@ Activating a day SHALL open the week that contains it, putting `period=week` and
 
 - **WHEN**, under a coarse pointer, the user taps 2026-11-19 and then its popover's "Open week"
 - **THEN** the popover SHALL close and the page SHALL open that week as a click would
+
+#### Scenario: The hint says to swipe below the sm breakpoint
+
+- **WHEN** the page is narrower than the `sm` breakpoint and the pointer is coarse
+- **THEN** the hint SHALL read "Swipe for earlier months. Tap a day, then open its week."
 
 ### Requirement: Dashboard period in the URL
 
@@ -559,7 +584,7 @@ The page SHALL list every group in a captioned table with its name, its time as 
 
 ### Requirement: Time chart
 
-Beside the groups table the page SHALL show stacked columns, one per day of a week or month and one per month of a year, with an axis in whole hours. A column SHALL stack, from the bottom, the groups with a slot largest first, then "Other" with the time of every other named group, then "No project", with a gap between segments. When its box is narrower than its columns at 10 CSS pixels each (at the default font size), the chart SHALL scroll in its own box, never the page.
+Beside the groups table the page SHALL show stacked columns, one per day of a week or month and one per month of a year, with an axis in whole hours. A column SHALL stack, from the bottom, the groups with a slot largest first, then "Other" with the time of every other named group, then "No project", with a gap between segments. Below the `sm` breakpoint the columns SHALL narrow to fit the chart's box, which SHALL NOT scroll, every label whole inside it. From `sm`, when its box is narrower than its columns at 10 CSS pixels each (at the default font size), the chart SHALL scroll in its own box, never the page.
 
 #### Scenario: A week
 
@@ -571,9 +596,14 @@ Beside the groups table the page SHALL show stacked columns, one per day of a we
 - **WHEN** a day has time in eight Projects and without a Project
 - **THEN** its column SHALL have the six largest Projects in color, one "Other" segment with the two smallest and "No project" on top
 
+#### Scenario: A month below the sm breakpoint
+
+- **WHEN** a month of 31 days is shown on a page narrower than the `sm` breakpoint
+- **THEN** its 31 columns SHALL fit the chart's box without scrolling, and the last column's label SHALL end inside the box
+
 #### Scenario: A box too narrow for the month
 
-- **WHEN** a month of 31 days is shown in a box narrower than 310 CSS pixels
+- **WHEN** from the `sm` breakpoint a month of 31 days is shown in a box narrower than 310 CSS pixels
 - **THEN** its columns SHALL scroll inside the chart, and the page SHALL NOT scroll sideways
 
 ### Requirement: Chart colors

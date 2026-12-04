@@ -555,7 +555,7 @@ While a timer is running, the per-second live duration update SHALL change only 
 
 ### Requirement: Group row layout and live group
 
-Each task group SHALL be a row of the shared column list (`ui-shared-components`) with the columns expansion, entry count, title, project, remote issue, duration and continue/stop. In the narrow layout (`ui-shared-components`) its first line SHALL hold expansion, count, title, duration and continue/stop, and its second line project and remote issue. A group holding the running time entry SHALL show the shell widget's animated stop control, which stops it, and no separate live-status phrase.
+Each task group SHALL be a row of the shared column list (`ui-shared-components`) with the columns expansion, entry count, title, project, remote issue, duration and continue/stop. In the narrow layout (`ui-shared-components`) its first line SHALL hold expansion, count, title, duration and continue/stop, the title running to just before the duration and wrapping to a second line before it is truncated; its second line SHALL hold the project, as wide as its name, then the remote issue, from the title's start edge to the duration's end edge, the project truncated only when the line is full. A group holding the running time entry SHALL show the shell widget's animated stop control, which stops it, and no separate live-status phrase.
 
 #### Scenario: Wide list keeps a single-row group
 
@@ -566,6 +566,16 @@ Each task group SHALL be a row of the shared column list (`ui-shared-components`
 
 - **WHEN** the timer view list uses the narrow layout
 - **THEN** a group SHALL place count, title, duration and continue on its first line and project and remote issue on its second, without horizontal overflow
+
+#### Scenario: A long Task name wraps in the narrow layout
+
+- **WHEN** a group's Task name is longer than its line in the narrow layout
+- **THEN** the name SHALL wrap to a second line, ending with an ellipsis only there, and the expansion control, count, duration and continue SHALL stay centred on the name
+
+#### Scenario: The remote issue follows the project
+
+- **WHEN** a group in "Helios" is shown in the narrow layout
+- **THEN** its second line SHALL show "Helios" and then the remote issue control right after it, not in a column of its own
 
 #### Scenario: Live group uses the shell stop control
 
@@ -603,7 +613,7 @@ An expanded entry SHALL be a row of the same list: its time-range field leading 
 
 ### Requirement: One list across days
 
-All loaded days SHALL share one list on the page canvas. Each day SHALL be a heading row on the canvas holding its date and Remote Sync link, with the day total in the duration column, over one card of its task groups. One row of column captions naming the Task, Project, Issue and Duration columns SHALL sit at the top of the first day's card and scroll with it. Rows added by load more or a refresh SHALL join the same columns.
+All loaded days SHALL share one list on the page canvas. Each day SHALL be a heading row on the canvas holding its date and Remote Sync link, with the day total in the duration column, over one card of its task groups. In the narrow layout the date and the day total SHALL share the heading's first line, the date wrapping to a second line before it is truncated, and the Remote Sync link SHALL take the next line, under the date's start edge. One row of column captions naming the Task, Project, Issue and Duration columns SHALL sit at the top of the first day's card and scroll with it. Rows added by load more or a refresh SHALL join the same columns.
 
 #### Scenario: Days share their columns
 
@@ -614,6 +624,11 @@ All loaded days SHALL share one list on the page canvas. Each day SHALL be a hea
 
 - **WHEN** a day heading row is rendered
 - **THEN** its total SHALL share the group durations' end edge, and its date and Remote Sync link SHALL sit at the row's start
+
+#### Scenario: Narrow day heading
+
+- **WHEN** the timer view list uses the narrow layout
+- **THEN** each day heading SHALL show its date and total on its first line and the Remote Sync link on the line under the date
 
 #### Scenario: Column captions appear once
 

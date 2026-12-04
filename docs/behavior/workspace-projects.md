@@ -405,3 +405,17 @@ Each row of the Projects page SHALL show where the project's time goes and how m
 
 - **WHEN** a project has 1 h 30 min of entries started within the last 30 days
 - **THEN** its row SHALL show `1:30` under the last-30-days header, and a project without such entries SHALL show `0:00`
+
+### Requirement: Projects rows below the sm breakpoint
+
+Below the `sm` breakpoint the Projects page SHALL leave out its Tracker column and show each project's Tracker, with its type mark, name and scope or "local project", as a muted line under the project's name. The project's name, and a Tracker name or a scope on that line, SHALL each wrap to a second line before they are truncated. The recent time and the row actions SHALL keep their columns.
+
+#### Scenario: The Tracker under the name
+
+- **WHEN** below the `sm` breakpoint the user views a project "Spike" bound to an OpenProject Tracker named "Acme" and scoped to "Root"
+- **THEN** its row SHALL show "Spike", and under it the OpenProject mark, "Acme" and "Root" as a muted line, then its recent time and row actions, without a Tracker column
+
+#### Scenario: A long name wraps
+
+- **WHEN** below the `sm` breakpoint a project's name is longer than one line of its cell
+- **THEN** the name SHALL wrap to a second line and end with an ellipsis only there

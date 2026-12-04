@@ -35,6 +35,25 @@ The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title 
 - **WHEN** the user activates the empty part of the title field after the text and its Project chip (`tracking-project-mentions`)
 - **THEN** the title input SHALL receive focus
 
+### Requirement: The Project chip below the sm breakpoint
+
+Below the `sm` breakpoint the widget SHALL show its Project chip (`tracking-project-mentions`) only while the focus is in the title field or the chip, so at rest it is one line of the title, the elapsed time and the start/stop control. The project stays set while the chip is hidden; a running time entry's project is seen and changed on the Timer view's running group ("Group title and project editors" in `tracking-timer-view`) or by focusing the title. From `sm` the chip SHALL show at rest.
+
+#### Scenario: A running time entry at rest
+
+- **WHEN** below the `sm` breakpoint a timer runs for "Fix login" in "Helios" and the title field does not have the focus
+- **THEN** the widget SHALL show "Fix login", the elapsed time and the stop control on one line, and SHALL NOT show "Helios"
+
+#### Scenario: Focusing the title shows the chip
+
+- **WHEN** below the `sm` breakpoint the user focuses the title field of that running timer
+- **THEN** the chip SHALL show "Helios" with its remove control, and SHALL hide again once the focus leaves the title field and the chip
+
+#### Scenario: The chip from the sm breakpoint
+
+- **WHEN** from the `sm` breakpoint a timer runs in "Helios" and the title field does not have the focus
+- **THEN** the chip SHALL show "Helios" after the title
+
 ### Requirement: Start/stop control
 
 The start/stop control SHALL be an icon-only round button in the primary color in both states, never the error color (stopping is not destructive), with a play icon to start and a square stop icon while running, a translated accessible name and a pressed state while running. While running, the stop icon's color SHALL animate (not the whole button's opacity, not a halo), except for users who prefer reduced motion. The elapsed display SHALL be the same kind of button in both states, disabled while idle and, while running, opening the start-time editor.
