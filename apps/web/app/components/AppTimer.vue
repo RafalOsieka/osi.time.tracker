@@ -28,10 +28,10 @@ const startDate = shallowRef<CalendarDate | null>(null);
 const startTime = shallowRef<Time | null>(null);
 const startEditorError = ref('');
 const savingStartedAt = ref(false);
-const elapsedTrigger = useTemplateRef<{ $el: HTMLElement }>('elapsedTrigger');
+const toggleButton = useTemplateRef<{ $el: HTMLElement }>('toggleButton');
 /** The gap between the top bar's bottom edge and the start editor. */
 const START_EDITOR_GAP_PX = 8;
-/** The start editor's distance from its trigger: down past the top bar, then the gap. */
+/** The start editor's distance from the Start/Stop button: down past the top bar, then the gap. */
 const startEditorOffset = shallowRef(START_EDITOR_GAP_PX);
 
 const isRunning = computed(() => running.value !== null);
@@ -150,14 +150,12 @@ async function onEnter() {
   }
 }
 
-/** Measures how far the top bar reaches below the trigger, so the editor opens below the bar. */
+/** Measures how far the top bar reaches below the Stop button, so the editor opens below the bar. */
 function measureStartEditorOffset() {
-  const trigger = elapsedTrigger.value?.$el;
-  const bar = trigger?.closest('[data-testid="app-topbar"]');
+  const anchor = toggleButton.value?.$el;
+  const bar = anchor?.closest('[data-testid="app-topbar"]');
   const inset =
-    trigger && bar
-      ? bar.getBoundingClientRect().bottom - trigger.getBoundingClientRect().bottom
-      : 0;
+    anchor && bar ? bar.getBoundingClientRect().bottom - anchor.getBoundingClientRect().bottom : 0;
   startEditorOffset.value = Math.max(0, inset) + START_EDITOR_GAP_PX;
 }
 
@@ -253,11 +251,12 @@ async function onSaveStartedAt() {
     <!--
       Always UButton for a consistent size, with tabular figures so a ticking time never shifts.
       Idle: disabled (no popover), its zeros dimmed. Running: opens the start-time editor below the
-      top bar, 8px under it, its end edge on the trigger's, so the whole bar (the Running time
-      entry's title included) stays in view.
+      top bar, 8px under it, its end edge on the Stop button's (the bar's trailing edge), so the
+      whole bar stays in view and the editor covers the page header's button whole.
     -->
     <UPopover
       v-model:open="startEditorOpen"
+      :reference="toggleButton?.$el"
       :content="{
         side: 'bottom',
         align: 'end',
@@ -266,7 +265,6 @@ async function onSaveStartedAt() {
       }"
     >
       <UButton
-        ref="elapsedTrigger"
         color="neutral"
         variant="link"
         class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
@@ -379,6 +377,7 @@ async function onSaveStartedAt() {
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton
+        ref="toggleButton"
         square
         size="md"
         variant="solid"

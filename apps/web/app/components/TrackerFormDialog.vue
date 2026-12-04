@@ -312,9 +312,11 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
 
           <!--
             Its help is a visible line like the API key's, indented under the checkbox label and
-            linked to the checkbox by the form field (aria-describedby).
+            linked to the checkbox by the form field (aria-describedby). An extra 8px above sets
+            access apart from the connection fields as its own group.
           -->
           <UFormField
+            class="mt-2"
             name="directBrowserAccess"
             :help="t('trackers.directBrowserAccessHelp')"
             :ui="{ help: 'mt-1 ps-6' }"

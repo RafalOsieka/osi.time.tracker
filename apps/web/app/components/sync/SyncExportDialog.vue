@@ -6,6 +6,13 @@
  * left out in one muted line.
  */
 
+/** The day's other Tasks left out of the export (Sent ones aside): how many, and each reason
+ * with its count ("3 without an activity"), without listing them. */
+export interface ExportDialogExcluded {
+  count: number;
+  reasons: string[];
+}
+
 /** One task in the export review: the title it sends, its duration and where it goes. */
 export interface ExportDialogIncludedRow {
   taskId: string;
@@ -22,22 +29,17 @@ const {
   dateLabel,
   included,
   toSendSeconds,
-  excludedSummary = '',
+  excluded = undefined,
   isRunning,
   completedCount,
   totalCount,
 } = defineProps<{
   open: boolean;
-  /** The exported day as its heading names it ("Thursday, December 3"). */
+  /** The exported day without its weekday ("December 3"). */
   dateLabel: string;
   included: ExportDialogIncludedRow[];
   toSendSeconds: number;
-  /**
-   * The day's other Tasks left out of this export (Sent ones aside), counted by reason without
-   * listing them ("3 tasks without an activity, 1 in a local project"); empty when none is left
-   * out.
-   */
-  excludedSummary?: string;
+  excluded?: ExportDialogExcluded;
   isRunning: boolean;
   completedCount: number;
   totalCount: number;
@@ -163,14 +165,26 @@ function factsOf(item: ExportDialogIncludedRow) {
           </div>
         </div>
 
-        <!-- The Tasks left out, counted by reason (each row states its own reason on the page). -->
-        <p
-          v-if="excludedSummary && !isRunning"
-          class="m-0 text-sm text-pretty text-muted"
+        <!-- The Tasks left out: how many, then each reason with its count on its own muted
+             line (each row states its own reason on the page). -->
+        <div
+          v-if="excluded && excluded.count > 0 && !isRunning"
+          class="grid gap-0.5 text-sm"
           data-testid="remote-sync-export-not-ready"
         >
-          {{ t('remoteSync.exportDialog.excludedLine', { list: excludedSummary }) }}
-        </p>
+          <p class="m-0 font-medium text-toned">
+            {{
+              t(
+                'remoteSync.exportDialog.excludedHeading',
+                { count: excluded.count },
+                excluded.count,
+              )
+            }}
+          </p>
+          <p v-for="reason in excluded.reasons" :key="reason" class="m-0 text-muted">
+            {{ reason }}
+          </p>
+        </div>
       </div>
     </template>
 

@@ -37,12 +37,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const reasonId = useId();
-/**
- * Pressed while its review is open: the same recipe as the page header's create buttons
- * (`ListHeader`), a deep fill with an inset ring, so it reads as held down even under the
- * dialog's scrim.
- */
-const PRESSED = 'bg-pressed ring-2 ring-inset ring-pressed-ring hover:bg-pressed';
 const calendarOpen = ref(false);
 const calendarValue = computed(() => parseDate(date));
 
@@ -125,7 +119,7 @@ function onCalendarSelect(value: CalendarDate | null) {
             aria-haspopup="dialog"
             :aria-expanded="exportOpen"
             class="disabled:bg-accented/70 disabled:text-dimmed disabled:opacity-100 dark:disabled:bg-accented/70"
-            :class="exportOpen && PRESSED"
+            :class="exportOpen && PRESSED_SOLID_CLASS"
             data-testid="remote-sync-export-button"
             @click="emit('export')"
           />

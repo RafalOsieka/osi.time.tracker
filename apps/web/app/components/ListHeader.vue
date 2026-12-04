@@ -16,15 +16,13 @@ const { quiet = false, pressed = false } = defineProps<{
 const emit = defineEmits<{ create: [] }>();
 
 /**
- * Pressed looks like the button held down, and stays clear under a dialog's scrim: the solid fill
- * deeper with an inset ring (the `pressed` tokens in `main.css`), the outline one filled with a
- * primary inset ring.
+ * Pressed looks like the button held down, and stays clear under a dialog's scrim: the solid one
+ * takes its pressed fill (`PRESSED_SOLID_CLASS`), the outline one is filled with a primary inset
+ * ring.
  */
 const pressedClass = computed(() => {
   if (!pressed) return undefined;
-  return quiet
-    ? 'bg-accented ring-2 ring-inset ring-primary'
-    : 'bg-pressed ring-2 ring-inset ring-pressed-ring hover:bg-pressed';
+  return quiet ? 'bg-accented ring-2 ring-inset ring-primary' : PRESSED_SOLID_CLASS;
 });
 </script>
 

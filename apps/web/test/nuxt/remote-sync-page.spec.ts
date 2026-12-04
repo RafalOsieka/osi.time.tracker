@@ -1203,13 +1203,14 @@ describe('RemoteSync page', () => {
     await wrapper.find('[data-testid="remote-sync-export-button"]').trigger('click');
     await flushPromises();
     // Fixable reasons first, then the deliberate exclusions; each counted once.
-    expect(wrapper.findComponent(SyncExportDialog).props('excludedSummary')).toBe(
-      [
+    expect(wrapper.findComponent(SyncExportDialog).props('excluded')).toEqual({
+      count: 3,
+      reasons: [
         'remoteSync.exportDialog.excluded.noActivityChosen',
         'remoteSync.exportDialog.excluded.unlinked',
         'remoteSync.exportDialog.excluded.localProject',
-      ].join(', '),
-    );
+      ],
+    });
     expect(wrapper.get('[data-testid="remote-sync-state-task-local"]').text()).toBe(
       'remoteSync.kind.excluded',
     );

@@ -12,7 +12,10 @@ import { resolveDefaultExportComment, resolveExportComment } from '~~/shared/uti
 import { computeInTrackerSummary } from '~~/shared/utils/compute-in-tracker-summary';
 import type { ColumnDefinition } from '~/components/ColumnList.vue';
 import type { SyncRowKind } from '~/components/sync/SyncDayRow.vue';
-import type { ExportDialogIncludedRow } from '~/components/sync/SyncExportDialog.vue';
+import type {
+  ExportDialogExcluded,
+  ExportDialogIncludedRow,
+} from '~/components/sync/SyncExportDialog.vue';
 import type { ActivityByTask, ExportCommentsByTask, IssueRefByTask } from '~/types/sync-ui-maps';
 
 const route = useRoute();
@@ -54,9 +57,9 @@ const isEmpty = computed(
 );
 
 /**
- * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"),
- * which the export review names too, a short form for phones, and the plain date the issue
- * picker names ("7 listopada"); a day of
+ * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"), a
+ * short form for phones, and the plain date the export review and the issue picker name
+ * ("7 listopada"); a day of
  * the user's current year leaves the year out, as every single day the app names does.
  * SSR and hydration keep the ISO date so Node vs browser `toLocaleDateString` cannot mismatch;
  * format after mount.
@@ -606,32 +609,43 @@ function activitiesFailedFor(trackerName: string): boolean {
 }
 
 /**
- * The failed Trackers grouped by reason, so the page alert states each reason once. The generic
- * fetch failure is a sentence naming the Trackers that did not answer ("A and B did not answer.
- * …"), which names the activities too when they failed for the same Tracker; any other reason
- * reads "A, B: <reason>". Beside the alert's own retry button neither says "try again".
+ * What the page alert says about the failed Trackers. Those that did not answer (the generic fetch
+ * failure) are its title ("A and B did not answer"), with one line on what that means: nothing
+ * can be exported when their activities failed too. Any other reason is a line of its own naming
+ * its Trackers ("A, B: <reason>"), each reason once. Beside the alert's own retry button nothing
+ * says "try again".
  */
-const inTrackerFailures = computed(() => {
+const inTrackerAlert = computed(() => {
   const summary = inTrackerSummary.value;
-  if (summary.status !== 'unavailable') return [];
+  if (summary.status !== 'unavailable') return null;
+  const silent: string[] = [];
+  let activitiesToo = false;
   const byReason = new Map<string, string[]>();
   for (const tracker of summary.trackers) {
-    let messageKey = tracker.messageKey;
-    if (messageKey === 'error.remoteTimeLogsFetchFailed') {
-      messageKey = activitiesFailedFor(tracker.name)
-        ? 'remoteSync.trackersNoAnswer'
-        : 'remoteSync.trackersNoAnswerLogs';
+    if (tracker.messageKey === 'error.remoteTimeLogsFetchFailed') {
+      silent.push(tracker.name);
+      activitiesToo ||= activitiesFailedFor(tracker.name);
+    } else {
+      byReason.set(tracker.messageKey, [...(byReason.get(tracker.messageKey) ?? []), tracker.name]);
     }
-    byReason.set(messageKey, [...(byReason.get(messageKey) ?? []), tracker.name]);
   }
   const list = new Intl.ListFormat(locale.value, { type: 'conjunction' });
-  return [...byReason].map(([messageKey, names]) => ({
-    messageKey,
-    names: names.join(', '),
-    sentence: messageKey.startsWith('remoteSync.trackersNoAnswer')
-      ? { trackers: list.format(names), count: names.length }
-      : null,
-  }));
+  const silentLine = activitiesToo
+    ? 'remoteSync.trackersNoAnswerHelp'
+    : 'remoteSync.trackersNoAnswerLogsHelp';
+  return {
+    title: silent.length
+      ? t('remoteSync.trackersNoAnswer', { trackers: list.format(silent) }, silent.length)
+      : undefined,
+    lines: [
+      ...(silent.length ? [{ key: silentLine, names: null, text: t(silentLine) }] : []),
+      ...[...byReason].map(([key, names]) => ({
+        key,
+        names: list.format(names),
+        text: lowerFirst(t(key)),
+      })),
+    ],
+  };
 });
 
 /**
@@ -834,28 +848,19 @@ function exclusionReasonFor(row: RemoteSyncDayRowDto): ExclusionReason | null {
  * The review's one line about the Tasks left out, counted by reason without listing
  * them: "3 bez czynności, 1 projekt lokalny, 1 bez zgłoszenia". Empty when none is left out.
  */
-const exportExcludedSummary = computed(() => {
+/** The day's Tasks left out of the export, counted by reason in the order they are told. */
+const exportExcluded = computed((): ExportDialogExcluded => {
   const counts = new Map<ExclusionReason, number>();
   for (const row of rows.value) {
     const reason = exclusionReasonFor(row);
     if (reason) counts.set(reason, (counts.get(reason) ?? 0) + 1);
   }
   // SAFETY: EXCLUSION_I18N is a literal object, so its keys are exactly ExclusionReason.
-  const reasons = (Object.keys(EXCLUSION_I18N) as ExclusionReason[]).filter((reason) =>
-    counts.has(reason),
-  );
-  return reasons
-    .map((reason, index) => {
-      const count = counts.get(reason) ?? 0;
-      // The first phrase names the Tasks ("3 tasks without an activity"), the rest only count
-      // them ("1 without an issue").
-      const subject =
-        index === 0 ? t('remoteSync.exportDialog.excludedTasks', { count }, count) : String(count);
-      // Each counted phrase stays on one line ("1 w projekcie lokalnym"); lines break only
-      // between phrases.
-      return t(EXCLUSION_I18N[reason], { subject }, count).replaceAll(' ', ' ');
-    })
-    .join(', ');
+  const reasons = (Object.keys(EXCLUSION_I18N) as ExclusionReason[]).flatMap((reason) => {
+    const count = counts.get(reason);
+    return count ? [t(EXCLUSION_I18N[reason], { count }, count)] : [];
+  });
+  return { count: [...counts.values()].reduce((sum, count) => sum + count, 0), reasons };
 });
 
 const exportIncludedTotalSeconds = computed(() =>
@@ -1084,7 +1089,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           />
         </template>
         <!-- Nothing loaded to count: a dimmed dash, as an empty figure in a table. -->
-        <span v-else-if="inTrackerSummary.status === 'unavailable'" class="text-dimmed">
+        <span v-else-if="inTrackerSummary.status === 'unavailable'" class="font-normal text-dimmed">
           {{ t('remoteSync.emptyCell') }}
         </span>
         <!-- What is true now leads: the time already in the trackers. -->
@@ -1149,28 +1154,15 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       orientation="horizontal"
       role="alert"
       class="rounded-xl"
+      :title="inTrackerAlert?.title"
       :ui="{ root: 'py-3', description: 'grid gap-0.5 opacity-100' }"
       data-testid="remote-sync-total-in-tracker-unavailable"
     >
       <template #description>
-        <template v-for="failure in inTrackerFailures" :key="failure.messageKey">
-          <i18n-t
-            v-if="failure.sentence"
-            :keypath="failure.messageKey"
-            :plural="failure.sentence.count"
-            tag="p"
-            class="m-0"
-            scope="global"
-          >
-            <template #trackers>
-              <span class="font-medium text-highlighted">{{ failure.sentence.trackers }}</span>
-            </template>
-          </i18n-t>
-          <p v-else class="m-0">
-            <span class="font-medium text-highlighted">{{ failure.names }}:</span>
-            {{ lowerFirst(t(failure.messageKey)) }}
-          </p>
-        </template>
+        <p v-for="line in inTrackerAlert?.lines ?? []" :key="line.key" class="m-0">
+          <span v-if="line.names" class="font-medium text-highlighted">{{ line.names }}:</span>
+          {{ line.text }}
+        </p>
       </template>
       <template v-if="inTrackerSummary.trackers.some((tracker) => tracker.retryable)" #actions>
         <!-- The page's one retry: it reloads every failed load, remote logs and activities. -->
@@ -1291,10 +1283,10 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 
     <SyncExportDialog
       v-model:open="exportDialogOpen"
-      :date-label="dayLabels.long"
+      :date-label="dayLabels.plain"
       :included="exportIncludedRows"
       :to-send-seconds="exportIncludedTotalSeconds"
-      :excluded-summary="exportExcludedSummary"
+      :excluded="exportExcluded"
       :completed-count="exportCompletedCount"
       :total-count="exportTotalCount"
       :is-running="exporting"

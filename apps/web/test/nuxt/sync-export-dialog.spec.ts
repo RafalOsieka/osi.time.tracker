@@ -33,7 +33,7 @@ describe('SyncExportDialog', () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'Thursday, December 3',
+        dateLabel: 'December 3',
         included: [
           item('a', 'Override for Alpha', 1800, {
             trackerName: 'Acme OpenProject',
@@ -52,7 +52,7 @@ describe('SyncExportDialog', () => {
     });
     // The description counts the Remote logs and names each Tracker once.
     expect(wrapper.get('[data-testid="modal-description"]').text()).toBe(
-      'Creates 3 remote logs in Acme OpenProject and Globex Redmine for Thursday, December 3.',
+      'Creates 3 remote logs in Acme OpenProject and Globex Redmine for December 3.',
     );
     expect(wrapper.get('[data-testid="remote-sync-export-row-a"]').text()).toContain(
       'Override for Alpha',
@@ -83,22 +83,26 @@ describe('SyncExportDialog', () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'Thursday, December 3',
+        dateLabel: 'December 3',
         included: [item('a', 'Alpha', 1800, { trackerName: 'Acme OpenProject' })],
         toSendSeconds: 1800,
-        excludedSummary: '3 tasks without an activity, 1 in a local project',
+        excluded: { count: 4, reasons: ['3 without an activity', '1 in a local project'] },
         isRunning: false,
         completedCount: 0,
         totalCount: 1,
       },
       global: { stubs: { UModal: MODAL_STUB } },
     });
-    expect(wrapper.get('[data-testid="remote-sync-export-not-ready"]').text()).toBe(
-      'Left out: 3 tasks without an activity, 1 in a local project.',
-    );
+    // How many are left out, then one line per reason.
+    const leftOut = wrapper.get('[data-testid="remote-sync-export-not-ready"]').findAll('p');
+    expect(leftOut.map((line) => line.text())).toEqual([
+      '4 tasks won’t be exported',
+      '3 without an activity',
+      '1 in a local project',
+    ]);
     // One Task: the description speaks of it in the singular.
     expect(wrapper.get('[data-testid="modal-description"]').text()).toBe(
-      'Creates 1 remote log in Acme OpenProject for Thursday, December 3.',
+      'Creates 1 remote log in Acme OpenProject for December 3.',
     );
     expect(wrapper.findAll('[data-testid^="remote-sync-export-row-"]')).toHaveLength(1);
     // One Task: its row already shows the duration, so no separate total repeats it.
@@ -110,7 +114,7 @@ describe('SyncExportDialog', () => {
     const wrapper = await mountSuspended(SyncExportDialog, {
       props: {
         open: true,
-        dateLabel: 'Thursday, December 3',
+        dateLabel: 'December 3',
         included: [item('a', 'Alpha', 1800)],
         toSendSeconds: 1800,
         isRunning: true,

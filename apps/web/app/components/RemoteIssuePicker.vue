@@ -438,7 +438,7 @@ onBeforeUnmount(() => {
         <div
           role="group"
           :aria-labelledby="headingId"
-          class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-3"
+          class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-4"
         >
           <!--
             The action's one label as the heading, then the Task being linked (when the caller
@@ -476,6 +476,7 @@ onBeforeUnmount(() => {
             -->
             <SegmentedControl
               class="w-fit"
+              floating
               :options="modeOptions"
               :selected="state.mode"
               :label="t('remoteIssuePicker.modeLabel')"

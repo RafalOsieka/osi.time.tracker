@@ -185,12 +185,13 @@ async function onSave() {
               class="flex flex-wrap items-center gap-x-2 gap-y-1"
               data-testid="add-entry-new-task"
             >
-              <!-- A passive mark, so neutral. -->
+              <!-- A passive mark, so neutral; on the dialog's elevated dark surface it takes the
+                   accented fill, since the soft fill is the surface's own. -->
               <UBadge
                 color="neutral"
                 variant="soft"
                 size="md"
-                class="rounded-full"
+                class="rounded-full dark:bg-accented"
                 :label="t('timerView.addEntry.newTaskBadge')"
               />
               <span>
@@ -218,11 +219,11 @@ async function onSave() {
 
         <!--
           Date and range share the row 1:1, like the top bar's start editor, so neither field runs
-          long for its short value. Under the range: a mistyped range, else the entry's length it
-          gives (caught before saving); then, quieter as metadata and the form's last line, the
-          timezone the times are in.
+          long for its short value. Under them, on one baseline 8px below the fields: under the
+          date, quieter as metadata, the timezone the times are in; under the range, a mistyped
+          range, else the entry's length it gives (caught before saving).
         -->
-        <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+        <div class="grid grid-cols-2 gap-x-3 gap-y-2">
           <UFormField :label="t('timerView.addEntry.dateLabel')">
             <UInputDate
               v-model="dateValue"
@@ -271,21 +272,24 @@ async function onSave() {
           <p
             v-if="rangeError"
             id="add-entry-range-error"
-            class="col-start-2 m-0 text-sm text-error"
+            class="col-start-2 row-start-2 m-0 self-baseline text-sm text-error"
             role="alert"
             data-testid="add-entry-range-error"
           >
             {{ rangeError }}
           </p>
-          <p v-else-if="previewDuration" class="col-start-2 m-0 text-sm text-muted">
+          <p
+            v-else-if="previewDuration"
+            class="col-start-2 row-start-2 m-0 self-baseline text-sm text-muted"
+          >
             {{ t('timerView.addEntry.durationHint') }}
             <span class="ms-1 font-medium tabular-nums text-toned" data-testid="add-entry-duration">
               {{ previewDuration }}
             </span>
           </p>
-        </div>
-        <div class="-mt-2 min-w-0">
-          <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
+          <div class="col-start-1 row-start-2 min-w-0 self-baseline">
+            <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
+          </div>
         </div>
 
         <FormDialogFooter

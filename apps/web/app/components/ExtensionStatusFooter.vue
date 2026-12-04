@@ -184,7 +184,7 @@ function openDetails() {
       :close-delay="200"
       class="w-full min-w-0"
       :content="{ side: 'right', align: 'end', sideOffset }"
-      :ui="{ content: 'w-100 p-3' }"
+      :ui="{ content: 'w-100 p-4' }"
     >
       <UButton
         ref="trigger"
