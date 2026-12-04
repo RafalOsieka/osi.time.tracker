@@ -25,7 +25,7 @@ services:
 
   # Runs to completion before `app` starts; a failed migration keeps the app down.
   migrate:
-    image: ghcr.io/rafalosieka/osi-time-tracker-migrator@sha256:01298bf498f40b41b7bed8acf6a5a8d5c989d5788fdc749cd9db0619f1f021f5
+    image: ghcr.io/rafalosieka/osi-time-tracker-migrator@sha256:51d0276892d36adccd94839d3a1326821bf41f5d5d37dacbb19938e98fe89a9e
     restart: 'no'
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/osi_time_tracker
@@ -39,7 +39,7 @@ services:
         condition: service_healthy
 
   app:
-    image: ghcr.io/rafalosieka/osi-time-tracker@sha256:717570a0aea022cb43bcfccf8f6a0fa16e017ebbc37dc57ec68dd6c7b3749a73
+    image: ghcr.io/rafalosieka/osi-time-tracker@sha256:a6120194e75cd9f59481c9f602489124df9c7626e1ab8e0f98da0f4325f25f78
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/osi_time_tracker
@@ -97,7 +97,7 @@ services:
   # Connects out to Cloudflare and forwards the tunnel's public hostname to `http://app:3000`
   # over the compose network. The tunnel is remotely managed: its routes live in Cloudflare.
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.1
+    image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
     command: ['tunnel', '--no-autoupdate', 'run']
     environment:
