@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { createI18n } from 'vue-i18n';
 import RemoteIssuePicker from '../../app/components/RemoteIssuePicker.vue';
+import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
 
@@ -66,6 +67,8 @@ const InputStub = {
 const PopoverStub = {
   props: {
     open: { type: Boolean, default: false },
+    reference: { type: Object, default: undefined },
+    content: { type: Object, default: undefined },
   },
   emits: ['update:open'],
   template:
@@ -346,6 +349,55 @@ describe('RemoteIssuePicker', () => {
     await flushPromises();
     expect(wrapper.emitted('link')?.[0]?.[0]).toMatchObject({ remoteIssueId: '7' });
     vi.restoreAllMocks();
+  });
+
+  it('opens under the top bar across the gutters on a phone, whatever row opened it', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
+      return list;
+    });
+    const topBar = document.createElement('header');
+    topBar.dataset.testid = 'app-topbar';
+    vi.spyOn(topBar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 64));
+    document.body.append(topBar);
+    try {
+      const wrapper = await mount();
+      await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
+      await flushPromises();
+
+      const popover = wrapper.findComponent(PopoverStub);
+      expect(popover.props('reference')).toBe(topBar);
+      expect(popover.props('content')).toMatchObject({
+        side: 'bottom',
+        align: 'start',
+        sideOffset: 8,
+        alignOffset: 16,
+        collisionPadding: 16,
+      });
+      // Its height ends 16px above the visible area's bottom: the bar's 64px, the 8px gap, 16px.
+      const surface = wrapper.find('[data-testid="remote-issue-picker-popover"]');
+      expect(surface.attributes('style')).toContain(
+        'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px)',
+      );
+    } finally {
+      topBar.remove();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('opens beside its row from the trigger away from a phone', async () => {
+    const wrapper = await mount();
+    await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
+    await flushPromises();
+
+    const popover = wrapper.findComponent(PopoverStub);
+    expect(popover.props('reference')).toBe(wrapper.find('.group\\/ri').element);
+    expect(popover.props('content')).toMatchObject({ side: 'bottom', align: 'start' });
+    expect(
+      wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
+    ).toBeUndefined();
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {

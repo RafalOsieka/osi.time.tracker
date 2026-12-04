@@ -1,7 +1,8 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import TrackerFormDialog from '../../app/components/TrackerFormDialog.vue';
+import { TOUCH_PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TrackerDto } from '../../shared/types/tracker';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
@@ -60,7 +61,11 @@ const SelectStub = {
 
 const stubs = {
   UModal: {
-    props: { open: { type: Boolean, default: true }, title: { type: String, default: '' } },
+    props: {
+      open: { type: Boolean, default: true },
+      title: { type: String, default: '' },
+      content: { type: Object, default: undefined },
+    },
     template: '<div v-if="open !== false" data-testid="tracker-dialog"><slot name="body" /></div>',
   },
   // inheritAttrs off: the parent's @submit listener would otherwise also fire on the native event.
@@ -307,5 +312,60 @@ describe('TrackerFormDialog save', () => {
 
     expect(csrfFetchMock).not.toHaveBeenCalled();
     expect(wrapper.find('[data-testid="tracker-base-url-error"]').exists()).toBe(true);
+  });
+});
+
+describe('TrackerFormDialog first focus', () => {
+  type AutoFocusContent = { onOpenAutoFocus: (event: Event) => void };
+
+  /** Opens the dialog as the modal's focus scope does: the auto-focus event on the dialog. */
+  async function openAndAutoFocus(tracker: TrackerDto | null, touchPhone: boolean) {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', {
+        value: touchPhone && query === TOUCH_PHONE_MEDIA_QUERY,
+      });
+      return list;
+    });
+    const dialog = document.createElement('div');
+    dialog.tabIndex = -1;
+    document.body.append(dialog);
+    const wrapper = await mountSuspended(TrackerFormDialog, {
+      props: { open: true, tracker },
+      global: { stubs },
+      attachTo: dialog,
+    });
+    await flushPromises();
+    // SAFETY: the modal stub declares `content`, which the dialog passes as its UModal content props.
+    const content = wrapper.findComponent(stubs.UModal).props('content') as AutoFocusContent;
+    const event = new CustomEvent('focusScope.autoFocusOnMount', { cancelable: true });
+    dialog.addEventListener('focusScope.autoFocusOnMount', content.onOpenAutoFocus);
+    dialog.dispatchEvent(event);
+    return { wrapper, dialog, event };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('opens Edit tracker on a touch phone with the focus on the dialog, no field focused', async () => {
+    const { dialog, event } = await openAndAutoFocus(existingTracker, true);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it('opens New tracker on a touch phone on its name', async () => {
+    await openAndAutoFocus(null, true);
+
+    expect(document.activeElement?.id).toBe('tracker-name');
+  });
+
+  it('opens Edit tracker on its name away from a touch phone', async () => {
+    await openAndAutoFocus(existingTracker, false);
+
+    expect(document.activeElement?.id).toBe('tracker-name');
   });
 });

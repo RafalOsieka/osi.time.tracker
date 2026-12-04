@@ -306,7 +306,19 @@ const CARD_INSET_PX = 16;
 /** How far the selected cell's outline reaches past the cell, so the popover keeps 8px from it. */
 const SELECTED_OUTLINE_PX = 3;
 type TapSide = 'bottom' | 'left' | 'right';
+/**
+ * On a phone the popover runs the page gutter, too wide to sit beside a cell, so it opens below
+ * the cell in both grids; the tapped cell's outline is drawn inside it there (`SELECTED_INSET`).
+ */
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 function tapPopoverContent(side: TapSide) {
+  if (phone.value) {
+    return {
+      ...TAP_POPOVER_CONTENT,
+      side: 'bottom' as const,
+      collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
+    };
+  }
   return {
     ...TAP_POPOVER_CONTENT,
     side,
@@ -317,6 +329,11 @@ function tapPopoverContent(side: TapSide) {
     },
   };
 }
+/**
+ * On a phone the tapped cell's outline sits inside the cell: one outside it would be cut by the
+ * scroll area's edge in the last column, and a padding to make room would move the resting grid.
+ */
+const SELECTED_INSET = 'max-sm:-outline-offset-2';
 
 /** Beside a 12-month cell, on the side of the grid's middle; below a Daily rhythm cell. */
 function tapSideFor(cell: HTMLElement): TapSide {
@@ -516,6 +533,7 @@ function onKeydown(event: KeyboardEvent): void {
                       'cursor-pointer': activatable,
                       'outline-2 outline-inverted':
                         index === shownIndex || index === selected?.index,
+                      [SELECTED_INSET]: index === selected?.index,
                     },
                   ]"
                   :data-testid="`${id}-cell`"
@@ -571,7 +589,12 @@ function onKeydown(event: KeyboardEvent): void {
       @update:open="onSelectedOpen"
     >
       <template #content>
-        <div v-if="selectedCell" class="grid gap-3 p-4" :data-testid="`${id}-popover`">
+        <div
+          v-if="selectedCell"
+          class="grid gap-3 p-4"
+          :class="TAP_POPOVER_PHONE_CLASS"
+          :data-testid="`${id}-popover`"
+        >
           <p class="m-0 flex justify-between gap-4 text-sm">
             <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
             <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>

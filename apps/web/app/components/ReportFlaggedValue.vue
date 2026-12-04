@@ -4,7 +4,8 @@
  * a legend sample that explains like the values it stands for. A fine pointer reads the reason in
  * a tooltip on hover or keyboard focus; under a coarse pointer a tap opens a tap popover under the
  * value, start-aligned with it (so it runs into the tracker columns and leaves the Date column's labels readable), titled with its flag and the reason under the title, closed by a tap outside, and the open
- * value sits on the touch pressed fill with the field corner.
+ * value sits on the touch pressed fill with the field corner. On a phone the popover runs the page
+ * gutter.
  */
 const {
   text,
@@ -40,12 +41,14 @@ const OPEN_CLASS =
   'pointer-coarse:aria-expanded:rounded-md pointer-coarse:aria-expanded:bg-touch-pressed pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)]';
 /** How far that fill reaches past the value, so the popover keeps its 8px from the fill. */
 const OPEN_FILL_SPREAD_PX = 6;
-const popoverContent = {
-  side: 'bottom',
-  align: 'start',
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+const popoverContent = computed(() => ({
+  side: 'bottom' as const,
+  align: 'start' as const,
   ...TAP_POPOVER_CONTENT,
   sideOffset: TAP_POPOVER_CONTENT.sideOffset + OPEN_FILL_SPREAD_PX,
-} as const;
+  ...(phone.value && { collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING }),
+}));
 
 const valueClass = computed(() => [
   'rounded-sm focus-visible:outline-2 focus-visible:outline-primary',
@@ -61,7 +64,7 @@ const valueClass = computed(() => [
       {{ text }}
     </span>
     <template #content>
-      <div class="grid max-w-80 gap-1 p-4 text-sm">
+      <div class="grid max-w-80 gap-1 p-4 text-sm" :class="TAP_POPOVER_PHONE_CLASS">
         <p class="m-0 font-semibold text-highlighted" :data-testid="`${testid}-title`">
           {{ title }}
         </p>

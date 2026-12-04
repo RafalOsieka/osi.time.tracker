@@ -99,6 +99,8 @@ function onPickTask(task: TitleTask) {
 }
 
 const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
+/** Below `sm` the elapsed time gives its room to the Project while the Task field has the focus. */
+const titleFocused = shallowRef(false);
 
 async function onToggle() {
   if (isRunning.value) {
@@ -240,7 +242,9 @@ async function onSaveStartedAt() {
       on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
       elapsed time in the highlighted text colour. On a phone the Project shows only while the field
       has the focus, so at rest the pill is the dot, the Task, the elapsed time and Stop, on one
-      rhythm: 8px from the dot to the Task, 12px to the time, 8px to Stop.
+      rhythm: 8px from the dot to the Task, 12px to the time, 8px to Stop. While the field has the
+      focus the elapsed time steps aside for the Project (dot, Task, Project, Stop), and an idle
+      pill leaves out its dimmed zeros, so the placeholder reads whole.
     -->
     <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
     <div class="flex min-w-0 flex-1 self-stretch">
@@ -261,6 +265,7 @@ async function onSaveStartedAt() {
         @pick-task="onPickTask"
         @blur="onBlur"
         @enter="onEnter"
+        @focus-within="titleFocused = $event"
       />
     </div>
 
@@ -269,6 +274,7 @@ async function onSaveStartedAt() {
       Idle: disabled (no popover), its zeros dimmed. Running: opens the start-time editor below the
       top bar, 8px under it, its end edge on the pill's outer edge (the line of the cards' right
       edge), so the whole bar stays in view and the editor covers the page header's button whole.
+      On a phone it runs the gutter, 16px from both screen edges.
     -->
     <UPopover
       v-model:open="startEditorOpen"
@@ -290,6 +296,7 @@ async function onSaveStartedAt() {
             ? 'text-highlighted hover:text-highlighted active:text-highlighted'
             : 'text-dimmed disabled:text-dimmed',
           startEditorOpen && 'bg-wash',
+          (!isRunning || titleFocused) && 'max-sm:hidden',
         ]"
         role="timer"
         :label="elapsedLabel"
@@ -304,7 +311,7 @@ async function onSaveStartedAt() {
           role="group"
           tabindex="-1"
           aria-labelledby="timer-start-editor-heading"
-          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-4 outline-none"
+          class="grid w-[22rem] grid-cols-[minmax(0,1fr)_6.5rem] gap-3 p-4 outline-none max-sm:w-[calc(100vw-2rem)]"
           data-testid="timer-start-editor-popover"
         >
           <!-- The heading, Date and Time on one row, the zone of the clock times under them, then

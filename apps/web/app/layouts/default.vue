@@ -34,6 +34,8 @@ const navbarToggle = {
 onMounted(() => {
   resumeTickerIfNeeded();
 });
+
+useVisibleViewport();
 </script>
 
 <template>

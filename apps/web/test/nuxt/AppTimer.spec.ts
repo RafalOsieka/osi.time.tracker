@@ -648,6 +648,32 @@ describe('AppTimer', () => {
       await input.trigger('focusout', { relatedTarget: null });
       expect(chip().classes()).toContain('max-sm:hidden');
     });
+
+    it("gives the elapsed time's room to the Project while the field has the focus", async () => {
+      runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      const elapsed = () => wrapper.get('[data-testid="timer-elapsed"]');
+      const chip = () => wrapper.get('[data-testid="timer-project-chip"]');
+      expect(elapsed().classes()).not.toContain('max-sm:hidden');
+
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      await input.trigger('focusin');
+      expect(elapsed().classes()).toContain('max-sm:hidden');
+      // A lane of its own: the chip never shrinks to nothing, and leaves the Task its 120px.
+      expect(chip().classes()).toEqual(
+        expect.arrayContaining(['max-sm:shrink-0', 'max-sm:max-w-[calc(100%-8.125rem)]']),
+      );
+
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(elapsed().classes()).not.toContain('max-sm:hidden');
+    });
+
+    it("leaves out the idle pill's zeros, so the placeholder reads whole", async () => {
+      runningState.value = null;
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+
+      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toContain('max-sm:hidden');
+    });
   });
 
   describe('start-time editor popover', () => {

@@ -1232,7 +1232,9 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 
     <!-- Why the in-tracker total is missing, told once for the page: the page's one amber
          surface and its one recovery point. The failed Trackers grouped by reason, and one
-         retry for all of them. On the canvas, it takes the card corner. -->
+         retry for all of them. On the canvas, it takes the card corner. On a phone Retry goes
+         under the copy, 12px below it on the text column's edge (after the 20px icon and its
+         10px gap), and the icon tops the title. -->
     <UAlert
       v-if="inTrackerSummary.status === 'unavailable'"
       color="warning"
@@ -1242,7 +1244,11 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       role="alert"
       class="rounded-xl"
       :title="inTrackerAlert?.title"
-      :ui="{ root: 'py-3', description: 'grid gap-0.5 opacity-100' }"
+      :ui="{
+        root: 'py-3 max-sm:flex-wrap max-sm:items-start',
+        description: 'grid gap-0.5 opacity-100',
+        actions: 'max-sm:basis-full max-sm:ps-7.5 max-sm:mt-0.5',
+      }"
       data-testid="remote-sync-total-in-tracker-unavailable"
     >
       <template #description>

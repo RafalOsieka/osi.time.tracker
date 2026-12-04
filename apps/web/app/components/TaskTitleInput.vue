@@ -82,6 +82,8 @@ const emit = defineEmits<{
   blur: [];
   /** Enter was pressed while the overlay is closed. */
   enter: [];
+  /** The focus entered or left the field and its chip (`focusWithin`). */
+  focusWithin: [focused: boolean];
 }>();
 
 const { t } = useI18n();
@@ -252,10 +254,11 @@ const bareUi = computed(() => ({
 /**
  * Whether the focus is in the field or its chip: below `sm` the top bar's Project chip shows only
  * then (while the Task is edited or an "@" mention picks a Project), so at rest the phone's pill is
- * the Task alone.
+ * the Task alone. Emitted, so the top bar gives the chip the elapsed time's room meanwhile.
  */
 const root = useTemplateRef<HTMLElement>('root');
 const focusWithin = shallowRef(false);
+watch(focusWithin, (focused) => emit('focusWithin', focused));
 
 function onFocusOut(event: FocusEvent) {
   const next = event.relatedTarget;
@@ -372,11 +375,14 @@ defineExpose({ resolveCommit, openProjectList });
       />
     </div>
     <!-- When the bar is short of room the Project truncates before the Task does. On a phone it
-         shows only while the focus is in the field (`focusWithin`). -->
+         shows only while the focus is in the field (`focusWithin`), then in a lane of its own
+         that never shrinks to nothing: it takes what the Task's 120px and the 4px before the
+         spacer leave (its name ending in an ellipsis), and its remove target stays 8px clear of
+         Stop. -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
-      :class="!focusWithin && 'max-sm:hidden'"
+      :class="focusWithin ? 'max-sm:max-w-[calc(100%-8.125rem)] max-sm:shrink-0' : 'max-sm:hidden'"
       plain
       :name="project.name"
       :testid="chipTestid"
@@ -384,7 +390,8 @@ defineExpose({ resolveCommit, openProjectList });
     />
     <div
       v-if="bare"
-      class="min-w-4 flex-1 self-stretch cursor-text max-sm:min-w-0"
+      class="min-w-4 flex-1 self-stretch cursor-text"
+      :class="focusWithin && project ? 'max-sm:min-w-1' : 'max-sm:min-w-0'"
       aria-hidden="true"
       @click="focusInput"
     />

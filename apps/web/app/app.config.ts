@@ -40,6 +40,9 @@ const FOCUSED_SEGMENT = {
   },
 };
 
+/** Pretty wrapping inside a dialog or popover on a phone, over the page's balanced wrapping. */
+const OVERLAY_PRETTY = 'max-sm:[[role=dialog]_&]:text-pretty';
+
 /** The same segment and gap override for every field size (a size variant outranks a slot). */
 function tightSegments(segment: string) {
   const slots = { base: 'gap-0', segment };
@@ -81,17 +84,30 @@ export default defineAppConfig({
       // translate leaves it half a pixel off the grid and smears every horizontal 1px stroke.
       // Under a coarse pointer a form dialog sits 96px from the top, so the on-screen keyboard
       // leaves its footer in view, and it fits 32px above the bottom; a confirmation stays centred
-      // (`CONFIRM_DIALOG_UI`).
+      // (`CONFIRM_DIALOG_UI`). On a touch phone, while the keyboard is up (`data-keyboard`,
+      // `useVisibleViewport`), it moves to 16px from the top of the visible area and fits 16px
+      // above the keyboard; only its body scrolls, past the pinned footer (`FormDialogFooter`).
       compoundVariants: [
         {
           scrollable: false,
           fullscreen: false,
           class: {
             content:
-              'inset-0 m-auto h-fit translate-x-0 translate-y-0 pointer-coarse:mt-24 pointer-coarse:max-h-[calc(100dvh-8rem)]',
+              'inset-0 m-auto h-fit translate-x-0 translate-y-0 pointer-coarse:mt-24 pointer-coarse:max-h-[calc(100dvh-8rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:mt-[calc(var(--visible-top)+1rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:max-h-[calc(var(--visible-height)-2rem)]',
           },
         },
       ],
+      // On a phone a dialog's title ends 12px before the close button's 44px target and wraps
+      // without an orphan, the button centred on its first line (the header's top padding puts a
+      // one-line title where the centred header did). A confirmation has no close button.
+      slots: {
+        ...modal.slots,
+        header:
+          'max-sm:[&:has(>[data-slot=close])]:items-start max-sm:[&:has(>[data-slot=close])]:pt-5 max-sm:[&:has(>[data-slot=close])]:pe-16.5',
+        title: 'max-sm:text-pretty',
+        // A field scrolled into view stays clear of the pinned footer.
+        body: 'max-sm:pointer-coarse:scroll-pb-20',
+      },
     },
     slideover,
     button,
@@ -124,11 +140,13 @@ export default defineAppConfig({
         },
       ],
     },
-    // On a phone a help or description line wraps balanced, never leaving a word alone.
+    // On a phone a help or description line on a page wraps balanced, never leaving a word alone;
+    // in a dialog or popover it fills the line and only avoids an orphan, so a short help does not
+    // break into two half lines.
     formField: {
       slots: {
-        help: `${formField.slots.help} max-sm:text-balance`,
-        description: `${formField.slots.description} max-sm:text-balance`,
+        help: `${formField.slots.help} max-sm:text-balance ${OVERLAY_PRETTY}`,
+        description: `${formField.slots.description} max-sm:text-balance ${OVERLAY_PRETTY}`,
       },
     },
     popover,
