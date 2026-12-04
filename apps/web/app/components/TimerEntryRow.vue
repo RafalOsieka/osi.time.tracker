@@ -174,7 +174,16 @@ async function onDelete() {
 </script>
 
 <template>
-  <ColumnRow kind="sub" class="py-1" :data-testid="`timer-entry-${entry.id}`">
+  <!--
+    On a phone the entry keeps one line on tracks of its own: one step in (the chevron lane), the
+    times and the title pencil, the duration ending on the groups' duration lane, then Delete in
+    the action lane.
+  -->
+  <ColumnRow
+    kind="sub"
+    class="py-1 [--narrow-cols:1.5rem_minmax(0,1fr)_auto_max(2rem,var(--touch-target-min))]"
+    :data-testid="`timer-entry-${entry.id}`"
+  >
     <!--
       The row leads with its times in a fixed-width slot whose frame starts 8px in from the Task
       title's text, so the entries read as nested under their group: a stopped entry's range field,
@@ -186,7 +195,7 @@ async function onDelete() {
       :columns="columns"
       col="title"
       to="project"
-      :narrow="{ col: [3, 4], row: 1 }"
+      :narrow="{ col: [2, 3], row: 1 }"
       class="flex min-w-0 items-center gap-2"
     >
       <!-- Under a coarse pointer the taller frame starts on the Task names' edge instead. -->
@@ -264,7 +273,7 @@ async function onDelete() {
       :columns="columns"
       col="duration"
       align="end"
-      :narrow="{ col: [5, 6], row: 1 }"
+      :narrow="{ col: [3, 4], row: 1 }"
       class="text-sm tabular-nums"
       :class="entry.stoppedAt ? 'text-muted' : 'font-medium text-primary'"
       :data-testid="`timer-entry-duration-${entry.id}`"
@@ -275,7 +284,7 @@ async function onDelete() {
     <ColumnCell
       :columns="columns"
       col="action"
-      :narrow="{ col: [6, 7], row: 1 }"
+      :narrow="{ col: [4, 5], row: 1 }"
       class="flex justify-center"
     >
       <UTooltip :text="t('timerView.entryRow.deleteLabel')" :content="{ side: 'top' }">

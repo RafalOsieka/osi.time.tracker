@@ -622,6 +622,34 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalledWith('Linked Task', 'project-1', null);
   });
 
+  describe('on a phone', () => {
+    it('shows the running Project only while the field has the focus', async () => {
+      runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+
+      // The tablet's one-band pill at every width.
+      expect(wrapper.get('[data-testid="app-timer"]').classes()).toEqual(
+        expect.arrayContaining(['flex', 'h-10', 'rounded-full', 'pointer-coarse:h-12']),
+      );
+      const chip = () => wrapper.get('[data-testid="timer-project-chip"]');
+      // At rest the chip is left out below `sm` only; from `sm` it shows as before.
+      expect(chip().classes()).toContain('max-sm:hidden');
+      expect(
+        chip()
+          .classes()
+          .some((name) => name.startsWith('sm:')),
+      ).toBe(false);
+
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      await input.trigger('focusin');
+      expect(chip().classes()).not.toContain('max-sm:hidden');
+      expect(chip().text()).toContain('Helios');
+
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(chip().classes()).toContain('max-sm:hidden');
+    });
+  });
+
   describe('start-time editor popover', () => {
     function mount() {
       return mountSuspended(AppTimer, {

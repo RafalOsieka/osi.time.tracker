@@ -133,10 +133,32 @@ const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
  * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
  * end, its content centred, so the chevron, the state and the Export comment, a field or plain
  * text, centre on the "Link issue" pill or the comment field beside them. The narrow layout drops
- * it.
+ * it (`LINE_ONE_LANE`), except on the Export comment's line.
  */
-const LINE_ONE_LANE =
-  '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:block @max-[40rem]/list:min-h-0 @max-[40rem]/list:self-auto @max-[40rem]/list:pointer-coarse:min-h-0';
+const LINE_ONE_MEDIUM =
+  '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11';
+const LINE_ONE_LANE = `${LINE_ONE_MEDIUM} @max-[40rem]/list:block @max-[40rem]/list:min-h-0 @max-[40rem]/list:self-auto @max-[40rem]/list:pointer-coarse:min-h-0`;
+/**
+ * The state mark on a phone: in the chevron's lane on line 2, its 44px target (under a coarse
+ * pointer) 8px under the chevron's, which takes line 1's 44px.
+ */
+const STATE_NARROW =
+  '@max-[40rem]/list:mt-2 @max-[40rem]/list:min-h-6 @max-[40rem]/list:self-start @max-[40rem]/list:justify-start @max-[40rem]/list:pointer-coarse:w-11 @max-[40rem]/list:pointer-coarse:justify-center';
+/**
+ * Line 2's text beside a state mark on a phone: lowered to the mark's centre line (the mark's box
+ * stands 8px under the chevron's, 24px or, under a coarse pointer, 44px tall).
+ */
+const STATE_LINE = '@max-[40rem]/list:pt-2.5 @max-[40rem]/list:pointer-coarse:pt-5';
+/**
+ * The chevron on a phone: under a coarse pointer its lane is a whole 44px target, centred on line
+ * 1, 8px before the Export comment's field.
+ */
+const CHEVRON_NARROW =
+  '@max-[40rem]/list:pointer-coarse:flex @max-[40rem]/list:pointer-coarse:w-11 @max-[40rem]/list:pointer-coarse:justify-center';
+/** The Link issue pill stands on line 2, so the Tracked time beside it centres on it. */
+const linkPillShown = computed(
+  () => !(issueTitle && issueId) && showLinkPicker && pickerConfig !== null,
+);
 const extensionActivityErrorKey = computed(() =>
   Object.values(EXTENSION_ERROR_MESSAGE_KEYS).find((key) => key === activityErrorKey),
 );
@@ -167,7 +189,8 @@ const toSendClass = computed(() =>
  * The Export duration at rest: a quiet row field (`row-field`) like the Export comment, sized like
  * the duration field it turns into, so the value does not move when editing starts.
  */
-const TO_SEND_FRAME = 'row-field w-[calc(8ch+1rem)] px-2 py-2';
+const TO_SEND_FRAME =
+  'row-field w-[calc(8ch+1rem)] px-2 py-2 @max-[40rem]/list:w-auto @max-[40rem]/list:min-w-[calc(4ch+1rem)]';
 /**
  * The Activity select's trigger as a row field: the button's pill corner, hover fill and focus
  * outline give way to the field's 12px corner, hairline, outline and ring.
@@ -209,6 +232,17 @@ const stateIcons = {
 const activityOpen = ref(false);
 const selectedActivityName = computed(
   () => activityOptions.find((option) => option.id === selectedActivityId)?.name,
+);
+/**
+ * Nothing to set on line 3 (a Local project's row, one without a linked issue): an empty Activity
+ * and no Export duration. A phone leaves the line out, so the row is two lines.
+ */
+const nothingToSet = computed(
+  () =>
+    outsideExport.value &&
+    !activityError &&
+    !noActivity &&
+    selectedActivityName.value === undefined,
 );
 const activityDisplayValue = computed(() => {
   if (activityLoading) return t('remoteSync.activityLoading');
@@ -310,8 +344,8 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="expand"
-      :narrow="{ col: [1, 2], row: 1 }"
-      :class="LINE_ONE_LANE"
+      :narrow="SYNC_NARROW.expand"
+      :class="[LINE_ONE_LANE, CHEVRON_NARROW]"
     >
       <!-- The Timer's toggle: a plain ghost chevron. No hover/active tile, so a row never looks
            selected while the pointer rests on it; the glyph darkens instead. -->
@@ -328,12 +362,13 @@ function onEditToSend() {
         @click="emit('toggle')"
       />
     </ColumnCell>
-    <!-- Centred in its wider medium column, so its target keeps 8px from the chevron's. -->
+    <!-- Centred in its wider medium column, so its target keeps 8px from the chevron's; on a
+         phone under the chevron (`STATE_NARROW`). -->
     <ColumnCell
       :columns="columns"
       col="state"
-      :narrow="{ col: [2, 3], row: 1 }"
-      :class="[LINE_ONE_LANE, '@max-[52rem]/list:justify-center @max-[40rem]/list:justify-start']"
+      :narrow="SYNC_NARROW.state"
+      :class="[LINE_ONE_MEDIUM, '@max-[52rem]/list:justify-center', STATE_NARROW]"
     >
       <!-- The state is the explanation's title and the reason its own sentence under it. Under a
            coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
@@ -390,9 +425,12 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="title"
-      :narrow="{ col: [3, 5], row: 1 }"
-      :class="LINE_ONE_LANE"
+      :narrow="SYNC_NARROW.title"
+      :class="[LINE_ONE_MEDIUM, '@max-[40rem]/list:-me-2']"
     >
+      <!-- On a phone the Export comment ends on the Export duration field's edge, which hangs 8px
+           past the column, and keeps the field's lane when it is read-only text, so every row's
+           first line sits at one height. -->
       <InlineEditText
         v-if="showEditors"
         :model-value="comment"
@@ -423,61 +461,87 @@ function onEditToSend() {
     <ColumnCell
       :columns="columns"
       col="issue"
-      :narrow="{ col: [3, 4], row: 2 }"
+      :narrow="SYNC_NARROW.issue"
       :medium="SYNC_MEDIUM.issue"
+      class="@max-[40rem]/list:self-start @max-[40rem]/list:py-2"
+      :class="kind !== 'pending' && STATE_LINE"
     >
-      <!-- The issue, then the Tracker it lives in as a quiet second line: two connections of
+      <!-- On a phone the issue runs to 8px before Tracked time, shown here on the issue's first
+           line (or centred on the Link issue pill); the Tracked time cell keeps its place for
+           screen readers. Beside a state mark its first line is on the mark's centre line. -->
+      <div
+        class="@max-[40rem]/list:flex @max-[40rem]/list:gap-2"
+        :class="linkPillShown ? '@max-[40rem]/list:items-center' : '@max-[40rem]/list:items-start'"
+      >
+        <div class="min-w-0 @max-[40rem]/list:flex-1">
+          <!-- The issue, then the Tracker it lives in as a quiet second line: two connections of
            one type stay distinguishable, and the two lines fit the 44px row. -->
-      <div v-if="issueTitle && issueId" class="grid min-w-0">
-        <UTooltip :text="`#${issueId} ${issueTitle}`" :content="{ side: 'top', align: 'start' }">
-          <!-- The number leads and never truncates; the title gives way. -->
-          <span
-            class="flex min-w-0 items-baseline gap-1.5 text-sm/5"
-            :data-testid="`remote-sync-issue-${row.taskId}`"
-          >
-            <span class="shrink-0 text-xs tabular-nums text-muted">#{{ issueId }}</span>
-            <!-- Below the desktop width the title has room to wrap to a second line. -->
-            <span
-              class="truncate text-default @max-[52rem]/list:line-clamp-2 @max-[52rem]/list:whitespace-normal"
+          <div v-if="issueTitle && issueId" class="grid min-w-0">
+            <UTooltip
+              :text="`#${issueId} ${issueTitle}`"
+              :content="{ side: 'top', align: 'start' }"
             >
-              {{ issueTitle }}
+              <!-- The number leads and never truncates; the title gives way. -->
+              <!-- On a phone the number and the title are one block of text, a word space apart,
+               the title's second line running under the number. -->
+              <span
+                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-pretty"
+                :data-testid="`remote-sync-issue-${row.taskId}`"
+              >
+                <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1">
+                  #{{ issueId }}
+                </span>
+                <!-- Below the desktop width the title has room to wrap to a second line. -->
+                <span
+                  class="truncate text-default @max-[52rem]/list:line-clamp-2 @max-[52rem]/list:whitespace-normal @max-[40rem]/list:inline"
+                >
+                  {{ issueTitle }}
+                </span>
+              </span>
+            </UTooltip>
+            <span
+              v-if="row.trackerName"
+              class="truncate text-xs/4 text-muted"
+              :data-testid="`remote-sync-destination-${row.taskId}`"
+            >
+              {{ row.trackerName }}
             </span>
+          </div>
+          <!-- A flex host, so the inline trigger centres on the row like the issue text does. -->
+          <div v-else-if="showLinkPicker && pickerConfig" class="flex items-center">
+            <RemoteIssuePicker
+              :config="pickerConfig"
+              :scope="pickerScope"
+              :day-label="dayLabel"
+              pill
+              :data-testid="`remote-sync-link-${row.taskId}`"
+              @link="(payload) => emit('link', payload)"
+            />
+          </div>
+          <span
+            v-else-if="issueReason"
+            class="block truncate text-sm text-dimmed"
+            :data-testid="`remote-sync-issue-reason-${row.taskId}`"
+          >
+            {{ issueReason }}
           </span>
-        </UTooltip>
+          <span v-else class="text-sm text-dimmed">{{ t('remoteSync.emptyCell') }}</span>
+        </div>
         <span
-          v-if="row.trackerName"
-          class="truncate text-xs/4 text-muted"
-          :data-testid="`remote-sync-destination-${row.taskId}`"
+          class="hidden shrink-0 text-sm/5 tabular-nums text-default @max-[40rem]/list:block"
+          aria-hidden="true"
         >
-          {{ row.trackerName }}
+          {{ trackedLabel }}
         </span>
       </div>
-      <!-- A flex host, so the inline trigger centres on the row like the issue text does. -->
-      <div v-else-if="showLinkPicker && pickerConfig" class="flex items-center">
-        <RemoteIssuePicker
-          :config="pickerConfig"
-          :scope="pickerScope"
-          :day-label="dayLabel"
-          pill
-          :data-testid="`remote-sync-link-${row.taskId}`"
-          @link="(payload) => emit('link', payload)"
-        />
-      </div>
-      <span
-        v-else-if="issueReason"
-        class="block truncate text-sm text-dimmed"
-        :data-testid="`remote-sync-issue-reason-${row.taskId}`"
-      >
-        {{ issueReason }}
-      </span>
-      <span v-else class="text-sm text-dimmed">{{ t('remoteSync.emptyCell') }}</span>
     </ColumnCell>
 
     <ColumnCell
       :columns="columns"
       col="activity"
-      :narrow="{ col: [3, 4], row: 3 }"
+      :narrow="SYNC_NARROW.activity"
       :medium="SYNC_MEDIUM.activity"
+      :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
       <!-- Under the Export comment (medium layout) its frame starts on the comment's frame, and a
            value shown as text keeps the fields' 8px text inset. -->
@@ -666,11 +730,12 @@ function onEditToSend() {
       :columns="columns"
       col="tracked"
       align="end"
-      :narrow="{ col: [4, 5], row: 2 }"
+      :narrow="SYNC_NARROW.tracked"
       :medium="SYNC_MEDIUM.tracked"
+      class="@max-[40rem]/list:sr-only"
     >
       <!-- Tracked time is valid local data on every row, never shown as disabled: the body tone,
-           a step below the editable export duration. -->
+           a step below the editable export duration. On a phone the issue cell shows it. -->
       <span
         class="text-sm tabular-nums text-default"
         :data-testid="`remote-sync-tracked-${row.taskId}`"
@@ -682,8 +747,9 @@ function onEditToSend() {
       :columns="columns"
       col="toSend"
       align="end"
-      :narrow="{ col: [4, 5], row: 3 }"
+      :narrow="SYNC_NARROW.toSend"
       :medium="SYNC_MEDIUM.toSend"
+      :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
       <UTooltip :text="rowDeltaTooltip" :disabled="editingToSend" :content="{ side: 'top' }">
         <div
@@ -741,7 +807,7 @@ function onEditToSend() {
         </div>
       </UTooltip>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="actions" :narrow="{ col: [5, 6], row: 1 }" />
+    <ColumnCell :columns="columns" col="actions" :narrow="SYNC_NARROW.actions" />
   </ColumnRow>
   <ColumnRow
     v-if="hasGuidance"
@@ -753,7 +819,7 @@ function onEditToSend() {
       :columns="columns"
       col="title"
       to="actions"
-      :narrow="{ col: [3, 6], row: 1 }"
+      :narrow="{ col: [2, 5], row: 1 }"
       class="text-xs text-muted"
     >
       {{ t('trackers.extensionSetupGuidance') }}

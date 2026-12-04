@@ -137,7 +137,9 @@ const displayedRemoteLogs = computed(() => {
 
 <template>
   <!-- The block ends 16px below its last line, the inset of a regular row's text, also where it
-       is the card's last item. -->
+       is the card's last item. On a phone it starts on the Export comment's edge, past the chevron
+       lane only (a Remote log's state mark sits in that lane), so a time range, a caption and a
+       comment have room. -->
   <ColumnDetail
     :id="`remote-sync-detail-${taskId}`"
     class="pb-2.5"
@@ -148,7 +150,7 @@ const displayedRemoteLogs = computed(() => {
         :columns="columns"
         col="title"
         to="actions"
-        :narrow="{ col: [3, 6], row: 1 }"
+        :narrow="{ col: [2, 5], row: 1 }"
         :data-testid="`remote-sync-entries-${taskId}`"
       >
         {{ t('remoteSync.entriesHeading') }}
@@ -168,8 +170,8 @@ const displayedRemoteLogs = computed(() => {
       <ColumnCell
         :columns="columns"
         col="title"
-        :narrow="{ col: [3, 4], row: 1 }"
-        class="tabular-nums text-default"
+        :narrow="{ col: [2, 3], row: 1 }"
+        class="tabular-nums text-default @max-[40rem]/list:whitespace-nowrap"
       >
         {{ formatEntryStart(entry.startedAt) }}
         <span class="px-0.5">{{ t('timerView.entryRow.separator') }}</span>
@@ -178,7 +180,7 @@ const displayedRemoteLogs = computed(() => {
       <ColumnCell
         :columns="columns"
         col="tracked"
-        :narrow="{ col: [4, 5], row: 1 }"
+        :narrow="{ col: [3, 4], row: 1 }"
         align="end"
         class="tabular-nums text-muted"
       >
@@ -194,13 +196,19 @@ const displayedRemoteLogs = computed(() => {
         class="relative mt-1.5 before:absolute before:start-(--text-start) before:end-0 before:top-0 before:border-t before:border-default @max-[40rem]/list:before:start-0"
         :data-testid="`remote-sync-remote-logs-${taskId}`"
       >
-        <ColumnCell :columns="columns" col="title" to="tracked" :narrow="{ col: [3, 4], row: 1 }">
+        <ColumnCell
+          :columns="columns"
+          col="title"
+          to="tracked"
+          :narrow="{ col: [2, 3], row: 1 }"
+          class="@max-[40rem]/list:whitespace-nowrap"
+        >
           {{ t('remoteSync.remoteLogsHeading') }}
         </ColumnCell>
         <ColumnCell
           :columns="columns"
           col="toSend"
-          :narrow="{ col: [4, 5], row: 1 }"
+          :narrow="{ col: [3, 4], row: 1 }"
           align="end"
           :data-testid="`remote-sync-remote-logs-duration-caption-${taskId}`"
         >
@@ -212,7 +220,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="title"
           to="actions"
-          :narrow="{ col: [3, 6], row: 1 }"
+          :narrow="{ col: [2, 5], row: 1 }"
           class="flex items-center gap-1.5 text-xs"
           role="status"
           aria-live="polite"
@@ -231,7 +239,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="title"
           to="actions"
-          :narrow="{ col: [3, 6], row: 1 }"
+          :narrow="{ col: [2, 5], row: 1 }"
           class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
         >
           <span
@@ -270,7 +278,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="title"
           to="actions"
-          :narrow="{ col: [3, 6], row: 1 }"
+          :narrow="{ col: [2, 5], row: 1 }"
           class="text-xs"
           :data-testid="`remote-sync-remote-logs-empty-${taskId}`"
         >
@@ -287,7 +295,7 @@ const displayedRemoteLogs = computed(() => {
         <ColumnCell
           :columns="columns"
           col="state"
-          :narrow="{ col: [2, 3], row: 1 }"
+          :narrow="{ col: [1, 2], row: 1 }"
           class="@max-[52rem]/list:flex @max-[52rem]/list:justify-center @max-[40rem]/list:block"
         >
           <!-- A Matched log carries a cloud with a check in the success colour (counted as this
@@ -312,20 +320,22 @@ const displayedRemoteLogs = computed(() => {
           </span>
         </ColumnCell>
         <!-- The log's comment is the same kind of text as a title to send, so it sits on the
-             title edge, after the log's own number; the issue it was logged on is the row's. -->
+             title edge, after the log's own number; the issue it was logged on is the row's. On a
+             phone the number and the comment are one block of text, a word space apart, wrapping
+             back to the number's edge as the row's issue does. -->
         <ColumnCell
           :columns="columns"
           col="title"
           to="issue"
-          :narrow="{ col: [3, 4], row: 1 }"
-          class="flex min-w-0 items-baseline gap-1.5"
+          :narrow="{ col: [2, 3], row: 1 }"
+          class="flex min-w-0 items-baseline gap-1.5 @max-[40rem]/list:block @max-[40rem]/list:text-pretty"
         >
-          <span class="shrink-0 text-xs tabular-nums">
+          <span class="shrink-0 text-xs tabular-nums @max-[40rem]/list:me-1">
             {{ `#${log.remoteLogId}` }}
           </span>
-          <OverflowTooltip :text="commentText(log)">
+          <OverflowTooltip :text="commentText(log)" class="@max-[40rem]/list:inline">
             <span
-              class="block min-w-0 truncate"
+              class="block min-w-0 truncate @max-[40rem]/list:inline @max-[40rem]/list:whitespace-normal @max-[40rem]/list:break-words @max-[40rem]/list:text-pretty"
               :aria-label="commentText(log)"
               :data-testid="`remote-sync-remote-log-comment-${log.remoteLogId}`"
             >
@@ -336,7 +346,7 @@ const displayedRemoteLogs = computed(() => {
         <ColumnCell
           :columns="columns"
           col="activity"
-          :narrow="{ col: [3, 4], row: 2 }"
+          :narrow="{ col: [2, 3], row: 2 }"
           :medium="SYNC_MEDIUM.activity"
           class="truncate text-muted"
         >
@@ -347,7 +357,7 @@ const displayedRemoteLogs = computed(() => {
         <ColumnCell
           :columns="columns"
           col="toSend"
-          :narrow="{ col: [4, 5], row: 1 }"
+          :narrow="{ col: [3, 4], row: 1 }"
           align="end"
           class="whitespace-nowrap"
           :aria-label="`${t('remoteSync.remoteLogDurationLabel')}: ${formatReportDuration(log.durationSeconds)}`"
@@ -360,7 +370,7 @@ const displayedRemoteLogs = computed(() => {
         <ColumnCell
           :columns="columns"
           col="actions"
-          :narrow="{ col: [5, 6], row: 1 }"
+          :narrow="{ col: [4, 5], row: 1 }"
           class="flex justify-end pointer-coarse:justify-center"
         >
           <UTooltip

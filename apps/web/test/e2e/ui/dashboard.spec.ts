@@ -385,9 +385,11 @@ describeDashboardUi('Dashboard journey', async () => {
     expect(created.status).toBe(200);
     await page.goto(url('/?period=month&date=2026-04-15'), { waitUntil: 'hydration' });
     expect(await groupRows(page)).toEqual([[project.name, '3:30', '100%']]);
-    const scroll = page.locator('[data-testid="dashboard-chart-scroll"]');
-    expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-      true,
+    // On a phone the month's columns fit the chart's box; at 360px the day's hours and the year
+    // still scroll inside their heatmaps.
+    const chart = page.locator('[data-testid="dashboard-chart-scroll"]');
+    expect(await chart.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+      false,
     );
     for (const id of ['dashboard-past-year-scroll', 'dashboard-weekday-hours-scroll']) {
       const heatmap = page.locator(`[data-testid="${id}"]`);

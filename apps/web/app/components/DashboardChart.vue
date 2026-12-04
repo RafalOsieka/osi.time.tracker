@@ -136,9 +136,13 @@ const shown = computed(() =>
       </span>
     </div>
     <!-- A narrow screen scrolls the columns here, never the page. At 10px a column, a month
-         still fits a tablet's half of the page beside its table. -->
+         still fits a tablet's half of the page beside its table. A phone fits the period in the
+         box instead, with narrower columns. -->
     <div class="min-w-0 flex-1 overflow-x-auto" data-testid="dashboard-chart-scroll">
-      <div class="relative" :style="{ minWidth: `${buckets.length * 0.625}rem` }">
+      <div
+        class="relative min-w-(--chart-min) max-sm:min-w-0"
+        :style="{ '--chart-min': `${buckets.length * 0.625}rem` }"
+      >
         <div class="absolute inset-x-0 top-0 h-56" aria-hidden="true">
           <div
             v-for="tick in scale.ticks"
@@ -172,9 +176,11 @@ const shown = computed(() =>
               :class="{ 'bg-elevated': index === shownIndex }"
               data-testid="dashboard-chart-column"
             >
+              <!-- On a phone a day's bar leaves 3px to the next and its segments 1px apart, so a
+                   day reads as one column. -->
               <div class="flex h-56 w-full items-end justify-center" aria-hidden="true">
                 <div
-                  class="flex w-[70%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm"
+                  class="flex w-[70%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-sm max-sm:w-[calc(100%-0.1875rem)] max-sm:gap-px"
                   :style="{ height: `${(column.totalSeconds / scale.topSeconds) * 100}%` }"
                 >
                   <div
@@ -187,8 +193,10 @@ const shown = computed(() =>
                   />
                 </div>
               </div>
+              <!-- On a phone the last column's label ends on the plot's end, inside the box. -->
               <span
                 class="h-6 pt-1.5 text-xs whitespace-nowrap tabular-nums text-muted"
+                :class="index === columns.length - 1 && 'max-sm:self-end'"
                 aria-hidden="true"
               >
                 {{ column.short }}

@@ -110,13 +110,14 @@ const SelectStub = {
 };
 interface StubColumn {
   id?: string;
+  accessorKey?: string;
   cell?: (context: { row: { original: Project } }) => VNodeChild;
 }
 
-// Renders the real `tracker` column cell function so the composed
+// Renders the real `name` and `tracker` column cell functions so the composed
 // "tracker · remote project" text is actually exercised.
-function trackerCell(row: Project, columns: StubColumn[] | undefined): VNodeChild {
-  const column = columns?.find((c) => c.id === 'tracker');
+function columnCell(row: Project, columns: StubColumn[] | undefined, key: string): VNodeChild {
+  const column = columns?.find((c) => (c.id ?? c.accessorKey) === key);
   return column?.cell ? column.cell({ row: { original: row } }) : '';
 }
 
@@ -127,12 +128,12 @@ const TableStub = {
   template: `
     <div data-testid="projects-table" :data-loading="loading ? 'true' : 'false'">
       <slot name="empty" v-if="!loading && (!data || data.length === 0)" />
-      <div v-for="row in (data || [])" :key="row.id" data-testid="projects-row">{{ row.name }} <RenderCell :content="trackerCell(row, columns)" /></div>
+      <div v-for="row in (data || [])" :key="row.id" data-testid="projects-row"><RenderCell :content="columnCell(row, columns, 'name')" /> <RenderCell :content="columnCell(row, columns, 'tracker')" /></div>
     </div>
   `,
   props: ['data', 'columns', 'loading'],
   components: { RenderCell },
-  methods: { trackerCell },
+  methods: { columnCell },
 };
 const ModalStub = {
   template:
@@ -255,6 +256,10 @@ describe('projects page', () => {
     expect(rows[0]?.find('[data-testid="project-tracker-1"]').text()).toBe('Acme · Spike Root');
     expect(rows[1]?.find('[data-testid="project-tracker-2"]').text()).toBe(
       'Acme · projects.remoteProjectPlaceholder',
+    );
+    // On a phone the Tracker column folds into the name cell's second line.
+    expect(rows[0]?.find('[data-testid="project-tracker-line-1"]').text()).toBe(
+      'OPAcme · Spike Root',
     );
   });
 

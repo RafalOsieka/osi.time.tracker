@@ -379,7 +379,7 @@ async function onExport() {
     <div class="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-6 lg:gap-4">
       <div
         v-if="!formReady"
-        class="panel grid content-start gap-5 p-6"
+        class="panel grid content-start gap-5 p-6 max-sm:p-4"
         aria-busy="true"
         :aria-label="t('clientReport.loading')"
         data-testid="client-report-loading"
@@ -576,8 +576,9 @@ async function onExport() {
         user checks the output before downloading. A card beside the form with a stone icon chip, a
         title and one line, then the report's facts as a definition list.
       -->
+      <!-- On a phone it takes the form card's 16px inset, so the stacked cards share one edge. -->
       <section
-        class="panel grid content-start gap-5 self-start p-6"
+        class="panel grid content-start gap-5 self-start p-6 max-sm:p-4"
         aria-labelledby="client-report-preview-title"
         data-testid="client-report-preview"
       >
@@ -595,7 +596,9 @@ async function onExport() {
           <h2 id="client-report-preview-title" class="m-0 text-base font-semibold text-highlighted">
             {{ t('clientReport.previewTitle') }}
           </h2>
-          <p class="col-span-2 m-0 text-sm text-muted lg:col-span-1 lg:col-start-2">
+          <p
+            class="col-span-2 m-0 text-sm text-muted max-sm:text-balance lg:col-span-1 lg:col-start-2"
+          >
             {{ t('clientReport.previewDescription') }}
           </p>
         </div>

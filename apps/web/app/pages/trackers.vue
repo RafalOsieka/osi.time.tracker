@@ -99,6 +99,14 @@ function displayAddress(baseUrl: string) {
   return baseUrl.replace(/^https?:\/\//, '');
 }
 
+/** The " · " before the access on a phone, in the access's 16px start inset. */
+const KIND_SEPARATOR = 'absolute start-0 w-4 text-center';
+
+/** How the browser reaches a Tracker, as an icon: a globe, or the extension's puzzle piece. */
+function accessIcon(tracker: Pick<TrackerDto, 'directBrowserAccess'>): string {
+  return tracker.directBrowserAccess ? 'i-lucide-globe' : 'i-lucide-puzzle';
+}
+
 /** How the browser reaches a Tracker, in words: directly, or through the OSI extension. */
 function accessLabel(tracker: Pick<TrackerDto, 'directBrowserAccess'>): string {
   return tracker.directBrowserAccess ? t('trackers.accessDirect') : t('trackers.accessExtension');
@@ -112,6 +120,42 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
   // this function's own reactive tracking.
   const ready = secretsReady.value;
   const pressed = pressedAction.value;
+  const hasSecretFor = (tracker: TrackerDto) => ready && Boolean(getSecret(tracker.id));
+
+  /**
+   * The "Import history" pill on a phone, where it starts the Name cell's last line: the row
+   * actions' extra action, the same look, name and pressed fill.
+   */
+  function importPill(tracker: TrackerDto) {
+    const hasSecret = hasSecretFor(tracker);
+    const label = hasSecret ? t('trackers.importButton') : t('trackers.importNoSecretHint');
+    return h(
+      resolveComponent('UTooltip'),
+      {
+        text: label,
+        disabled: label === t('trackers.importButton'),
+        content: { side: 'top' },
+      },
+      () =>
+        h(resolveComponent('UButton'), {
+          icon: 'i-lucide-import',
+          label: t('trackers.importButton'),
+          color: 'neutral',
+          variant: 'soft',
+          size: 'sm',
+          class: [
+            'text-default',
+            pressed?.id === tracker.id &&
+              pressed.action === 'extra' &&
+              'bg-accented text-highlighted',
+          ],
+          disabled: !hasSecret,
+          'aria-label': label,
+          'data-testid': `phone-import-tracker-${tracker.id}`,
+          onClick: () => openImport(tracker),
+        }),
+    );
+  }
 
   return [
     {
@@ -122,11 +166,23 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
       // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
       // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
+      // On a phone the cell holds the whole row, the other columns folded away, its text at the
+      // card's full width: the name (wrapping before it truncates); tight under it, as the name's
+      // own second line, the Tracker type and access joined by " · "; the address, its 44px target
+      // its own box, bordering no other text; then, 8px below, the "Import history" pill under the
+      // name with Edit and Delete at the card's inner edge.
       cell: ({ row }) =>
         h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
-          h('span', { class: 'grid min-w-0' }, [
-            h('span', { class: 'truncate font-medium text-highlighted' }, row.original.name),
+          h('span', { class: 'grid min-w-0 max-sm:flex-1' }, [
+            h(
+              'span',
+              {
+                class:
+                  'truncate font-medium text-highlighted max-sm:line-clamp-2 max-sm:whitespace-normal',
+              },
+              row.original.name,
+            ),
             h(
               resolveComponent('ULink'),
               {
@@ -134,7 +190,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 target: '_blank',
                 external: true,
                 class:
-                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 max-sm:order-2 max-sm:mt-1 max-sm:pointer-coarse:relative max-sm:pointer-coarse:min-h-11 max-sm:pointer-coarse:after:top-1/2 max-sm:pointer-coarse:after:bottom-auto max-sm:pointer-coarse:after:h-11 max-sm:pointer-coarse:after:-translate-y-1/2 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
                 'data-testid': `tracker-address-${row.original.id}`,
               },
               () => [
@@ -143,6 +199,61 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                   name: 'i-lucide-arrow-up-right',
                   class: 'size-3.5 shrink-0',
                   'aria-hidden': 'true',
+                }),
+              ],
+            ),
+            // The type and the access as wrapping items shifted 16px past a clipping edge, the
+            // " · " in the access's start inset, as on Projects: a line break drops the separator.
+            // On a phone it follows the name (`order`).
+            h(
+              'span',
+              { class: 'hidden overflow-hidden max-sm:order-1 max-sm:mt-0.5 max-sm:block' },
+              [
+                h(
+                  'span',
+                  {
+                    class: '-ms-4 flex flex-wrap whitespace-normal text-caption text-muted',
+                    'data-testid': `tracker-kind-${row.original.id}`,
+                  },
+                  [
+                    h(
+                      'span',
+                      { class: 'ps-4' },
+                      TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType],
+                    ),
+                    h('span', { class: 'relative flex min-w-0 items-center gap-1 ps-4' }, [
+                      h('span', { class: KIND_SEPARATOR, 'aria-hidden': 'true' }, ' · '),
+                      h(resolveComponent('UIcon'), {
+                        name: accessIcon(row.original),
+                        class: 'size-3.5 shrink-0',
+                        'aria-hidden': 'true',
+                      }),
+                      h('span', { class: 'min-w-0' }, accessLabel(row.original)),
+                    ]),
+                  ],
+                ),
+              ],
+            ),
+            // The last line: the "Import history" pill under the name, Edit and Delete at the
+            // card's inner edge.
+            h(
+              'span',
+              {
+                class: 'mt-2 hidden items-center justify-between gap-2 max-sm:order-3 max-sm:flex',
+              },
+              [
+                importPill(row.original),
+                h(resolveComponent('RowActions'), {
+                  editLabel: t('common.edit'),
+                  deleteLabel: t('common.delete'),
+                  editTestid: `phone-edit-tracker-${row.original.id}`,
+                  deleteTestid: `phone-delete-tracker-${row.original.id}`,
+                  pressed:
+                    pressed?.id === row.original.id && pressed.action !== 'extra'
+                      ? pressed.action
+                      : undefined,
+                  onEdit: () => openEdit(row.original),
+                  onDelete: () => onDelete(row.original),
                 }),
               ],
             ),
@@ -177,7 +288,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
             accessLabel(row.original),
           ),
         ]),
-      meta: { class: { th: 'w-28 max-lg:w-44', td: 'truncate max-lg:pointer-coarse:py-5' } },
+      meta: {
+        class: {
+          th: 'w-28 max-lg:w-44 max-sm:hidden',
+          td: 'truncate max-lg:pointer-coarse:py-5 max-sm:hidden',
+        },
+      },
     },
     {
       accessorKey: 'baseUrl',
@@ -233,7 +349,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       cell: ({ row }) =>
         h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
           h(resolveComponent('UIcon'), {
-            name: row.original.directBrowserAccess ? 'i-lucide-globe' : 'i-lucide-puzzle',
+            name: accessIcon(row.original),
             class: 'size-4 shrink-0',
             'aria-hidden': 'true',
           }),
@@ -258,15 +374,16 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
           // goes to the Tracker URL column. Below `lg` 40px more, so Tracker type sits nearer the
           // names and the pill stands further from Access.
-          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 text-end',
+          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 max-sm:hidden text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
-          // inset gives the pill a 24px gutter after Access.
-          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end',
+          // inset gives the pill a 24px gutter after Access. On a phone the actions are the Name
+          // cell's last line instead.
+          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end max-sm:hidden',
         },
       },
       cell: ({ row }) => {
-        const hasSecret = ready && Boolean(getSecret(row.original.id));
+        const hasSecret = hasSecretFor(row.original);
         return h(resolveComponent('RowActions'), {
           editLabel: t('common.edit'),
           deleteLabel: t('common.delete'),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue';
 import type { CellSteps } from '~/composables/use-chart-cells';
 import { formatReportDuration } from '~/utils/format-report-duration';
 
@@ -27,9 +28,11 @@ const {
   narrowColumnLabels = undefined,
   narrowHintLead = undefined,
   touchHint = undefined,
+  swipeHint = undefined,
   activateLabel = undefined,
   activatable = false,
   startAtEnd = false,
+  phoneLabelEvery = undefined,
 } = defineProps<{
   /** Prefix of the element ids and test ids. */
   id: string;
@@ -38,6 +41,8 @@ const {
   hint: string;
   /** The hint under a coarse pointer, when it differs (both render; CSS shows one). */
   touchHint?: string;
+  /** Leads the touch hint on a phone, where the grid scrolls: how to see the rest of it. */
+  swipeHint?: string;
   /** The action of an activatable cell's popover under a coarse pointer. */
   activateLabel?: string;
   /** The grid's accessible name. */
@@ -67,6 +72,11 @@ const {
   activatable?: boolean;
   /** A grid wider than its box starts scrolled to its last columns. */
   startAtEnd?: boolean;
+  /**
+   * On a phone only every this many columns keeps its label, centred on its column (the Daily
+   * rhythm's 24 hours fit the card, labelled every 6 hours).
+   */
+  phoneLabelEvery?: number;
 }>();
 
 const emit = defineEmits<{ activate: [index: number] }>();
@@ -105,9 +115,19 @@ const LABEL_REM = 2;
 const CELL_REM = 0.5625;
 const GAP_REM = 0.1875;
 
+/**
+ * The scrolling grid rests at its end, which can leave a sliver of a week under the pinned labels
+ * (a phone). Its cells then grow by a fraction of a pixel or so, until the box between the pinned
+ * labels and its inner edge holds whole weeks: the first week in view starts on the pinned column's
+ * edge and the last ends on the card's inner edge, the labels' column as wide as every heatmap's.
+ */
+const restCellPx = ref(0);
+/** The smallest cell: the resting cell size when there is one. */
+const cellTrack = computed(() => (restCellPx.value ? `${restCellPx.value}px` : `${CELL_REM}rem`));
+
 /** The row labels, then one track per column that never gets narrower than a small cell. */
 const columns = computed(() => ({
-  gridTemplateColumns: `${LABEL_REM}rem repeat(${columnLabels.length}, minmax(${CELL_REM}rem, 1fr))`,
+  gridTemplateColumns: `${LABEL_REM}rem repeat(${columnLabels.length}, minmax(${cellTrack.value}, 1fr))`,
 }));
 /**
  * The column labels, each spanning from its column to the next label, so none is clipped by the
@@ -126,13 +146,19 @@ const placedLabels = computed(() => {
       short: short && short !== label ? short : undefined,
       // The first track holds the row labels.
       gridColumn: `${column + 2} / ${end + 2}`,
+      phoneColumn: `${column + 2} / ${column + 3}`,
       alignEnd,
+      onPhone: phoneLabelEvery === undefined || column % phoneLabelEvery === 0,
     };
   });
 });
 
 /** The grid never gets narrower than its smallest cells, so a narrow screen scrolls it. */
-const minWidth = computed(() => `${LABEL_REM + columnLabels.length * (CELL_REM + GAP_REM)}rem`);
+const minWidth = computed(() =>
+  restCellPx.value
+    ? `calc(${LABEL_REM + columnLabels.length * GAP_REM}rem + ${columnLabels.length * restCellPx.value}px)`
+    : `${LABEL_REM + columnLabels.length * (CELL_REM + GAP_REM)}rem`,
+);
 
 const {
   tabStop,
@@ -154,6 +180,116 @@ const {
 const shown = computed(() =>
   shownIndex.value === null ? undefined : shownCells.value[shownIndex.value],
 );
+
+/**
+ * On a phone the pinned row labels of the scrolling grid cover their gap too, so the weeks and
+ * month labels scrolling under them clip cleanly on their edge.
+ */
+const pinnedEdge = computed(() =>
+  startAtEnd ? 'max-sm:shadow-[0.1875rem_0_var(--ui-bg)]' : undefined,
+);
+
+/**
+ * A column label not wholly in view in a scrolled grid is hidden rather than cut to a stub under
+ * the pinned row labels. Only the grid that starts at its end scrolls (on a phone); a grid that
+ * fits its box shows every label.
+ */
+const scroller = useTemplateRef<HTMLElement>('scroller');
+const LABEL_THRESHOLDS = [0, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1];
+const labelElements = new Map<number, Element>();
+const cutLabels = ref<ReadonlySet<number>>(new Set());
+let labelObserver: IntersectionObserver | undefined;
+
+function keepLabel(element: Element | ComponentPublicInstance | null, index: number): void {
+  const previous = labelElements.get(index);
+  if (previous === element) return;
+  if (previous) labelObserver?.unobserve(previous);
+  if (element instanceof Element) {
+    labelElements.set(index, element);
+    labelObserver?.observe(element);
+  } else {
+    labelElements.delete(index);
+  }
+}
+
+/** The pinned row labels and their gap, which cover the scrolling grid's start edge, in px. */
+function pinnedWidthPx(): number {
+  const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return (LABEL_REM + GAP_REM) * remPx;
+}
+
+function observeLabels(root: HTMLElement): void {
+  labelObserver = new IntersectionObserver(
+    (entries) => {
+      const next = new Set(cutLabels.value);
+      for (const entry of entries) {
+        const index = [...labelElements].find(([, element]) => element === entry.target)?.[0];
+        if (index === undefined) continue;
+        // A pixel's tolerance, so subpixel layout never hides a label in full view.
+        const cut = entry.intersectionRect.width < entry.boundingClientRect.width - 1;
+        if (cut) next.add(index);
+        else next.delete(index);
+      }
+      cutLabels.value = next;
+    },
+    {
+      root,
+      rootMargin: `0px 0px 0px -${Math.round(pinnedWidthPx())}px`,
+      threshold: LABEL_THRESHOLDS,
+    },
+  );
+  for (const element of labelElements.values()) labelObserver.observe(element);
+}
+
+/** Measures the resting cell size (`restCellPx`) afresh, then the labels' cover. */
+async function alignRestingWeek(): Promise<void> {
+  restCellPx.value = 0;
+  await nextTick();
+  const root = scroller.value;
+  if (!root) return;
+  restCellPx.value = restingCellPx(root);
+  await nextTick();
+  if ('IntersectionObserver' in globalThis) {
+    labelObserver?.disconnect();
+    observeLabels(root);
+  }
+}
+
+/**
+ * The cell size at which whole weeks fill the box between the pinned labels and the scroller's
+ * inner edge, when the grid scrolls; otherwise none.
+ */
+function restingCellPx(root: HTMLElement): number {
+  if (root.scrollWidth <= root.clientWidth + 1) return 0;
+  const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const gapPx = GAP_REM * remPx;
+  const cellPx = CELL_REM * remPx;
+  const room = root.clientWidth - pinnedWidthPx();
+  const weeks = Math.floor((room + gapPx) / (cellPx + gapPx));
+  return weeks > 0 ? (room - (weeks - 1) * gapPx) / weeks : 0;
+}
+
+let restResize: ResizeObserver | undefined;
+
+watch(
+  scroller,
+  (root) => {
+    labelObserver?.disconnect();
+    restResize?.disconnect();
+    if (!root || !startAtEnd) return;
+    if ('ResizeObserver' in globalThis) {
+      restResize = new ResizeObserver(() => void alignRestingWeek());
+      restResize.observe(root);
+    }
+    void alignRestingWeek();
+  },
+  { flush: 'post' },
+);
+
+onBeforeUnmount(() => {
+  labelObserver?.disconnect();
+  restResize?.disconnect();
+});
 
 function activate(index: number | null): void {
   if (activatable && index !== null) emit('activate', index);
@@ -253,17 +389,25 @@ function onKeydown(event: KeyboardEvent): void {
              rendering never shows the wrong one. -->
         <p
           :id="`${id}-hint`"
-          class="m-0 text-sm text-pretty text-muted"
+          class="m-0 text-sm text-pretty text-muted max-sm:text-balance"
           :data-testid="`${id}-hint`"
         >
+          <!-- On a phone the range takes its own line, the instruction under it. -->
           <span
             v-if="narrowHintLead"
-            class="hidden after:content-['_·_'] @max-[52rem]/heatmap:inline"
+            class="hidden after:content-['_·_'] @max-[52rem]/heatmap:inline max-sm:after:content-none max-sm:@max-[52rem]/heatmap:block"
             :data-testid="`${id}-hint-lead`"
           >
             {{ narrowHintLead }}
           </span>
           <span :class="touchHint && 'pointer-coarse:hidden'">{{ hint }}</span>
+          <span
+            v-if="swipeHint"
+            class="me-1 hidden max-sm:pointer-coarse:inline"
+            :data-testid="`${id}-swipe-hint`"
+          >
+            {{ swipeHint }}
+          </span>
           <span
             v-if="touchHint"
             class="hidden pointer-coarse:inline"
@@ -283,6 +427,7 @@ function onKeydown(event: KeyboardEvent): void {
          its legend centred in it as one group. -->
     <div v-else class="panel flex min-w-0 flex-col justify-center self-stretch p-4">
       <div
+        ref="scroller"
         class="overflow-x-auto pb-1"
         :class="{ 'flex flex-row-reverse': startAtEnd }"
         :data-testid="`${id}-scroll`"
@@ -294,13 +439,22 @@ function onKeydown(event: KeyboardEvent): void {
             aria-hidden="true"
             :data-testid="`${id}-columns`"
           >
-            <span class="sticky start-0 bg-default" />
+            <span class="sticky start-0 bg-default" :class="pinnedEdge" />
+            <!-- A label's box is its text, so a label is hidden only once its text is cut. On a
+                 phone a centred label sits above the pinned column, which it may overhang. -->
             <span
-              v-for="placed in placedLabels"
+              v-for="(placed, index) in placedLabels"
               :key="placed.gridColumn"
-              class="whitespace-nowrap"
-              :class="placed.alignEnd && 'justify-self-end'"
-              :style="{ gridColumn: placed.gridColumn }"
+              :ref="(element) => keepLabel(element, index)"
+              class="col-(--label-col) whitespace-nowrap"
+              :class="[
+                placed.alignEnd ? 'justify-self-end' : 'justify-self-start',
+                phoneLabelEvery !== undefined &&
+                  'max-sm:relative max-sm:col-(--label-phone-col) max-sm:justify-self-center',
+                !placed.onPhone && 'max-sm:hidden',
+                cutLabels.has(index) && 'invisible',
+              ]"
+              :style="{ '--label-col': placed.gridColumn, '--label-phone-col': placed.phoneColumn }"
               :data-testid="`${id}-column-label`"
             >
               <template v-if="placed.short">
@@ -341,6 +495,7 @@ function onKeydown(event: KeyboardEvent): void {
             >
               <span
                 class="sticky start-0 flex items-center bg-default text-xs leading-none text-muted"
+                :class="pinnedEdge"
                 aria-hidden="true"
                 :data-testid="`${id}-row`"
               >
@@ -370,8 +525,10 @@ function onKeydown(event: KeyboardEvent): void {
           </div>
         </div>
       </div>
+      <!-- On a phone the five levels wrap three and two, on three equal columns, the same grid in
+           both heatmaps. -->
       <ul
-        class="m-0 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted"
+        class="m-0 flex list-none flex-wrap items-center gap-x-2.5 gap-y-1 p-0 pt-3 text-xs text-muted max-sm:grid max-sm:grid-cols-3"
         :aria-label="t('dashboard.heatmap.legend')"
         :data-testid="`${id}-legend`"
       >

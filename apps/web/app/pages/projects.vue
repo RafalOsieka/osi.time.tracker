@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Fragment } from 'vue';
 import type { TableColumn } from '@nuxt/ui';
 
 const { t } = useI18n();
@@ -71,10 +72,47 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
   }
 }
 
-/** A wrapping item of the Tracker cell below `lg`: one that is too long still truncates. */
-const SCOPE_ITEM = 'max-lg:max-w-full max-lg:truncate max-lg:ps-4';
+/**
+ * A wrapping item of the Tracker cell below `lg`: one that is too long still truncates; on a phone
+ * it wraps to a second line first, under the mark's hanging indent.
+ */
+const SCOPE_ITEM =
+  'max-lg:max-w-full max-lg:truncate max-lg:ps-4 max-sm:line-clamp-2 max-sm:whitespace-normal';
 /** The " · " before the scope, in the scope's start inset below `lg`. */
 const SCOPE_SEPARATOR = 'max-lg:absolute max-lg:start-0 max-lg:w-4 max-lg:text-center';
+
+/**
+ * A Project's Tracker: its type mark, then its name and remote scope, or "Local project". The
+ * Tracker column shows it; on a phone it is the Name cell's muted second line instead.
+ */
+function trackerLabel(project: ProjectDto, testid?: string) {
+  const { trackerName, trackerSystemType, remoteProjectTitle } = project;
+  // Local Projects get the same stone chip, so every label starts on one edge.
+  if (!trackerName || !trackerSystemType) {
+    return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
+      h(resolveComponent('TrackerTypeMark'), { systemType: null }),
+      h('span', { class: 'truncate' }, t('projects.localTrackerLabel')),
+    ]);
+  }
+  // The Tracker's type mark, as on Trackers, then its remote scope in a quieter
+  // tone, or "whole tracker" when unscoped, so a missing scope never looks like missing data.
+  // From `lg` the name and scope are one truncating line. Below it the scope that does not
+  // fit moves whole to a second line under the name: the name and the scope are wrapping
+  // items shifted 16px past a clipping edge, and the " · " sits in the scope's start inset,
+  // so it shows between them on one line and is clipped away at the start of the next.
+  return h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
+    h(resolveComponent('TrackerTypeMark'), { systemType: trackerSystemType }),
+    h('span', { class: 'truncate', 'data-testid': testid }, [
+      h('span', { class: 'lg:contents max-lg:-ms-4 max-lg:flex max-lg:flex-wrap' }, [
+        h('span', { class: SCOPE_ITEM }, trackerName),
+        h('span', { class: `${SCOPE_ITEM} max-lg:relative text-muted` }, [
+          h('span', { class: SCOPE_SEPARATOR }, ' · '),
+          remoteProjectTitle ?? t('projects.remoteProjectPlaceholder'),
+        ]),
+      ]),
+    ]),
+  ]);
+}
 
 const columns = computed<TableColumn<ProjectDto>[]>(() => {
   // Read here, not only inside a cell callback, so the actions cells rebuild when it changes.
@@ -83,41 +121,33 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
     {
       accessorKey: 'name',
       header: t('projects.columnName'),
-      cell: ({ row }) => h('span', { class: 'font-medium text-highlighted' }, row.original.name),
-      // Below `lg` the name gives the Tracker column room for its name and scope.
-      meta: { class: { th: 'w-[34%] max-lg:w-[24%]', td: 'truncate' } },
+      // On a phone the name wraps to two lines before it truncates, and the Tracker follows as a
+      // muted caption line, the Tracker column folded away.
+      cell: ({ row }) =>
+        h(Fragment, [
+          h(
+            'span',
+            { class: 'font-medium text-highlighted max-sm:line-clamp-2 max-sm:whitespace-normal' },
+            row.original.name,
+          ),
+          h(
+            'span',
+            {
+              class: 'mt-1 hidden text-caption text-muted max-sm:block',
+              'data-testid': `project-tracker-line-${row.original.id}`,
+            },
+            [trackerLabel(row.original)],
+          ),
+        ]),
+      // Below `lg` the name gives the Tracker column room for its name and scope; on a phone it
+      // takes what the figures and actions leave.
+      meta: { class: { th: 'w-[34%] max-lg:w-[24%] max-sm:w-auto', td: 'truncate max-sm:pe-0' } },
     },
     {
       id: 'tracker',
       header: t('projects.columnTracker'),
-      cell: ({ row }) => {
-        const { trackerName, trackerSystemType, remoteProjectTitle } = row.original;
-        // Local Projects get the same stone chip, so every label starts on one edge.
-        if (!trackerName || !trackerSystemType) {
-          return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
-            h(resolveComponent('TrackerTypeMark'), { systemType: null }),
-            h('span', { class: 'truncate' }, t('projects.localTrackerLabel')),
-          ]);
-        }
-        // The Tracker's type mark, as on Trackers, then its remote scope in a quieter
-        // tone, or "whole tracker" when unscoped, so a missing scope never looks like missing data.
-        // From `lg` the name and scope are one truncating line. Below it the scope that does not
-        // fit moves whole to a second line under the name: the name and the scope are wrapping
-        // items shifted 16px past a clipping edge, and the " · " sits in the scope's start inset,
-        // so it shows between them on one line and is clipped away at the start of the next.
-        return h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
-          h(resolveComponent('TrackerTypeMark'), { systemType: trackerSystemType }),
-          h('span', { class: 'truncate', 'data-testid': `project-tracker-${row.original.id}` }, [
-            h('span', { class: 'lg:contents max-lg:-ms-4 max-lg:flex max-lg:flex-wrap' }, [
-              h('span', { class: SCOPE_ITEM }, trackerName),
-              h('span', { class: `${SCOPE_ITEM} max-lg:relative text-muted` }, [
-                h('span', { class: SCOPE_SEPARATOR }, ' · '),
-                remoteProjectTitle ?? t('projects.remoteProjectPlaceholder'),
-              ]),
-            ]),
-          ]),
-        ]);
-      },
+      cell: ({ row }) => trackerLabel(row.original, `project-tracker-${row.original.id}`),
+      meta: { class: { th: 'max-sm:hidden', td: 'max-sm:hidden' } },
     },
     {
       // Time tracked in the last 30 days, so Projects in use stand out.
@@ -132,11 +162,13 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
         );
       },
       // Below `lg` sized to its caption and figures and set against the actions, so the figure
-      // stands about 24px from Edit and the Tracker column takes the rest.
+      // stands about 24px from Edit and the Tracker column takes the rest. On a phone sized to
+      // its caption on two lines ("Last 30" over "days"), so the name cell's lines run to 8px
+      // before the figures.
       meta: {
         class: {
-          th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end',
-          td: 'text-end tabular-nums max-lg:pe-0',
+          th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end max-sm:w-14 max-sm:ps-2',
+          td: 'text-end tabular-nums max-lg:pe-0 max-sm:ps-2',
         },
       },
     },
@@ -149,10 +181,11 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
         class: {
           // Fixed widths (the table is fixed-layout): two 32px icons plus the cell padding; under
           // a coarse pointer two 44px targets 8px apart.
-          th: 'w-28 pointer-coarse:w-32 text-end',
+          th: 'w-28 pointer-coarse:w-32 text-end max-sm:pointer-coarse:w-30',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
-          // starts 16px from the other one (the icon button pads its glyph by 8px).
-          td: 'whitespace-nowrap py-1.5 pe-2 text-end',
+          // starts 16px from the other one (the icon button pads its glyph by 8px). On a phone the
+          // start inset is 8px and the last target ends on the card's 16px inset.
+          td: 'whitespace-nowrap py-1.5 pe-2 text-end max-sm:ps-2 max-sm:pe-4',
         },
       },
       cell: ({ row }) =>

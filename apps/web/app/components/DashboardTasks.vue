@@ -30,7 +30,10 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
       <h2 id="dashboard-tasks-heading" class="m-0 text-base font-semibold text-highlighted">
         {{ t('dashboard.tasks.heading') }}
       </h2>
-      <p class="m-0 text-sm text-pretty text-muted" data-testid="dashboard-tasks-hint">
+      <p
+        class="m-0 text-sm text-pretty text-muted max-sm:text-balance"
+        data-testid="dashboard-tasks-hint"
+      >
         {{ t('dashboard.tasks.hint') }}
       </p>
     </div>
@@ -61,7 +64,10 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
         <tbody class="text-sm">
           <tr v-for="task in tasks" :key="task.id" class="border-t border-default *:py-2.5">
             <th scope="row" class="pe-2 text-start font-normal wrap-anywhere">
-              <span class="block font-medium text-highlighted">{{ task.name }}</span>
+              <!-- On a phone a wrapped name leaves no word alone on its last line. -->
+              <span class="block font-medium text-highlighted max-sm:text-pretty">
+                {{ task.name }}
+              </span>
               <span class="block text-xs text-muted">
                 {{ task.project?.name ?? t('dashboard.group.noProject') }}
                 <UBadge

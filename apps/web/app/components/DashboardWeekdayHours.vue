@@ -20,8 +20,9 @@ const { weekdayHours, firstDayOfWeek } = defineProps<{
 const { t, locale } = useI18n();
 
 const HOURS_PER_DAY = 24;
-/** Every this many hours a column is labelled. */
+/** Every this many hours a column is labelled; on a phone's narrower cells, every 6 hours. */
 const LABEL_EVERY_HOURS = 3;
+const PHONE_LABEL_EVERY_HOURS = 6;
 /** Upper bounds of the levels between none and the top one, in minutes. */
 const LEVEL_MINUTES = [15, 30, 45] as const;
 const TOP_LEVEL_MINUTES = 60;
@@ -88,6 +89,7 @@ const hourLabels = computed(() =>
     :cells="cells"
     :rows="rows"
     :column-labels="hourLabels"
+    :phone-label-every="PHONE_LABEL_EVERY_HOURS"
     :initial-tab-stop="0"
     :steps="{ right: 1, down: HOURS_PER_DAY }"
   />

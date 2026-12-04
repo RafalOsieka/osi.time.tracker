@@ -245,9 +245,22 @@ function removeChip() {
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''}`,
+  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${strong ? 'font-medium' : ''}`,
   content: 'min-w-80',
 }));
+
+/**
+ * Whether the focus is in the field or its chip: below `sm` the top bar's Project chip shows only
+ * then (while the Task is edited or an "@" mention picks a Project), so at rest the phone's pill is
+ * the Task alone.
+ */
+const root = useTemplateRef<HTMLElement>('root');
+const focusWithin = shallowRef(false);
+
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget;
+  focusWithin.value = next instanceof Node && !!root.value?.contains(next);
+}
 
 /** The free space after a bare field's text and chip still belongs to the field. */
 function focusInput() {
@@ -302,12 +315,15 @@ defineExpose({ resolveCommit, openProjectList });
     so the chip is ordinary flow content: no widths to guess or measure, nothing shifts.
   -->
   <div
+    ref="root"
     class="flex min-w-0 flex-1 items-center self-stretch"
     :class="
       project &&
       !bare &&
       'rounded-md bg-default ring ring-inset ring-accented focus-within:ring-2 focus-within:ring-primary'
     "
+    @focusin="focusWithin = true"
+    @focusout="onFocusOut"
   >
     <TaskProjectChip
       v-if="project && !bare"
@@ -324,7 +340,7 @@ defineExpose({ resolveCommit, openProjectList });
     <div :class="bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents'">
       <span
         v-if="bare"
-        class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 text-base/5 whitespace-pre md:text-sm/5"
+        class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 max-sm:ps-1 text-base/5 whitespace-pre md:text-sm/5"
         :class="strong && 'font-medium'"
         aria-hidden="true"
       >
@@ -355,10 +371,12 @@ defineExpose({ resolveCommit, openProjectList });
         @click="syncCaret"
       />
     </div>
-    <!-- When the bar is short of room the Project truncates before the Task does. -->
+    <!-- When the bar is short of room the Project truncates before the Task does. On a phone it
+         shows only while the focus is in the field (`focusWithin`). -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
+      :class="!focusWithin && 'max-sm:hidden'"
       plain
       :name="project.name"
       :testid="chipTestid"
@@ -366,7 +384,7 @@ defineExpose({ resolveCommit, openProjectList });
     />
     <div
       v-if="bare"
-      class="min-w-4 flex-1 self-stretch cursor-text"
+      class="min-w-4 flex-1 self-stretch cursor-text max-sm:min-w-0"
       aria-hidden="true"
       @click="focusInput"
     />

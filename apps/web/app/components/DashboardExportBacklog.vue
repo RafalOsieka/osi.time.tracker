@@ -26,9 +26,11 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
       {{ t('dashboard.exportBacklog') }}:
     </span>
     <!-- Under a coarse pointer each date is a 44px tall target, the dates 24px apart across their
-         wider " · ", and wrapped lines stand apart, in a band at least 48px tall. -->
+         wider " · ", and wrapped lines stand apart, in a band at least 48px tall. On a phone the
+         targets are the links' own boxes, so they wrap inside the note's padding, 8px apart and
+         clear of the title. -->
     <ul
-      class="m-0 flex list-none flex-wrap gap-y-1 p-0 pointer-coarse:gap-y-6"
+      class="m-0 flex list-none flex-wrap gap-y-1 p-0 pointer-coarse:gap-y-6 max-sm:pointer-coarse:gap-y-2"
       :aria-labelledby="labelId"
     >
       <li
@@ -38,7 +40,7 @@ const dayFormat = computed(() => calendarFormat(locale.value, { day: 'numeric', 
       >
         <ULink
           :to="`/sync/${day}`"
-          class="touch-target rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          class="touch-target rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary max-sm:pointer-coarse:inline-flex max-sm:pointer-coarse:min-h-11 max-sm:pointer-coarse:min-w-11 max-sm:pointer-coarse:items-center max-sm:pointer-coarse:justify-center"
         >
           {{ dayFormat.date(day) }}
         </ULink>

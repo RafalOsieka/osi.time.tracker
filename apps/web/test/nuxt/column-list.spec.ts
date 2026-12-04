@@ -120,6 +120,42 @@ describe('ColumnList', () => {
     expect(actionsHeader?.attributes('style')).toContain('--medium-row: 2');
   });
 
+  it('shows a caption band on the narrow tracks when columns place their captions there', async () => {
+    const banded = [
+      { key: 'expand', track: '1.5rem' },
+      {
+        key: 'title',
+        track: { fr: 1, min: '8rem' },
+        header: 'Comment',
+        narrowHeader: { col: [2, 4], row: 1 },
+      },
+      {
+        key: 'tracked',
+        track: '4rem',
+        header: 'Tracked',
+        align: 'end',
+        narrowHeader: { col: [3, 4], row: 2 },
+      },
+      { key: 'state', track: '1.5rem', header: 'State' },
+    ] as const;
+    const wrapper = await mountSuspended(ColumnList, { props: { columns: banded, narrow: '1fr' } });
+
+    const band = wrapper.get('[role="row"]');
+    expect(band.classes()).not.toContain('@max-[40rem]/list:sr-only');
+    expect(band.classes()).toContain('@max-[40rem]/list:grid-cols-(--narrow-cols)');
+    const [, comment, tracked, state] = wrapper.findAll('[role="columnheader"]');
+    expect(comment?.attributes('style')).toContain('--narrow-col: 2 / 4');
+    expect(tracked?.attributes('style')).toContain('--narrow-row: 2');
+    expect(tracked?.classes()).toContain('@max-[40rem]/list:col-(--narrow-col)!');
+    // A caption with no narrow place stays for screen readers there.
+    expect(state?.classes()).toContain('@max-[40rem]/list:sr-only');
+  });
+
+  it('keeps its captions for screen readers only on the narrow tracks without a band', async () => {
+    const wrapper = await mountSuspended(ColumnList, { props: { columns, narrow: '1fr' } });
+    expect(wrapper.get('[role="row"]').classes()).toContain('@max-[40rem]/list:sr-only');
+  });
+
   it('stays in its desktop layout down to the narrow one without medium columns', async () => {
     const wrapper = await mountSuspended(ColumnList, { props: { columns, narrow: '1fr' } });
     const table = wrapper.find('[role="table"]');

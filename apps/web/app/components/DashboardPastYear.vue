@@ -151,6 +151,7 @@ function open(index: number): void {
     :heading="t('dashboard.pastYear.heading')"
     :hint="t('dashboard.pastYear.hint')"
     :touch-hint="t('dashboard.pastYear.touchHint')"
+    :swipe-hint="t('dashboard.pastYear.swipeHint')"
     :activate-label="t('dashboard.pastYear.openWeek')"
     :caption="t('dashboard.pastYear.caption')"
     :legend="legend"

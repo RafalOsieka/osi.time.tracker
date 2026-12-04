@@ -17,8 +17,12 @@ const columns = computed(
       { key: 'action', track: '2rem', touchTarget: true },
     ] as const satisfies readonly ColumnDefinition[],
 );
-/** Narrow layout: toggle, count, text, issue, duration, action. */
-const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 5rem 4.5rem max(2rem,var(--touch-target-min))';
+/**
+ * Narrow layout: toggle, count, text, duration, action. The duration is as wide as its figures, so
+ * a group's Task name runs to 8px before them; its second line (Project, then the issue) runs on
+ * to the duration's end.
+ */
+const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) auto max(2rem,var(--touch-target-min))';
 usePageTitle(() => t('timerView.pageTitle'));
 const { running, elapsedSeconds, start, stop, fetchRunning } = useTimer();
 const { effective } = useProfile();
@@ -380,7 +384,7 @@ async function onEntryDeleted() {
           <ColumnRow
             kind="heading"
             :data-testid="`timer-day-${day.dayKey}`"
-            class="pb-2 font-semibold text-highlighted"
+            class="pb-2 font-semibold text-highlighted @max-[40rem]/list:pb-3"
             :class="dayIndex === 0 ? 'pt-1' : 'pt-6 @max-[40rem]/list:pt-5'"
           >
             <ColumnCell
@@ -388,15 +392,20 @@ async function onEntryDeleted() {
               col="toggle"
               to="issue"
               role="rowheader"
-              :narrow="{ col: [1, 5], row: 1 }"
+              :narrow="{ col: [1, 4], row: 1 }"
               class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
             >
-              <h2 class="m-0 min-w-0 truncate text-sm">
+              <!-- On a phone the date takes line 1 whole, wrapping before it truncates, and the
+                   Remote Sync link drops to line 2, flush with the date's left edge. -->
+              <h2
+                class="m-0 min-w-0 truncate text-sm @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:basis-full @max-[40rem]/list:whitespace-normal"
+              >
                 {{ formatDayHeading(day.dayKey, locale, { currentYear }) }}
               </h2>
               <!--
                 A quiet link-style action, not a chip (chips only display), at 14px and at the end of
-                the cell, so every day puts it in the same place, right before the day total.
+                the cell, so every day puts it in the same place, right before the day total. On a
+                phone the heading keeps 12px under it, so its 44px target ends above the day's card.
               -->
               <UButton
                 :to="`/sync/${day.dayKey}`"
@@ -405,7 +414,7 @@ async function onEntryDeleted() {
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                class="ms-auto shrink-0 self-center rounded-md text-sm font-normal text-muted hover:text-primary focus-visible:text-primary"
+                class="ms-auto shrink-0 self-center rounded-md text-sm font-normal text-muted hover:text-primary focus-visible:text-primary @max-[40rem]/list:-ms-2"
                 :data-testid="`timer-day-remote-sync-${day.dayKey}`"
               />
             </ColumnCell>
@@ -413,16 +422,18 @@ async function onEntryDeleted() {
               :columns="columns"
               col="duration"
               align="end"
-              :narrow="{ col: [5, 6], row: 1 }"
+              :narrow="{ col: [4, 5], row: 1 }"
+              class="@max-[40rem]/list:self-start"
             >
+              <!-- On a phone the total tops the cell, on the date's first line and baseline. -->
               <span
-                class="text-sm font-semibold tabular-nums text-highlighted"
+                class="text-sm font-semibold tabular-nums text-highlighted @max-[40rem]/list:block"
                 :data-testid="`timer-day-total-${day.dayKey}`"
               >
                 {{ formatReportDuration(day.totalSeconds + liveSeconds(day.liveStartedAt, now)) }}
               </span>
             </ColumnCell>
-            <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }" />
+            <ColumnCell :columns="columns" col="action" :narrow="{ col: [5, 6], row: 1 }" />
           </ColumnRow>
           <ColumnSection :data-testid="`timer-day-groups-${day.dayKey}`">
             <ColumnHeaderRow v-if="dayIndex === 0" :columns="columns" />
@@ -478,10 +489,10 @@ async function onEntryDeleted() {
     >
       <ColumnList :columns="columns" :narrow="narrowColumns">
         <ColumnRow v-for="row in 6" :key="row">
-          <ColumnCell :columns="columns" col="title" to="project" :narrow="{ col: [3, 5], row: 1 }">
+          <ColumnCell :columns="columns" col="title" to="project" :narrow="{ col: [3, 4], row: 1 }">
             <USkeleton class="h-6 w-full" />
           </ColumnCell>
-          <ColumnCell :columns="columns" col="duration" :narrow="{ col: [5, 6], row: 1 }">
+          <ColumnCell :columns="columns" col="duration" :narrow="{ col: [4, 5], row: 1 }">
             <USkeleton class="h-6 w-full" />
           </ColumnCell>
         </ColumnRow>
