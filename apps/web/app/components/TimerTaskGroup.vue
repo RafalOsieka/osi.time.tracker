@@ -220,9 +220,14 @@ async function unlinkRemoteIssue() {
   <!--
     On a phone the row's two lines keep their 44px lanes, but line 1 sits at the bottom of its lane
     (the chevron, the count, the name's last line, the duration and the action together) and line 2
-    at the top of its own, so the name and its Project line read as one block in every row.
+    at the top of its own, so the name and its Project line read as one block in every row. The
+    row has no padding of its own there: its height is its two lanes.
   -->
-  <ColumnRow :data-testid="`timer-group-${group.key}`" :joined="expanded">
+  <ColumnRow
+    :data-testid="`timer-group-${group.key}`"
+    :joined="expanded"
+    class="@max-[40rem]/list:py-0!"
+  >
     <ColumnCell
       :columns="columns"
       col="toggle"

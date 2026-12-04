@@ -201,7 +201,8 @@ describeTrackersUI('trackers UI flow', async () => {
     await page.waitForFunction((name) => document.body.textContent?.includes(name), trackerName);
 
     const row = page.locator('tr, [data-testid="trackers-row"]', { hasText: trackerName });
-    await row.locator('[data-testid^="edit-tracker-"]').click();
+    // On a phone Edit sits on the row's last line, beside Import history.
+    await row.locator('[data-testid^="phone-edit-tracker-"]').click();
     await page.waitForSelector('[data-testid="tracker-dialog"]');
     expect(
       await page

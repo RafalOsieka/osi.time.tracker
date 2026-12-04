@@ -333,7 +333,7 @@ const displayedRemoteLogs = computed(() => {
           </span>
           <OverflowTooltip :text="commentText(log)">
             <span
-              class="block min-w-0 truncate @max-[40rem]/list:whitespace-normal @max-[40rem]/list:break-words"
+              class="block min-w-0 truncate @max-[40rem]/list:whitespace-normal @max-[40rem]/list:break-words @max-[40rem]/list:text-pretty"
               :aria-label="commentText(log)"
               :data-testid="`remote-sync-remote-log-comment-${log.remoteLogId}`"
             >

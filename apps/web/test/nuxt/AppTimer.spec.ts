@@ -623,32 +623,37 @@ describe('AppTimer', () => {
   });
 
   describe('on a phone', () => {
-    it('gives the Task line 1 and puts the Project and elapsed time on line 2, Stop beside both', async () => {
+    it('puts the Task on line 1 and the Project and elapsed time on line 2, Stop centred beside both', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
 
       const pill = wrapper.get('[data-testid="app-timer"]');
-      // The two 44px lines stand 8px apart; Stop is as far in from the end as the dot from the start.
+      // The two 44px bands meet; Stop is as far in from the end as the dot from the start.
       expect(pill.classes()).toEqual(
         expect.arrayContaining([
           'max-sm:grid',
-          'max-sm:gap-y-2',
+          'max-sm:gap-y-0',
           'max-sm:pe-4',
           'max-sm:rounded-3xl',
           'sm:flex',
         ]),
       );
-      // The elapsed time hugs its figures at line 2's end, under the Task's end.
+      expect(wrapper.get('[data-testid="timer-toggle-button"]').classes()).toEqual(
+        expect.arrayContaining(['max-sm:col-start-4', 'max-sm:row-span-2', 'max-sm:self-center']),
+      );
+      // The elapsed time hugs its figures at line 2's end, 8px before Stop, in a 44px band.
       expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toEqual(
-        expect.arrayContaining(['max-sm:row-start-2', 'max-sm:min-w-0', 'max-sm:justify-self-end']),
+        expect.arrayContaining([
+          'max-sm:row-start-2',
+          'max-sm:col-start-3',
+          'max-sm:h-11',
+          'max-sm:justify-self-end',
+        ]),
       );
       const chip = wrapper.get('[data-testid="timer-project-chip"]');
-      // The second line replaces the " · " before the Project.
+      // Line 2 starts on the dot's edge, and replaces the " · " before the Project.
       expect(chip.classes()).toEqual(
-        expect.arrayContaining(['max-sm:row-start-2', 'max-sm:before:hidden']),
-      );
-      expect(wrapper.get('[data-testid="timer-toggle-button"]').classes()).toContain(
-        'max-sm:row-span-2',
+        expect.arrayContaining(['max-sm:col-[1/3]', 'max-sm:row-start-2', 'max-sm:before:hidden']),
       );
     });
 

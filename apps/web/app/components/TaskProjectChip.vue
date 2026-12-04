@@ -17,7 +17,8 @@ const {
   plain?: boolean;
   /**
    * A `plain` chip on a line of its own below `sm` (the phone's two-line timer): no " · " before
-   * it, and the name as wide as the line allows.
+   * it, the name as wide as the line allows, and the name and remove glyph high in the line's 44px
+   * band, so they sit close under the line above.
    */
   ownLine?: boolean;
 }>();
@@ -31,10 +32,10 @@ const { t } = useI18n();
   <span
     v-if="plain"
     class="group/chip flex min-w-0 items-center text-sm text-muted before:me-1.5 before:content-['·'_/_'']"
-    :class="ownLine && 'max-sm:before:hidden'"
+    :class="ownLine && 'max-sm:items-start max-sm:before:hidden'"
     :data-testid="`${testid}-chip`"
   >
-    <span class="max-w-48 min-w-0 truncate" :class="ownLine && 'max-sm:max-w-none'">
+    <span class="max-w-48 min-w-0 truncate" :class="ownLine && 'max-sm:max-w-none max-sm:pt-0.5'">
       {{ name }}
     </span>
     <UButton
@@ -44,6 +45,10 @@ const { t } = useI18n();
       size="xs"
       icon="i-lucide-x"
       class="ms-0 w-0 shrink-0 overflow-hidden p-0 text-muted opacity-0 group-hover/chip:ms-1 group-hover/chip:w-3.5 group-hover/chip:opacity-100 hover:text-highlighted focus-visible:ms-1 focus-visible:w-3.5 focus-visible:opacity-100 pointer-coarse:ms-2 pointer-coarse:size-11 pointer-coarse:justify-center pointer-coarse:overflow-visible pointer-coarse:opacity-100"
+      :class="
+        ownLine &&
+        'max-sm:pointer-coarse:ms-0 max-sm:pointer-coarse:items-start max-sm:pointer-coarse:pt-1'
+      "
       :aria-label="t('timer.mention.removeProject', { project: name })"
       :data-testid="`${testid}-chip-remove`"
       @click="emit('remove')"

@@ -72,8 +72,12 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
   }
 }
 
-/** A wrapping item of the Tracker cell below `lg`: one that is too long still truncates. */
-const SCOPE_ITEM = 'max-lg:max-w-full max-lg:truncate max-lg:ps-4';
+/**
+ * A wrapping item of the Tracker cell below `lg`: one that is too long still truncates; on a phone
+ * it wraps to a second line first, under the mark's hanging indent.
+ */
+const SCOPE_ITEM =
+  'max-lg:max-w-full max-lg:truncate max-lg:ps-4 max-sm:line-clamp-2 max-sm:whitespace-normal';
 /** The " · " before the scope, in the scope's start inset below `lg`. */
 const SCOPE_SEPARATOR = 'max-lg:absolute max-lg:start-0 max-lg:w-4 max-lg:text-center';
 
@@ -137,7 +141,7 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
         ]),
       // Below `lg` the name gives the Tracker column room for its name and scope; on a phone it
       // takes what the figures and actions leave.
-      meta: { class: { th: 'w-[34%] max-lg:w-[24%] max-sm:w-auto', td: 'truncate' } },
+      meta: { class: { th: 'w-[34%] max-lg:w-[24%] max-sm:w-auto', td: 'truncate max-sm:pe-0' } },
     },
     {
       id: 'tracker',
@@ -159,11 +163,12 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       },
       // Below `lg` sized to its caption and figures and set against the actions, so the figure
       // stands about 24px from Edit and the Tracker column takes the rest. On a phone sized to
-      // its figures, the caption on two lines, so the name cell takes the rest.
+      // its caption on two lines ("Last 30" over "days"), so the name cell's lines run to 8px
+      // before the figures.
       meta: {
         class: {
-          th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end max-sm:w-15',
-          td: 'text-end tabular-nums max-lg:pe-0',
+          th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end max-sm:w-14 max-sm:ps-2',
+          td: 'text-end tabular-nums max-lg:pe-0 max-sm:ps-2',
         },
       },
     },

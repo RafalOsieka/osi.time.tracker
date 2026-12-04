@@ -254,8 +254,8 @@ const onTwoLines = computed(() => bare && stacked && !!project.value);
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  // On two lines the text runs to the field's end, 8px before Stop.
-  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''} ${onTwoLines.value ? 'max-sm:pe-0' : ''}`,
+  // On two lines the text runs to the field's end, 8px before Stop, and sits low in its 44px band.
+  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''} ${onTwoLines.value ? 'max-sm:pe-0 max-sm:pt-3 max-sm:pb-0' : ''}`,
   content: 'min-w-80',
 }));
 
@@ -372,13 +372,12 @@ defineExpose({ resolveCommit, openProjectList });
       />
     </div>
     <!-- When the bar is short of room the Project truncates before the Task does. On two lines
-         it starts under the Task's text, the elapsed time after it. -->
+         it starts on the dot's edge, the elapsed time after it. -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
       :class="
-        onTwoLines &&
-        'max-sm:col-start-2 max-sm:row-start-2 max-sm:ms-2.5 max-sm:justify-self-stretch'
+        onTwoLines && 'max-sm:col-[1/3] max-sm:row-start-2 max-sm:ms-0 max-sm:justify-self-stretch'
       "
       plain
       :own-line="onTwoLines"

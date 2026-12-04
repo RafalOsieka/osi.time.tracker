@@ -130,10 +130,13 @@ const reconciling = ref(false);
 
 /**
  * Narrow layout (`SYNC_NARROW`): the chevron (and the state mark under it), the text, the durations,
- * the actions. The durations column is as wide as its values, so lines 2 and 3 give the issue and
- * the Activity the rest; the actions column holds a 44px target under a coarse pointer.
+ * the actions. Under a coarse pointer the chevron's column holds its 44px lane and 8px more, so the
+ * Export comment's field, which hangs 8px before the text, starts 8px after the lane. The durations
+ * column is as wide as its values, so line 3 gives the Activity the rest; the actions column holds
+ * a 44px target under a coarse pointer.
  */
-const narrowColumns = '1.5rem minmax(0,1fr) auto max(1.75rem,var(--touch-target-min))';
+const narrowColumns =
+  'max(1.5rem, calc(var(--touch-target-min) + 0.5rem)) minmax(0,1fr) auto max(1.75rem,var(--touch-target-min))';
 /**
  * The medium layout (a tablet): each Task takes two lines on the same columns. Line 1 the chevron,
  * the state, a wide Export comment and the Issue across to the Export duration's edge; line 2,
@@ -170,7 +173,7 @@ const columns = computed(
         track: { fr: 1.12, min: '6rem' },
         header: t('remoteSync.columns.issue'),
         medium: { track: { fr: 1, min: '4rem' }, header: SYNC_MEDIUM.issue },
-        narrowHeader: SYNC_NARROW.issue,
+        narrowHeader: SYNC_NARROW.issueCaption,
       },
       {
         key: 'activity',

@@ -444,6 +444,9 @@ describe('trackers page import action', () => {
     const wrapper = await mountSuspended(TrackersPage, { global: { stubs: stubsWithActions } });
     await flushPromises();
 
+    // On a phone Edit and Delete share the pill's line, under the Tracker's text.
+    expect(wrapper.find(`[data-testid="phone-edit-tracker-${tracker.id}"]`).exists()).toBe(true);
+    expect(wrapper.find(`[data-testid="phone-delete-tracker-${tracker.id}"]`).exists()).toBe(true);
     await wrapper.find(`[data-testid="phone-import-tracker-${tracker.id}"]`).trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="tracker-import-dialog"]').exists()).toBe(true);

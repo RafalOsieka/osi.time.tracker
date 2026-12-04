@@ -123,8 +123,8 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
   const hasSecretFor = (tracker: TrackerDto) => ready && Boolean(getSecret(tracker.id));
 
   /**
-   * The "Import history" pill on a phone, where it is the Name cell's last line: the row actions'
-   * extra action, the same look, name and pressed fill.
+   * The "Import history" pill on a phone, where it starts the Name cell's last line: the row
+   * actions' extra action, the same look, name and pressed fill.
    */
   function importPill(tracker: TrackerDto) {
     const hasSecret = hasSecretFor(tracker);
@@ -166,14 +166,15 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
       // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
       // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
-      // On a phone the cell holds the whole row's text, the other columns folded away: the name
-      // (wrapping before it truncates); 12px under it, clear of Edit and Delete, the Tracker type
-      // and access joined by " · " (running on under them); the address, its 44px target its own
-      // box, bordering no other text; then the "Import history" pill 8px below.
+      // On a phone the cell holds the whole row, the other columns folded away, its text at the
+      // card's full width: the name (wrapping before it truncates); tight under it, as the name's
+      // own second line, the Tracker type and access joined by " · "; the address, its 44px target
+      // its own box, bordering no other text; then, 8px below, the "Import history" pill under the
+      // name with Edit and Delete at the card's inner edge.
       cell: ({ row }) =>
         h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
-          h('span', { class: 'grid min-w-0' }, [
+          h('span', { class: 'grid min-w-0 max-sm:flex-1' }, [
             h(
               'span',
               {
@@ -203,14 +204,10 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
             ),
             // The type and the access as wrapping items shifted 16px past a clipping edge, the
             // " · " in the access's start inset, as on Projects: a line break drops the separator.
-            // The line runs on under Edit and Delete (they stand on line 1), to the card's inset,
-            // so the two usually share one line. On a phone it follows the name (`order`).
+            // On a phone it follows the name (`order`).
             h(
               'span',
-              {
-                class:
-                  'hidden overflow-hidden max-sm:order-1 max-sm:mt-3 max-sm:block max-sm:-me-23 max-sm:pointer-coarse:-me-30',
-              },
+              { class: 'hidden overflow-hidden max-sm:order-1 max-sm:mt-0.5 max-sm:block' },
               [
                 h(
                   'span',
@@ -237,9 +234,29 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 ),
               ],
             ),
-            h('span', { class: 'mt-2 hidden max-sm:order-3 max-sm:block' }, [
-              importPill(row.original),
-            ]),
+            // The last line: the "Import history" pill under the name, Edit and Delete at the
+            // card's inner edge.
+            h(
+              'span',
+              {
+                class: 'mt-2 hidden items-center justify-between gap-2 max-sm:order-3 max-sm:flex',
+              },
+              [
+                importPill(row.original),
+                h(resolveComponent('RowActions'), {
+                  editLabel: t('common.edit'),
+                  deleteLabel: t('common.delete'),
+                  editTestid: `phone-edit-tracker-${row.original.id}`,
+                  deleteTestid: `phone-delete-tracker-${row.original.id}`,
+                  pressed:
+                    pressed?.id === row.original.id && pressed.action !== 'extra'
+                      ? pressed.action
+                      : undefined,
+                  onEdit: () => openEdit(row.original),
+                  onDelete: () => onDelete(row.original),
+                }),
+              ],
+            ),
           ]),
         ]),
       // Below `lg` the column takes the room the Tracker URL column leaves, and its caption sits
@@ -357,12 +374,12 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           // cell padding, under a coarse pointer the 44px pill and targets 8px apart; the rest
           // goes to the Tracker URL column. Below `lg` 40px more, so Tracker type sits nearer the
           // names and the pill stands further from Access.
-          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 max-sm:w-23 max-sm:pointer-coarse:w-30 text-end',
+          th: 'w-[13.25rem] pointer-coarse:w-64 max-lg:w-63 max-lg:pointer-coarse:w-74 max-sm:hidden text-end',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px); the start
-          // inset gives the pill a 24px gutter after Access. On a phone Edit and Delete alone, on
-          // the name's line (the pill is the Name cell's last line).
-          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end max-sm:align-top max-sm:pe-4 max-sm:pointer-coarse:pt-2',
+          // inset gives the pill a 24px gutter after Access. On a phone the actions are the Name
+          // cell's last line instead.
+          td: 'whitespace-nowrap py-1.5 ps-2 pe-2 text-end max-sm:hidden',
         },
       },
       cell: ({ row }) => {
@@ -381,7 +398,6 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           onEdit: () => openEdit(row.original),
           onDelete: () => onDelete(row.original),
           onExtra: () => openImport(row.original),
-          hideExtraOnPhone: true,
         });
       },
     },

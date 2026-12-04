@@ -240,7 +240,7 @@ async function onSaveStartedAt() {
     :class="[
       isRunning ? 'ring-default' : 'ring-accented',
       twoLine
-        ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-x-2 max-sm:gap-y-2 max-sm:rounded-3xl max-sm:py-0.5 max-sm:pe-4 sm:flex sm:h-10 sm:rounded-full sm:pe-1 sm:pointer-coarse:h-12 sm:pointer-coarse:pe-0.5'
+        ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-3xl max-sm:py-0.5 max-sm:pe-4 sm:flex sm:h-10 sm:rounded-full sm:pe-1 sm:pointer-coarse:h-12 sm:pointer-coarse:pe-0.5'
         : 'flex h-10 rounded-full pe-1 pointer-coarse:h-12 pointer-coarse:pe-0.5',
     ]"
     data-testid="app-timer"
@@ -249,15 +249,16 @@ async function onSaveStartedAt() {
       One pill frames the whole timer, its round start or stop nested in the right cap. Idle: a
       field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
       on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
-      elapsed time in the highlighted text colour. On a phone the Task takes the whole first line,
-      to 8px before Stop; the second line, 8px under it, holds the Project and its remove control,
-      then the elapsed time, hugging its figures and ending under the Task's end. Stop sits as far
-      in from the pill's end as the dot from its start.
+      elapsed time in the highlighted text colour. On a phone, with a Project, it takes two lines
+      whose 44px bands meet, both running to 8px before Stop, which stays centred on the pill's
+      height, as far in from its end as the dot from its start: line 1 the dot and the Task; line
+      2, from the dot's edge, the Project and its remove control, then the elapsed time. Line 1's
+      text sits low in its band and line 2's high, so the two read as one block, about 28px apart.
     -->
     <span
       v-if="isRunning"
       class="size-2 shrink-0 rounded-full bg-primary"
-      :class="twoLine && 'max-sm:col-start-1 max-sm:row-start-1'"
+      :class="twoLine && 'max-sm:col-start-1 max-sm:row-start-1 max-sm:mb-3 max-sm:self-end'"
       aria-hidden="true"
     />
     <div class="flex min-w-0 flex-1 self-stretch" :class="twoLine && 'max-sm:contents'">
@@ -305,7 +306,7 @@ async function onSaveStartedAt() {
         class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
           twoLine &&
-            'max-sm:col-start-3 max-sm:row-start-2 max-sm:min-w-0 max-sm:justify-self-end max-sm:px-0',
+            'max-sm:col-start-3 max-sm:row-start-2 max-sm:h-11 max-sm:min-w-0 max-sm:items-start max-sm:justify-self-end max-sm:px-0 max-sm:pt-0.5 max-sm:pb-0',
           isRunning
             ? 'text-highlighted hover:text-highlighted active:text-highlighted'
             : 'text-dimmed disabled:text-dimmed',
@@ -424,7 +425,9 @@ async function onSaveStartedAt() {
         size="md"
         variant="solid"
         class="size-8 justify-center rounded-full"
-        :class="twoLine && 'max-sm:col-start-4 max-sm:row-span-2 max-sm:row-start-1'"
+        :class="
+          twoLine && 'max-sm:col-start-4 max-sm:row-span-2 max-sm:row-start-1 max-sm:self-center'
+        "
         :ui="{ leadingIcon: 'size-4' }"
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"

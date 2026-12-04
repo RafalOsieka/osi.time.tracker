@@ -62,6 +62,29 @@ function lineThree(wrapper: Awaited<ReturnType<typeof mountRow>>) {
 }
 
 describe('SyncDayRow on a phone', () => {
+  it('runs the issue across to Tracked time, which it shows on its first line', async () => {
+    const wrapper = await mountRow({
+      ...localRow,
+      kind: 'pending',
+      showEditors: true,
+      canEdit: true,
+      issueTitle: 'Invoice list',
+      issueId: '4821',
+      issueReason: null,
+    });
+    const issueCell = wrapper
+      .get('[data-testid="remote-sync-issue-task"]')
+      .element.closest('[role="cell"]');
+    expect(issueCell?.getAttribute('style')).toContain('--narrow-col: 2 / 4');
+    const shown = issueCell?.querySelector('[aria-hidden="true"]');
+    expect(shown?.textContent?.trim()).toBe('0:45');
+    // The Tracked time cell stays for screen readers only there.
+    const trackedCell = wrapper
+      .get('[data-testid="remote-sync-tracked-task"]')
+      .element.closest('[role="cell"]');
+    expect(trackedCell?.classList.contains('@max-[40rem]/list:sr-only')).toBe(true);
+  });
+
   it('leaves out line 3 when the row has nothing to set, keeping it for screen readers', async () => {
     const wrapper = await mountRow(localRow);
     for (const cell of lineThree(wrapper)) {
