@@ -219,8 +219,8 @@ async function onSave() {
 
         <!--
           Date and range share the row 1:1, like the top bar's start editor, so neither field runs
-          long for its short value. Under them, on one baseline 8px below the fields: under the
-          date, quieter as metadata, the timezone the times are in; under the range, a mistyped
+          long for its short value. Under them, on one line 8px below the fields, both muted
+          captions: under the date, the timezone the times are in; under the range, a mistyped
           range, else the entry's length it gives (caught before saving).
         -->
         <div class="grid grid-cols-2 gap-x-3 gap-y-2">
@@ -272,7 +272,7 @@ async function onSave() {
           <p
             v-if="rangeError"
             id="add-entry-range-error"
-            class="col-start-2 row-start-2 m-0 self-baseline text-sm text-error"
+            class="col-start-2 row-start-2 m-0 self-start text-sm text-error"
             role="alert"
             data-testid="add-entry-range-error"
           >
@@ -280,14 +280,14 @@ async function onSave() {
           </p>
           <p
             v-else-if="previewDuration"
-            class="col-start-2 row-start-2 m-0 self-baseline text-sm text-muted"
+            class="col-start-2 row-start-2 m-0 self-start text-xs/4 text-muted"
           >
             {{ t('timerView.addEntry.durationHint') }}
-            <span class="ms-1 font-medium tabular-nums text-toned" data-testid="add-entry-duration">
+            <span class="ms-1 tabular-nums text-default" data-testid="add-entry-duration">
               {{ previewDuration }}
             </span>
           </p>
-          <div class="col-start-1 row-start-2 min-w-0 self-baseline">
+          <div class="col-start-1 row-start-2 min-w-0 self-start">
             <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
           </div>
         </div>

@@ -232,9 +232,9 @@ describe('RemoteIssuePicker', () => {
     await flushPromises();
 
     expect(trigger.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.find('[data-testid="remote-issue-picker-destination"]').text()).toBe(
-      'remoteIssuePicker.dayContext',
-    );
+    const destination = wrapper.find('[data-testid="remote-issue-picker-destination"]');
+    expect(destination.text()).toContain('remoteIssuePicker.dayContext');
+    expect(destination.text()).toContain('Tracker 1');
     // The mode control now comes before the query field.
     const mode = wrapper.find('[data-testid="remote-issue-picker-mode"]').element;
     const query = wrapper.find('[data-testid="remote-issue-picker-query"]').element;

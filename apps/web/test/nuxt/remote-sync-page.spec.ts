@@ -860,6 +860,8 @@ describe('RemoteSync page', () => {
     expect(wrapper.get('[data-testid="remote-sync-state-task-down"]').classes()).toContain(
       'sr-only',
     );
+    // The Export duration comes from local time alone, so it stays, read-only.
+    expect(wrapper.get('[data-testid="remote-sync-to-send-task-down"]').text()).toBe('1:00');
   });
 
   it('renders no-activity stated reason for a successful empty activity response', async () => {

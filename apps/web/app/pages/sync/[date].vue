@@ -729,8 +729,22 @@ function toSendSecondsFor(row: RemoteSyncDayRowDto): number {
   return roundedSecondsFor(row);
 }
 
+/**
+ * Whether a row's Export duration shows read-only although the row cannot export now: its
+ * activities failed to load, but the duration comes from local time and the Tracker's Rounding
+ * rule alone, so it stays true. A zero one stays a dash, since it would not export anyway.
+ */
+function showsReadOnlyToSend(row: RemoteSyncDayRowDto): boolean {
+  return stateFor(row) === 'activity_error' && roundedSecondsFor(row) > 0;
+}
+
+/** The Export duration a row shows: what it exports, or its read-only one in an outage. */
+function shownToSendSeconds(row: RemoteSyncDayRowDto): number {
+  return showsReadOnlyToSend(row) ? roundedSecondsFor(row) : toSendSecondsFor(row);
+}
+
 function rowDeltaSeconds(row: RemoteSyncDayRowDto): number {
-  return toSendSecondsFor(row) - trackedSecondsFor(row);
+  return shownToSendSeconds(row) - trackedSecondsFor(row);
 }
 
 function ensureDefaultComment(row: RemoteSyncDayRowDto) {
@@ -1209,8 +1223,9 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         :to-send-label="
           showEditorsFor(row)
             ? formatDurationValue(toSendSecondsFor(row))
-            : formatReportDuration(toSendSecondsFor(row))
+            : formatReportDuration(shownToSendSeconds(row))
         "
+        :read-only-to-send="showsReadOnlyToSend(row)"
         :delta-label="formatSignedDuration(rowDeltaSeconds(row))"
         :editing-to-send="editingToSendTaskId === row.taskId"
         :to-send-input="displayedRoundedInput(row)"

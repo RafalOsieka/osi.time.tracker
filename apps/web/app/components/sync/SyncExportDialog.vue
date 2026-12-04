@@ -130,7 +130,7 @@ function factsOf(item: ExportDialogIncludedRow) {
               class="grid list-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 py-2.5 first:pt-0 last:pb-0"
               :data-testid="`remote-sync-export-row-${item.taskId}`"
             >
-              <span class="min-w-0 truncate text-sm text-highlighted">
+              <span class="min-w-0 truncate text-sm font-medium text-highlighted">
                 {{ item.comment }}
               </span>
               <span class="text-sm tabular-nums text-highlighted">

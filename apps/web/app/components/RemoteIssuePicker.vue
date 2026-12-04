@@ -141,13 +141,6 @@ function resultAccessibleName(result: RemoteIssueSearchResult): string {
     : base;
 }
 
-/** The Tracker the link goes to, after the day whose entries it moves when known. */
-const destinationLabel = computed(() =>
-  dayLabel
-    ? t('remoteIssuePicker.dayContext', { day: dayLabel, tracker: config.name })
-    : config.name,
-);
-
 /** A result title split around the searched text, so the match can be marked. */
 function titleParts(title: string): { text: string; match: boolean }[] {
   const query = highlightQuery.value;
@@ -460,7 +453,13 @@ onBeforeUnmount(() => {
               class="m-0 truncate text-xs text-muted"
               data-testid="remote-issue-picker-destination"
             >
-              {{ destinationLabel }}
+              <!-- The day whose entries a link moves, when known, then the Tracker it goes to,
+                   parted by the app's padded separator, as in the result rows. -->
+              <template v-if="dayLabel">
+                <span>{{ t('remoteIssuePicker.dayContext', { day: dayLabel }) }}</span>
+                <span class="before:mx-1.5 before:content-['·']">{{ config.name }}</span>
+              </template>
+              <template v-else>{{ config.name }}</template>
             </p>
           </div>
 

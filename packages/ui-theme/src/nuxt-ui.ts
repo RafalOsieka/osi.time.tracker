@@ -122,14 +122,16 @@ export const textarea = { slots: { base: 'rounded-lg' } };
 
 /**
  * Tooltips, popovers and menus float on the elevated layer in dark mode, with rounder corners than
- * the fields; popovers and menus take the floating edge. Items inside highlight on the accented
- * layer, since the elevated one is their ground.
+ * the fields; popovers and menus take the floating edge and one elevation, a soft neutral shadow
+ * deep enough that a large popover's edge over content reads as lifted, not cut. Items inside
+ * highlight on the accented layer, since the elevated one is their ground.
  */
+const POPOVER_SHADOW = 'shadow-xl';
 export const tooltip = { slots: { content: 'rounded-lg dark:bg-elevated' } };
-export const popover = { slots: { content: `rounded-xl ${FLOATING}` } };
+export const popover = { slots: { content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}` } };
 /** A menu or select list: the floating surface, its highlighted option a quiet fill. */
 export const floatingList = {
-  content: `rounded-xl ${FLOATING}`,
+  content: `rounded-xl ${POPOVER_SHADOW} ${FLOATING}`,
   item: 'dark:data-highlighted:not-data-disabled:before:bg-accented/60',
 };
 export const select = { slots: { base: 'rounded-lg', ...floatingList } };

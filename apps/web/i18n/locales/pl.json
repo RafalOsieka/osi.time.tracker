@@ -25,7 +25,7 @@
     "logoutButton": "Wyloguj się",
     "extensionStatus": {
       "notRequired": "Rozszerzenie niewymagane",
-      "notRequiredSummary": "Niepotrzebne dla twoich trackerów.",
+      "notRequiredSummary": "Niewymagane dla twoich trackerów.",
       "checking": "Sprawdzanie rozszerzenia\u2026",
       "invalid": "Skonfiguruj rozszerzenie",
       "partial": "Brak zatwierdzenia trackera",
@@ -216,7 +216,7 @@
     "baseUrlLabel": "Adres URL",
     "baseUrlPlaceholder": "https://issues.example.com",
     "directBrowserAccessLabel": "Bezpośrednie połączenie z przeglądarki",
-    "directBrowserAccessHelp": "Jeśli ten tracker blokuje bezpośrednie połączenie z przeglądarki, wyłącz tę opcję, aby korzystać z rozszerzenia.",
+    "directBrowserAccessHelp": "Jeśli tracker je blokuje, wyłącz tę opcję, aby korzystać z rozszerzenia.",
     "extensionRecheckButton": "Sprawdź rozszerzenie ponownie",
     "extensionSetupGuidance": "Zainstaluj rozszerzenie OSI Time Tracker dla Chrome lub Edge, zatwierdź w nim tę Time Tracker App i URL trackera, a następnie sprawdź ponownie. Akcje zdalne pozostaną wyłączone, dopóki rozszerzenie nie będzie gotowe.",
     "roundingRuleLabel": "Reguła zaokrąglania",
@@ -248,7 +248,7 @@
   },
   "trackerImport": {
     "dialogTitle": "Import historii z {name}",
-    "description": "Przenosi zdalne wpisy tego trackera do twoich projektów, pomijając zaimportowane wcześniej.",
+    "description": "Importuje zdalne wpisy tego trackera, pomijając zaimportowane wcześniej.",
     "stepRangeTitle": "Okres",
     "stepMappingTitle": "Przypisanie",
     "stepPreviewTitle": "Podgląd",
@@ -262,11 +262,11 @@
     "wholeTracker": "Cały tracker",
     "unscopedHelp": "Projekty bez zakresu nie dostaną zdalnych wpisów automatycznie. Wskaż je w kroku Przypisanie albo na stronie Projekty.",
     "allUnscopedWarning": "Nie ustawiono zakresów projektów",
-    "allUnscopedHelp": "Możesz skanować już teraz, a w następnym kroku wybrać, dokąd trafią zdalne wpisy.",
+    "allUnscopedHelp": "Możesz skanować teraz i w następnym kroku wybrać, dokąd trafią.",
     "setLinksButton": "Ustaw zakresy",
     "unknownRemoteProject": "Nieznany zdalny projekt",
     "scanButton": "Skanuj historię",
-    "scanNote": "Skanowanie tylko odczytuje; nic nie zostanie zaimportowane przed podglądem.",
+    "scanNote": "Skanowanie niczego nie importuje. Najpierw przejrzysz wyniki.",
     "backButton": "Wstecz",
     "continueButton": "Dalej",
     "scanningProgress": "Skanowanie… ({completed} / {total})",
@@ -641,7 +641,7 @@
     "unlinkConfirmMessage": "Usunąć połączenie z tym zdalnym zgłoszeniem?",
     "scopeToggleLabel": "Tylko w {title}",
     "outOfScopeHint": "Poza zakresem tego projektu",
-    "dayContext": "Wpisy z {day} · {tracker}"
+    "dayContext": "Wpisy z {day}"
   },
   "clientReport": {
     "pageTitle": "Raport dla klienta",

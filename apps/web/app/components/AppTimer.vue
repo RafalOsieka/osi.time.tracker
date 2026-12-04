@@ -28,10 +28,10 @@ const startDate = shallowRef<CalendarDate | null>(null);
 const startTime = shallowRef<Time | null>(null);
 const startEditorError = ref('');
 const savingStartedAt = ref(false);
-const toggleButton = useTemplateRef<{ $el: HTMLElement }>('toggleButton');
+const timerPill = useTemplateRef<HTMLElement>('timerPill');
 /** The gap between the top bar's bottom edge and the start editor. */
 const START_EDITOR_GAP_PX = 8;
-/** The start editor's distance from the Start/Stop button: down past the top bar, then the gap. */
+/** The start editor's distance from the timer's pill: down past the top bar, then the gap. */
 const startEditorOffset = shallowRef(START_EDITOR_GAP_PX);
 
 const isRunning = computed(() => running.value !== null);
@@ -150,9 +150,9 @@ async function onEnter() {
   }
 }
 
-/** Measures how far the top bar reaches below the Stop button, so the editor opens below the bar. */
+/** Measures how far the top bar reaches below the pill, so the editor opens below the bar. */
 function measureStartEditorOffset() {
-  const anchor = toggleButton.value?.$el;
+  const anchor = timerPill.value;
   const bar = anchor?.closest('[data-testid="app-topbar"]');
   const inset =
     anchor && bar ? bar.getBoundingClientRect().bottom - anchor.getBoundingClientRect().bottom : 0;
@@ -216,6 +216,7 @@ async function onSaveStartedAt() {
 
 <template>
   <div
+    ref="timerPill"
     class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
     :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
@@ -251,12 +252,12 @@ async function onSaveStartedAt() {
     <!--
       Always UButton for a consistent size, with tabular figures so a ticking time never shifts.
       Idle: disabled (no popover), its zeros dimmed. Running: opens the start-time editor below the
-      top bar, 8px under it, its end edge on the Stop button's (the bar's trailing edge), so the
-      whole bar stays in view and the editor covers the page header's button whole.
+      top bar, 8px under it, its end edge on the pill's outer edge (the line of the cards' right
+      edge), so the whole bar stays in view and the editor covers the page header's button whole.
     -->
     <UPopover
       v-model:open="startEditorOpen"
-      :reference="toggleButton?.$el"
+      :reference="timerPill ?? undefined"
       :content="{
         side: 'bottom',
         align: 'end',
@@ -347,7 +348,7 @@ async function onSaveStartedAt() {
           >
             {{ startEditorError }}
           </p>
-          <div class="col-span-full -mt-1 min-w-0">
+          <div class="col-span-full -mt-2 min-w-0">
             <TimeZoneNote :zone="startTimeZone" testid="timer-start-editor-time-zone" />
           </div>
           <div class="col-span-full flex justify-end gap-2">
@@ -377,7 +378,6 @@ async function onSaveStartedAt() {
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton
-        ref="toggleButton"
         square
         size="md"
         variant="solid"

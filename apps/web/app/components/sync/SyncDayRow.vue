@@ -48,6 +48,7 @@ const {
   deltaLabel,
   editingToSend,
   toSendInput,
+  readOnlyToSend = false,
   activityLoading,
   activityError,
   activityErrorKey = null,
@@ -81,6 +82,11 @@ const {
   deltaLabel: string;
   editingToSend: boolean;
   toSendInput: string;
+  /**
+   * The Export duration shows as read-only text though the row has no editors: its activities
+   * failed to load, but the duration comes from local time and the Rounding rule alone.
+   */
+  readOnlyToSend?: boolean;
   activityLoading: boolean;
   activityError: boolean;
   activityErrorKey?: string | null;
@@ -156,9 +162,10 @@ const ACTIVITY_FIELD =
 
 /**
  * A row outside the export (a local Project's, an unlinked one, any other that cannot go) has no
- * Export duration: a muted dash named "not in this export", with no delta.
+ * Export duration: a muted dash named "not in this export", with no delta. A read-only one
+ * (`readOnlyToSend`) is not outside it.
  */
-const outsideExport = computed(() => !showEditors && kind !== 'sent');
+const outsideExport = computed(() => !showEditors && kind !== 'sent' && !readOnlyToSend);
 const rowDeltaTooltip = computed(() =>
   outsideExport.value
     ? t('remoteSync.notInExport')

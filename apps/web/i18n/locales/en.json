@@ -25,7 +25,7 @@
     "logoutButton": "Log out",
     "extensionStatus": {
       "notRequired": "Extension not required",
-      "notRequiredSummary": "Not needed for your trackers.",
+      "notRequiredSummary": "Not required for your trackers.",
       "checking": "Checking extension\u2026",
       "invalid": "Extension setup needed",
       "partial": "Tracker approval missing",
@@ -216,7 +216,7 @@
     "baseUrlLabel": "Base URL",
     "baseUrlPlaceholder": "https://issues.example.com",
     "directBrowserAccessLabel": "Direct browser access",
-    "directBrowserAccessHelp": "If this tracker blocks direct browser access, turn this off to use the browser extension.",
+    "directBrowserAccessHelp": "If the tracker blocks it, turn this off to use the browser extension.",
     "extensionRecheckButton": "Recheck extension",
     "extensionSetupGuidance": "Install the OSI Time Tracker extension for Chrome or Edge, approve this time tracker app and the tracker URL in it, then recheck. Remote actions stay disabled until the extension is ready.",
     "roundingRuleLabel": "Rounding rule",
@@ -248,7 +248,7 @@
   },
   "trackerImport": {
     "dialogTitle": "Import history from {name}",
-    "description": "Brings this tracker’s remote logs into your projects, skipping ones imported before.",
+    "description": "Imports this tracker’s remote logs, skipping ones imported before.",
     "stepRangeTitle": "Period",
     "stepMappingTitle": "Mapping",
     "stepPreviewTitle": "Preview",
@@ -262,11 +262,11 @@
     "wholeTracker": "Whole tracker",
     "unscopedHelp": "Projects without a scope get no remote logs automatically. Pick them in the Mapping step or on the Projects page.",
     "allUnscopedWarning": "No remote project scopes set",
-    "allUnscopedHelp": "You can scan now and choose where the remote logs go in the next step.",
+    "allUnscopedHelp": "You can scan now and choose where they go in the next step.",
     "setLinksButton": "Set scopes",
     "unknownRemoteProject": "Unknown remote project",
     "scanButton": "Scan history",
-    "scanNote": "Scanning only reads; nothing is imported before the preview.",
+    "scanNote": "Scanning won’t import anything. You’ll review the results first.",
     "backButton": "Back",
     "continueButton": "Continue",
     "scanningProgress": "Scanning… ({completed} / {total})",
@@ -636,7 +636,7 @@
     "unlinkConfirmMessage": "Remove the link to this remote issue?",
     "scopeToggleLabel": "Only in {title}",
     "outOfScopeHint": "Outside this project’s scope",
-    "dayContext": "Entries on {day} · {tracker}"
+    "dayContext": "Entries on {day}"
   },
   "clientReport": {
     "pageTitle": "Client report",
