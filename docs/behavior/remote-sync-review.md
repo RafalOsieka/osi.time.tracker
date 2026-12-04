@@ -187,8 +187,13 @@ For each otherwise manageable row the page SHALL fetch activities once per activ
 
 #### Scenario: The activity menu is keyboard ready
 
-- **WHEN** the user opens a row's activity select
+- **WHEN**, with a fine pointer, the user opens a row's activity select by click or keyboard
 - **THEN** the chosen activity, else the first, SHALL be the visibly active option, Enter SHALL pick it and the arrow keys SHALL move it
+
+#### Scenario: The activity menu opens with no option highlighted on touch
+
+- **WHEN**, under a coarse pointer, the user taps a row's activity select
+- **THEN** its list SHALL open with no option highlighted, a tap on an option SHALL pick it, and the arrow keys SHALL still reach the options
 
 ### Requirement: Remote Sync page accessibility and i18n
 
@@ -370,22 +375,12 @@ Each Ready task SHALL have an editable comment sent as the remote log's note: th
 
 ### Requirement: Row state indicator
 
-Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone. Its accessible name and tooltip SHALL give the short state label and the full reason; the tooltip opens on hover and focus with a fine pointer and on a tap under a coarse pointer. A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
+Each collapsed row SHALL show its state as an icon in its own column, with a distinct icon per kind (Ready, Sent, Loading, needs attention, not exportable) and never color alone, explained as in "Row state explanation". A row whose problem its own field or the page's alert already shows ("Needs-attention state for fixable rows") SHALL have no visible icon, its label and reason still in that cell for assistive technology. While activities load, a linked never-exported row SHALL keep Ready's title, duration and activity chrome, inactive. Expanded read-only and Sent rows SHALL show name, tracked time and loaded remote logs.
 
 #### Scenario: Activities in flight show Loading, not blocked
 
 - **WHEN** a linked never-exported task is waiting on remote activities
 - **THEN** its state SHALL be the Loading kind and SHALL NOT use the not-exportable label
-
-#### Scenario: State reads as label and reason
-
-- **WHEN** the user hovers or focuses a row's state icon, or assistive technology reads it
-- **THEN** the tooltip and the accessible name SHALL give the translated state label followed by the full reason
-
-#### Scenario: State by touch
-
-- **WHEN**, under a coarse pointer, the user taps a row's state icon
-- **THEN** the same label and reason SHALL open beside it, and a tap outside SHALL close them
 
 #### Scenario: Kinds differ by icon
 
@@ -396,6 +391,25 @@ Each collapsed row SHALL show its state as an icon in its own column, with a dis
 
 - **WHEN** the list shows its column headers
 - **THEN** the state column SHALL have a header that assistive technology reads and that is not visible
+
+### Requirement: Row state explanation
+
+A visible state icon SHALL open an explanation with the short state label as its title and the full reason as its own sentence under it: on hover and focus with a fine pointer, and on a tap under a coarse pointer, then above the icon, starting at it, closed by a tap outside. The icon's accessible name SHALL give the label followed by the reason.
+
+#### Scenario: State reads as label and reason
+
+- **WHEN** the user hovers or focuses a row's state icon
+- **THEN** the explanation SHALL show the translated state label as its title and the full reason under it
+
+#### Scenario: State by touch
+
+- **WHEN**, under a coarse pointer, the user taps a row's state icon
+- **THEN** the same title and reason SHALL open above the icon, starting at its start edge, the icon SHALL look pressed while they are open, and a tap outside SHALL close them
+
+#### Scenario: State for assistive technology
+
+- **WHEN** assistive technology reads a row's state icon
+- **THEN** its accessible name SHALL give the translated state label followed by the full reason
 
 ### Requirement: Two-line Sync rows below 52rem
 

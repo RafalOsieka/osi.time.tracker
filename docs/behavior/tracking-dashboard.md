@@ -385,7 +385,7 @@ The heatmap SHALL be one tab stop, held by today until the user moves it. Up and
 
 ### Requirement: Reading a heatmap day
 
-With a fine pointer, hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL select the day and open a popover anchored to it with the same date and time, closed by a tap outside or Escape. Each day's accessible name SHALL hold the same.
+With a fine pointer, hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL select the day and open a popover beside it, on the side towards the grid's middle so the grid's labels stay readable, with the same date and time, closed by a tap outside or Escape. Each day's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -406,6 +406,11 @@ With a fine pointer, hovering or focusing a day SHALL show its date, with the ye
 
 - **WHEN** today is in 2026 and, under a coarse pointer, the user taps November 2, 2026, with 1:00
 - **THEN** the day SHALL be marked as selected, a popover beside it SHALL show `Mon, Nov 2`, `1:00` and an "Open week" action, and the week SHALL NOT open yet
+
+#### Scenario: The popover opens towards the grid's middle
+
+- **WHEN**, under a coarse pointer, the user taps a day in the grid's right half, then one in its left half
+- **THEN** the first day's popover SHALL open on its left, and the second day's on its right
 
 ### Requirement: Weekday-by-hour heatmap
 
@@ -451,7 +456,7 @@ The heatmap SHALL be one tab stop, held by the first weekday's first hour until 
 
 ### Requirement: Reading a weekday hour
 
-With a fine pointer, hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL open the same in a popover anchored to the hour, without an action, closed by a tap outside or Escape. Each hour's accessible name SHALL hold the same.
+With a fine pointer, hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL open the same in a popover below the hour, so the hour labels above the grid stay readable, without an action, closed by a tap outside or Escape. Each hour's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -466,7 +471,7 @@ With a fine pointer, hovering or focusing an hour SHALL show its weekday, its ho
 #### Scenario: Tap
 
 - **WHEN**, under a coarse pointer, the user taps Monday's 9:00 to 10:00 with an average of 42 minutes
-- **THEN** a popover beside it SHALL show `Mon, 9:00–10:00` and `0:42`, with no action
+- **THEN** a popover below it SHALL show `Mon, 9:00–10:00` and `0:42`, with no action
 
 ### Requirement: Opening a week from the heatmap
 

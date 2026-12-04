@@ -56,7 +56,7 @@ At or above the `lg` breakpoint the sidebar SHALL be a full-height rail that the
 
 ### Requirement: Off-canvas drawer below the lg breakpoint
 
-Below the `lg` breakpoint the sidebar SHALL be hidden and open as an off-canvas drawer from a menu toggle in the top bar, with a scrim, focus trapped while open, and dismissal via `Escape` or the scrim. The timer region SHALL stay in the top bar. The menu toggle SHALL appear only below `lg`, and the desktop rail control only at `lg` and above.
+Below the `lg` breakpoint the sidebar SHALL be hidden and open as an off-canvas drawer from a menu toggle in the top bar, with a scrim, focus trapped while open, and dismissal via `Escape` or the scrim. The drawer SHALL be 320 px wide from the `sm` breakpoint and span the full width below it. The timer region SHALL stay in the top bar. The menu toggle SHALL appear only below `lg`, and the desktop rail control only at `lg` and above.
 
 #### Scenario: Drawer opens and traps focus
 
@@ -67,6 +67,11 @@ Below the `lg` breakpoint the sidebar SHALL be hidden and open as an off-canvas 
 
 - **WHEN** the drawer is open and the user presses `Escape`
 - **THEN** the drawer SHALL close and focus SHALL return to the menu toggle control
+
+#### Scenario: Drawer width follows the breakpoint
+
+- **WHEN** the drawer opens at or above `sm` and below `lg`, or below `sm`
+- **THEN** it SHALL be 320 px wide in the first case, and span the full viewport width in the second
 
 #### Scenario: Mobile drawer shows expanded footer identity
 
@@ -257,7 +262,7 @@ The sidebar SHALL list Dashboard (`/`), Timer (`/timer`), Trackers (`/trackers`)
 
 ### Requirement: Account menu
 
-The sidebar footer SHALL present one account control on every authenticated route, identified by the user's `displayName` (`workspace-settings`) with the email as a secondary line; a name saved on `/profile` SHALL appear without a reload. Its menu SHALL contain, in order: **Profile** (to `/profile`), the **Theme** submenu (`ui-theming`), then **Log out** in a separate group, which clears the session and goes to `/login`. No locale control SHALL appear in the footer or top bar. Labels SHALL have `en`/`pl` parity.
+The sidebar footer SHALL present one account control on every authenticated route, identified by the user's `displayName` (`workspace-settings`) with the email as a secondary line; a name saved on `/profile` SHALL appear without a reload. Its menu SHALL contain, in order: **Profile** (to `/profile`), the **Theme** submenu (`ui-theming`), then **Log out** in a separate group, which clears the session and goes to `/login`. It SHALL open above the control, in the drawer under a coarse pointer above the footer's top divider. No locale control SHALL appear in the footer or top bar. Labels SHALL have `en`/`pl` parity.
 
 #### Scenario: Logout is in the account menu
 
@@ -283,6 +288,11 @@ The sidebar footer SHALL present one account control on every authenticated rout
 
 - **WHEN** the active theme preference is `system` and the account menu is opened
 - **THEN** the Theme item SHALL show the translated name of that choice beside its label without opening the submenu
+
+#### Scenario: Account menu clears the drawer footer's divider on touch
+
+- **WHEN**, under a coarse pointer, the user opens the account menu from the drawer
+- **THEN** the menu SHALL open above the account control and end above the footer's top divider instead of covering it
 
 ### Requirement: Account control trigger per sidebar state
 

@@ -176,7 +176,7 @@ After successful fetches the table SHALL flag the duration itself, not via a sta
 
 ### Requirement: Flagged and zero duration styling
 
-A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-accessibility`), and explain its reason: with a fine pointer in a themed tooltip on hover and keyboard focus, under a coarse pointer in a small popover that a tap anywhere in its cell opens, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). A Direct flag SHALL use the neutral look (body color and weight); every other flag, the warning look (warning-colored **semibold**). An unflagged zero SHALL read as a muted "–" in a day row, exposed to screen readers as `0:00`, and as a dimmed `0:00` in the totals row. The table SHALL NOT have an attention column.
+A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-accessibility`), and explain its reason: with a fine pointer in a themed tooltip on hover and keyboard focus, under a coarse pointer in a popover that a tap anywhere in its cell opens ("Reading a flag by touch"). A Direct flag SHALL use the neutral look (body color and weight); every other flag, the warning look (warning-colored **semibold**). An unflagged zero SHALL read as a muted "–" in a day row, exposed to screen readers as `0:00`, and as a dimmed `0:00` in the totals row. The table SHALL NOT have an attention column.
 
 #### Scenario: Zero durations recede
 
@@ -193,15 +193,29 @@ A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-acce
 - **WHEN** a cell is flagged
 - **THEN** its duration SHALL carry a dotted underline in either look, and its reason SHALL be available from its tooltip on hover and keyboard focus
 
-#### Scenario: Reading a flag by touch
-
-- **WHEN**, under a coarse pointer, the user taps a flagged cell anywhere around its duration
-- **THEN** a popover anchored to the duration SHALL give its reason, and a tap outside SHALL close it
-
 #### Scenario: Direct hours are flagged without alarm
 
 - **WHEN** a Direct cell is flagged
 - **THEN** it SHALL keep the body color and weight with the dotted underline, while a flagged Local cell SHALL be warning-colored and semibold
+
+### Requirement: Reading a flag by touch
+
+Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHALL open a popover under the duration, starting at its start edge so the Date column stays readable, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). It SHALL be titled with the flag's name, the reason under it: "Direct" and "No time in any tracker", as the legend names them, "Only in the tracker" for Exported hours without Local ones, and "Tracker did not answer" for a failed fetch's cell. The fine pointer's tooltip SHALL give the reason only.
+
+#### Scenario: A flagged Local duration by touch
+
+- **WHEN**, under a coarse pointer, the user taps a day's flagged Local cell anywhere around its duration
+- **THEN** a popover under the duration, starting at its start edge, SHALL show the title "No time in any tracker" and under it "Nothing from this day reached a tracker.", the duration SHALL look pressed while it is open, and a tap outside SHALL close it
+
+#### Scenario: A flagged Direct duration by touch
+
+- **WHEN**, under a coarse pointer, the user taps a flagged Direct duration
+- **THEN** its popover SHALL show the title "Direct" and under it the reason that the time is in the tracker but not matched to an export from this app
+
+#### Scenario: The tooltip has no title
+
+- **WHEN**, with a fine pointer, the user hovers a flagged duration
+- **THEN** its tooltip SHALL give the reason without the flag's name
 
 ### Requirement: Report durations use unpadded `H:MM`
 
@@ -248,7 +262,7 @@ Under the monthly timesheet a legend SHALL explain the flags at a glance: what a
 #### Scenario: Legend samples explain themselves
 
 - **WHEN** the user hovers or focuses the warning-look sample, or taps it under a coarse pointer
-- **THEN** it SHALL give the reason a day without time in any tracker gives in the table, and the Direct sample the reason of a flagged Direct value
+- **THEN** it SHALL give the reason a day without time in any tracker gives in the table, and the Direct sample the reason of a flagged Direct value, each titled under a coarse pointer as those values are ("No time in any tracker", "Direct")
 
 #### Scenario: Legend keys look like the flag
 

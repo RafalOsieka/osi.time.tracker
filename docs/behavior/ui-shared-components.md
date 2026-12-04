@@ -67,6 +67,25 @@ The shared confirm dialog and the Remote Sync export review (`remote-sync-export
 - **WHEN** a confirmation is open and the user presses Escape
 - **THEN** it SHALL close as Cancel does, and nothing SHALL be confirmed
 
+### Requirement: Dialog placement follows the pointer
+
+With a fine pointer a dialog SHALL open centred in the viewport. Under a coarse pointer a form dialog SHALL open 96 px from the top of the viewport and end at least 32 px above its bottom, so the on-screen keyboard its fields bring up leaves its actions in view; a confirmation ("Confirmations are compact") SHALL stay centred.
+
+#### Scenario: Dialog with a fine pointer
+
+- **WHEN**, with a fine pointer, the user opens a form dialog or a confirmation
+- **THEN** it SHALL open centred in the viewport
+
+#### Scenario: Form dialog on touch
+
+- **WHEN**, under a coarse pointer, the user opens a form dialog such as the Project dialog
+- **THEN** its top edge SHALL sit 96 px below the top of the viewport, and it SHALL end at least 32 px above the viewport's bottom
+
+#### Scenario: Confirmation on touch
+
+- **WHEN**, under a coarse pointer, a confirmation opens
+- **THEN** it SHALL open centred in the viewport
+
 ### Requirement: Locale-aware shared date formatting
 
 The application SHALL provide a single shared date-formatting utility for rendering ISO timestamp strings in tables, formatted according to the active i18n locale rather than only the browser default.

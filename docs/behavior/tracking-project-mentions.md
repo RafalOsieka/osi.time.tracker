@@ -50,6 +50,25 @@ In the top-bar and add-entry title, an `@` at the start or after whitespace plus
 - **WHEN** the project-mode overlay is open in the top-bar widget and the user presses Enter
 - **THEN** the highlighted project SHALL be picked and the timer SHALL NOT start
 
+### Requirement: Picking a project without typing @
+
+In the add-entry dialog, once the title is a new Task with no project (`tracking-timer-view`), the line under the title SHALL say how to pick one for the pointer in use: with a fine pointer "No project. Type @ to pick one."; under a coarse pointer "No project. Pick one", where "Pick one" is a link, named "Pick a project", that opens the project list a bare `@` opens without adding an `@` to the title.
+
+#### Scenario: Fine pointer names the @
+
+- **WHEN**, with a fine pointer, the user picks the create-new-task option for a title without a project in the add-entry dialog
+- **THEN** the line under the title SHALL read "No project. Type @ to pick one."
+
+#### Scenario: Touch offers a link
+
+- **WHEN**, under a coarse pointer, the user picks the create-new-task option for a title without a project in the add-entry dialog
+- **THEN** the line under the title SHALL read "No project. Pick one", with "Pick one" a link whose accessible name is "Pick a project"
+
+#### Scenario: The link opens the project list
+
+- **WHEN** the user activates "Pick one" and picks "Helios" from the list it opens
+- **THEN** the list SHALL be the one a bare `@` opens, the chip SHALL show "Helios", and the title text SHALL stay as typed, without an `@`
+
 ### Requirement: Mention project list
 
 Mentions SHALL offer only the user's own non-deleted projects (`workspace-projects`), loaded when the top-bar title input gains focus or the add-entry dialog opens. A failed load SHALL turn project mode off without an error toast, so every `@` stays literal text.

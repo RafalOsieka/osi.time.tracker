@@ -194,6 +194,20 @@ While running, the elapsed control SHALL open a popover below the top bar, end-a
 - **WHEN** the start editor is open
 - **THEN** it SHALL show the effective timezone with its UTC offset at the chosen date and time (for example "Europe/Warsaw (UTC+01:00)"), updating as the date or time changes
 
+### Requirement: Start editor focus follows the pointer
+
+With a fine pointer the start editor SHALL open with the focus in its date field. Under a coarse pointer it SHALL open with the focus on the editor itself and no field focused, so the on-screen keyboard appears only once the user taps a field.
+
+#### Scenario: Start editor focuses its date with a fine pointer
+
+- **WHEN**, with a fine pointer, the user opens the start editor
+- **THEN** the focus SHALL be in its date field
+
+#### Scenario: Start editor focuses no field on touch
+
+- **WHEN**, under a coarse pointer, the user opens the start editor
+- **THEN** the focus SHALL be on the editor itself, no field SHALL have the focus until the user taps one, and Tab SHALL still reach its fields
+
 ### Requirement: Top-bar suggestion binding, labels, and popover anchoring
 
 Title suggestions SHALL come from `GET /api/tasks?search=` as object items with one selection handler and nothing clickable nested inside, so a pick fires once and never sets `[object Object]`. A label SHALL show the task name, its project and its remote issue id when present. A pick SHALL send that task's identity so the entry binds to it; free-form text SHALL take the title path (`tracking-api`) in the chip's project or none (`tracking-project-mentions`). A set chip SHALL limit suggestions to its project.

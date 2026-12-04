@@ -204,7 +204,7 @@ The sidebar SHALL show a compact extension-status row right below the user menu,
 
 ### Requirement: Extension status details are accessible and informative
 
-The status row SHALL open a localized popover titled "Browser extension" on hover, focus, click or tap, separating the extension connection and compatibility, this Time Tracker App's approval, and each tracker, extension-required ones first, each with a trailing caption saying how it is reached and, once the extension is connected, a required tracker's approval. Approving stays in the extension's UI; with a ready connection an unapproved required tracker SHALL offer to send a suggestion and report the result. The collapsed sidebar SHALL keep a clear icon and status.
+The status row SHALL open a localized popover titled "Browser extension" on hover, focus, click or tap, separating the extension connection and compatibility, this Time Tracker App's approval, and each tracker, extension-required ones first, each with a caption saying how it is reached and, once the extension is connected, a required tracker's approval. Approving stays in the extension's UI; with a ready connection an unapproved required tracker SHALL offer to send a suggestion and report the result. The collapsed sidebar SHALL keep a clear icon and status.
 
 #### Scenario: Inspect status with keyboard
 
@@ -214,7 +214,7 @@ The status row SHALL open a localized popover titled "Browser extension" on hove
 #### Scenario: Extension not needed is said once
 
 - **WHEN** no active tracker requires the extension and the popover opens
-- **THEN** it SHALL state once, as plain text, "Not required for your trackers.", and each tracker row SHALL show the tracker with only its trailing "Direct browser access" caption
+- **THEN** it SHALL state once, as plain text, "Not required for your trackers.", and each tracker row SHALL show the tracker with only its "Direct browser access" caption
 
 #### Scenario: Each tracker says how it is reached
 
@@ -250,6 +250,25 @@ The status row SHALL open a localized popover titled "Browser extension" on hove
 
 - **WHEN** the extension is unavailable, incompatible, or the current Time Tracker App is not approved
 - **THEN** the popover SHALL NOT offer the request action
+
+### Requirement: Extension status details follow the sidebar
+
+From the desktop sidebar (at `lg` and above) the status popover SHALL open beside the sidebar, past its edge, each tracker's caption trailing its name. From the drawer (below `lg`) it SHALL open above the status row inside the drawer, as wide as the footer's controls, each tracker's caption under its name; under a coarse pointer it SHALL end above the footer's top divider, as the account menu does (`ui-shell`).
+
+#### Scenario: Details beside the desktop sidebar
+
+- **WHEN** the user opens the status popover from the sidebar at `lg` or above
+- **THEN** it SHALL open beside the sidebar, past its edge, with each tracker's caption at the end of its name's line, wrapping under the name only when both do not fit
+
+#### Scenario: Details in the drawer
+
+- **WHEN** the user opens the status popover from the drawer below `lg`
+- **THEN** it SHALL open above the status row, as wide as the footer's controls and inside the drawer, with each tracker's caption on its own line under the name
+
+#### Scenario: Details clear the footer's divider on touch
+
+- **WHEN**, under a coarse pointer, the user taps the status row in the drawer
+- **THEN** the popover SHALL end above the footer's top divider instead of covering it
 
 ### Requirement: Proactive extension checks have one home
 

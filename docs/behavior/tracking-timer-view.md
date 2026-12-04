@@ -642,7 +642,7 @@ The manual-entry dialog SHALL tell the user what the entry will be before it is 
 #### Scenario: A new Task is marked
 
 - **WHEN** the user picks the create-new-task option (`tracking-timer-widget`) in the dialog's title field
-- **THEN** the field SHALL show a "New task" cue with the entry's Project, or that it has none, until the title text is edited
+- **THEN** the field SHALL show a "New task" cue with the entry's Project, or that it has none and how to pick one ("Picking a project without typing @" in `tracking-project-mentions`), until the title text is edited
 
 #### Scenario: Length preview in hours and minutes
 
@@ -656,7 +656,7 @@ The manual-entry dialog SHALL tell the user what the entry will be before it is 
 
 ### Requirement: Issue picker context and keyboard picking
 
-The issue picker, opened from a Timer group, SHALL name the Task, its day and its Tracker, since a link moves only that day's entries. Its mode control SHALL come before the query in reading and tab order. Once results are listed, the first SHALL be active and Enter SHALL link it until the query, mode or scope changes. The picker SHALL open below its row, scrolling the page first when that makes room.
+The issue picker, opened from a Timer group, SHALL name the Task, its day and its Tracker, since a link moves only that day's entries. Its mode control SHALL come before the query in reading and tab order. Once results are listed, the first SHALL be active and Enter SHALL link it until the query, mode or scope changes; it is marked only with a fine pointer. With a fine pointer the picker SHALL open below its row, scrolling the page first when that makes room; under a coarse pointer, here and on Remote Sync, above its row or trigger, clear of the on-screen keyboard its focused query brings up.
 
 #### Scenario: Picker names its day and Tracker
 
@@ -673,6 +673,11 @@ The issue picker, opened from a Timer group, SHALL name the Task, its day and it
 - **WHEN** a search has listed results and the query, mode and scope toggle are unchanged since
 - **THEN** the first result SHALL be visibly active, the arrow keys SHALL move between the query and the results, and Enter in the query SHALL link the active result instead of searching again
 
+#### Scenario: No result is marked on touch
+
+- **WHEN**, under a coarse pointer, a search lists results
+- **THEN** no result SHALL be marked until a finger presses it or the arrow keys reach it, and Enter in the query SHALL still link the first
+
 #### Scenario: Edited query searches again
 
 - **WHEN** the user edits the query after results were listed and presses Enter
@@ -685,5 +690,10 @@ The issue picker, opened from a Timer group, SHALL name the Task, its day and it
 
 #### Scenario: Picker opens below its row
 
-- **WHEN** the user opens the picker on a row near the bottom of the viewport and the page can scroll
+- **WHEN**, with a fine pointer, the user opens the picker on a row near the bottom of the viewport and the page can scroll
 - **THEN** the page SHALL first scroll that row up so the popover opens below it; it SHALL open above the row only when the page cannot make room
+
+#### Scenario: Picker opens above its row on touch
+
+- **WHEN**, under a coarse pointer, the user taps "Link issue" on a Timer group, or the link action on a Remote Sync row
+- **THEN** the picker SHALL open above that row or action without scrolling the page, and below it only when it does not fit above
