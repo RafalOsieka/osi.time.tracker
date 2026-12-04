@@ -3,7 +3,8 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="grid min-h-dvh place-items-center bg-(--app-canvas) p-6">
+  <!-- On a phone the card sits on the signed-in pages' 16px gutter. -->
+  <div class="grid min-h-dvh place-items-center bg-(--app-canvas) p-6 max-sm:px-4">
     <!-- The intro sits 24px above the card, so the two read as one unit. -->
     <section class="grid w-full max-w-sm gap-6">
       <div class="grid justify-items-center gap-1.5 text-center">

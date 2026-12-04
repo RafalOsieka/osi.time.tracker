@@ -893,7 +893,7 @@ describe('Dashboard past year', () => {
       expect.arrayContaining(['hidden', '@max-[52rem]/heatmap:inline']),
     );
     // The first track holds the row labels, so the first week is grid column 2.
-    expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
+    expect(months[0]?.attributes('style')).toContain('--label-col: 2 /');
   });
 
   it('shows every day of the year up to today in weekday rows, with a legend', async () => {
@@ -1162,6 +1162,19 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     const current = cells().find((candidate) => candidate.element === document.activeElement);
     await current?.trigger('keydown', { key });
   }
+
+  it('labels every 6 hours on a phone, each label centred on its column', async () => {
+    harness.fetch.mockResolvedValue({ ...november, weekdayHours: weekdayHours({}) });
+    await mountPage();
+    const labels = byTestId('dashboard-weekday-hours-columns').findAll(
+      '[data-testid="dashboard-weekday-hours-column-label"]',
+    );
+    const onPhone = labels.filter((label) => !label.classes().includes('max-sm:hidden'));
+    expect(onPhone.map((label) => label.text())).toEqual(['0:00', '6:00', '12:00', '18:00']);
+    expect(onPhone[1]?.classes()).toContain('max-sm:justify-self-center');
+    // 6:00 is column 7, the row labels holding the first track.
+    expect(onPhone[1]?.attributes('style')).toContain('--label-phone-col: 8 / 9');
+  });
 
   it('shows every hour of each weekday in rows, with a legend', async () => {
     harness.fetch.mockResolvedValue({

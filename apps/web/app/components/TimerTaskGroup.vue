@@ -251,9 +251,10 @@ async function unlinkRemoteIssue() {
         {{ countDisplay }}
       </span>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
+    <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 4], row: 1 }">
       <InlineEditText
         v-model="titleValue"
+        wrap
         :editing="editingTitle"
         :display-value="titleDisplayValue"
         :field-label="t('common.edit')"
@@ -267,111 +268,128 @@ async function unlinkRemoteIssue() {
       />
     </ColumnCell>
 
-    <ColumnCell :columns="columns" col="project" :narrow="{ col: [3, 4], row: 2 }">
-      <div class="min-w-0">
-        <UTooltip
-          v-if="!canAssignProject"
-          :text="t('timerView.projectRequiresTitle')"
-          :content="{ side: 'top' }"
-        >
-          <span tabindex="0" class="inline-flex w-full min-w-0">
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="xs"
-              disabled
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11 disabled:opacity-40"
-              :label="projectDisplayValue"
-              :aria-label="t('timerView.projectRequiresTitle')"
-              :data-testid="`timer-group-project-${group.key}`"
-            />
+    <!--
+      On a phone the Project and the issue share line 2, from the Task name's start to the
+      duration's end: the Project as wide as its name, truncating only when the line is full, then
+      the issue. The gap keeps their 44px targets 8px apart (the issue's hit area reaches a few px
+      past its key). Elsewhere the wrapper is not drawn and both stay in their columns.
+    -->
+    <div
+      role="none"
+      class="contents @max-[40rem]/list:col-[3/5] @max-[40rem]/list:row-2 @max-[40rem]/list:flex @max-[40rem]/list:min-w-0 @max-[40rem]/list:items-center @max-[40rem]/list:gap-3"
+    >
+      <ColumnCell :columns="columns" col="project" :narrow="{ col: [3, 4], row: 2 }">
+        <div class="min-w-0">
+          <UTooltip
+            v-if="!canAssignProject"
+            :text="t('timerView.projectRequiresTitle')"
+            :content="{ side: 'top' }"
+          >
+            <span tabindex="0" class="inline-flex w-full min-w-0">
+              <UButton
+                variant="ghost"
+                color="neutral"
+                size="xs"
+                disabled
+                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11 disabled:opacity-40"
+                :label="projectDisplayValue"
+                :aria-label="t('timerView.projectRequiresTitle')"
+                :data-testid="`timer-group-project-${group.key}`"
+              />
+            </span>
+          </UTooltip>
+          <UPopover
+            v-else
+            :open="projectSelectOpen"
+            :modal="false"
+            :content="{ side: 'bottom', align: 'start', sideOffset: 4 }"
+            @update:open="onProjectOpen"
+          >
+            <OverflowTooltip class="w-full" :text="projectDisplayValue">
+              <UButton
+                variant="ghost"
+                color="neutral"
+                size="xs"
+                class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11"
+                :label="projectDisplayValue"
+                :aria-label="t('timerView.editor.projectLabel')"
+                :data-testid="`timer-group-project-${group.key}`"
+              />
+            </OverflowTooltip>
+            <template #content>
+              <div
+                class="flex max-h-60 min-w-48 flex-col overflow-auto p-1"
+                role="listbox"
+                :aria-label="t('timerView.editor.projectLabel')"
+                :data-testid="`timer-group-project-select-${group.key}`"
+              >
+                <UButton
+                  variant="ghost"
+                  color="neutral"
+                  class="w-full justify-start pointer-coarse:min-h-11"
+                  role="option"
+                  :label="t('timerView.noProject')"
+                  data-testid="timer-group-project-option-none"
+                  @click.stop="commitProject(null)"
+                />
+                <UButton
+                  v-for="option in projectSelectOptions"
+                  :key="option.id"
+                  variant="ghost"
+                  color="neutral"
+                  class="w-full justify-start pointer-coarse:min-h-11"
+                  role="option"
+                  :label="option.name"
+                  :data-testid="`timer-group-project-option-${option.id}`"
+                  @click.stop="commitProject(option.id)"
+                />
+              </div>
+            </template>
+          </UPopover>
+        </div>
+      </ColumnCell>
+
+      <ColumnCell
+        :columns="columns"
+        col="issue"
+        :narrow="{ col: [4, 5], row: 2 }"
+        class="@max-[40rem]/list:shrink-0"
+      >
+        <RemoteIssuePicker
+          v-if="showRemoteIssueControl"
+          :config="tracker!"
+          :current-ref="remoteIssueRef"
+          :scope="scope"
+          :context-label="group.taskName ?? undefined"
+          :day-label="dayLabel"
+          :align-to="durationCell"
+          class="min-w-0"
+          :link-testid="`timer-group-remote-issue-link-${group.key}`"
+          :cached-testid="`timer-group-remote-issue-cached-${group.key}`"
+          :unlinked-testid="`timer-group-remote-issue-unlinked-${group.key}`"
+          :data-testid="`timer-group-remote-issue-picker-${group.key}`"
+          @link="linkRemoteIssue"
+          @unlink="unlinkRemoteIssue"
+        />
+        <!--
+        A Local project's Task (or one in a Project without a Tracker) has no Remote issue to link:
+        a muted dash, with the reason in a tooltip and in visually hidden text. On a phone, under a
+        coarse pointer, the dash heads a 44px target of its own.
+      -->
+        <UTooltip v-else :text="remoteIssueUnavailableLabel" :content="{ side: 'top' }">
+          <span
+            tabindex="0"
+            class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary @max-[40rem]/list:items-center @max-[40rem]/list:pointer-coarse:min-h-11 @max-[40rem]/list:pointer-coarse:min-w-11"
+            :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
+          >
+            <span aria-hidden="true">{{ t('timerView.remoteIssue.none') }}</span>
+            <span class="sr-only">{{ remoteIssueUnavailableLabel }}</span>
           </span>
         </UTooltip>
-        <UPopover
-          v-else
-          :open="projectSelectOpen"
-          :modal="false"
-          :content="{ side: 'bottom', align: 'start', sideOffset: 4 }"
-          @update:open="onProjectOpen"
-        >
-          <OverflowTooltip class="w-full" :text="projectDisplayValue">
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="xs"
-              class="-ms-2 w-[calc(100%+0.5rem)] max-w-[calc(100%+0.5rem)] justify-start truncate rounded-lg text-caption font-normal text-muted pointer-coarse:min-h-11"
-              :label="projectDisplayValue"
-              :aria-label="t('timerView.editor.projectLabel')"
-              :data-testid="`timer-group-project-${group.key}`"
-            />
-          </OverflowTooltip>
-          <template #content>
-            <div
-              class="flex max-h-60 min-w-48 flex-col overflow-auto p-1"
-              role="listbox"
-              :aria-label="t('timerView.editor.projectLabel')"
-              :data-testid="`timer-group-project-select-${group.key}`"
-            >
-              <UButton
-                variant="ghost"
-                color="neutral"
-                class="w-full justify-start pointer-coarse:min-h-11"
-                role="option"
-                :label="t('timerView.noProject')"
-                data-testid="timer-group-project-option-none"
-                @click.stop="commitProject(null)"
-              />
-              <UButton
-                v-for="option in projectSelectOptions"
-                :key="option.id"
-                variant="ghost"
-                color="neutral"
-                class="w-full justify-start pointer-coarse:min-h-11"
-                role="option"
-                :label="option.name"
-                :data-testid="`timer-group-project-option-${option.id}`"
-                @click.stop="commitProject(option.id)"
-              />
-            </div>
-          </template>
-        </UPopover>
-      </div>
-    </ColumnCell>
+      </ColumnCell>
+    </div>
 
-    <ColumnCell :columns="columns" col="issue" :narrow="{ col: [4, 5], row: 2 }">
-      <RemoteIssuePicker
-        v-if="showRemoteIssueControl"
-        :config="tracker!"
-        :current-ref="remoteIssueRef"
-        :scope="scope"
-        :context-label="group.taskName ?? undefined"
-        :day-label="dayLabel"
-        :align-to="durationCell"
-        class="min-w-0"
-        :link-testid="`timer-group-remote-issue-link-${group.key}`"
-        :cached-testid="`timer-group-remote-issue-cached-${group.key}`"
-        :unlinked-testid="`timer-group-remote-issue-unlinked-${group.key}`"
-        :data-testid="`timer-group-remote-issue-picker-${group.key}`"
-        @link="linkRemoteIssue"
-        @unlink="unlinkRemoteIssue"
-      />
-      <!--
-        A Local project's Task (or one in a Project without a Tracker) has no Remote issue to link:
-        a muted dash, with the reason in a tooltip and in visually hidden text.
-      -->
-      <UTooltip v-else :text="remoteIssueUnavailableLabel" :content="{ side: 'top' }">
-        <span
-          tabindex="0"
-          class="inline-flex rounded-sm text-sm text-muted focus-visible:outline-2 focus-visible:outline-primary"
-          :data-testid="`timer-group-remote-issue-disabled-${group.key}`"
-        >
-          <span aria-hidden="true">{{ t('timerView.remoteIssue.none') }}</span>
-          <span class="sr-only">{{ remoteIssueUnavailableLabel }}</span>
-        </span>
-      </UTooltip>
-    </ColumnCell>
-
-    <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [5, 6], row: 1 }">
+    <ColumnCell :columns="columns" col="duration" align="end" :narrow="{ col: [4, 5], row: 1 }">
       <!-- Neutral on the running group too: emerald marks only the running entry and Stop. -->
       <span
         ref="durationCell"
@@ -385,7 +403,7 @@ async function unlinkRemoteIssue() {
     <ColumnCell
       :columns="columns"
       col="action"
-      :narrow="{ col: [6, 7], row: 1 }"
+      :narrow="{ col: [5, 6], row: 1 }"
       class="flex justify-center"
     >
       <!--

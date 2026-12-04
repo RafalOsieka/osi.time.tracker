@@ -234,6 +234,28 @@ describe('monthly report page remote hours', () => {
     expect(plainCell?.classList.contains('font-semibold')).toBe(false);
   });
 
+  it('pins Date at exactly the offset Tracked time pins to on a phone, each cell drawing its row line', async () => {
+    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
+    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    const wrapper = await mountLoadedMonth();
+
+    // 16px inset + an 88px date + 8px = 7rem, Tracked time's `start-28`: nothing covered at rest.
+    const day = wrapper.get('[data-testid="reports-day-2026-09-01"]');
+    expect(day.classes()).toEqual(expect.arrayContaining(['max-sm:inline-block', 'max-sm:w-22']));
+    const dateCell = day.element.closest('td');
+    const trackedCell = wrapper
+      .get('[data-testid="reports-local-2026-09-01"]')
+      .element.closest('td');
+    for (const [cell, pin] of [
+      [dateCell, 'max-sm:start-0'],
+      [trackedCell, 'max-sm:start-28'],
+    ] as const) {
+      expect(cell?.classList.contains(pin)).toBe(true);
+      expect(cell?.classList.contains('max-sm:border-b')).toBe(true);
+    }
+    expect(trackedCell?.classList.contains('max-sm:border-e')).toBe(true);
+  });
+
   it("shows a day row's unflagged zero as a dash and keeps the Total row's 0:00", async () => {
     harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
     adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });

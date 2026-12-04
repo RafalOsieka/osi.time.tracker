@@ -316,10 +316,10 @@ describe('trackers page', () => {
 });
 
 describe('trackers page import action', () => {
-  // Renders the real RowActions via the actions column's `cell` function
+  // Renders the real RowActions via the actions column's `cell` function, and the name column's
   // (commonStubs' TableStub above never invokes `cell`), so the secret-gated
   // import action is exercised end to end rather than just the page shell.
-  // The page's `actions` column always defines `cell` as a plain render
+  // The page's `name` and `actions` columns always define `cell` as a plain render
   // function of `{ row: { original } }` (never a component/string, and never
   // reading the other `CellContext` fields), so this narrow prop typing matches
   // how the stub is actually driven below.
@@ -331,7 +331,9 @@ describe('trackers page import action', () => {
       data: { type: Array as PropType<TrackerDto[]>, default: () => [] },
       columns: {
         // SAFETY: same `PropType` cast pattern as `data` above.
-        type: Array as PropType<{ id?: string; cell?: ActionsCellRenderer }[]>,
+        type: Array as PropType<
+          { id?: string; accessorKey?: string; cell?: ActionsCellRenderer }[]
+        >,
         default: () => [],
       },
       loading: { type: Boolean, default: false },
@@ -342,13 +344,14 @@ describe('trackers page import action', () => {
           'div',
           { 'data-testid': 'trackers-table' },
           props.data.map((row) => {
-            const actionsColumn = props.columns.find((column) => column.id === 'actions');
-            const cellVNode = actionsColumn?.cell?.({ row: { original: row } });
-            return h(
-              'div',
-              { key: row.id, 'data-testid': `trackers-row-${row.id}` },
-              cellVNode ? [cellVNode] : [],
-            );
+            // The name cell too: on a phone it carries the "Import history" pill.
+            const cells = ['name', 'actions'].flatMap((key) => {
+              const column = props.columns.find(
+                (candidate) => (candidate.id ?? candidate.accessorKey) === key,
+              );
+              return column?.cell?.({ row: { original: row } }) ?? [];
+            });
+            return h('div', { key: row.id, 'data-testid': `trackers-row-${row.id}` }, cells);
           }),
         );
     },
@@ -432,6 +435,16 @@ describe('trackers page import action', () => {
     await flushPromises();
 
     await wrapper.find(`[data-testid="import-tracker-${tracker.id}"]`).trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="tracker-import-dialog"]').exists()).toBe(true);
+  });
+
+  it('opens the import dialog from the pill a phone shows under the Tracker’s text', async () => {
+    getSecretMock.mockReturnValue('secret');
+    const wrapper = await mountSuspended(TrackersPage, { global: { stubs: stubsWithActions } });
+    await flushPromises();
+
+    await wrapper.find(`[data-testid="phone-import-tracker-${tracker.id}"]`).trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="tracker-import-dialog"]').exists()).toBe(true);
   });

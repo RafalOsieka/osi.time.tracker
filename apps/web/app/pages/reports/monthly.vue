@@ -203,7 +203,7 @@ const remoteSummaryText = computed(() => {
 function durationTd(isTotal: boolean, extra = ''): string {
   const weight = isTotal ? 'font-semibold text-highlighted' : 'font-normal';
   // Positioned under a coarse pointer, so a flagged value's tap target fills the cell.
-  return `text-end tabular-nums pointer-coarse:relative ${weight} ${extra}`;
+  return `text-end tabular-nums pointer-coarse:relative ${weight} ${isTotal ? '' : ROW_LINE} ${extra}`;
 }
 
 /**
@@ -226,6 +226,33 @@ const LEGEND_SAMPLE = 'me-1.5 text-xs tabular-nums underline-offset-[3px]';
 
 /** Each tracker group opens with the same quiet divider, in both header rows and the body. */
 const GROUP_DIVIDER = 'border-s border-default';
+
+/**
+ * On a phone the table scrolls sideways inside its card, every column at its content's width, and
+ * Date and Tracked time stay pinned on its start edge on the card's surface (`sticky` also under a
+ * coarse pointer, where a value's cell is otherwise `relative`). The Date column is exactly 7rem
+ * (16px inset, an 88px date, 8px), so Tracked time's pin offset is its natural place and covers
+ * nothing at rest. Its cells draw the borders there (separate borders), so a pinned cell carries its
+ * row's divider with it and every divider runs on unbroken; Tracked time draws the hairline the first
+ * tracker group's divider draws. Tight insets on the Tracker columns leave the start of the next
+ * group showing at the card's edge. The totals row's pinned cells repeat its fill over the surface.
+ */
+const PINNED = 'max-sm:sticky max-sm:pointer-coarse:sticky max-sm:z-1 max-sm:bg-default';
+const PINNED_DATE = `${PINNED} max-sm:start-0 max-sm:pe-2`;
+const PINNED_TRACKED = `${PINNED} max-sm:start-28 max-sm:px-2 max-sm:border-e max-sm:border-default`;
+/** The date's own width on a phone, so the Date column is exactly the pin offset `start-28`. */
+const DATE_WIDTH = 'max-sm:inline-block max-sm:w-22';
+/** A Tracker group's later columns on a phone: 12px between figures. */
+const TIGHT_PHONE = 'max-sm:ps-1 max-sm:pe-2';
+/** A day row's divider on a phone, drawn by each cell. */
+const ROW_LINE = 'max-sm:border-b max-sm:border-default';
+const PINNED_TOTAL_FILL =
+  'max-sm:before:absolute max-sm:before:inset-0 max-sm:before:-z-1 max-sm:before:bg-elevated/50';
+
+/** A pinned body cell's row divider, or the totals row's fill. */
+function pinnedTd(isTotal: boolean): string {
+  return isTotal ? PINNED_TOTAL_FILL : ROW_LINE;
+}
 
 // The totals row reads as the table's footer: a divider-weight rule, a soft neutral fill and
 // semibold label and figures.
@@ -360,18 +387,18 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     header: t('reports.monthly.columnDate'),
     meta: {
       class: {
-        th: 'w-28 align-bottom',
+        th: `w-28 align-bottom ${PINNED_DATE}`,
         td: ({ row }) =>
-          `text-highlighted ${row.original.isTotal ? 'font-semibold' : 'font-medium'}`,
+          `text-highlighted ${row.original.isTotal ? 'font-semibold' : 'font-medium'} ${PINNED_DATE} ${pinnedTd(row.original.isTotal)}`,
       },
     },
     cell: ({ row }) => {
       const testId = `reports-day-${row.original.date}`;
       if (row.original.isTotal) {
-        return h('span', { 'data-testid': testId }, t('reports.monthly.totals'));
+        return h('span', { class: DATE_WIDTH, 'data-testid': testId }, t('reports.monthly.totals'));
       }
       const { weekday, rest } = dayParts(row.original.date);
-      return h('span', { 'data-testid': testId }, [
+      return h('span', { class: DATE_WIDTH, 'data-testid': testId }, [
         h('span', { class: 'font-normal text-muted' }, weekday),
         rest,
       ]);
@@ -382,9 +409,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     header: t('reports.monthly.columnTracked'),
     meta: {
       class: {
-        // Wide enough for "Czas zarejestrowany" on two lines.
-        th: 'w-32 text-end align-bottom',
-        td: ({ row }) => durationTd(row.original.isTotal),
+        // Wide enough for "Czas zarejestrowany" on two lines; on a phone as wide as its longer
+        // word, the caption on two lines.
+        th: `w-32 text-end align-bottom max-sm:w-auto ${PINNED_TRACKED}`,
+        td: ({ row }) =>
+          `${durationTd(row.original.isTotal)} ${PINNED_TRACKED} ${row.original.isTotal ? PINNED_TOTAL_FILL : ''}`,
       },
     },
     cell: ({ row }) => {
@@ -410,61 +439,67 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       });
     },
   };
-  const trackerCols: TableColumn<TimesheetRow>[] = trackers.map((tracker) => ({
-    id: tracker.id,
-    header: () => h('span', { 'data-testid': `reports-tracker-group-${tracker.id}` }, tracker.name),
-    enableSorting: false,
-    meta: {
-      class: {
-        // Centred over its three columns, whose end-aligned headings leave no common start edge,
-        // in the section-label style (12px, medium, muted). The table is fixed-layout (Date and
-        // Local fixed, every Tracker column an equal share of the rest), so numbers hold their
-        // place whatever the headings.
-        th: `py-2 text-center text-xs font-medium text-muted border-b ${GROUP_DIVIDER}`,
-      },
-    },
-    columns: [
-      {
-        id: `${tracker.id}-app`,
-        header: t('reports.monthly.columnExported'),
-        enableSorting: false,
-        meta: {
-          class: {
-            th: `ps-2 text-end whitespace-nowrap ${GROUP_DIVIDER}`,
-            td: ({ row }) => durationTd(row.original.isTotal, GROUP_DIVIDER),
-          },
+  const trackerCols: TableColumn<TimesheetRow>[] = trackers.map((tracker, index) => {
+    // On a phone the pinned Tracked time draws the first group's divider.
+    const divider = index === 0 ? `${GROUP_DIVIDER} max-sm:border-s-0` : GROUP_DIVIDER;
+    return {
+      id: tracker.id,
+      header: () =>
+        h('span', { 'data-testid': `reports-tracker-group-${tracker.id}` }, tracker.name),
+      enableSorting: false,
+      meta: {
+        class: {
+          // Centred over its three columns, whose end-aligned headings leave no common start edge,
+          // in the section-label style (12px, medium, muted). The table is fixed-layout (Date and
+          // Local fixed, every Tracker column an equal share of the rest), so numbers hold their
+          // place whatever the headings.
+          // On a phone start-aligned, so the next group's name shows at the card's edge.
+          th: `py-2 text-center text-xs font-medium text-muted border-b max-sm:whitespace-nowrap max-sm:px-2 max-sm:text-start ${divider}`,
         },
-        cell: ({ row }) =>
-          durationCell(row.original, row.original.trackerCells[tracker.id], 'app', tracker.id),
       },
-      {
-        id: `${tracker.id}-direct`,
-        header: t('reports.monthly.columnDirect'),
-        enableSorting: false,
-        meta: {
-          class: {
-            th: 'ps-2 text-end whitespace-nowrap',
-            td: ({ row }) => durationTd(row.original.isTotal),
+      columns: [
+        {
+          id: `${tracker.id}-app`,
+          header: t('reports.monthly.columnExported'),
+          enableSorting: false,
+          meta: {
+            class: {
+              th: `ps-2 text-end whitespace-nowrap max-sm:pe-2 ${divider}`,
+              td: ({ row }) => durationTd(row.original.isTotal, `max-sm:px-2 ${divider}`),
+            },
           },
+          cell: ({ row }) =>
+            durationCell(row.original, row.original.trackerCells[tracker.id], 'app', tracker.id),
         },
-        cell: ({ row }) =>
-          durationCell(row.original, row.original.trackerCells[tracker.id], 'direct', tracker.id),
-      },
-      {
-        id: `${tracker.id}-total`,
-        header: t('reports.monthly.columnTotal'),
-        enableSorting: false,
-        meta: {
-          class: {
-            th: 'ps-2 text-end whitespace-nowrap',
-            td: ({ row }) => durationTd(row.original.isTotal),
+        {
+          id: `${tracker.id}-direct`,
+          header: t('reports.monthly.columnDirect'),
+          enableSorting: false,
+          meta: {
+            class: {
+              th: `ps-2 text-end whitespace-nowrap ${TIGHT_PHONE}`,
+              td: ({ row }) => durationTd(row.original.isTotal, TIGHT_PHONE),
+            },
           },
+          cell: ({ row }) =>
+            durationCell(row.original, row.original.trackerCells[tracker.id], 'direct', tracker.id),
         },
-        cell: ({ row }) =>
-          durationCell(row.original, row.original.trackerCells[tracker.id], 'total', tracker.id),
-      },
-    ],
-  }));
+        {
+          id: `${tracker.id}-total`,
+          header: t('reports.monthly.columnTotal'),
+          enableSorting: false,
+          meta: {
+            class: {
+              th: `ps-2 text-end whitespace-nowrap ${TIGHT_PHONE}`,
+              td: ({ row }) => durationTd(row.original.isTotal, TIGHT_PHONE),
+            },
+          },
+          cell: ({ row }) =>
+            durationCell(row.original, row.original.trackerCells[tracker.id], 'total', tracker.id),
+        },
+      ],
+    };
+  });
   return [dateCol, localCol, ...trackerCols];
 });
 </script>
@@ -498,7 +533,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     <!-- Month totals: the shared stat cards, side by side across the content width. -->
     <div
       v-if="showSummaries"
-      class="grid grid-cols-2 gap-4"
+      class="grid grid-cols-2 gap-3 sm:gap-4"
       data-testid="reports-monthly-summaries"
       aria-live="polite"
     >
@@ -567,7 +602,9 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         :columns="columns"
         :meta="tableMeta"
         :loading="reportPending"
-        :ui="{ base: 'w-full table-fixed' }"
+        :ui="{
+          base: 'w-full table-fixed max-sm:w-auto max-sm:table-auto max-sm:border-separate max-sm:border-spacing-0',
+        }"
         :data-testid="remotesReady ? 'reports-monthly-table-ready' : 'reports-monthly-table'"
         class="w-full"
       />
@@ -575,8 +612,9 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
         class="grid gap-0.5 border-t border-default px-4 py-3 text-caption text-muted"
         data-testid="reports-monthly-legend"
       >
-        <p class="m-0">
-          <span>
+        <!-- On a phone each key takes its own line, its text hanging after the sample. -->
+        <p class="m-0 max-sm:grid max-sm:gap-0.5">
+          <span class="max-sm:flex max-sm:items-baseline">
             <ReportFlaggedValue
               :text="t('reports.monthly.legendSample')"
               :title="t(ATTENTION_I18N.unexported.title)"
@@ -587,8 +625,8 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
             />
             {{ t('reports.monthly.legendUnexported') }}
           </span>
-          <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
-          <span>
+          <span class="mx-2 text-dimmed before:content-['·'] max-sm:hidden" aria-hidden="true" />
+          <span class="max-sm:flex max-sm:items-baseline">
             <ReportFlaggedValue
               :text="t('reports.monthly.legendSample')"
               :title="t(ATTENTION_I18N.direct.title)"

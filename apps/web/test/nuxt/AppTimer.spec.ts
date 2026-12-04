@@ -622,6 +622,38 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalledWith('Linked Task', 'project-1', null);
   });
 
+  describe('on a phone', () => {
+    it('puts a running Project on a second line under the Task, Stop beside both', async () => {
+      runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+
+      const pill = wrapper.get('[data-testid="app-timer"]');
+      // The two 44px lines meet without a gap, and the elapsed time hugs its figures.
+      expect(pill.classes()).toEqual(
+        expect.arrayContaining(['max-sm:grid', 'max-sm:gap-y-0', 'max-sm:rounded-3xl', 'sm:flex']),
+      );
+      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toContain('max-sm:min-w-0');
+      const chip = wrapper.get('[data-testid="timer-project-chip"]');
+      // The second line replaces the " · " before the Project.
+      expect(chip.classes()).toEqual(
+        expect.arrayContaining(['max-sm:row-start-2', 'max-sm:before:hidden']),
+      );
+      expect(wrapper.get('[data-testid="timer-toggle-button"]').classes()).toContain(
+        'max-sm:row-span-2',
+      );
+    });
+
+    it('keeps one line while idle and while running without a Project', async () => {
+      const idle = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      expect(idle.get('[data-testid="app-timer"]').classes()).not.toContain('max-sm:grid');
+
+      runningState.value = runningEntry('My Task');
+      const running = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      expect(running.get('[data-testid="app-timer"]').classes()).not.toContain('max-sm:grid');
+      expect(running.find('[data-testid="timer-project-chip"]').exists()).toBe(false);
+    });
+  });
+
   describe('start-time editor popover', () => {
     function mount() {
       return mountSuspended(AppTimer, {

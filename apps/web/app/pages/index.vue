@@ -203,8 +203,9 @@ function selectKind(kind: DashboardPeriodKind): void {
     />
 
     <template v-else>
+      <!-- On a phone two cards to a row, the average across both under them. -->
       <div
-        class="grid gap-4 sm:grid-cols-3"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"
         role="group"
         :aria-label="loading ? t('dashboard.loading') : t('dashboard.summary')"
         aria-live="polite"
@@ -216,6 +217,7 @@ function selectKind(kind: DashboardPeriodKind): void {
           :key="figure.id"
           :label="figure.label"
           :icon="figure.icon"
+          :class="figure.id === 'average' && 'max-sm:col-span-2'"
         >
           <USkeleton v-if="loading" class="h-6 w-20" />
           <span v-else :data-testid="`dashboard-${figure.id}`">{{ figure.value }}</span>

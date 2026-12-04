@@ -95,6 +95,11 @@ describe('profile page', () => {
     const email = wrapper.get<HTMLInputElement>('[data-testid="profile-email"]');
     expect(email.element.value).toBe('jan@example.com');
     expect(email.element.readOnly).toBe(true);
+    // A phone shows the address in a wrapping copy that breaks before the "@" first.
+    const wrapped = wrapper.get('[data-testid="profile-email-wrapped"]');
+    expect(wrapped.attributes('aria-readonly')).toBe('true');
+    expect(wrapped.text()).toBe('jan@example.com');
+    expect(wrapped.html()).toMatch(/jan<\/span><wbr><span>@example\.com/);
     expect(wrapper.get('[data-testid="profile-timezone-trigger"]').text()).toBe('UTC|UTC');
     // Every other zone is labelled with today's UTC offset.
     expect(

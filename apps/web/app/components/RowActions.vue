@@ -5,6 +5,7 @@ const {
   extraLabel = undefined,
   extraTestid = undefined,
   pressed = undefined,
+  hideExtraOnPhone = false,
 } = defineProps<{
   editLabel: string;
   deleteLabel: string;
@@ -19,6 +20,8 @@ const {
   extraDisabled?: boolean;
   /** The action whose dialog is open: it shows as pressed (the same look in both themes). */
   pressed?: 'extra' | 'edit' | 'delete';
+  /** Below `sm` the extra action is left out: the row shows it under its text (`pages/trackers.vue`). */
+  hideExtraOnPhone?: boolean;
 }>();
 
 const emit = defineEmits<{ edit: []; delete: []; extra: [] }>();
@@ -58,7 +61,7 @@ function pressedClass(action: 'extra' | 'edit' | 'delete') {
         variant="soft"
         size="sm"
         class="text-default"
-        :class="pressedClass('extra')"
+        :class="[pressedClass('extra'), hideExtraOnPhone && 'max-sm:hidden']"
         :disabled="extraDisabled"
         :aria-label="extraLabel"
         :data-testid="extraTestid"

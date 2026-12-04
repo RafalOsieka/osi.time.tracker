@@ -167,7 +167,8 @@ const toSendClass = computed(() =>
  * The Export duration at rest: a quiet row field (`row-field`) like the Export comment, sized like
  * the duration field it turns into, so the value does not move when editing starts.
  */
-const TO_SEND_FRAME = 'row-field w-[calc(8ch+1rem)] px-2 py-2';
+const TO_SEND_FRAME =
+  'row-field w-[calc(8ch+1rem)] px-2 py-2 @max-[40rem]/list:w-auto @max-[40rem]/list:min-w-[calc(4ch+1rem)]';
 /**
  * The Activity select's trigger as a row field: the button's pill corner, hover fill and focus
  * outline give way to the field's 12px corner, hairline, outline and ring.
@@ -209,6 +210,17 @@ const stateIcons = {
 const activityOpen = ref(false);
 const selectedActivityName = computed(
   () => activityOptions.find((option) => option.id === selectedActivityId)?.name,
+);
+/**
+ * Nothing to set on line 3 (a Local project's row, one without a linked issue): an empty Activity
+ * and no Export duration. A phone leaves the line out, so the row is two lines.
+ */
+const nothingToSet = computed(
+  () =>
+    outsideExport.value &&
+    !activityError &&
+    !noActivity &&
+    selectedActivityName.value === undefined,
 );
 const activityDisplayValue = computed(() => {
   if (activityLoading) return t('remoteSync.activityLoading');
@@ -391,8 +403,10 @@ function onEditToSend() {
       :columns="columns"
       col="title"
       :narrow="{ col: [3, 5], row: 1 }"
-      :class="LINE_ONE_LANE"
+      :class="[LINE_ONE_LANE, '@max-[40rem]/list:-me-2']"
     >
+      <!-- On a phone the Export comment ends on the Export duration field's edge, which hangs 8px
+           past the column. -->
       <InlineEditText
         v-if="showEditors"
         :model-value="comment"
@@ -431,14 +445,18 @@ function onEditToSend() {
       <div v-if="issueTitle && issueId" class="grid min-w-0">
         <UTooltip :text="`#${issueId} ${issueTitle}`" :content="{ side: 'top', align: 'start' }">
           <!-- The number leads and never truncates; the title gives way. -->
+          <!-- On a phone the number and the title are one block of text, the title's second
+               line running under the number. -->
           <span
-            class="flex min-w-0 items-baseline gap-1.5 text-sm/5"
+            class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2"
             :data-testid="`remote-sync-issue-${row.taskId}`"
           >
-            <span class="shrink-0 text-xs tabular-nums text-muted">#{{ issueId }}</span>
+            <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1.5">
+              #{{ issueId }}
+            </span>
             <!-- Below the desktop width the title has room to wrap to a second line. -->
             <span
-              class="truncate text-default @max-[52rem]/list:line-clamp-2 @max-[52rem]/list:whitespace-normal"
+              class="truncate text-default @max-[52rem]/list:line-clamp-2 @max-[52rem]/list:whitespace-normal @max-[40rem]/list:inline"
             >
               {{ issueTitle }}
             </span>
@@ -478,6 +496,7 @@ function onEditToSend() {
       col="activity"
       :narrow="{ col: [3, 4], row: 3 }"
       :medium="SYNC_MEDIUM.activity"
+      :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
       <!-- Under the Export comment (medium layout) its frame starts on the comment's frame, and a
            value shown as text keeps the fields' 8px text inset. -->
@@ -684,6 +703,7 @@ function onEditToSend() {
       align="end"
       :narrow="{ col: [4, 5], row: 3 }"
       :medium="SYNC_MEDIUM.toSend"
+      :class="nothingToSet && '@max-[40rem]/list:sr-only'"
     >
       <UTooltip :text="rowDeltaTooltip" :disabled="editingToSend" :content="{ side: 'top' }">
         <div

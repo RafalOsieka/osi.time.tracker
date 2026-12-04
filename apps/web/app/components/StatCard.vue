@@ -2,9 +2,9 @@
 /**
  * One summary figure: a label, the value (default slot, semibold with tabular figures, like a
  * table's total row, since it is the same kind of figure) and an optional one-line caption.
- * Pages lay it out in an equal-width grid; from `sm` the cards of a grid row share its row tracks
- * (subgrid), so when one label wraps to two lines every label keeps that slot and the figures stay
- * on one line.
+ * Pages lay it out in an equal-width grid, two columns on a phone; the cards of a grid row share
+ * its row tracks (subgrid), so when one label wraps to two lines every label keeps that slot and
+ * the figures stay on one line. A phone's narrower cards take 16px insets.
  */
 defineProps<{
   label: string;
@@ -15,8 +15,8 @@ defineProps<{
 
 <template>
   <div
-    class="panel grid min-w-0 content-start gap-1 px-5 py-4 sm:grid-rows-subgrid"
-    :class="$slots.caption ? 'sm:row-span-3' : 'sm:row-span-2'"
+    class="panel grid min-w-0 grid-rows-subgrid content-start gap-1 px-4 py-4 sm:px-5"
+    :class="$slots.caption ? 'row-span-3' : 'row-span-2'"
   >
     <!-- The chip tops its label's first line, the text set 2px in so a one-line label still centres
          on it. -->

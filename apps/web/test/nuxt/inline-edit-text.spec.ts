@@ -40,6 +40,36 @@ describe('InlineEditText', () => {
     expect(wrapper.emitted('edit')).toHaveLength(1);
   });
 
+  it('wraps its resting text to two lines on a narrow list, the input still taking the tap', async () => {
+    const wrapper = await mountSuspended(InlineEditText, {
+      props: {
+        modelValue: 'Invoice list: totals per client and month',
+        editing: false,
+        wrap: true,
+        fieldLabel: 'Title',
+        displayTestid: 'title',
+        inputTestid: 'title-input',
+        displayClass: 'font-medium',
+      },
+      global: { stubs },
+    });
+
+    const copy = wrapper.get('[aria-hidden="true"]');
+    expect(copy.text()).toBe('Invoice list: totals per client and month');
+    expect(copy.classes()).toEqual(
+      expect.arrayContaining(['@max-[40rem]/list:flex', 'font-medium']),
+    );
+    expect(copy.get('span').classes()).toContain('line-clamp-2');
+    // The input covers the copy, its own text transparent there.
+    const display = wrapper.get('[data-testid="title"]');
+    expect(display.classes()).toContain('@max-[40rem]/list:absolute');
+    await display.trigger('click');
+    expect(wrapper.emitted('edit')).toHaveLength(1);
+
+    await wrapper.setProps({ editing: true });
+    expect(wrapper.find('[aria-hidden="true"]').exists()).toBe(false);
+  });
+
   it('commits on enter and blur while editing', async () => {
     const wrapper = await mountSuspended(InlineEditText, {
       props: {

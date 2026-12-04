@@ -11,6 +11,14 @@ const { t, locale, setLocale } = useI18n();
 usePageTitle(() => t('profile.title'));
 const toast = useAppToast();
 const { user } = useUserSession();
+/** The email as its name and domain, so the phone's wrapping copy breaks before the "@" first. */
+const emailParts = computed(() => {
+  const email = user.value?.email ?? '';
+  const at = email.lastIndexOf('@');
+  return at > 0
+    ? { name: email.slice(0, at), domain: email.slice(at) }
+    : { name: email, domain: '' };
+});
 const { profile, save } = useProfile();
 
 const storedDisplayName = computed(() => profile.value?.displayName ?? '');
@@ -135,10 +143,32 @@ function onTimezoneChange(value: string | undefined) {
               readonly
               variant="soft"
               trailing-icon="i-lucide-lock"
-              class="w-full"
+              class="w-full max-sm:hidden"
               :ui="{ base: 'text-muted cursor-default', trailingIcon: 'size-4 text-dimmed' }"
               data-testid="profile-email"
             />
+            <!-- On a phone a field cannot wrap, so the address shows whole in a copy of the quiet
+                 box that grows a line: it breaks at the "@", then anywhere in a part too long for
+                 a line, the lock in its own slot at the end of the first line. -->
+            <div
+              role="textbox"
+              aria-readonly="true"
+              tabindex="0"
+              :aria-label="t('profile.email')"
+              class="hidden w-full cursor-default items-start gap-1.5 rounded-lg bg-elevated/50 px-2.5 py-1.5 text-base/5 text-muted outline-primary/25 focus:bg-elevated focus-visible:outline-3 max-sm:flex pointer-coarse:py-3"
+              data-testid="profile-email-wrapped"
+            >
+              <span class="min-w-0 flex-1 wrap-anywhere">
+                <span>{{ emailParts.name }}</span>
+                <wbr />
+                <span>{{ emailParts.domain }}</span>
+              </span>
+              <UIcon
+                name="i-lucide-lock"
+                class="mt-0.5 size-4 shrink-0 text-dimmed"
+                aria-hidden="true"
+              />
+            </div>
           </UFormField>
         </UCard>
       </section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue';
 import type { CellSteps } from '~/composables/use-chart-cells';
 import { formatReportDuration } from '~/utils/format-report-duration';
 
@@ -30,6 +31,7 @@ const {
   activateLabel = undefined,
   activatable = false,
   startAtEnd = false,
+  phoneLabelEvery = undefined,
 } = defineProps<{
   /** Prefix of the element ids and test ids. */
   id: string;
@@ -67,6 +69,11 @@ const {
   activatable?: boolean;
   /** A grid wider than its box starts scrolled to its last columns. */
   startAtEnd?: boolean;
+  /**
+   * On a phone only every this many columns keeps its label, centred on its column (the Daily
+   * rhythm's 24 hours fit the card, labelled every 6 hours).
+   */
+  phoneLabelEvery?: number;
 }>();
 
 const emit = defineEmits<{ activate: [index: number] }>();
@@ -126,7 +133,9 @@ const placedLabels = computed(() => {
       short: short && short !== label ? short : undefined,
       // The first track holds the row labels.
       gridColumn: `${column + 2} / ${end + 2}`,
+      phoneColumn: `${column + 2} / ${column + 3}`,
       alignEnd,
+      onPhone: phoneLabelEvery === undefined || column % phoneLabelEvery === 0,
     };
   });
 });
@@ -154,6 +163,65 @@ const {
 const shown = computed(() =>
   shownIndex.value === null ? undefined : shownCells.value[shownIndex.value],
 );
+
+/**
+ * On a phone the pinned row labels of the scrolling grid cover their gap too, so the weeks and
+ * month labels scrolling under them clip cleanly on their edge.
+ */
+const pinnedEdge = computed(() =>
+  startAtEnd ? 'max-sm:shadow-[0.1875rem_0_var(--ui-bg)]' : undefined,
+);
+
+/**
+ * A column label not wholly in view in a scrolled grid is hidden rather than cut to a stub under
+ * the pinned row labels. Only the grid that starts at its end scrolls (on a phone); a grid that
+ * fits its box shows every label.
+ */
+const scroller = useTemplateRef<HTMLElement>('scroller');
+const LABEL_THRESHOLDS = [0, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1];
+const labelElements = new Map<number, Element>();
+const cutLabels = ref<ReadonlySet<number>>(new Set());
+let labelObserver: IntersectionObserver | undefined;
+
+function keepLabel(element: Element | ComponentPublicInstance | null, index: number): void {
+  const previous = labelElements.get(index);
+  if (previous === element) return;
+  if (previous) labelObserver?.unobserve(previous);
+  if (element instanceof Element) {
+    labelElements.set(index, element);
+    labelObserver?.observe(element);
+  } else {
+    labelElements.delete(index);
+  }
+}
+
+onMounted(() => {
+  const root = scroller.value;
+  if (!root || !startAtEnd || !('IntersectionObserver' in globalThis)) return;
+  const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  // The pinned row labels and their gap cover the grid's start edge.
+  const pinnedPx = Math.round((LABEL_REM + GAP_REM) * remPx);
+  labelObserver = new IntersectionObserver(
+    (entries) => {
+      const next = new Set(cutLabels.value);
+      for (const entry of entries) {
+        const index = [...labelElements].find(([, element]) => element === entry.target)?.[0];
+        if (index === undefined) continue;
+        // A pixel's tolerance, so subpixel layout never hides a label in full view.
+        const cut = entry.intersectionRect.width < entry.boundingClientRect.width - 1;
+        if (cut) next.add(index);
+        else next.delete(index);
+      }
+      cutLabels.value = next;
+    },
+    { root, rootMargin: `0px 0px 0px -${pinnedPx}px`, threshold: LABEL_THRESHOLDS },
+  );
+  for (const element of labelElements.values()) labelObserver.observe(element);
+});
+
+onBeforeUnmount(() => {
+  labelObserver?.disconnect();
+});
 
 function activate(index: number | null): void {
   if (activatable && index !== null) emit('activate', index);
@@ -256,9 +324,10 @@ function onKeydown(event: KeyboardEvent): void {
           class="m-0 text-sm text-pretty text-muted"
           :data-testid="`${id}-hint`"
         >
+          <!-- On a phone the range takes its own line, the instruction under it. -->
           <span
             v-if="narrowHintLead"
-            class="hidden after:content-['_·_'] @max-[52rem]/heatmap:inline"
+            class="hidden after:content-['_·_'] @max-[52rem]/heatmap:inline max-sm:after:content-none max-sm:@max-[52rem]/heatmap:block"
             :data-testid="`${id}-hint-lead`"
           >
             {{ narrowHintLead }}
@@ -283,6 +352,7 @@ function onKeydown(event: KeyboardEvent): void {
          its legend centred in it as one group. -->
     <div v-else class="panel flex min-w-0 flex-col justify-center self-stretch p-4">
       <div
+        ref="scroller"
         class="overflow-x-auto pb-1"
         :class="{ 'flex flex-row-reverse': startAtEnd }"
         :data-testid="`${id}-scroll`"
@@ -294,13 +364,22 @@ function onKeydown(event: KeyboardEvent): void {
             aria-hidden="true"
             :data-testid="`${id}-columns`"
           >
-            <span class="sticky start-0 bg-default" />
+            <span class="sticky start-0 bg-default" :class="pinnedEdge" />
+            <!-- A label's box is its text, so a label is hidden only once its text is cut. On a
+                 phone a centred label sits above the pinned column, which it may overhang. -->
             <span
-              v-for="placed in placedLabels"
+              v-for="(placed, index) in placedLabels"
               :key="placed.gridColumn"
-              class="whitespace-nowrap"
-              :class="placed.alignEnd && 'justify-self-end'"
-              :style="{ gridColumn: placed.gridColumn }"
+              :ref="(element) => keepLabel(element, index)"
+              class="col-(--label-col) whitespace-nowrap"
+              :class="[
+                placed.alignEnd ? 'justify-self-end' : 'justify-self-start',
+                phoneLabelEvery !== undefined &&
+                  'max-sm:relative max-sm:col-(--label-phone-col) max-sm:justify-self-center',
+                !placed.onPhone && 'max-sm:hidden',
+                cutLabels.has(index) && 'invisible',
+              ]"
+              :style="{ '--label-col': placed.gridColumn, '--label-phone-col': placed.phoneColumn }"
               :data-testid="`${id}-column-label`"
             >
               <template v-if="placed.short">
@@ -341,6 +420,7 @@ function onKeydown(event: KeyboardEvent): void {
             >
               <span
                 class="sticky start-0 flex items-center bg-default text-xs leading-none text-muted"
+                :class="pinnedEdge"
                 aria-hidden="true"
                 :data-testid="`${id}-row`"
               >

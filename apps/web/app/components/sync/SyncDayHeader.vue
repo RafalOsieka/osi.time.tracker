@@ -64,6 +64,7 @@ function onCalendarSelect(value: CalendarDate | null) {
       :title="t('remoteSync.pageTitle')"
       heading-testid="remote-sync-heading"
       data-testid="remote-sync-day-nav"
+      spread
     >
       <PeriodStepper
         :prev-label="t('remoteSync.prevDay')"

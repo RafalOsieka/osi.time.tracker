@@ -9,11 +9,17 @@ const {
   name,
   testid,
   plain = false,
+  ownLine = false,
 } = defineProps<{
   name: string;
   /** Prefix for the test ids: `${testid}-chip` and `${testid}-chip-remove`. */
   testid: string;
   plain?: boolean;
+  /**
+   * A `plain` chip on a line of its own below `sm` (the phone's two-line timer): no " · " before
+   * it, and the name as wide as the line allows.
+   */
+  ownLine?: boolean;
 }>();
 
 const emit = defineEmits<{ remove: [] }>();
@@ -25,9 +31,12 @@ const { t } = useI18n();
   <span
     v-if="plain"
     class="group/chip flex min-w-0 items-center text-sm text-muted before:me-1.5 before:content-['·'_/_'']"
+    :class="ownLine && 'max-sm:before:hidden'"
     :data-testid="`${testid}-chip`"
   >
-    <span class="max-w-48 min-w-0 truncate">{{ name }}</span>
+    <span class="max-w-48 min-w-0 truncate" :class="ownLine && 'max-sm:max-w-none'">
+      {{ name }}
+    </span>
     <UButton
       square
       color="neutral"
