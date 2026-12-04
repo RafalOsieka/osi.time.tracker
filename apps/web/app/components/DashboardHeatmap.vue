@@ -306,17 +306,23 @@ const CARD_INSET_PX = 16;
 /** How far the selected cell's outline reaches past the cell, so the popover keeps 8px from it. */
 const SELECTED_OUTLINE_PX = 3;
 type TapSide = 'bottom' | 'left' | 'right';
-/**
- * On a phone the popover runs the page gutter, too wide to sit beside a cell, so it opens below
- * the cell in both grids; the tapped cell's outline is drawn inside it there (`SELECTED_INSET`).
- */
+/** The gap between the grid's rows and columns (`gap-0.75`). */
+const GRID_GAP_PX = 3;
+/** On a phone, the room a popover keeps from the screen's edges (`phoneCollisionPadding`). */
+type CollisionPadding = { left: number; right: number };
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
-function tapPopoverContent(side: TapSide) {
-  if (phone.value) {
+/**
+ * On a phone the popover keeps its compact width and its side, inside the card's inner edge on the
+ * right and clear of the weekday axis on the left; the tapped cell's outline is drawn inside it
+ * (`SELECTED_INSET`), so one below a row starts on the next row's top edge, past the grid's gap.
+ */
+function tapPopoverContent(side: TapSide, phonePadding: CollisionPadding | null) {
+  if (phonePadding) {
     return {
       ...TAP_POPOVER_CONTENT,
-      side: 'bottom' as const,
-      collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
+      side,
+      sideOffset: side === 'bottom' ? GRID_GAP_PX : TAP_POPOVER_CONTENT.sideOffset,
+      collisionPadding: phonePadding,
     };
   }
   return {
@@ -327,6 +333,17 @@ function tapPopoverContent(side: TapSide) {
       left: TAP_POPOVER_CONTENT.collisionPadding.left + CARD_INSET_PX,
       right: TAP_POPOVER_CONTENT.collisionPadding.right + CARD_INSET_PX,
     },
+  };
+}
+
+/** From the tapped cell: the weekday axis's end on the left, the card's inner edge on the right. */
+function phoneCollisionPadding(cell: HTMLElement): CollisionPadding | null {
+  if (!phone.value || !scroller.value) return null;
+  const axis = cell.closest('[role="row"]')?.firstElementChild;
+  const area = scroller.value.getBoundingClientRect();
+  return {
+    left: (axis ?? scroller.value).getBoundingClientRect().right + GRID_GAP_PX,
+    right: window.innerWidth - area.right,
   };
 }
 /**
@@ -347,7 +364,12 @@ function tapSideFor(cell: HTMLElement): TapSide {
 
 const coarse = useCoarsePointer();
 /** The tapped cell whose popover is open, under a coarse pointer, where it replaces the tooltip. */
-const selected = shallowRef<{ index: number; element: HTMLElement; side: TapSide } | null>(null);
+const selected = shallowRef<{
+  index: number;
+  element: HTMLElement;
+  side: TapSide;
+  phonePadding: CollisionPadding | null;
+} | null>(null);
 const selectedCell = computed(() =>
   selected.value ? shownCells.value[selected.value.index] : undefined,
 );
@@ -361,7 +383,7 @@ function onClick(event: MouseEvent): void {
   const cell = event.target instanceof Element ? event.target.closest('[role="gridcell"]') : null;
   selected.value =
     index !== null && cell instanceof HTMLElement
-      ? { index, element: cell, side: tapSideFor(cell) }
+      ? { index, element: cell, side: tapSideFor(cell), phonePadding: phoneCollisionPadding(cell) }
       : null;
 }
 
@@ -585,16 +607,11 @@ function onKeydown(event: KeyboardEvent): void {
     <UPopover
       :open="!!selectedCell"
       :reference="selected?.element"
-      :content="tapPopoverContent(selected?.side ?? 'bottom')"
+      :content="tapPopoverContent(selected?.side ?? 'bottom', selected?.phonePadding ?? null)"
       @update:open="onSelectedOpen"
     >
       <template #content>
-        <div
-          v-if="selectedCell"
-          class="grid gap-3 p-4"
-          :class="TAP_POPOVER_PHONE_CLASS"
-          :data-testid="`${id}-popover`"
-        >
+        <div v-if="selectedCell" class="grid gap-3 p-4" :data-testid="`${id}-popover`">
           <p class="m-0 flex justify-between gap-4 text-sm">
             <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
             <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>

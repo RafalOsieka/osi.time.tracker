@@ -273,6 +273,7 @@ function measureSideOffset() {
 }
 
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+const appConfig = useAppConfig();
 /** The gap between the top bar and the picker on a phone, the start editor's. */
 const TOP_BAR_GAP_PX = 8;
 /** The page's side gutter on a phone, which the picker runs along. */
@@ -537,31 +538,45 @@ onBeforeUnmount(() => {
           <!--
             The action's one label as the heading, then the Task being linked (when the caller
             knows it) on its own line, then where the link goes: the day whose entries move and
-            the Tracker.
+            the Tracker. Under the top bar on a phone the dialogs' quiet close X ends the header,
+            centred on the heading's line, its 44px target 12px clear of the text (18px from the
+            32px button).
           -->
-          <div class="grid min-w-0 gap-0.5">
-            <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
-              {{ t('remoteIssuePicker.linkAction') }}
-            </h3>
-            <p
-              v-if="contextLabel"
-              class="m-0 truncate text-sm text-default"
-              data-testid="remote-issue-picker-context"
-            >
-              {{ contextLabel }}
-            </p>
-            <p
-              class="m-0 truncate text-xs text-muted"
-              data-testid="remote-issue-picker-destination"
-            >
-              <!-- The day whose entries a link moves, when known, then the Tracker it goes to,
+          <div class="flex min-w-0 items-start gap-4.5">
+            <div class="grid min-w-0 flex-1 gap-0.5">
+              <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
+                {{ t('remoteIssuePicker.linkAction') }}
+              </h3>
+              <p
+                v-if="contextLabel"
+                class="m-0 truncate text-sm text-default"
+                data-testid="remote-issue-picker-context"
+              >
+                {{ contextLabel }}
+              </p>
+              <p
+                class="m-0 truncate text-xs text-muted"
+                data-testid="remote-issue-picker-destination"
+              >
+                <!-- The day whose entries a link moves, when known, then the Tracker it goes to,
                    parted by the app's padded separator, as in the result rows. -->
-              <template v-if="dayLabel">
-                <span>{{ t('remoteIssuePicker.dayContext', { day: dayLabel }) }}</span>
-                <span class="before:mx-1.5 before:content-['·']">{{ config.name }}</span>
-              </template>
-              <template v-else>{{ config.name }}</template>
-            </p>
+                <template v-if="dayLabel">
+                  <span>{{ t('remoteIssuePicker.dayContext', { day: dayLabel }) }}</span>
+                  <span class="before:mx-1.5 before:content-['·']">{{ config.name }}</span>
+                </template>
+                <template v-else>{{ config.name }}</template>
+              </p>
+            </div>
+            <UButton
+              v-if="topBar"
+              :icon="appConfig.ui.icons.close"
+              color="neutral"
+              variant="ghost"
+              class="-mt-1.5 shrink-0"
+              :aria-label="t('common.close')"
+              data-testid="remote-issue-picker-close"
+              @click="onClose"
+            />
           </div>
 
           <UForm

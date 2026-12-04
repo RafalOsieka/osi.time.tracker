@@ -40,8 +40,13 @@ const FOCUSED_SEGMENT = {
   },
 };
 
-/** Pretty wrapping inside a dialog or popover on a phone, over the page's balanced wrapping. */
-const OVERLAY_PRETTY = 'max-sm:[[role=dialog]_&]:text-pretty';
+/**
+ * Inside a dialog or popover on a phone: pretty wrapping over the page's balanced wrapping, and a
+ * `\n` in the message starts a new line, so each sentence starts its own (from `sm` the line break
+ * collapses to a space).
+ */
+const OVERLAY_PRETTY =
+  'max-sm:[[role=dialog]_&]:text-pretty max-sm:[[role=dialog]_&]:whitespace-pre-line';
 
 /** The same segment and gap override for every field size (a size variant outranks a slot). */
 function tightSegments(segment: string) {
@@ -83,17 +88,18 @@ export default defineAppConfig({
       // A centred dialog is placed with margins, not a -50% translate: with an odd height the
       // translate leaves it half a pixel off the grid and smears every horizontal 1px stroke.
       // Under a coarse pointer a form dialog sits 96px from the top, so the on-screen keyboard
-      // leaves its footer in view, and it fits 32px above the bottom; a confirmation stays centred
-      // (`CONFIRM_DIALOG_UI`). On a touch phone, while the keyboard is up (`data-keyboard`,
-      // `useVisibleViewport`), it moves to 16px from the top of the visible area and fits 16px
-      // above the keyboard; only its body scrolls, past the pinned footer (`FormDialogFooter`).
+      // leaves its footer in view, and it fits 32px above the bottom (16px on a phone); a
+      // confirmation stays centred (`CONFIRM_DIALOG_UI`). On a touch phone, while the keyboard is
+      // up (`data-keyboard`, `useVisibleViewport`), it moves to 16px from the top of the visible
+      // area and fits 16px above the keyboard; only its body scrolls, past the pinned footer
+      // (`FormDialogFooter`).
       compoundVariants: [
         {
           scrollable: false,
           fullscreen: false,
           class: {
             content:
-              'inset-0 m-auto h-fit translate-x-0 translate-y-0 pointer-coarse:mt-24 pointer-coarse:max-h-[calc(100dvh-8rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:mt-[calc(var(--visible-top)+1rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:max-h-[calc(var(--visible-height)-2rem)]',
+              'inset-0 m-auto h-fit translate-x-0 translate-y-0 pointer-coarse:mt-24 pointer-coarse:max-h-[calc(100dvh-8rem)] max-sm:pointer-coarse:max-h-[calc(100dvh-7rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:mt-[calc(var(--visible-top)+1rem)] max-sm:pointer-coarse:[[data-keyboard]_&]:max-h-[calc(var(--visible-height)-2rem)]',
           },
         },
       ],
@@ -105,8 +111,9 @@ export default defineAppConfig({
         header:
           'max-sm:[&:has(>[data-slot=close])]:items-start max-sm:[&:has(>[data-slot=close])]:pt-5 max-sm:[&:has(>[data-slot=close])]:pe-16.5',
         title: 'max-sm:text-pretty',
-        // A field scrolled into view stays clear of the pinned footer.
-        body: 'max-sm:pointer-coarse:scroll-pb-20',
+        // A field scrolled into view stays clear of the pinned footer. The body leaves its bottom
+        // padding to that footer, which pins to the body's bottom edge and holds its own padding.
+        body: 'max-sm:pointer-coarse:scroll-pb-20 max-sm:pointer-coarse:[&:has([data-form-dialog-footer])]:pb-0',
       },
     },
     slideover,
@@ -142,7 +149,7 @@ export default defineAppConfig({
     },
     // On a phone a help or description line on a page wraps balanced, never leaving a word alone;
     // in a dialog or popover it fills the line and only avoids an orphan, so a short help does not
-    // break into two half lines.
+    // break into two half lines, and each sentence after a `\n` starts its own line.
     formField: {
       slots: {
         help: `${formField.slots.help} max-sm:text-balance ${OVERLAY_PRETTY}`,

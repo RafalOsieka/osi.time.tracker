@@ -351,7 +351,7 @@ describe('RemoteIssuePicker', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens under the top bar across the gutters on a phone, whatever row opened it', async () => {
+  it('opens under the top bar across the gutters on a phone and closes from its X', async () => {
     const matchMedia = window.matchMedia.bind(window);
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
       const list = matchMedia(query);
@@ -381,6 +381,11 @@ describe('RemoteIssuePicker', () => {
       expect(surface.attributes('style')).toContain(
         'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px)',
       );
+
+      // The header's close X closes it.
+      await wrapper.find('[data-testid="remote-issue-picker-close"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="remote-issue-picker-query"]').exists()).toBe(false);
     } finally {
       topBar.remove();
       vi.restoreAllMocks();
@@ -398,6 +403,7 @@ describe('RemoteIssuePicker', () => {
     expect(
       wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
     ).toBeUndefined();
+    expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(false);
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {

@@ -243,11 +243,13 @@ function removeChip() {
  * The bare field's padding matches its sizing copy (`ps-2.5 pe-1`, no room for the hidden chevron),
  * and the copy repeats the input's type size (16px, 14px from `md`), so the chip lands 8px after
  * the last letter; the overlay keeps a usable width however short the title is. A title with no
- * room left ends in an ellipsis at rest rather than a glyph cut in half.
+ * room left ends in an ellipsis at rest rather than a glyph cut in half. On a phone, while the
+ * Project shows beside it (`phoneChipShown`), the field ends 8px before the Project's "·", so a
+ * Task cut short while it is edited never touches the separator.
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${strong ? 'font-medium' : ''}`,
+  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${phoneChipShown.value ? 'max-sm:pe-2' : ''} ${strong ? 'font-medium' : ''}`,
   content: 'min-w-80',
 }));
 
@@ -259,6 +261,19 @@ const bareUi = computed(() => ({
 const root = useTemplateRef<HTMLElement>('root');
 const focusWithin = shallowRef(false);
 watch(focusWithin, (focused) => emit('focusWithin', focused));
+/** The top bar's Project chip shows on a phone: the focus is in the field and a Project is set. */
+const phoneChipShown = computed(() => bare && focusWithin.value && !!project.value);
+
+/**
+ * The phone's focused pill shares its text room about evenly: the Task and the Project each take
+ * at most half of what the field's 12px of padding, the chip's "·" (about 10px), its 48px remove
+ * lane and the spacer's 4px leave (`(100% - 74px) / 2` each), so the Task's lane is that plus its
+ * padding and the chip's that plus its fixed parts.
+ */
+const PHONE_CHIP = {
+  field: 'max-sm:max-w-[calc(50%-1.5rem)]',
+  chip: 'max-sm:ms-0 max-sm:max-w-[calc(50%+1.25rem)] max-sm:shrink-0',
+};
 
 function onFocusOut(event: FocusEvent) {
   const next = event.relatedTarget;
@@ -340,11 +355,17 @@ defineExpose({ resolveCommit, openProjectList });
       copy of the text sizes the shared grid cell, shrinking when space runs out), so the chip
       sits right after the title, and the free space after both still focuses the field.
     -->
-    <div :class="bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents'">
+    <div
+      :class="
+        bare
+          ? ['grid min-w-0 grid-cols-[minmax(0,auto)]', phoneChipShown && PHONE_CHIP.field]
+          : 'contents'
+      "
+    >
       <span
         v-if="bare"
         class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 max-sm:ps-1 text-base/5 whitespace-pre md:text-sm/5"
-        :class="strong && 'font-medium'"
+        :class="[strong && 'font-medium', phoneChipShown && 'max-sm:pe-2']"
         aria-hidden="true"
       >
         {{ text || placeholder }}
@@ -375,14 +396,13 @@ defineExpose({ resolveCommit, openProjectList });
       />
     </div>
     <!-- When the bar is short of room the Project truncates before the Task does. On a phone it
-         shows only while the focus is in the field (`focusWithin`), then in a lane of its own
-         that never shrinks to nothing: it takes what the Task's 120px and the 4px before the
-         spacer leave (its name ending in an ellipsis), and its remove target stays 8px clear of
-         Stop. -->
+         shows only while the focus is in the field (`focusWithin`), then the Task and the
+         Project share the text room (`PHONE_CHIP`), its name ending in an ellipsis, and its
+         remove target stays 8px clear of Stop. -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
-      :class="focusWithin ? 'max-sm:max-w-[calc(100%-8.125rem)] max-sm:shrink-0' : 'max-sm:hidden'"
+      :class="phoneChipShown ? PHONE_CHIP.chip : 'max-sm:hidden'"
       plain
       :name="project.name"
       :testid="chipTestid"
@@ -391,7 +411,7 @@ defineExpose({ resolveCommit, openProjectList });
     <div
       v-if="bare"
       class="min-w-4 flex-1 self-stretch cursor-text"
-      :class="focusWithin && project ? 'max-sm:min-w-1' : 'max-sm:min-w-0'"
+      :class="phoneChipShown ? 'max-sm:min-w-1' : 'max-sm:min-w-0'"
       aria-hidden="true"
       @click="focusInput"
     />

@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { CalendarDate, Time } from '@internationalized/date';
 import AppTimer from '../../app/components/AppTimer.vue';
+import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { TaskDto } from '../../shared/types/task';
 
@@ -659,13 +660,40 @@ describe('AppTimer', () => {
       const input = wrapper.get('[data-testid="timer-title-input"]');
       await input.trigger('focusin');
       expect(elapsed().classes()).toContain('max-sm:hidden');
-      // A lane of its own: the chip never shrinks to nothing, and leaves the Task its 120px.
+      // The Task and the Project share the text room; the field ends 8px before the "·".
       expect(chip().classes()).toEqual(
-        expect.arrayContaining(['max-sm:shrink-0', 'max-sm:max-w-[calc(100%-8.125rem)]']),
+        expect.arrayContaining([
+          'max-sm:shrink-0',
+          'max-sm:ms-0',
+          'max-sm:max-w-[calc(50%+1.25rem)]',
+        ]),
       );
+      const menu = wrapper.findComponent(InputMenuStub);
+      expect(menu.element.parentElement?.classList).toContain('max-sm:max-w-[calc(50%-1.5rem)]');
+      expect(menu.props('ui').base).toContain('max-sm:pe-2');
 
       await input.trigger('focusout', { relatedTarget: null });
       expect(elapsed().classes()).not.toContain('max-sm:hidden');
+    });
+
+    it('asks the question alone at rest, and adds the "@" hint once the field has the focus', async () => {
+      const matchMedia = window.matchMedia.bind(window);
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+        const list = matchMedia(query);
+        Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
+        return list;
+      });
+      runningState.value = null;
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholderShort');
+
+      await input.trigger('focusin');
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholder');
+
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholderShort');
+      vi.restoreAllMocks();
     });
 
     it("leaves out the idle pill's zeros, so the placeholder reads whole", async () => {

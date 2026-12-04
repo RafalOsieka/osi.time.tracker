@@ -101,6 +101,16 @@ function onPickTask(task: TitleTask) {
 const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
 /** Below `sm` the elapsed time gives its room to the Project while the Task field has the focus. */
 const titleFocused = shallowRef(false);
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+/**
+ * The idle field's placeholder: on a phone at rest the question alone, which fits the pill; the
+ * "@" hint joins it once the empty field has the focus.
+ */
+const idlePlaceholder = computed(() =>
+  phone.value && !titleFocused.value
+    ? t('timer.titlePlaceholderShort')
+    : t('timer.titlePlaceholder'),
+);
 
 async function onToggle() {
   if (isRunning.value) {
@@ -254,7 +264,7 @@ async function onSaveStartedAt() {
         v-model:project="chipProject"
         v-model:task="boundTask"
         :disabled="isLoading"
-        :placeholder="isRunning ? undefined : t('timer.titlePlaceholder')"
+        :placeholder="isRunning ? undefined : idlePlaceholder"
         :aria-label="t('timer.titleLabel')"
         bare
         :strong="isRunning"

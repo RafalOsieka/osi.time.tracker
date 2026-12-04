@@ -166,7 +166,7 @@ async function onSave() {
         :schema="timerAddEntryFormSchema"
         :state="state"
         data-testid="add-entry-dialog"
-        class="grid min-w-80 gap-4"
+        class="grid min-w-80 gap-4 max-sm:pointer-coarse:[&>[data-form-dialog-footer]]:mt-0"
         @submit="onSave"
         @error="onError"
       >
