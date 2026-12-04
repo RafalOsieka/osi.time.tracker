@@ -168,6 +168,14 @@ function onActionClick() {
   emit('continue');
 }
 
+/**
+ * Line 1's chevron, count, duration and action on a phone: centred on the name's text, which sits
+ * 22px down its lane under a coarse pointer (the lane is that air, the name's lines and 2px), so
+ * 10px below the lane's centre whether the name takes one line or two.
+ */
+const NAME_BLOCK_CENTRE =
+  '@max-[40rem]/list:self-center @max-[40rem]/list:pointer-coarse:translate-y-2.5';
+
 const showRemoteIssueControl = computed(() => !!tracker && !!group.taskId);
 const remoteIssueRef = computed(() => group.remoteIssueRef);
 const remoteIssueUnavailableLabel = computed(() =>
@@ -218,10 +226,11 @@ async function unlinkRemoteIssue() {
 
 <template>
   <!--
-    On a phone the row's two lines keep their 44px lanes, but line 1 sits at the bottom of its lane
-    (the chevron, the count, the name's last line, the duration and the action together) and line 2
-    at the top of its own, so the name and its Project line read as one block in every row. The
-    row has no padding of its own there: its height is its two lanes.
+    On a phone the row's two lines keep their 44px lanes, but the name sits at the bottom of line 1's
+    (a second name line grows the lane, the air above the first kept), the chevron, count, duration
+    and action centred on it (`NAME_BLOCK_CENTRE`), and line 2 at the top of its own, so the name and
+    its Project line read as one block in every row. The row has no padding of its own there: its
+    height is its two lanes.
   -->
   <ColumnRow
     :data-testid="`timer-group-${group.key}`"
@@ -232,7 +241,7 @@ async function unlinkRemoteIssue() {
       :columns="columns"
       col="toggle"
       :narrow="{ col: [1, 2], row: 1 }"
-      class="@max-[40rem]/list:self-end"
+      :class="NAME_BLOCK_CENTRE"
     >
       <UTooltip
         :text="expanded ? t('timerView.collapseLabel') : t('timerView.expandLabel')"
@@ -256,7 +265,7 @@ async function unlinkRemoteIssue() {
       :columns="columns"
       col="count"
       :narrow="{ col: [2, 3], row: 1 }"
-      class="@max-[40rem]/list:self-end @max-[40rem]/list:pb-1"
+      :class="NAME_BLOCK_CENTRE"
     >
       <!--
         Small muted figures, no box: the count is context, not a control. A single entry shows none,
@@ -417,7 +426,7 @@ async function unlinkRemoteIssue() {
       col="duration"
       align="end"
       :narrow="{ col: [4, 5], row: 1 }"
-      class="@max-[40rem]/list:self-end @max-[40rem]/list:pb-0.5"
+      :class="NAME_BLOCK_CENTRE"
     >
       <!-- Neutral on the running group too: emerald marks only the running entry and Stop. -->
       <span
@@ -433,7 +442,8 @@ async function unlinkRemoteIssue() {
       :columns="columns"
       col="action"
       :narrow="{ col: [5, 6], row: 1 }"
-      class="flex justify-center @max-[40rem]/list:-mb-1 @max-[40rem]/list:self-end"
+      class="flex justify-center"
+      :class="NAME_BLOCK_CENTRE"
     >
       <!--
         A 32px round action: continue is a quiet neutral ghost icon that turns primary on hover and

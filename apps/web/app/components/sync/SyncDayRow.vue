@@ -145,6 +145,11 @@ const LINE_ONE_LANE = `${LINE_ONE_MEDIUM} @max-[40rem]/list:block @max-[40rem]/l
 const STATE_NARROW =
   '@max-[40rem]/list:mt-2 @max-[40rem]/list:min-h-6 @max-[40rem]/list:self-start @max-[40rem]/list:justify-start @max-[40rem]/list:pointer-coarse:w-11 @max-[40rem]/list:pointer-coarse:justify-center';
 /**
+ * Line 2's text beside a state mark on a phone: lowered to the mark's centre line (the mark's box
+ * stands 8px under the chevron's, 24px or, under a coarse pointer, 44px tall).
+ */
+const STATE_LINE = '@max-[40rem]/list:pt-2.5 @max-[40rem]/list:pointer-coarse:pt-5';
+/**
  * The chevron on a phone: under a coarse pointer its lane is a whole 44px target, centred on line
  * 1, 8px before the Export comment's field.
  */
@@ -458,10 +463,11 @@ function onEditToSend() {
       :narrow="SYNC_NARROW.issue"
       :medium="SYNC_MEDIUM.issue"
       class="@max-[40rem]/list:self-start @max-[40rem]/list:py-2"
+      :class="kind !== 'pending' && STATE_LINE"
     >
       <!-- On a phone the issue runs to 8px before Tracked time, shown here on the issue's first
            line (or centred on the Link issue pill); the Tracked time cell keeps its place for
-           screen readers. -->
+           screen readers. Beside a state mark its first line is on the mark's centre line. -->
       <div
         class="@max-[40rem]/list:flex @max-[40rem]/list:gap-2"
         :class="linkPillShown ? '@max-[40rem]/list:items-center' : '@max-[40rem]/list:items-start'"
@@ -475,13 +481,13 @@ function onEditToSend() {
               :content="{ side: 'top', align: 'start' }"
             >
               <!-- The number leads and never truncates; the title gives way. -->
-              <!-- On a phone the number and the title are one block of text, the title's second
-               line running under the number. -->
+              <!-- On a phone the number and the title are one block of text, a word space apart,
+               the title's second line running under the number. -->
               <span
-                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:text-pretty"
+                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-pretty"
                 :data-testid="`remote-sync-issue-${row.taskId}`"
               >
-                <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1.5">
+                <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1">
                   #{{ issueId }}
                 </span>
                 <!-- Below the desktop width the title has room to wrap to a second line. -->

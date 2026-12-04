@@ -240,7 +240,7 @@ async function onSaveStartedAt() {
     :class="[
       isRunning ? 'ring-default' : 'ring-accented',
       twoLine
-        ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-3xl max-sm:py-0.5 max-sm:pe-4 sm:flex sm:h-10 sm:rounded-full sm:pe-1 sm:pointer-coarse:h-12 sm:pointer-coarse:pe-0.5'
+        ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-3xl max-sm:pt-1 max-sm:pb-1.5 max-sm:pe-4 sm:flex sm:h-10 sm:rounded-full sm:pe-1 sm:pointer-coarse:h-12 sm:pointer-coarse:pe-0.5'
         : 'flex h-10 rounded-full pe-1 pointer-coarse:h-12 pointer-coarse:pe-0.5',
     ]"
     data-testid="app-timer"
@@ -250,10 +250,11 @@ async function onSaveStartedAt() {
       field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
       on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
       elapsed time in the highlighted text colour. On a phone, with a Project, it takes two lines
-      whose 44px bands meet, both running to 8px before Stop, which stays centred on the pill's
-      height, as far in from its end as the dot from its start: line 1 the dot and the Task; line
-      2, from the dot's edge, the Project and its remove control, then the elapsed time. Line 1's
-      text sits low in its band and line 2's high, so the two read as one block, about 28px apart.
+      whose 44px bands meet, 4px inside the hairline at the top and 6px at the bottom: line 1 the
+      dot and the Task, to the pill's inner end, its text low in its band, so the two lines read as
+      one block; line 2, from the dot's edge, the Project and its remove control, the elapsed time,
+      then Stop filling the band, as far in from the pill's end as the dot from its start, the
+      line's text centred on Stop.
     -->
     <span
       v-if="isRunning"
@@ -306,7 +307,7 @@ async function onSaveStartedAt() {
         class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
           twoLine &&
-            'max-sm:col-start-3 max-sm:row-start-2 max-sm:h-11 max-sm:min-w-0 max-sm:items-start max-sm:justify-self-end max-sm:px-0 max-sm:pt-0.5 max-sm:pb-0',
+            'max-sm:col-start-3 max-sm:row-start-2 max-sm:h-11 max-sm:min-w-0 max-sm:justify-self-end max-sm:px-0 max-sm:py-0',
           isRunning
             ? 'text-highlighted hover:text-highlighted active:text-highlighted'
             : 'text-dimmed disabled:text-dimmed',
@@ -416,7 +417,7 @@ async function onSaveStartedAt() {
       A 32px round solid primary control, the Timer view's running-row Stop, in the 40px pill: the
       same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Under a
       coarse pointer it is 44px (the theme's touch size, as on the running row) in a 48px pill,
-      2px in; on a phone's two-line pill it stays centred on both lines, 16px from the pill's end. Stopping is not
+      2px in; on a phone's two-line pill it ends line 2, 16px from the pill's end. Stopping is not
       destructive, so it is never red.
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
@@ -425,9 +426,7 @@ async function onSaveStartedAt() {
         size="md"
         variant="solid"
         class="size-8 justify-center rounded-full"
-        :class="
-          twoLine && 'max-sm:col-start-4 max-sm:row-span-2 max-sm:row-start-1 max-sm:self-center'
-        "
+        :class="twoLine && 'max-sm:col-start-4 max-sm:row-start-2'"
         :ui="{ leadingIcon: 'size-4' }"
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"

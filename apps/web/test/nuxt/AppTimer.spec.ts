@@ -623,7 +623,7 @@ describe('AppTimer', () => {
   });
 
   describe('on a phone', () => {
-    it('puts the Task on line 1 and the Project and elapsed time on line 2, Stop centred beside both', async () => {
+    it('gives the Task all of line 1 and puts the Project, elapsed time and Stop on line 2', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
 
@@ -639,9 +639,9 @@ describe('AppTimer', () => {
         ]),
       );
       expect(wrapper.get('[data-testid="timer-toggle-button"]').classes()).toEqual(
-        expect.arrayContaining(['max-sm:col-start-4', 'max-sm:row-span-2', 'max-sm:self-center']),
+        expect.arrayContaining(['max-sm:col-start-4', 'max-sm:row-start-2']),
       );
-      // The elapsed time hugs its figures at line 2's end, 8px before Stop, in a 44px band.
+      // The elapsed time hugs its figures, 8px before Stop, in a 44px band.
       expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toEqual(
         expect.arrayContaining([
           'max-sm:row-start-2',

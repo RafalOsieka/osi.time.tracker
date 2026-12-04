@@ -52,11 +52,12 @@ const editUi = computed(() =>
 );
 // `displayClass` goes on the input itself: UInput sets its own text color there.
 /**
- * The wrapping copy's text: the input's size, a line of 20px, inset like the input's text, and
- * set at the bottom of its lane, so a one-line name sits right above the row's second line.
+ * The wrapping copy's text: the input's size, a line of 20px, inset like the input's text. Under a
+ * coarse pointer its lane is 44px with the text at its bottom, so a one-line name sits right above
+ * the row's second line, and a second line grows the lane, the air above the first kept.
  */
 const WRAP_COPY =
-  'pointer-events-none hidden min-h-6 items-end px-2 py-0.5 text-sm/5 pointer-coarse:min-h-11 @max-[40rem]/list:flex';
+  'pointer-events-none hidden min-h-6 items-end px-2 py-0.5 text-sm/5 pointer-coarse:min-h-11 pointer-coarse:pt-5.5 @max-[40rem]/list:flex';
 const WRAP_INPUT = '@max-[40rem]/list:absolute @max-[40rem]/list:inset-0';
 const displayUi = computed(() => ({
   ...slotInputUi,

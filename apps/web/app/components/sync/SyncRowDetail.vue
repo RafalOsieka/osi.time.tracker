@@ -320,20 +320,22 @@ const displayedRemoteLogs = computed(() => {
           </span>
         </ColumnCell>
         <!-- The log's comment is the same kind of text as a title to send, so it sits on the
-             title edge, after the log's own number; the issue it was logged on is the row's. -->
+             title edge, after the log's own number; the issue it was logged on is the row's. On a
+             phone the number and the comment are one block of text, a word space apart, wrapping
+             back to the number's edge as the row's issue does. -->
         <ColumnCell
           :columns="columns"
           col="title"
           to="issue"
           :narrow="{ col: [2, 3], row: 1 }"
-          class="flex min-w-0 items-baseline gap-1.5"
+          class="flex min-w-0 items-baseline gap-1.5 @max-[40rem]/list:block @max-[40rem]/list:text-pretty"
         >
-          <span class="shrink-0 text-xs tabular-nums">
+          <span class="shrink-0 text-xs tabular-nums @max-[40rem]/list:me-1">
             {{ `#${log.remoteLogId}` }}
           </span>
-          <OverflowTooltip :text="commentText(log)">
+          <OverflowTooltip :text="commentText(log)" class="@max-[40rem]/list:inline">
             <span
-              class="block min-w-0 truncate @max-[40rem]/list:whitespace-normal @max-[40rem]/list:break-words @max-[40rem]/list:text-pretty"
+              class="block min-w-0 truncate @max-[40rem]/list:inline @max-[40rem]/list:whitespace-normal @max-[40rem]/list:break-words @max-[40rem]/list:text-pretty"
               :aria-label="commentText(log)"
               :data-testid="`remote-sync-remote-log-comment-${log.remoteLogId}`"
             >

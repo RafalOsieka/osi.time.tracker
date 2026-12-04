@@ -117,18 +117,17 @@ const GAP_REM = 0.1875;
 
 /**
  * The scrolling grid rests at its end, which can leave a sliver of a week under the pinned labels
- * (a phone). The labels' column then grows by that sliver, so the first week in view is whole,
- * starting on the pinned column's edge, and the last still ends on the card's inner edge.
+ * (a phone). Its cells then grow by a fraction of a pixel or so, until the box between the pinned
+ * labels and its inner edge holds whole weeks: the first week in view starts on the pinned column's
+ * edge and the last ends on the card's inner edge, the labels' column as wide as every heatmap's.
  */
-const restShiftPx = ref(0);
-/** The row labels' track: wider by the resting shift, when there is one. */
-const labelTrack = computed(() =>
-  restShiftPx.value ? `calc(${LABEL_REM}rem + ${restShiftPx.value}px)` : `${LABEL_REM}rem`,
-);
+const restCellPx = ref(0);
+/** The smallest cell: the resting cell size when there is one. */
+const cellTrack = computed(() => (restCellPx.value ? `${restCellPx.value}px` : `${CELL_REM}rem`));
 
 /** The row labels, then one track per column that never gets narrower than a small cell. */
 const columns = computed(() => ({
-  gridTemplateColumns: `${labelTrack.value} repeat(${columnLabels.length}, minmax(${CELL_REM}rem, 1fr))`,
+  gridTemplateColumns: `${LABEL_REM}rem repeat(${columnLabels.length}, minmax(${cellTrack.value}, 1fr))`,
 }));
 /**
  * The column labels, each spanning from its column to the next label, so none is clipped by the
@@ -155,10 +154,11 @@ const placedLabels = computed(() => {
 });
 
 /** The grid never gets narrower than its smallest cells, so a narrow screen scrolls it. */
-const minWidth = computed(() => {
-  const rem = `${LABEL_REM + columnLabels.length * (CELL_REM + GAP_REM)}rem`;
-  return restShiftPx.value ? `calc(${rem} + ${restShiftPx.value}px)` : rem;
-});
+const minWidth = computed(() =>
+  restCellPx.value
+    ? `calc(${LABEL_REM + columnLabels.length * GAP_REM}rem + ${columnLabels.length * restCellPx.value}px)`
+    : `${LABEL_REM + columnLabels.length * (CELL_REM + GAP_REM)}rem`,
+);
 
 const {
   tabStop,
@@ -215,7 +215,7 @@ function keepLabel(element: Element | ComponentPublicInstance | null, index: num
 /** The pinned row labels and their gap, which cover the scrolling grid's start edge, in px. */
 function pinnedWidthPx(): number {
   const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return (LABEL_REM + GAP_REM) * remPx + restShiftPx.value;
+  return (LABEL_REM + GAP_REM) * remPx;
 }
 
 function observeLabels(root: HTMLElement): void {
@@ -241,15 +241,13 @@ function observeLabels(root: HTMLElement): void {
   for (const element of labelElements.values()) labelObserver.observe(element);
 }
 
-const cellsBox = useTemplateRef<HTMLElement>('cellsBox');
-
-/** Measures the resting sliver (`restShiftPx`) afresh, and the labels' cover with it. */
+/** Measures the resting cell size (`restCellPx`) afresh, then the labels' cover. */
 async function alignRestingWeek(): Promise<void> {
-  restShiftPx.value = 0;
+  restCellPx.value = 0;
   await nextTick();
   const root = scroller.value;
   if (!root) return;
-  restShiftPx.value = restingSliverPx(root);
+  restCellPx.value = restingCellPx(root);
   await nextTick();
   if ('IntersectionObserver' in globalThis) {
     labelObserver?.disconnect();
@@ -257,18 +255,18 @@ async function alignRestingWeek(): Promise<void> {
   }
 }
 
-/** How far the first week in view reaches past the pinned labels at rest, gap included. */
-function restingSliverPx(root: HTMLElement): number {
-  const firstRow = cellsBox.value?.querySelector('[role="row"]');
-  if (!firstRow || root.scrollWidth <= root.clientWidth + 1) return 0;
-  const edge = root.getBoundingClientRect().left + pinnedWidthPx();
-  const gapPx = Number.parseFloat(getComputedStyle(firstRow).columnGap) || 0;
-  // The row's first child is its pinned label.
-  const cut = [...firstRow.children]
-    .slice(1)
-    .map((cell) => cell.getBoundingClientRect())
-    .find((box) => box.left < edge - 0.5 && box.right > edge + 0.5);
-  return cut ? cut.right - edge + gapPx : 0;
+/**
+ * The cell size at which whole weeks fill the box between the pinned labels and the scroller's
+ * inner edge, when the grid scrolls; otherwise none.
+ */
+function restingCellPx(root: HTMLElement): number {
+  if (root.scrollWidth <= root.clientWidth + 1) return 0;
+  const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const gapPx = GAP_REM * remPx;
+  const cellPx = CELL_REM * remPx;
+  const room = root.clientWidth - pinnedWidthPx();
+  const weeks = Math.floor((room + gapPx) / (cellPx + gapPx));
+  return weeks > 0 ? (room - (weeks - 1) * gapPx) / weeks : 0;
 }
 
 let restResize: ResizeObserver | undefined;
@@ -434,7 +432,7 @@ function onKeydown(event: KeyboardEvent): void {
         :class="{ 'flex flex-row-reverse': startAtEnd }"
         :data-testid="`${id}-scroll`"
       >
-        <div ref="cellsBox" class="grid grow gap-0.75" :style="{ minWidth }">
+        <div class="grid grow gap-0.75" :style="{ minWidth }">
           <div
             class="grid h-4 gap-0.75 text-xs text-muted"
             :style="columns"
