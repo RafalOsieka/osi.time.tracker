@@ -99,6 +99,11 @@ function displayAddress(baseUrl: string) {
   return baseUrl.replace(/^https?:\/\//, '');
 }
 
+/** How the browser reaches a Tracker, in words: directly, or through the OSI extension. */
+function accessLabel(tracker: Pick<TrackerDto, 'directBrowserAccess'>): string {
+  return tracker.directBrowserAccess ? t('trackers.accessDirect') : t('trackers.accessExtension');
+}
+
 const columns = computed<TableColumn<TrackerDto>[]>(() => {
   // Read at the top level so this computed re-evaluates (and rebuilds the
   // `actions` cell closures below) once `secretsReady` flips post-mount -
@@ -114,7 +119,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       header: t('trackers.columnName'),
       // Led by the type mark, as on Projects. Below `lg`, where the Tracker URL column is left
       // out, the address is a muted second line under the name: a link to the Tracker with the
-      // external arrow trailing it, a 44px tall target under a coarse pointer.
+      // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
+      // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
+      // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
       cell: ({ row }) =>
         h('span', { class: 'flex min-w-0 items-center gap-2 max-lg:items-start' }, [
           h(resolveComponent('TrackerTypeMark'), { systemType: row.original.systemType }),
@@ -127,7 +134,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 target: '_blank',
                 external: true,
                 class:
-                  'touch-target inline-flex max-w-full items-center gap-0.5 justify-self-start rounded-sm text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-7 pointer-coarse:after:bottom-0 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
                 'data-testid': `tracker-address-${row.original.id}`,
               },
               () => [
@@ -142,14 +149,23 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           ]),
         ]),
       // Below `lg` the column takes the room the Tracker URL column leaves.
-      meta: { class: { th: 'w-[12.25rem] max-lg:w-auto' } },
+      meta: { class: { th: 'w-[12.25rem] max-lg:w-auto', td: 'pointer-coarse:relative' } },
     },
     {
       accessorKey: 'systemType',
-      header: t('trackers.columnSystemType'),
+      // Below `lg` the Access column folds in as this column's second line, as the address does
+      // under the name, so each row reads name over address beside type over access.
+      header: () =>
+        h('span', { class: 'grid' }, [
+          t('trackers.columnSystemType'),
+          h('span', { class: 'lg:hidden' }, t('trackers.columnAccess')),
+        ]),
       cell: ({ row }) =>
-        h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
-      meta: { class: { th: 'w-28', td: 'truncate' } },
+        h('span', { class: 'grid min-w-0' }, [
+          h('span', { class: 'truncate' }, TRACKER_SYSTEM_TYPE_LABELS[row.original.systemType]),
+          h('span', { class: 'text-caption text-muted lg:hidden' }, accessLabel(row.original)),
+        ]),
+      meta: { class: { th: 'w-28 max-lg:w-44', td: 'truncate' } },
     },
     {
       accessorKey: 'baseUrl',
@@ -197,27 +213,27 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       meta: { class: { th: 'pe-2 max-lg:hidden', td: 'pe-2 max-lg:hidden' } },
     },
     {
-      // How the browser reaches the tracker: directly, or through the OSI extension.
+      // How the browser reaches the tracker: directly, or through the OSI extension. Left out below
+      // `lg`, where it is the Tracker type cell's second line.
       accessorKey: 'directBrowserAccess',
       header: t('trackers.columnAccess'),
-      cell: ({ row }) => {
-        const direct = row.original.directBrowserAccess;
-        // A muted value beside the emerald link, its icon in the same tone.
-        return h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
+      // A muted value beside the emerald link, its icon in the same tone.
+      cell: ({ row }) =>
+        h('span', { class: 'flex min-w-0 items-center gap-2 text-muted' }, [
           h(resolveComponent('UIcon'), {
-            name: direct ? 'i-lucide-globe' : 'i-lucide-puzzle',
+            name: row.original.directBrowserAccess ? 'i-lucide-globe' : 'i-lucide-puzzle',
             class: 'size-4 shrink-0',
             'aria-hidden': 'true',
           }),
-          h(
-            'span',
-            { class: 'min-w-0' },
-            direct ? t('trackers.accessDirect') : t('trackers.accessExtension'),
-          ),
-        ]);
-      },
+          h('span', { class: 'min-w-0' }, accessLabel(row.original)),
+        ]),
       // Wide enough for "Direct browser access"; the longer Polish label wraps instead of hiding.
-      meta: { class: { th: 'w-[12.5rem] max-lg:w-40', td: 'whitespace-normal' } },
+      meta: {
+        class: {
+          th: 'w-[12.5rem] max-lg:hidden',
+          td: 'whitespace-normal max-lg:hidden',
+        },
+      },
     },
     {
       id: 'actions',

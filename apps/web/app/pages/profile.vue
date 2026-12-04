@@ -86,8 +86,9 @@ function onTimezoneChange(value: string | undefined) {
   <!-- The shared header (the title, the page's one autosave note as its subtitle) and the same 24px
        gap to the content as every page. Each section is a row: its title and a short description
        in a narrow column on the left, the title level with the card's first label (the card's 24px
-       padding less the taller heading line), its fields in a card capped at about 400px of field
-       width on the right (stacked on narrow screens). -->
+       padding less the taller heading line), its fields in a card on the right, capped at about
+       400px of field width on the desktop and running to the page's gutter on a tablet (stacked
+       on narrow screens). -->
   <div data-testid="page-profile" class="space-y-6">
     <PageHeader :title="t('profile.title')">
       <template #subtitle>
@@ -99,7 +100,7 @@ function onTimezoneChange(value: string | undefined) {
 
     <div class="grid gap-6">
       <section
-        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,28rem)]"
+        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-account-heading"
       >
         <div class="grid content-start gap-1 md:pt-5.5">
@@ -143,7 +144,7 @@ function onTimezoneChange(value: string | undefined) {
       </section>
 
       <section
-        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,28rem)]"
+        class="grid gap-x-10 gap-y-4 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,28rem)]"
         aria-labelledby="profile-preferences-heading"
       >
         <div class="grid content-start gap-1 md:pt-5.5">

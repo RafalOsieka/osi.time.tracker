@@ -355,7 +355,7 @@ const displayedRemoteLogs = computed(() => {
           :columns="columns"
           col="actions"
           :narrow="{ col: [5, 6], row: 1 }"
-          class="flex justify-end"
+          class="flex justify-end pointer-coarse:justify-center"
         >
           <UTooltip
             v-if="canReconcile && !isLinked(log) && !hasFinalizedExport"

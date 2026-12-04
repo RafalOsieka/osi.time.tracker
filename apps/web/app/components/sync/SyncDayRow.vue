@@ -122,6 +122,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+/**
+ * The state and activity-error explanations open on hover for a mouse and on a tap under a coarse
+ * pointer; the popover is rebuilt when the pointer kind is known (its mode is read once).
+ */
+const coarse = useCoarsePointer();
+const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
 const extensionActivityErrorKey = computed(() =>
   Object.values(EXTENSION_ERROR_MESSAGE_KEYS).find((key) => key === activityErrorKey),
 );
@@ -270,11 +276,13 @@ function onEditToSend() {
 </script>
 
 <template>
-  <!-- In the list's medium layout a Task takes two lines (`SYNC_MEDIUM`), 8px apart. -->
+  <!-- In the list's medium layout a Task takes two lines (`SYNC_MEDIUM`) inside an 8px inset; the
+       Export comment sits at the end of line 1, so it stands 8px above the Activity whatever the
+       Issue's height. -->
   <ColumnRow
     :data-testid="`remote-sync-row-${row.taskId}`"
     :joined="expanded || hasGuidance"
-    class="@max-[52rem]/list:gap-y-2"
+    class="@max-[52rem]/list:gap-y-2 @max-[52rem]/list:py-2"
   >
     <ColumnCell :columns="columns" col="expand" :narrow="{ col: [1, 2], row: 1 }">
       <!-- The Timer's toggle: a plain ghost chevron. No hover/active tile, so a row never looks
@@ -293,7 +301,12 @@ function onEditToSend() {
       />
     </ColumnCell>
     <ColumnCell :columns="columns" col="state" :narrow="{ col: [2, 3], row: 1 }">
-      <UPopover v-if="kind !== 'pending'" mode="hover" enable-touch :content="{ side: 'top' }">
+      <UPopover
+        v-if="kind !== 'pending'"
+        :key="explainMode"
+        :mode="explainMode"
+        :content="{ side: 'top' }"
+      >
         <UButton
           :icon="stateIcons[kind].icon"
           :color="stateIcons[kind].color"
@@ -324,7 +337,12 @@ function onEditToSend() {
         {{ kindLabel }}
       </span>
     </ColumnCell>
-    <ColumnCell :columns="columns" col="title" :narrow="{ col: [3, 5], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="title"
+      :narrow="{ col: [3, 5], row: 1 }"
+      class="@max-[52rem]/list:self-end @max-[40rem]/list:self-auto"
+    >
       <InlineEditText
         v-if="showEditors"
         :model-value="comment"
@@ -411,14 +429,15 @@ function onEditToSend() {
       :narrow="{ col: [3, 4], row: 3 }"
       :medium="SYNC_MEDIUM.activity"
     >
-      <!-- Under the Export comment (medium layout) its frame starts on the comment's frame. -->
+      <!-- Under the Export comment (medium layout) its frame starts on the comment's frame, and a
+           value shown as text keeps the fields' 8px text inset. -->
       <div class="min-w-0 @max-[52rem]/list:-ms-2 @max-[52rem]/list:w-[calc(100%+0.5rem)]">
         <!-- The failure stays inside the cell, an icon carrying the message (muted: the
              row's state icon is its one amber mark) and a compact retry, so a day of failed rows
              stays calm. -->
         <span
           v-if="activityError && activityErrorCovered"
-          class="block text-sm text-dimmed"
+          class="block text-sm text-dimmed @max-[52rem]/list:ps-2"
           :data-testid="`remote-sync-activity-error-${row.taskId}`"
         >
           <span aria-hidden="true">{{ t('remoteSync.emptyCell') }}</span>
@@ -426,7 +445,7 @@ function onEditToSend() {
         </span>
         <template v-else-if="activityError">
           <div class="-ms-1 flex min-w-0 items-center gap-0.5 pointer-coarse:gap-5">
-            <UPopover mode="hover" enable-touch :content="{ side: 'top' }">
+            <UPopover :key="explainMode" :mode="explainMode" :content="{ side: 'top' }">
               <UButton
                 icon="i-lucide-unplug"
                 color="neutral"
@@ -479,7 +498,7 @@ function onEditToSend() {
         </template>
         <span
           v-else-if="noActivity"
-          class="block truncate text-sm text-muted"
+          class="block truncate text-sm text-muted @max-[52rem]/list:ps-2"
           :data-testid="`remote-sync-no-activity-${row.taskId}`"
         >
           {{ t('remoteSync.noActivityReason') }}
@@ -579,7 +598,7 @@ function onEditToSend() {
         </UPopover>
         <span
           v-else
-          class="block truncate text-sm"
+          class="block truncate text-sm @max-[52rem]/list:ps-2"
           :class="selectedActivityName ? 'text-muted' : 'text-dimmed'"
           :data-testid="`remote-sync-activity-select-${row.taskId}`"
         >

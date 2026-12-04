@@ -37,6 +37,7 @@ const formats = computed(() => {
     weekday: format({ weekday: 'short' }),
     month: format({ month: 'short' }),
     monthYear: format({ month: 'short', year: 'numeric' }),
+    year: format({ year: 'numeric' }),
     day: format({ weekday: 'short', day: 'numeric', month: 'short' }),
     dayYear: format({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
   };
@@ -89,10 +90,9 @@ const rows = computed(() =>
 /**
  * The month whose first day falls in a week names its column. The first column, when no month
  * starts in it, names the month it opens in, unless a month starts within the next two columns,
- * whose label would run into it. The first and the last label carry their year ("Dec 2025" …
- * "Dec 2026"), so the two ends of the year tell themselves apart.
+ * whose label would run into it. Each named column's day, by column.
  */
-const monthLabels = computed(() => {
+const namedDays = computed(() => {
   const weekDays = (week: number) =>
     Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
       .map((index) => (index === null ? undefined : days.value?.[index]))
@@ -104,6 +104,15 @@ const monthLabels = computed(() => {
   );
   const opening = weekDays(0)[0];
   if (opening && !named[0] && !named[1] && !named[2]) named[0] = opening.date;
+  return named;
+});
+
+/**
+ * The first and the last label carry their year ("Dec 2025" … "Dec 2026"), so the two ends of the
+ * year tell themselves apart.
+ */
+const monthLabels = computed(() => {
+  const named = namedDays.value;
   const first = named.findIndex(Boolean);
   const last = named.findLastIndex(Boolean);
   return named.map((date, week) => {
@@ -113,13 +122,16 @@ const monthLabels = computed(() => {
   });
 });
 
-/** The last label without its year, which a narrow card shows when it would crowd its neighbour. */
-const endLabelShort = computed(() => {
-  const week = monthLabels.value.findLastIndex(Boolean);
-  const day = Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
-    .map((index) => (index === null ? undefined : days.value?.[index]))
-    .find((entry) => entry?.dayOfMonth === 1);
-  return day ? formats.value.month.date(day.date) : undefined;
+/**
+ * A narrow card has no room for a year in a label: every label names its month alone, and the
+ * first label's year stands once in the corner above the weekday names.
+ */
+const narrowMonthLabels = computed(() =>
+  namedDays.value.map((date) => (date ? formats.value.month.date(date) : '')),
+);
+const firstYear = computed(() => {
+  const first = namedDays.value.find(Boolean);
+  return first ? formats.value.year.date(first) : undefined;
 });
 
 function open(index: number): void {
@@ -141,7 +153,8 @@ function open(index: number): void {
     :cells="days"
     :rows="rows"
     :column-labels="monthLabels"
-    :end-label-short="endLabelShort"
+    :narrow-column-labels="narrowMonthLabels"
+    :narrow-corner="firstYear"
     :initial-tab-stop="(pastYear?.daySeconds.length ?? 1) - 1"
     :steps="{ right: DAYS_PER_WEEK, down: 1 }"
     activatable

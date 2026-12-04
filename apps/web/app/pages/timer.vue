@@ -13,11 +13,12 @@ const columns = computed(
       // The issue column fits a "Link issue" action; the durations need less than their 5rem.
       { key: 'issue', track: '5rem', header: t('timerView.columns.issue') },
       { key: 'duration', track: '4.5rem', header: t('timerView.columns.duration'), align: 'end' },
-      { key: 'action', track: '2rem' },
+      // Under a coarse pointer the 44px stop, play and trash centre in a 44px column.
+      { key: 'action', track: '2rem', touchTarget: true },
     ] as const satisfies readonly ColumnDefinition[],
 );
 /** Narrow layout: toggle, count, text, issue, duration, action. */
-const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 5rem 4.5rem 2rem';
+const narrowColumns = '1.5rem 1.25rem minmax(0,1fr) 5rem 4.5rem max(2rem,var(--touch-target-min))';
 usePageTitle(() => t('timerView.pageTitle'));
 const { running, elapsedSeconds, start, stop, fetchRunning } = useTimer();
 const { effective } = useProfile();
@@ -498,7 +499,10 @@ async function onEntryDeleted() {
 <style scoped>
 @container list (max-width: 40rem) {
   .timer-list :deep([role='table']) {
-    grid-template-columns: 1.5rem 1.25rem repeat(3, minmax(0, 1fr)) 5rem 2rem !important;
+    grid-template-columns: 1.5rem 1.25rem repeat(3, minmax(0, 1fr)) 5rem max(
+        2rem,
+        var(--touch-target-min)
+      ) !important;
   }
 }
 </style>

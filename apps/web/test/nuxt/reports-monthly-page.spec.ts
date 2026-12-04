@@ -335,6 +335,30 @@ describe('monthly report page under a coarse pointer', () => {
     wrapper.unmount();
   });
 
+  it('opens a legend sample’s explanation on a tap, as the values it keys do', async () => {
+    coarsePointer();
+    const wrapper = await mountLoadedMonth();
+    const reason = (flag: string) =>
+      document.body
+        .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-reason"]`)
+        ?.textContent?.trim();
+
+    await wrapper.get('[data-testid="reports-monthly-legend-sample-unexported"]').trigger('click');
+    await flushPromises();
+    expect(reason('unexported')).toBe('reports.monthly.reasonUnexported');
+    await wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').trigger('click');
+    await flushPromises();
+    expect(reason('direct')).toBe('reports.monthly.reasonDirect');
+    wrapper.unmount();
+  });
+
+  it('names a legend sample’s explanation for hover, focus and assistive technology', async () => {
+    const wrapper = await mountLoadedMonth();
+    expect(
+      wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').attributes('aria-label'),
+    ).toBe('reports.monthly.legendSample. reports.monthly.reasonDirect');
+  });
+
   it('renders the legend’s hint for each pointer, shown by the pointer', async () => {
     const wrapper = await mountLoadedMonth();
 

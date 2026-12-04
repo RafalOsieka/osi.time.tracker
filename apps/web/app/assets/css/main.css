@@ -155,6 +155,20 @@
   --heat-4: oklch(0.81 0.1 163);
 }
 
+/*
+ * The smallest size of a finger's target (`--touch-target-min`): nothing under a fine pointer,
+ * 44px under a coarse one. A `ColumnList` column that holds a trailing action grows to it.
+ */
+:root {
+  --touch-target-min: 0rem;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --touch-target-min: 2.75rem;
+  }
+}
+
 html,
 body,
 #__nuxt {

@@ -16,6 +16,11 @@ export type ColumnDefinition<Key extends string = string> = {
    * its desktop layout down to the `narrow` one.
    */
   medium?: { track?: ColumnTrack; header?: CellPlacement };
+  /**
+   * The column holds a finger's target (a row's trailing action): under a coarse pointer its
+   * track is at least 44px (`--touch-target-min`, `main.css`), in every layout.
+   */
+  touchTarget?: boolean;
 };
 
 const {
@@ -45,7 +50,10 @@ const GAP_REM = 0.75;
 
 function trackTemplate(tracks: readonly ColumnTrack[]) {
   return tracks
-    .map((track) => (track instanceof Object ? `minmax(${track.min},${track.fr}fr)` : track))
+    .map((track, index) => {
+      const css = track instanceof Object ? `minmax(${track.min},${track.fr}fr)` : track;
+      return columns[index]?.touchTarget ? `max(${css},var(--touch-target-min))` : css;
+    })
     .join(' ');
 }
 

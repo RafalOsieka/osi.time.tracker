@@ -189,7 +189,8 @@ async function onDelete() {
       :narrow="{ col: [3, 4], row: 1 }"
       class="flex min-w-0 items-center gap-2"
     >
-      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0">
+      <!-- Under a coarse pointer the taller frame starts on the Task names' edge instead. -->
+      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0 pointer-coarse:ms-0">
         <TimeField
           v-if="entry.stoppedAt"
           v-model="timesModel"

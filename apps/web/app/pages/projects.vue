@@ -131,8 +131,14 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
           formatReportDuration(seconds),
         );
       },
-      // Below `lg` sized to its caption and figures, so the Tracker column takes the rest.
-      meta: { class: { th: 'w-36 max-lg:w-28 text-end', td: 'text-end tabular-nums' } },
+      // Below `lg` sized to its caption and figures and set against the actions, so the figure
+      // stands about 24px from Edit and the Tracker column takes the rest.
+      meta: {
+        class: {
+          th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end',
+          td: 'text-end tabular-nums max-lg:pe-0',
+        },
+      },
     },
     {
       id: 'actions',

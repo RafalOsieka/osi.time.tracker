@@ -16,7 +16,10 @@ const { columns } = defineProps<{ columns: readonly ColumnDefinition<Key>[] }>()
   <div
     role="row"
     class="col-span-full grid min-h-8 grid-cols-subgrid items-center border-b border-default @max-[40rem]/list:sr-only"
-    :class="columns.some((column) => column.medium?.header) && '@max-[52rem]/list:py-2'"
+    :class="
+      columns.some((column) => column.medium?.header) &&
+      '@max-[52rem]/list:gap-y-2 @max-[52rem]/list:py-2'
+    "
   >
     <!-- An end-aligned header stays on one line over its figures, running into the gap before
          it when longer than a fixed duration column. -->

@@ -511,6 +511,8 @@ async function onExport() {
               </p>
             </UFormField>
 
+            <!-- An option that does not fit its line moves whole to the next one, its label never
+                 wrapping beside its radio while there is room for it below. -->
             <UFormField :label="t('clientReport.hoursFormatLabel')" name="hoursFormat">
               <URadioGroup
                 v-model="state.hoursFormat"
@@ -518,6 +520,8 @@ async function onExport() {
                 orientation="horizontal"
                 :ui="{
                   fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  item: 'max-w-full shrink-0',
+                  wrapper: 'w-auto',
                   label: 'font-normal',
                 }"
                 data-testid="client-report-hours-format"
@@ -531,6 +535,8 @@ async function onExport() {
                 orientation="horizontal"
                 :ui="{
                   fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                  item: 'max-w-full shrink-0',
+                  wrapper: 'w-auto',
                   label: 'font-normal',
                 }"
                 data-testid="client-report-locale"
@@ -575,22 +581,23 @@ async function onExport() {
         aria-labelledby="client-report-preview-title"
         data-testid="client-report-preview"
       >
-        <div class="flex items-start gap-3">
+        <!-- From lg the title and its line stack beside the chip; in the narrower column below it
+             the line runs under the chip and title at the card's full width. -->
+        <div
+          class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 lg:items-start lg:gap-y-0.5"
+        >
           <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted dark:bg-accented/60"
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-muted lg:row-span-2 dark:bg-accented/60"
             aria-hidden="true"
           >
             <UIcon name="i-lucide-file-text" class="size-5" />
           </span>
-          <div class="grid gap-0.5">
-            <h2
-              id="client-report-preview-title"
-              class="m-0 text-base font-semibold text-highlighted"
-            >
-              {{ t('clientReport.previewTitle') }}
-            </h2>
-            <p class="m-0 text-sm text-muted">{{ t('clientReport.previewDescription') }}</p>
-          </div>
+          <h2 id="client-report-preview-title" class="m-0 text-base font-semibold text-highlighted">
+            {{ t('clientReport.previewTitle') }}
+          </h2>
+          <p class="col-span-2 m-0 text-sm text-muted lg:col-span-1 lg:col-start-2">
+            {{ t('clientReport.previewDescription') }}
+          </p>
         </div>
         <USeparator />
         <!-- From lg a label column beside the values; in the narrower column below it each label

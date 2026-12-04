@@ -22,7 +22,12 @@ defineProps<{
       </h1>
       <slot name="subtitle" />
     </div>
-    <div v-if="$slots.default" class="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+    <!-- Under a coarse pointer neighbouring controls stand 12px apart, a step above the 8px
+         between targets inside one control. -->
+    <div
+      v-if="$slots.default"
+      class="flex max-w-full shrink-0 flex-wrap items-center gap-2 pointer-coarse:gap-3"
+    >
       <slot />
     </div>
   </header>

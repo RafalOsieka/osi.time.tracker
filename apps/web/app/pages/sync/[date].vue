@@ -189,8 +189,9 @@ const columns = computed(
         medium: { header: SYNC_MEDIUM.toSend },
       },
       // One 28px action tile (the expanded block's reconcile action) plus the band's
-      // 8px end inset, so the tile never sits flush on the inset's edge.
-      { key: 'actions', track: '2.25rem' },
+      // 8px end inset, so the tile never sits flush on the inset's edge; under a coarse pointer
+      // a 44px column whose target the tile centres in.
+      { key: 'actions', track: '2.25rem', touchTarget: true },
     ] satisfies ColumnDefinition[],
 );
 

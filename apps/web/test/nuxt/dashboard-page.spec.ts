@@ -877,14 +877,18 @@ describe('Dashboard past year', () => {
     const months = byTestId('dashboard-past-year-columns').findAll(
       '[data-testid="dashboard-past-year-column-label"]',
     );
-    expect(months.map((month) => month.text()).slice(0, 2)).toEqual(['Dec 2025', 'Jan']);
-    // The last label carries its year too, and a form without it that a card narrower than the
-    // desktop's shows, where the full one would crowd the label before it.
-    const last = months.at(-1);
-    expect(last?.get('[data-testid="dashboard-past-year-column-label-full"]').text()).toBe(
-      'Dec 2026',
-    );
-    expect(last?.get('[data-testid="dashboard-past-year-column-label-short"]').text()).toBe('Dec');
+    const full = (month: (typeof months)[number] | undefined) =>
+      month?.get('[data-testid="dashboard-past-year-column-label-full"]').text();
+    const short = (month: (typeof months)[number] | undefined) =>
+      month?.get('[data-testid="dashboard-past-year-column-label-short"]').text();
+    // The first and the last label carry their year; a card narrower than the desktop's shows
+    // every label without it, and the first label's year once in the corner.
+    expect(full(months[0])).toBe('Dec 2025');
+    expect(short(months[0])).toBe('Dec');
+    expect(months[1]?.text()).toBe('Jan');
+    expect(full(months.at(-1))).toBe('Dec 2026');
+    expect(short(months.at(-1))).toBe('Dec');
+    expect(byTestId('dashboard-past-year-corner').text()).toBe('2025');
     // The first track holds the row labels, so the first week is grid column 2.
     expect(months[0]?.attributes('style')).toContain('grid-column: 2 /');
   });
@@ -915,8 +919,10 @@ describe('Dashboard past year', () => {
     // today's year are named without it.
     expect(days()[0]!.attributes('aria-label')).toBe('Mon, Dec 1, 2025: 0:00');
     expect(days()[52]!.attributes('aria-label')).toBe('Tue, Nov 25, 2025: 0:00');
-    const months = byTestId('dashboard-past-year-columns').findAll('span');
-    expect(months.map((month) => month.text()).filter(Boolean)).toEqual([
+    const months = byTestId('dashboard-past-year-columns').findAll(
+      '[data-testid="dashboard-past-year-column-label-full"], [data-testid="dashboard-past-year-column-label"]:not(:has(span))',
+    );
+    expect(months.map((month) => month.text())).toEqual([
       'Dec 2025',
       'Jan',
       'Feb',
@@ -1280,6 +1286,28 @@ describe('Dashboard weekday-by-hour heatmap', () => {
 
     await press('Enter');
     await cell('Mon, 0:00–1:00').trigger('click');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('shows the hours and time of a tapped cell in a popover under a coarse pointer', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    await mountPage();
+    const popover = () =>
+      document.body.querySelector('[data-testid="dashboard-weekday-hours-popover"]');
+
+    await cell('Mon, 9:00–10:00').trigger('click');
+    await flushPromises();
+    expect(
+      [...(popover()?.querySelectorAll('p > span') ?? [])].map((part) => part.textContent),
+    ).toEqual(['Mon, 9:00–10:00', '0:42']);
+    // A cell has nothing to open: no action, and the tooltip stays away.
+    expect(popover()?.querySelector('button')).toBeNull();
+    expect(byTestId('dashboard-weekday-hours-tooltip').exists()).toBe(false);
     expect(push).not.toHaveBeenCalled();
   });
 

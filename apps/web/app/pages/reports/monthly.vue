@@ -210,7 +210,7 @@ const FLAG_NEUTRAL =
 
 /**
  * A legend entry's key: a format sample ("h:mm", never a figure that could pass for table data)
- * in its flag's look, in miniature (12px, tabular).
+ * in its flag's look, in miniature (12px, tabular), explaining itself as the values it keys do.
  */
 const LEGEND_SAMPLE = 'me-1.5 text-xs tabular-nums underline-offset-[3px]';
 
@@ -269,7 +269,7 @@ function flaggedDuration(input: {
     return h(resolveComponent('ReportFlaggedValue'), {
       text: input.text,
       reason,
-      lookClass: look,
+      lookClass: `underline-offset-4 ${look}`,
       testid: input.warningTestId ?? input.testId,
     });
   }
@@ -566,16 +566,24 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       >
         <p class="m-0">
           <span>
-            <span :class="[LEGEND_SAMPLE, FLAG_AMBER]" aria-hidden="true">
-              {{ t('reports.monthly.legendSample') }}
-            </span>
+            <ReportFlaggedValue
+              :text="t('reports.monthly.legendSample')"
+              :reason="t(ATTENTION_I18N.unexported)"
+              :look-class="`${LEGEND_SAMPLE} ${FLAG_AMBER}`"
+              :fill-cell="false"
+              testid="reports-monthly-legend-sample-unexported"
+            />
             {{ t('reports.monthly.legendUnexported') }}
           </span>
           <span class="mx-2 text-dimmed before:content-['·']" aria-hidden="true" />
           <span>
-            <span :class="[LEGEND_SAMPLE, FLAG_NEUTRAL]" aria-hidden="true">
-              {{ t('reports.monthly.legendSample') }}
-            </span>
+            <ReportFlaggedValue
+              :text="t('reports.monthly.legendSample')"
+              :reason="t(ATTENTION_I18N.direct)"
+              :look-class="`${LEGEND_SAMPLE} ${FLAG_NEUTRAL}`"
+              :fill-cell="false"
+              testid="reports-monthly-legend-sample-direct"
+            />
             {{ t('reports.monthly.legendInColumn', { column: t('reports.monthly.columnDirect') }) }}
             {{ t('reports.monthly.legendDirect') }}
           </span>

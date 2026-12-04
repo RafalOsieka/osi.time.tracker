@@ -7,9 +7,10 @@ import { formatReportDuration } from '~/utils/format-report-duration';
  * grid of cells in labelled rows and columns. The grid is one tab stop. The arrow keys move by
  * `steps`, Home and End to the first and the last cell, and Enter, Space or a click activate a
  * cell when `activatable`.
- * Hovering or focusing a cell shows its label and time. Under a coarse pointer a tap on an
- * activatable cell does not activate it: it selects the cell and opens a popover anchored to it
- * with its label, its time and the `activateLabel` action that does what a click does.
+ * Hovering or focusing a cell shows its label and time. Under a coarse pointer, which cannot
+ * hover, a tap selects the cell and opens a popover anchored to it with its label and time; on an
+ * activatable grid the tap does not activate the cell, and the popover adds the `activateLabel`
+ * action that does what a click does.
  */
 const {
   id,
@@ -23,7 +24,8 @@ const {
   columnLabels,
   initialTabStop,
   steps,
-  endLabelShort = undefined,
+  narrowColumnLabels = undefined,
+  narrowCorner = undefined,
   touchHint = undefined,
   activateLabel = undefined,
   activatable = false,
@@ -51,11 +53,12 @@ const {
   /** One per column, empty where a column has none. */
   columnLabels: string[];
   /**
-   * The last column label in a shorter form (a month without its year), shown when that label
-   * ends at the grid's end and the card is narrower than the desktop's, where the full one would
-   * crowd the label before it.
+   * The column labels when the card is narrower than the desktop's (52rem), where a long label
+   * would crowd the next one: months without their year.
    */
-  endLabelShort?: string;
+  narrowColumnLabels?: string[];
+  /** Shown in the corner above the row labels in a narrow card, such as the year labels drop. */
+  narrowCorner?: string;
   initialTabStop: number;
   steps: CellSteps;
   activatable?: boolean;
@@ -90,9 +93,13 @@ const shownCells = computed(() =>
   }),
 );
 
-/** Widths in rem of the row labels, of the smallest cell and of the gap (`gap-0.75`). */
+/**
+ * Widths in rem of the row labels, of the smallest cell and of the gap (`gap-0.75`). The smallest
+ * cell lets a year of weeks fit a tablet's card whole, its first month label in view; a phone
+ * scrolls.
+ */
 const LABEL_REM = 2;
-const CELL_REM = 0.75;
+const CELL_REM = 0.5625;
 const GAP_REM = 0.1875;
 
 /** The row labels, then one track per column that never gets narrower than a small cell. */
@@ -109,9 +116,11 @@ const placedLabels = computed(() => {
   return starts.map((column, index) => {
     const end = starts[index + 1] ?? columnLabels.length;
     const alignEnd = index === starts.length - 1 && end - column < 3;
+    const label = columnLabels[column];
+    const short = narrowColumnLabels?.[column];
     return {
-      label: columnLabels[column],
-      short: alignEnd ? endLabelShort : undefined,
+      label,
+      short: short && short !== label ? short : undefined,
       // The first track holds the row labels.
       gridColumn: `${column + 2} / ${end + 2}`,
       alignEnd,
@@ -148,17 +157,15 @@ function activate(index: number | null): void {
 }
 
 const coarse = useCoarsePointer();
-/** The tapped cell whose popover is open, under a coarse pointer. */
+/** The tapped cell whose popover is open, under a coarse pointer, where it replaces the tooltip. */
 const selected = shallowRef<{ index: number; element: HTMLElement } | null>(null);
 const selectedCell = computed(() =>
   selected.value ? shownCells.value[selected.value.index] : undefined,
 );
-/** The popover takes the tooltip's place on a grid that a tap selects. */
-const tapSelects = computed(() => activatable && coarse.value);
 
 function onClick(event: MouseEvent): void {
   const index = cellOf(event);
-  if (!tapSelects.value) {
+  if (!coarse.value) {
     activate(index);
     return;
   }
@@ -241,7 +248,15 @@ function onKeydown(event: KeyboardEvent): void {
             aria-hidden="true"
             :data-testid="`${id}-columns`"
           >
-            <span class="sticky start-0 bg-default" />
+            <span class="sticky start-0 bg-default">
+              <span
+                v-if="narrowCorner"
+                class="hidden @max-[52rem]/heatmap:inline"
+                :data-testid="`${id}-corner`"
+              >
+                {{ narrowCorner }}
+              </span>
+            </span>
             <span
               v-for="placed in placedLabels"
               :key="placed.gridColumn"
@@ -333,7 +348,7 @@ function onKeydown(event: KeyboardEvent): void {
       </ul>
     </div>
     <UTooltip
-      :open="!!shown && !tapSelects"
+      :open="!!shown && !coarse"
       :reference="shownElement"
       :content="{ side: 'top', sideOffset: 0 }"
       :ui="{ content: 'h-auto p-0' }"
@@ -352,19 +367,23 @@ function onKeydown(event: KeyboardEvent): void {
       </template>
     </UTooltip>
     <UPopover
-      v-if="activatable"
       :open="!!selectedCell"
       :reference="selected?.element"
       :content="{ side: 'top', sideOffset: 4 }"
       @update:open="onSelectedOpen"
     >
       <template #content>
-        <div v-if="selectedCell" class="grid gap-3 p-4" :data-testid="`${id}-popover`">
+        <div
+          v-if="selectedCell"
+          class="grid"
+          :class="activatable ? 'gap-3 p-4' : 'px-3 py-2'"
+          :data-testid="`${id}-popover`"
+        >
           <p class="m-0 flex justify-between gap-4 text-sm">
             <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
             <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>
           </p>
-          <div class="flex justify-end">
+          <div v-if="activatable" class="flex justify-end">
             <UButton
               :label="activateLabel"
               :data-testid="`${id}-popover-activate`"

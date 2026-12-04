@@ -382,7 +382,12 @@ async function unlinkRemoteIssue() {
       </span>
     </ColumnCell>
 
-    <ColumnCell :columns="columns" col="action" :narrow="{ col: [6, 7], row: 1 }">
+    <ColumnCell
+      :columns="columns"
+      col="action"
+      :narrow="{ col: [6, 7], row: 1 }"
+      class="flex justify-center"
+    >
       <!--
         A 32px round action: continue is a quiet neutral ghost icon that turns primary on hover and
         focus; the running group's stop is a solid primary button with the shell timer's animated

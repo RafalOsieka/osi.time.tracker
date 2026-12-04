@@ -1,26 +1,37 @@
 <script setup lang="ts">
 /**
- * A Monthly timesheet value that explains itself, underlined in its flag's look. A fine pointer
- * reads the reason in a tooltip on hover or keyboard focus; under a coarse pointer a tap anywhere
- * in the value's cell (the host `td` is positioned) opens it in a small popover anchored to the
- * value, closed by a tap outside.
+ * A Monthly timesheet value that explains itself, underlined in its flag's look: a table value, or
+ * a legend sample that explains like the values it stands for. A fine pointer reads the reason in
+ * a tooltip on hover or keyboard focus; under a coarse pointer a tap opens it in a small popover
+ * anchored to the value, closed by a tap outside.
  */
-const { text, reason, lookClass, testid } = defineProps<{
+const {
+  text,
+  reason,
+  lookClass,
+  testid,
+  fillCell = true,
+} = defineProps<{
   text: string;
   reason: string;
-  /** The underline look: the amber or the neutral flag. */
+  /** The underline look (the amber or the neutral flag), its size and offset. */
   lookClass: string;
   testid: string;
+  /**
+   * The tap target fills the value's cell (the host `td` is positioned); otherwise it is the
+   * value's own 44px target.
+   */
+  fillCell?: boolean;
 }>();
 
 const coarse = useCoarsePointer();
 const open = ref(false);
 
-/** Under a coarse pointer the value's hit area covers its whole cell. */
-const valueClass = computed(
-  () =>
-    `rounded-sm underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary pointer-coarse:after:absolute pointer-coarse:after:inset-0 ${lookClass}`,
-);
+const valueClass = computed(() => [
+  'rounded-sm focus-visible:outline-2 focus-visible:outline-primary',
+  fillCell ? 'pointer-coarse:after:absolute pointer-coarse:after:inset-0' : 'touch-target',
+  lookClass,
+]);
 </script>
 
 <template>
