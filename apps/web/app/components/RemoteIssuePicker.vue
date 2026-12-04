@@ -234,9 +234,28 @@ const PRESSED_FILL_SPREAD_PX = 6;
  * so the gap reads from the pressed trigger, not from the row.
  */
 const sideOffset = shallowRef(POPOVER_GAP_PX);
+/**
+ * With `alignTo`, above its row (a coarse pointer): how far the popover's end edge goes past the
+ * `alignTo` cell's, out to the page content's end edge (the list card's), so it covers the page
+ * header's action whole instead of cutting across it. Zero below the row.
+ */
+const alignOffset = shallowRef(0);
 
 function measureSideOffset() {
   const row = alignTo?.closest('[role="row"]');
+  alignOffset.value = 0;
+  if (alignTo && side.value === 'top') {
+    // The page content ends where the list card does.
+    const page = alignTo.closest('[data-testid="timer-view-page"]');
+    // `alignOffset` on an end-aligned popover counts towards the start, so a shift towards the
+    // page's end edge is negative.
+    if (page) {
+      alignOffset.value = Math.min(
+        0,
+        alignTo.getBoundingClientRect().right - page.getBoundingClientRect().right,
+      );
+    }
+  }
   if (!alignTo || !row) {
     sideOffset.value = POPOVER_GAP_PX;
     return;
@@ -442,6 +461,7 @@ onBeforeUnmount(() => {
         side,
         align: alignTo ? 'end' : 'start',
         sideOffset,
+        alignOffset,
         collisionPadding: 16,
         onOpenAutoFocus: focusQueryInput,
       }"

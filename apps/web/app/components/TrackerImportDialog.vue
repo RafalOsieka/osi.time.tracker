@@ -317,6 +317,7 @@ function closeDialog() {
                 color: 'neutral',
                 variant: 'outline',
                 size: 'md',
+                class: TOUCH_PILL_CLASS,
               },
             ]"
             data-testid="tracker-import-unscoped-help"

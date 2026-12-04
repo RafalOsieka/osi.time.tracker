@@ -13,3 +13,12 @@ export function drawerFooterOverlayOffset(trigger: HTMLElement): number {
   const inset = trigger.getBoundingClientRect().top - footer.getBoundingClientRect().top;
   return Math.max(0, inset) + SIDEBAR_FOOTER_OVERLAY_GAP_PX;
 }
+
+/**
+ * The surface of an overlay opened from the drawer, in dark only: the drawer is itself on the
+ * elevated layer there, so its menu and popover take the next step up (`accented`) and stay apart
+ * from it by more than their outline. Their edge and dividers (the floating surface draws them in
+ * the accented tone) move one step up too, to the accented border, so they still show.
+ */
+export const DRAWER_OVERLAY_DARK_CLASS =
+  'dark:bg-accented dark:[--ui-border:var(--ui-border-accented)]';

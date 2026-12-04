@@ -47,13 +47,29 @@ const coarse = useCoarsePointer();
  * the footer's divider (`drawerFooterOverlayOffset`), measured on open.
  */
 const sideOffset = shallowRef(SIDEBAR_FOOTER_OVERLAY_GAP_PX);
+/** Whether the open menu comes from the drawer, which in dark is itself on the elevated layer. */
+const inDrawer = shallowRef(false);
 watch(menuOpen, (open) => {
   const element = trigger.value?.$el;
   if (!open || !element) return;
-  const inDrawer = !element.closest('[data-testid="app-sidebar"]');
+  inDrawer.value = !element.closest('[data-testid="app-sidebar"]');
   sideOffset.value =
-    inDrawer && coarse.value ? drawerFooterOverlayOffset(element) : SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+    inDrawer.value && coarse.value
+      ? drawerFooterOverlayOffset(element)
+      : SIDEBAR_FOOTER_OVERLAY_GAP_PX;
 });
+/**
+ * From the drawer, in dark, the menu takes one step above the drawer's surface (`accented`), its
+ * highlighted item a lighter wash over that, so the menu does not melt into the drawer. The desktop
+ * sidebar's menu keeps the default surface.
+ */
+const menuUi = computed(() => ({
+  content: [
+    'min-w-[max(12rem,var(--reka-dropdown-menu-trigger-width))]',
+    inDrawer.value && DRAWER_OVERLAY_DARK_CLASS,
+  ],
+  item: inDrawer.value ? 'dark:data-highlighted:before:bg-inverted/10' : undefined,
+}));
 
 async function onLogout() {
   pending.value = true;
@@ -134,7 +150,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
       v-model:open="menuOpen"
       :items="menuItems"
       :content="{ side: 'top', align: 'start', sideOffset }"
-      :ui="{ content: 'min-w-[max(12rem,var(--reka-dropdown-menu-trigger-width))]' }"
+      :ui="menuUi"
       data-testid="app-user-footer-menu"
     >
       <template #theme-trailing>

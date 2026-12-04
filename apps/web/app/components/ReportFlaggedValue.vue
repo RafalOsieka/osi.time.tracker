@@ -3,7 +3,7 @@
  * A Monthly timesheet value that explains itself, underlined in its flag's look: a table value, or
  * a legend sample that explains like the values it stands for. A fine pointer reads the reason in
  * a tooltip on hover or keyboard focus; under a coarse pointer a tap opens a tap popover under the
- * value, titled with its flag and the reason under the title, closed by a tap outside, and the open
+ * value, start-aligned with it (so it runs into the tracker columns and leaves the Date column's labels readable), titled with its flag and the reason under the title, closed by a tap outside, and the open
  * value sits on the touch pressed fill with the field corner.
  */
 const {
@@ -15,7 +15,7 @@ const {
   fillCell = true,
 } = defineProps<{
   text: string;
-  /** The flag's name, the tap popover's title ("Direct time"); the tooltip shows only the reason. */
+  /** The flag's name, the tap popover's title ("Direct"); the tooltip shows only the reason. */
   title: string;
   reason: string;
   /** The underline look (the amber or the neutral flag), its size and offset. */
@@ -42,6 +42,7 @@ const OPEN_CLASS =
 const OPEN_FILL_SPREAD_PX = 6;
 const popoverContent = {
   side: 'bottom',
+  align: 'start',
   ...TAP_POPOVER_CONTENT,
   sideOffset: TAP_POPOVER_CONTENT.sideOffset + OPEN_FILL_SPREAD_PX,
 } as const;

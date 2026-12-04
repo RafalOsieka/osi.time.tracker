@@ -167,11 +167,14 @@ function activate(index: number | null): void {
  * one, whose bottom rows sit on the card's lower edge.
  */
 const CARD_INSET_PX = 16;
+/** How far the selected cell's outline reaches past the cell, so the popover keeps 8px from it. */
+const SELECTED_OUTLINE_PX = 3;
 type TapSide = 'bottom' | 'left' | 'right';
 function tapPopoverContent(side: TapSide) {
   return {
     ...TAP_POPOVER_CONTENT,
     side,
+    sideOffset: TAP_POPOVER_CONTENT.sideOffset + SELECTED_OUTLINE_PX,
     collisionPadding: {
       left: TAP_POPOVER_CONTENT.collisionPadding.left + CARD_INSET_PX,
       right: TAP_POPOVER_CONTENT.collisionPadding.right + CARD_INSET_PX,

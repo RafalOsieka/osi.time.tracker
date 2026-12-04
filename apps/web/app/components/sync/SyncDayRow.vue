@@ -600,10 +600,14 @@ function onEditToSend() {
               size="xs"
               trailing-icon="i-lucide-chevron-down"
               class="h-8 w-full max-w-full justify-between text-sm font-normal"
-              :class="[ACTIVITY_FIELD, selectedActivityName ? 'text-default' : 'text-dimmed']"
+              :class="[
+                ACTIVITY_FIELD,
+                selectedActivityName ? 'text-default' : 'text-dimmed',
+                activityOpen && 'pointer-coarse:text-default',
+              ]"
               :ui="{
                 label: 'truncate',
-                trailingIcon: `size-3.5 text-dimmed transition-transform ${activityOpen ? 'rotate-180' : ''}`,
+                trailingIcon: `size-3.5 text-dimmed transition-transform ${activityOpen ? 'rotate-180 pointer-coarse:text-default' : ''}`,
               }"
               :label="activityDisplayValue"
               :aria-label="t('remoteSync.activityLabel')"

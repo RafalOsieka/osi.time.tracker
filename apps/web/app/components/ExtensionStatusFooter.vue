@@ -53,9 +53,14 @@ const content = computed(() =>
     ? ({ side: 'top', align: 'start', sideOffset: sideOffset.value } as const)
     : ({ side: 'right', align: 'end', sideOffset: sideOffset.value } as const),
 );
-/** The hover card's trigger width (the popover runs in hover mode): the footer's controls'. */
+/**
+ * The hover card's trigger width (the popover runs in hover mode): the footer's controls'. From the
+ * drawer it also steps up a layer in dark (`DRAWER_OVERLAY_DARK_CLASS`).
+ */
 const popoverUi = computed(() => ({
-  content: inDrawer.value ? 'w-(--reka-hover-card-trigger-width) p-4' : 'w-100 p-4',
+  content: inDrawer.value
+    ? `w-(--reka-hover-card-trigger-width) p-4 ${DRAWER_OVERLAY_DARK_CLASS}`
+    : 'w-100 p-4',
 }));
 const orderedTrackers = computed(() => orderReadinessTrackers(snapshot.value.trackers));
 
