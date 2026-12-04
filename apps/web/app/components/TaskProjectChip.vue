@@ -9,17 +9,11 @@ const {
   name,
   testid,
   plain = false,
-  ownLine = false,
 } = defineProps<{
   name: string;
   /** Prefix for the test ids: `${testid}-chip` and `${testid}-chip-remove`. */
   testid: string;
   plain?: boolean;
-  /**
-   * A `plain` chip on a line of its own below `sm` (the phone's two-line timer): no " · " before
-   * it, the name as wide as the line allows, and the remove control right after the name.
-   */
-  ownLine?: boolean;
 }>();
 
 const emit = defineEmits<{ remove: [] }>();
@@ -31,12 +25,9 @@ const { t } = useI18n();
   <span
     v-if="plain"
     class="group/chip flex min-w-0 items-center text-sm text-muted before:me-1.5 before:content-['·'_/_'']"
-    :class="ownLine && 'max-sm:before:hidden'"
     :data-testid="`${testid}-chip`"
   >
-    <span class="max-w-48 min-w-0 truncate" :class="ownLine && 'max-sm:max-w-none'">
-      {{ name }}
-    </span>
+    <span class="max-w-48 min-w-0 truncate">{{ name }}</span>
     <UButton
       square
       color="neutral"
@@ -44,7 +35,6 @@ const { t } = useI18n();
       size="xs"
       icon="i-lucide-x"
       class="ms-0 w-0 shrink-0 overflow-hidden p-0 text-muted opacity-0 group-hover/chip:ms-1 group-hover/chip:w-3.5 group-hover/chip:opacity-100 hover:text-highlighted focus-visible:ms-1 focus-visible:w-3.5 focus-visible:opacity-100 pointer-coarse:ms-2 pointer-coarse:size-11 pointer-coarse:justify-center pointer-coarse:overflow-visible pointer-coarse:opacity-100"
-      :class="ownLine && 'max-sm:pointer-coarse:ms-0'"
       :aria-label="t('timer.mention.removeProject', { project: name })"
       :data-testid="`${testid}-chip-remove`"
       @click="emit('remove')"

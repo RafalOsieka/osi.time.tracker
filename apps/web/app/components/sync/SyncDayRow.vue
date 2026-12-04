@@ -133,7 +133,7 @@ const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
  * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
  * end, its content centred, so the chevron, the state and the Export comment, a field or plain
  * text, centre on the "Link issue" pill or the comment field beside them. The narrow layout drops
- * it.
+ * it (`LINE_ONE_LANE`), except on the Export comment's line.
  */
 const LINE_ONE_MEDIUM =
   '@max-[52rem]/list:flex @max-[52rem]/list:min-h-8 @max-[52rem]/list:items-center @max-[52rem]/list:self-end @max-[52rem]/list:pointer-coarse:min-h-11';
@@ -426,10 +426,11 @@ function onEditToSend() {
       :columns="columns"
       col="title"
       :narrow="SYNC_NARROW.title"
-      :class="[LINE_ONE_LANE, '@max-[40rem]/list:-me-2']"
+      :class="[LINE_ONE_MEDIUM, '@max-[40rem]/list:-me-2']"
     >
       <!-- On a phone the Export comment ends on the Export duration field's edge, which hangs 8px
-           past the column. -->
+           past the column, and keeps the field's lane when it is read-only text, so every row's
+           first line sits at one height. -->
       <InlineEditText
         v-if="showEditors"
         :model-value="comment"

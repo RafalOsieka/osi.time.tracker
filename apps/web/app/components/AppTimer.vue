@@ -35,12 +35,6 @@ const START_EDITOR_GAP_PX = 8;
 const startEditorOffset = shallowRef(START_EDITOR_GAP_PX);
 
 const isRunning = computed(() => running.value !== null);
-/**
- * Below `sm` a running timer with a Project takes two lines: the Task and elapsed time, then the
- * Project with its remove control, Stop centred on both. From `sm` (and idle, or without a
- * Project) the pill is one line.
- */
-const twoLine = computed(() => isRunning.value && chipProject.value !== null);
 const isLoading = computed(() => loading.value);
 
 /** The running entry's title while a timer runs, the draft otherwise. */
@@ -236,33 +230,19 @@ async function onSaveStartedAt() {
 <template>
   <div
     ref="timerPill"
-    class="w-full min-w-0 items-center gap-2.5 bg-default ps-4 ring ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
-    :class="[
-      isRunning ? 'ring-default' : 'ring-accented',
-      twoLine
-        ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-3xl max-sm:pt-1 max-sm:pb-1.5 max-sm:pe-4 sm:flex sm:h-10 sm:rounded-full sm:pe-1 sm:pointer-coarse:h-12 sm:pointer-coarse:pe-0.5'
-        : 'flex h-10 rounded-full pe-1 pointer-coarse:h-12 pointer-coarse:pe-0.5',
-    ]"
+    class="flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full bg-default ps-4 pe-1 ring pointer-coarse:h-12 pointer-coarse:pe-0.5 ring-inset transition-colors focus-within:ring-2 focus-within:ring-primary"
+    :class="isRunning ? 'ring-default' : 'ring-accented'"
     data-testid="app-timer"
   >
     <!--
       One pill frames the whole timer, its round start or stop nested in the right cap. Idle: a
       field with the 3:1 outline. Running: calm, the card surface with a hairline edge, emerald only
       on the dot and Stop; the Task in medium weight, its Project as muted text after a " · ", the
-      elapsed time in the highlighted text colour. On a phone, with a Project, it takes two lines
-      whose 44px bands meet, 4px inside the hairline at the top and 6px at the bottom: line 1 the
-      dot and the Task, to the pill's inner end, its text low in its band, so the two lines read as
-      one block; line 2, from the dot's edge, the Project and its remove control, the elapsed time,
-      then Stop filling the band, as far in from the pill's end as the dot from its start, the
-      line's text centred on Stop.
+      elapsed time in the highlighted text colour. On a phone the Project shows only while the field
+      has the focus, so at rest the pill is the dot, the Task, the elapsed time and Stop.
     -->
-    <span
-      v-if="isRunning"
-      class="size-2 shrink-0 rounded-full bg-primary"
-      :class="twoLine && 'max-sm:col-start-1 max-sm:row-start-1 max-sm:mb-3 max-sm:self-end'"
-      aria-hidden="true"
-    />
-    <div class="flex min-w-0 flex-1 self-stretch" :class="twoLine && 'max-sm:contents'">
+    <span v-if="isRunning" class="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+    <div class="flex min-w-0 flex-1 self-stretch">
       <TaskTitleInput
         ref="titleInput"
         v-model:text="inputText"
@@ -273,7 +253,6 @@ async function onSaveStartedAt() {
         :aria-label="t('timer.titleLabel')"
         bare
         :strong="isRunning"
-        :stacked="isRunning"
         chip-testid="timer-project"
         data-testid="timer-title-input"
         @pick-project="onPickProject"
@@ -304,10 +283,8 @@ async function onSaveStartedAt() {
       <UButton
         color="neutral"
         variant="link"
-        class="h-7 min-w-[5.5rem] justify-center rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
+        class="h-7 min-w-[5.5rem] justify-center max-sm:min-w-0 max-sm:px-1 rounded-md text-sm font-semibold tabular-nums disabled:opacity-100"
         :class="[
-          twoLine &&
-            'max-sm:col-start-3 max-sm:row-start-2 max-sm:h-11 max-sm:min-w-0 max-sm:justify-self-end max-sm:px-0 max-sm:py-0',
           isRunning
             ? 'text-highlighted hover:text-highlighted active:text-highlighted'
             : 'text-dimmed disabled:text-dimmed',
@@ -417,8 +394,7 @@ async function onSaveStartedAt() {
       A 32px round solid primary control, the Timer view's running-row Stop, in the 40px pill: the
       same 4px inset from its top, bottom and right edges, running (stop) or idle (play). Under a
       coarse pointer it is 44px (the theme's touch size, as on the running row) in a 48px pill,
-      2px in; on a phone's two-line pill it ends line 2, 16px from the pill's end. Stopping is not
-      destructive, so it is never red.
+      2px in. Stopping is not destructive, so it is never red.
     -->
     <UTooltip :text="isRunning ? t('timer.stop') : t('timer.start')" :content="{ side: 'top' }">
       <UButton
@@ -426,7 +402,6 @@ async function onSaveStartedAt() {
         size="md"
         variant="solid"
         class="size-8 justify-center rounded-full"
-        :class="twoLine && 'max-sm:col-start-4 max-sm:row-start-2'"
         :ui="{ leadingIcon: 'size-4' }"
         :icon="isRunning ? undefined : 'i-lucide-play'"
         :aria-label="isRunning ? t('timer.stop') : t('timer.start')"

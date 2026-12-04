@@ -28,7 +28,6 @@ const {
   bare = false,
   chipTestid,
   strong = false,
-  stacked = false,
 } = defineProps<{
   /** Load the mention project list on mount instead of on first focus. */
   eager?: boolean;
@@ -43,11 +42,6 @@ const {
   chipTestid: string;
   /** The bare field's text in medium weight, its sizing copy too (the top bar's running Task). */
   strong?: boolean;
-  /**
-   * Below `sm`, a bare field with a Project lays its parts out on the caller's grid (the top bar's
-   * two-line pill): the text across line 1, the Project under it on line 2, no separator.
-   */
-  stacked?: boolean;
 }>();
 
 /**
@@ -243,9 +237,6 @@ function removeChip() {
   emit('removeProject');
 }
 
-/** The bare field's parts sit on the caller's two-line grid below `sm` (`stacked`). */
-const onTwoLines = computed(() => bare && stacked && !!project.value);
-
 /**
  * The bare field's padding matches its sizing copy (`ps-2.5 pe-1`, no room for the hidden chevron),
  * and the copy repeats the input's type size (16px, 14px from `md`), so the chip lands 8px after
@@ -254,10 +245,22 @@ const onTwoLines = computed(() => bare && stacked && !!project.value);
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  // On two lines the text runs to the field's end, the pill's inner end, low in its 44px band.
-  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''} ${onTwoLines.value ? 'max-sm:pe-0 max-sm:pt-3 max-sm:pb-0' : ''}`,
+  base: `w-full pe-1 text-ellipsis ${strong ? 'font-medium' : ''}`,
   content: 'min-w-80',
 }));
+
+/**
+ * Whether the focus is in the field or its chip: below `sm` the top bar's Project chip shows only
+ * then (while the Task is edited or an "@" mention picks a Project), so at rest the phone's pill is
+ * the Task alone.
+ */
+const root = useTemplateRef<HTMLElement>('root');
+const focusWithin = shallowRef(false);
+
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget;
+  focusWithin.value = next instanceof Node && !!root.value?.contains(next);
+}
 
 /** The free space after a bare field's text and chip still belongs to the field. */
 function focusInput() {
@@ -312,13 +315,15 @@ defineExpose({ resolveCommit, openProjectList });
     so the chip is ordinary flow content: no widths to guess or measure, nothing shifts.
   -->
   <div
+    ref="root"
     class="flex min-w-0 flex-1 items-center self-stretch"
-    :class="[
+    :class="
       project &&
-        !bare &&
-        'rounded-md bg-default ring ring-inset ring-accented focus-within:ring-2 focus-within:ring-primary',
-      onTwoLines && 'max-sm:contents',
-    ]"
+      !bare &&
+      'rounded-md bg-default ring ring-inset ring-accented focus-within:ring-2 focus-within:ring-primary'
+    "
+    @focusin="focusWithin = true"
+    @focusout="onFocusOut"
   >
     <TaskProjectChip
       v-if="project && !bare"
@@ -332,12 +337,7 @@ defineExpose({ resolveCommit, openProjectList });
       copy of the text sizes the shared grid cell, shrinking when space runs out), so the chip
       sits right after the title, and the free space after both still focuses the field.
     -->
-    <div
-      :class="[
-        bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents',
-        onTwoLines && 'max-sm:col-[2/5] max-sm:row-start-1 max-sm:grid-cols-[minmax(0,1fr)]',
-      ]"
-    >
+    <div :class="bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents'">
       <span
         v-if="bare"
         class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 text-base/5 whitespace-pre md:text-sm/5"
@@ -371,24 +371,20 @@ defineExpose({ resolveCommit, openProjectList });
         @click="syncCaret"
       />
     </div>
-    <!-- When the bar is short of room the Project truncates before the Task does. On two lines
-         it starts on the dot's edge, the elapsed time and Stop after it. -->
+    <!-- When the bar is short of room the Project truncates before the Task does. On a phone it
+         shows only while the focus is in the field (`focusWithin`). -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
-      :class="
-        onTwoLines && 'max-sm:col-[1/3] max-sm:row-start-2 max-sm:ms-0 max-sm:justify-self-stretch'
-      "
+      :class="!focusWithin && 'max-sm:hidden'"
       plain
-      :own-line="onTwoLines"
       :name="project.name"
       :testid="chipTestid"
       @remove="removeChip"
     />
     <div
       v-if="bare"
-      class="min-w-4 flex-1 self-stretch cursor-text"
-      :class="onTwoLines && 'max-sm:hidden'"
+      class="min-w-4 flex-1 self-stretch cursor-text max-sm:min-w-0"
       aria-hidden="true"
       @click="focusInput"
     />

@@ -99,13 +99,13 @@ const tableStyle = computed(() => ({
     -->
     <!-- The medium tracks and text start outrank the inline desktop ones, hence `!`. Its rows
          carry an 8px inset of their own there, so 8px more closes the card 16px under the last,
-         as on its sides. -->
+         as on its sides; in the narrow layout a last row takes the 16px itself. -->
     <div
       role="table"
       class="grid gap-x-3 *:last:border-b-0 @max-[40rem]/list:block"
       :class="
         hasMedium &&
-        '@max-[52rem]/list:grid-cols-(--medium-cols)! @max-[52rem]/list:[--text-start:var(--medium-text-start)]! @max-[52rem]/list:pb-2 @max-[40rem]/list:pb-0'
+        '@max-[52rem]/list:grid-cols-(--medium-cols)! @max-[52rem]/list:[--text-start:var(--medium-text-start)]! @max-[52rem]/list:pb-2 @max-[40rem]/list:pb-0 @max-[40rem]/list:[&>[role=row]:last-child]:pb-4'
       "
       :style="tableStyle"
     >

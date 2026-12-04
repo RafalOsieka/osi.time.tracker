@@ -623,48 +623,30 @@ describe('AppTimer', () => {
   });
 
   describe('on a phone', () => {
-    it('gives the Task all of line 1 and puts the Project, elapsed time and Stop on line 2', async () => {
+    it('shows the running Project only while the field has the focus', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
 
-      const pill = wrapper.get('[data-testid="app-timer"]');
-      // The two 44px bands meet; Stop is as far in from the end as the dot from the start.
-      expect(pill.classes()).toEqual(
-        expect.arrayContaining([
-          'max-sm:grid',
-          'max-sm:gap-y-0',
-          'max-sm:pe-4',
-          'max-sm:rounded-3xl',
-          'sm:flex',
-        ]),
+      // The tablet's one-band pill at every width.
+      expect(wrapper.get('[data-testid="app-timer"]').classes()).toEqual(
+        expect.arrayContaining(['flex', 'h-10', 'rounded-full', 'pointer-coarse:h-12']),
       );
-      expect(wrapper.get('[data-testid="timer-toggle-button"]').classes()).toEqual(
-        expect.arrayContaining(['max-sm:col-start-4', 'max-sm:row-start-2']),
-      );
-      // The elapsed time hugs its figures, 8px before Stop, in a 44px band.
-      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toEqual(
-        expect.arrayContaining([
-          'max-sm:row-start-2',
-          'max-sm:col-start-3',
-          'max-sm:h-11',
-          'max-sm:justify-self-end',
-        ]),
-      );
-      const chip = wrapper.get('[data-testid="timer-project-chip"]');
-      // Line 2 starts on the dot's edge, and replaces the " · " before the Project.
-      expect(chip.classes()).toEqual(
-        expect.arrayContaining(['max-sm:col-[1/3]', 'max-sm:row-start-2', 'max-sm:before:hidden']),
-      );
-    });
+      const chip = () => wrapper.get('[data-testid="timer-project-chip"]');
+      // At rest the chip is left out below `sm` only; from `sm` it shows as before.
+      expect(chip().classes()).toContain('max-sm:hidden');
+      expect(
+        chip()
+          .classes()
+          .some((name) => name.startsWith('sm:')),
+      ).toBe(false);
 
-    it('keeps one line while idle and while running without a Project', async () => {
-      const idle = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
-      expect(idle.get('[data-testid="app-timer"]').classes()).not.toContain('max-sm:grid');
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      await input.trigger('focusin');
+      expect(chip().classes()).not.toContain('max-sm:hidden');
+      expect(chip().text()).toContain('Helios');
 
-      runningState.value = runningEntry('My Task');
-      const running = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
-      expect(running.get('[data-testid="app-timer"]').classes()).not.toContain('max-sm:grid');
-      expect(running.find('[data-testid="timer-project-chip"]').exists()).toBe(false);
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(chip().classes()).toContain('max-sm:hidden');
     });
   });
 
