@@ -144,7 +144,7 @@
     },
     "weekdayHours": {
       "heading": "Rytm dnia",
-      "hint": "Średni czas w każdej godzinie z ostatnich {weeks} tygodni, bez dnia dzisiejszego.",
+      "hint": "Średni czas w każdej godzinie z ostatnich {weeks} tygodni, do wczoraj.",
       "caption": "Średni czas według dnia tygodnia i godziny",
       "cell": "{weekday}, {from}–{to}",
       "levelUpTo": "Do {minutes} min"
@@ -205,7 +205,7 @@
     "changesNote": "Zmiany zapisują się automatycznie.",
     "email": "E-mail",
     "timezone": "Strefa czasowa",
-    "timezoneHelp": "Ta strefa wyznacza godziny i początek dnia na każdym urządzeniu.",
+    "timezoneHelp": "Wyznacza godziny i początek dnia na każdym urządzeniu.",
     "language": "Język",
     "languageHint": "Dotyczy tylko tej przeglądarki.",
     "saveError": "Nie udało się zapisać profilu."
@@ -267,7 +267,7 @@
   },
   "trackerImport": {
     "dialogTitle": "Import historii z {name}",
-    "description": "Zaimportujesz zdalne wpisy z trackera,\npoza tymi, które już masz.",
+    "description": "Zaimportujesz zdalne wpisy z trackera,\nbez tych z poprzednich importów.",
     "stepRangeTitle": "Okres",
     "stepMappingTitle": "Przypisanie",
     "stepPreviewTitle": "Podgląd",
@@ -329,7 +329,7 @@
     "nameLabel": "Nazwa",
     "trackerLabel": "Tracker",
     "trackerNone": "Projekt lokalny",
-    "trackerHelpLocal": "Wybierz tracker, aby łączyć zadania ze zgłoszeniami i eksportować czas.",
+    "trackerHelpLocal": "Wybierz tracker, aby eksportować czas i łączyć zadania ze zgłoszeniami.",
     "trackerHelpConnected": "Zadania łączysz ze zgłoszeniami tego trackera i eksportujesz do niego czas.",
     "remoteProjectLabel": "Zakres projektu",
     "remoteProjectPlaceholder": "Cały tracker",
@@ -555,7 +555,7 @@
     "remoteLogsError": "Nie udało się wczytać zdalnych wpisów.",
     "remoteLogsRetry": "Ponów wczytywanie zdalnych wpisów",
     "trackersNoAnswer": "{trackers} nie odpowiada | {trackers} nie odpowiadają | {trackers} nie odpowiadają",
-    "trackersNoAnswerHelp": "Eksport jest teraz niedostępny.\nWpisy czasu pozostają bez zmian.",
+    "trackersNoAnswerHelp": "Eksport jest chwilowo niedostępny.\nWpisy czasu pozostają bez zmian.",
     "trackersNoAnswerLogsHelp": "Nie udało się wczytać ich zdalnych wpisów.\nWpisy czasu pozostają bez zmian.",
     "remoteLogItem": "{duration} · czynność {activity} · zdalny wpis {id}",
     "remoteLogComment": "{comment}",
