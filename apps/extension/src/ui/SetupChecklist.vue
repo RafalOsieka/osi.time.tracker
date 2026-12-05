@@ -81,12 +81,16 @@ const steps = computed(() => {
   }[];
 });
 
-/** The OSI-side note split around the setting's label, so the label can stand out. */
-const directNote = computed(() => {
+/**
+ * The OSI-side note split around the setting's label, so the label can stand out. Once the tracker
+ * step is current the note follows its action, so it says "then".
+ */
+function directNote(state: StepState): { before: string; label: string; after: string } {
   const marker = '\u0000';
-  const [before = '', after = ''] = t.value('app.checklistDirect', { label: marker }).split(marker);
+  const key = state === 'current' ? 'app.checklistDirectCurrent' : 'app.checklistDirect';
+  const [before = '', after = ''] = t.value(key, { label: marker }).split(marker);
   return { before, label: t.value('app.checklistDirectSetting'), after };
-});
+}
 
 /** Every marker is one outlined ring: emerald while current, stone otherwise. */
 const markers = {
@@ -224,12 +228,12 @@ const stateKeys = {
               data-testid="checklist-direct"
               data-state="info"
             >
-              <span v-text="directNote.before" />
+              <span v-text="directNote(step.state).before" />
               <span
                 :class="{ 'text-highlighted': step.state === 'current' }"
-                v-text="directNote.label"
+                v-text="directNote(step.state).label"
               />
-              <span v-text="directNote.after" />
+              <span v-text="directNote(step.state).after" />
             </p>
           </div>
         </li>

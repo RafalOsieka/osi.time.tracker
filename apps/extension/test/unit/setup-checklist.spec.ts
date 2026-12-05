@@ -35,6 +35,10 @@ describe('setup checklist', () => {
     expect(html).toContain('data-testid="checklist-action-website"');
     expect(html).not.toContain('data-testid="checklist-action-tracker"');
     expect(html).toContain('connects OSI to your trackers through this browser');
+    // While the tracker step waits, its OSI note says what to do, not when.
+    expect(html.replaceAll('\u00a0', ' ')).toMatch(
+      /data-testid="checklist-direct"[^>]*>\s*<span>In OSI: clear /,
+    );
   });
 
   it('moves to the tracker step once a website is approved', async () => {
@@ -50,6 +54,8 @@ describe('setup checklist', () => {
     expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
     // What to do in OSI is the tracker step's second line, not a note of its own.
     expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
+    // The current step's note follows its action, so it says when.
+    expect(html.replaceAll('\u00a0', ' ')).toContain('<span>Potem w OSI odznacz </span>');
     // The current step's note sets its quoted label apart.
     expect(html.replaceAll('\u00a0', ' ')).toContain(
       '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',

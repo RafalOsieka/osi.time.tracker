@@ -222,7 +222,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
-      class="rounded-xl"
+      class="-mt-2 rounded-xl"
       icon="i-lucide-circle-alert"
       :title="t(errorTitleKey(errorKey))"
     >
@@ -248,7 +248,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
-      class="rounded-xl"
+      class="-mt-2 rounded-xl"
       icon="i-lucide-languages"
       :description="t(localeErrorKey)"
     />
@@ -260,7 +260,7 @@ onMounted(async () => {
         data-testid="missing-access"
         color="warning"
         variant="subtle"
-        class="rounded-xl"
+        class="-mt-2 rounded-xl"
         icon="i-lucide-shield-alert"
         :title="accessAlert.title"
       >
