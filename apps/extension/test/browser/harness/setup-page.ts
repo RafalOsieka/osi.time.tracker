@@ -15,12 +15,13 @@ export async function waitUntilIdle(page: Page): Promise<void> {
 
 /**
  * Shows the setup page's website or tracker form. Each is open while its list is empty and folds
- * behind its "Add" button once something is listed.
+ * behind its add pill once something is listed; the pill stays while the form is open, and a
+ * second click would fold it again.
  */
 export async function openAddForm(page: Page, form: 'website' | 'destination'): Promise<void> {
   const field = page.getByTestId(form === 'website' ? 'website-origin' : 'destination-url');
   const opener = page.getByTestId(`new-${form}`);
   await field.or(opener).first().waitFor({ timeout: 15_000 });
-  if (await opener.isVisible()) await opener.click();
+  if (!(await field.isVisible()) && (await opener.isVisible())) await opener.click();
   await field.waitFor();
 }

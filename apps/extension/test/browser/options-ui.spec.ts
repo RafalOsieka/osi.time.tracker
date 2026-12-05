@@ -278,7 +278,7 @@ describeChromium('extension options UI', () => {
     expect(await popup.getByTestId('saved-trackers').count()).toBe(0);
     await expect
       .poll(() => popup.getByTestId('popup-status').textContent())
-      .toMatch(/Do skonfigurowania/);
+      .toMatch(/Do\s+skonfigurowania/);
     await page.getByTestId('destination-url').fill('https://tracker.example.com/team');
     await page.getByTestId('add-destination').press('Enter');
     await expect.poll(() => page.locator('[data-testid^="revoke-destination-"]').count()).toBe(1);
@@ -306,7 +306,7 @@ describeChromium('extension options UI', () => {
     await revokeLocalhost.press('Enter');
     await expect
       .poll(() => page.getByRole('dialog').textContent())
-      .toMatch(/zatwierdzenie 1\s+trackera:[\s\S]*tracker\.example\.com\/team/);
+      .toMatch(/zatwierdzenie jej\s+trackera:[\s\S]*tracker\.example\.com\/team/);
     // Escape belongs to the dialog only once its focus trap has taken focus from the trigger.
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null))

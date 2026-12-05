@@ -41,10 +41,13 @@ export const nuxtUiOptions = {
         { color: 'warning', variant: 'outline', class: 'ring-warning dark:ring-warning/70' },
       ],
     },
-    // One alert recipe in both themes, as in the web app: a neutral surface and body, with the
-    // colour only on the edge and the icon. The icon sits on the title line, and the explanation
-    // fills its measure. A body that runs past one line keeps its action below it, and a message
-    // with a line break shows each part as its own short paragraph (see `AlertBody.vue`).
+    // The web app's alert recipe (`apps/web/app/app.config.ts`): a warning is a note that needs
+    // attention (`bg-attention` inside `ring-attention-edge`, `main.css`), the title highlighted
+    // and the icon in the warning colour; an error keeps a neutral surface and body, with the
+    // colour only on the edge and the icon. One on the canvas takes the card corner (`rounded-xl`)
+    // at its call site. The icon sits on the title line, and the explanation fills its measure. A
+    // body that runs past one line keeps its action below it, and a message with a line break
+    // shows each part as its own short paragraph (see `AlertBody.vue`).
     alert: {
       slots: { description: 'opacity-100 text-pretty' },
       variants: {
@@ -55,7 +58,7 @@ export const nuxtUiOptions = {
           color: 'warning',
           variant: ['soft', 'subtle'],
           class: {
-            root: 'bg-default text-default ring-amber-400/70 dark:bg-elevated dark:ring-amber-400/40',
+            root: 'bg-attention text-default ring ring-attention-edge ring-inset',
             title: 'text-highlighted',
             icon: 'text-warning',
           },
@@ -76,7 +79,6 @@ export const nuxtUiOptions = {
     textarea,
     popover,
     // Badges and count chips are fully rounded pills, so a status never looks like a button.
-    // Warning badges use the same amber ramp as warning alerts.
     badge: {
       variants: {
         size: {
@@ -87,13 +89,6 @@ export const nuxtUiOptions = {
           xl: { base: 'rounded-full px-3' },
         },
       },
-      compoundVariants: [
-        {
-          color: 'warning',
-          variant: 'soft',
-          class: 'bg-amber-50 text-amber-700 dark:bg-amber-400/12 dark:text-amber-300',
-        },
-      ],
     },
     tooltip,
     select,

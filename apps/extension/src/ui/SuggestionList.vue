@@ -11,10 +11,11 @@ import { suggestionId, type DestinationSuggestion } from '../suggestions/suggest
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
- * Trackers that approved websites asked the user to approve, as a titled section with
- * its count. The setup page approves them in place (the click runs the permission prompt); the
- * popup only dismisses or hands over to setup. A plain-HTTP tracker says so under its address,
- * and its approval is worded as a deliberate exception.
+ * Trackers that approved time tracker apps asked the user to approve, as a titled section. The
+ * setup page titles it on the canvas with its count (from two up) and approves them in place (the
+ * click runs the permission prompt), the reviewed one under a full-bleed selected wash; the popup
+ * only dismisses or hands over to setup. A plain-HTTP tracker says so under its address, and its
+ * approval is worded as a deliberate exception.
  */
 const {
   suggestions,
@@ -97,160 +98,158 @@ onMounted(() =>
 </script>
 
 <template>
-  <component
-    :is="mode === 'setup' ? UCard : 'section'"
+  <section
     v-if="suggestions.length"
     aria-labelledby="suggestions-title"
     data-testid="suggestions"
-    v-bind="mode === 'setup' ? { as: 'section', ui: { body: 'p-0 sm:p-0' } } : {}"
-    :class="mode === 'popup' ? 'flex flex-col gap-2' : ''"
+    class="flex flex-col"
+    :class="mode === 'popup' ? 'gap-2' : ''"
   >
-    <template v-if="mode === 'setup'" #header>
+    <template v-if="mode === 'setup'">
       <div class="flex items-center gap-2">
         <h2 id="suggestions-title" class="text-base font-semibold text-highlighted">
           {{ t('approvals.suggestionsTitle') }}
         </h2>
         <UBadge
-          color="primary"
+          v-if="suggestions.length > 1"
+          color="neutral"
           variant="soft"
           size="sm"
-          class="tabular-nums"
+          class="bg-accented text-toned tabular-nums"
           :label="String(suggestions.length)"
           data-testid="suggestions-count"
         />
       </div>
       <!-- One sentence names the asking website (in medium weight) when every item shares it. -->
-      <p
-        v-if="helpFrom"
-        class="mt-0.5 text-sm whitespace-pre-line text-muted"
-        data-testid="suggestions-website"
-      >
+      <p v-if="helpFrom" class="mt-1 text-sm text-muted" data-testid="suggestions-website">
         {{ helpFrom.before }}
         <span class="font-medium text-highlighted">{{ helpFrom.website }}</span>
         {{ helpFrom.after }}
       </p>
-      <p v-else class="mt-0.5 text-sm whitespace-pre-line text-muted">
+      <p v-else class="mt-1 text-sm text-muted">
         {{
           t(suggestions.length === 1 ? 'approvals.suggestionsHelpOne' : 'approvals.suggestionsHelp')
         }}
       </p>
     </template>
-    <!-- In the popup every section is a label above a list, as for the approved ones; the
-      header status badge already carries the count. -->
-    <div v-if="mode === 'popup'" class="flex flex-col px-1">
-      <h2 id="suggestions-title" class="text-xs font-medium text-muted">
+    <!-- In the popup every section is a heading above a list, as for the approved ones; the
+      header status already carries the count. -->
+    <div v-else class="flex flex-col">
+      <h2 id="suggestions-title" class="text-sm font-semibold text-highlighted">
         {{ t('approvals.suggestionsTitle') }}
       </h2>
-      <p v-if="commonWebsite" class="text-xs text-muted" data-testid="suggestions-website">
+      <p v-if="commonWebsite" class="text-caption text-muted" data-testid="suggestions-website">
         {{ t('approvals.suggestedByAll', { website: displayUrl(commonWebsite) }) }}
       </p>
     </div>
 
-    <!-- On the setup page the rows sit 8px inside the card, so the raised reviewed row keeps an
-      inset from the card edges instead of running flush into them. -->
-    <ul class="divide-y divide-default" :class="mode === 'popup' ? 'panel overflow-hidden' : 'p-2'">
-      <li
-        v-for="item in suggestions"
-        :key="suggestionId(item)"
-        class="flex gap-3"
-        :class="[
-          mode === 'popup' ? 'flex-col px-4 py-3' : 'flex-wrap items-center rounded-md px-4 py-3',
-          suggestionId(item) === highlightId ? 'bg-elevated' : '',
-        ]"
-        :data-highlighted="suggestionId(item) === highlightId || undefined"
-        :data-testid="`suggestion-${suggestionId(item)}`"
-      >
-        <div class="flex min-w-0 items-start gap-3" :class="mode === 'setup' ? 'flex-1' : ''">
-          <TrackerTypeMark :system-type="item.provider" :class="mode === 'popup' ? '' : 'mt-0.5'" />
-          <div
-            class="flex min-w-0 flex-col gap-0.5"
-            :class="mode === 'popup' ? 'text-caption' : 'text-sm'"
-          >
-            <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <span
-                class="min-w-0 truncate text-sm font-medium text-highlighted"
-                :class="mode === 'popup' ? 'leading-6' : ''"
-              >
+    <component
+      :is="mode === 'setup' ? UCard : 'div'"
+      v-bind="mode === 'setup' ? { ui: { body: 'p-0 sm:p-0' } } : {}"
+      :class="mode === 'setup' ? 'mt-2' : 'panel overflow-hidden'"
+    >
+      <ul class="divide-y divide-default">
+        <li
+          v-for="item in suggestions"
+          :key="suggestionId(item)"
+          class="flex"
+          :class="[
+            mode === 'popup'
+              ? 'flex-col gap-2 px-4 py-3'
+              : 'flex-wrap items-center gap-3 px-4 py-3 sm:px-6',
+            mode === 'setup' && suggestionId(item) === highlightId ? 'bg-selected' : '',
+          ]"
+          :data-highlighted="suggestionId(item) === highlightId || undefined"
+          :data-testid="`suggestion-${suggestionId(item)}`"
+        >
+          <div class="flex min-w-0 items-start gap-3" :class="mode === 'setup' ? 'flex-1' : ''">
+            <TrackerTypeMark :system-type="item.provider" />
+            <div
+              class="flex min-w-0 flex-col gap-0.5"
+              :class="mode === 'popup' ? 'text-caption' : 'text-sm'"
+            >
+              <span class="min-w-0 truncate text-sm font-medium text-highlighted">
                 {{ displayDestination(item) }}
                 <span class="sr-only">({{ t(`approvals.${item.provider}`) }})</span>
+                <!-- The reviewed row is marked by its wash; its name says so to a screen reader. -->
+                <span
+                  v-if="mode === 'setup' && suggestionId(item) === highlightId"
+                  class="sr-only"
+                  data-testid="suggestion-reviewed"
+                >
+                  ({{ t('approvals.reviewedTag') }})
+                </span>
               </span>
-              <!-- A soft slate pill like the other badges, one surface step above the raised row. -->
-              <UBadge
-                v-if="suggestionId(item) === highlightId"
-                color="neutral"
-                variant="soft"
-                size="sm"
-                class="shrink-0 bg-accented"
-                :label="t('approvals.reviewedTag')"
-                data-testid="suggestion-reviewed"
-              />
-            </span>
-            <span v-if="!commonWebsite" class="text-muted">
-              {{ t('approvals.suggestedBy', { website: displayUrl(item.websiteOrigin) }) }}
-            </span>
-            <p
-              v-if="mode === 'popup' && sendsCredentialsInClear(item)"
-              class="flex items-center gap-1.5 font-medium text-warning"
-              :data-testid="`http-suggestion-${suggestionId(item)}`"
-            >
-              <UIcon name="i-lucide-lock-open" class="size-3.5 shrink-0" />
-              {{ t('approvals.httpShort') }}
-            </p>
+              <span v-if="!commonWebsite" class="text-muted">
+                {{ t('approvals.suggestedBy', { website: displayUrl(item.websiteOrigin) }) }}
+              </span>
+              <p
+                v-if="mode === 'popup' && sendsCredentialsInClear(item)"
+                class="flex items-center gap-1.5 font-medium text-warning"
+                :data-testid="`http-suggestion-${suggestionId(item)}`"
+              >
+                <UIcon name="i-lucide-lock-open" class="size-3.5 shrink-0" />
+                {{ t('approvals.httpShort') }}
+              </p>
+            </div>
           </div>
-        </div>
-        <!-- Popup actions start at the text column, like every other popup action. -->
-        <div class="flex shrink-0 gap-2" :class="mode === 'popup' ? 'ps-9' : ''">
-          <UButton
-            v-if="mode === 'setup'"
-            :color="sendsCredentialsInClear(item) ? 'warning' : 'primary'"
-            :variant="sendsCredentialsInClear(item) ? 'outline' : 'solid'"
-            icon="i-lucide-check"
-            :disabled="disabled"
-            :label="approveLabel(item)"
-            :aria-label="`${approveLabel(item)} ${displayDestination(item)}`"
-            :data-testid="`approve-suggestion-${suggestionId(item)}`"
-            @click="emit('approve', suggestionId(item))"
-          />
-          <UButton
-            v-else
-            color="primary"
-            variant="soft"
-            trailing-icon="i-lucide-arrow-up-right"
-            :disabled="disabled"
-            :label="t('approvals.reviewSuggestion')"
-            :aria-label="`${t('approvals.reviewSuggestion')} ${displayDestination(item)}`"
-            :data-testid="`review-suggestion-${suggestionId(item)}`"
-            @click="emit('review', suggestionId(item))"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            :disabled="disabled"
-            :label="t('approvals.dismissSuggestion')"
-            :aria-label="`${t('approvals.dismissSuggestion')} ${displayDestination(item)}`"
-            :data-testid="`dismiss-suggestion-${suggestionId(item)}`"
-            @click="emit('dismiss', suggestionId(item))"
-          />
-        </div>
-        <!-- On the setup page the risk spans the row, under the address and its actions. -->
-        <p
-          v-if="mode === 'setup' && sendsCredentialsInClear(item)"
-          class="flex basis-full items-start gap-2 ps-9 text-sm text-toned"
-          :data-testid="`http-suggestion-${suggestionId(item)}`"
-        >
-          <UIcon
-            name="i-lucide-lock-open"
-            class="mt-0.5 size-4 shrink-0 text-warning"
-            aria-hidden="true"
-          />
-          <span>
-            <span class="font-medium text-warning">
-              {{ t('approvals.httpTitle') }}
+          <!-- Popup actions start at the text column, 8 px under the row's last line. -->
+          <div class="flex shrink-0 gap-2" :class="mode === 'popup' ? 'ps-10' : ''">
+            <UButton
+              v-if="mode === 'setup'"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :disabled="disabled"
+              :label="approveLabel(item)"
+              :aria-label="`${approveLabel(item)} ${displayDestination(item)}`"
+              :data-testid="`approve-suggestion-${suggestionId(item)}`"
+              @click="emit('approve', suggestionId(item))"
+            />
+            <UButton
+              v-else
+              color="neutral"
+              variant="soft"
+              size="sm"
+              class="text-default"
+              trailing-icon="i-lucide-arrow-up-right"
+              :disabled="disabled"
+              :label="t('approvals.reviewSuggestion')"
+              :aria-label="`${t('approvals.reviewSuggestion')} ${displayDestination(item)}`"
+              :data-testid="`review-suggestion-${suggestionId(item)}`"
+              @click="emit('review', suggestionId(item))"
+            />
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              :disabled="disabled"
+              :label="t('approvals.dismissSuggestion')"
+              :aria-label="`${t('approvals.dismissSuggestion')} ${displayDestination(item)}`"
+              :data-testid="`dismiss-suggestion-${suggestionId(item)}`"
+              @click="emit('dismiss', suggestionId(item))"
+            />
+          </div>
+          <!-- On the setup page the risk spans the row, under the address and its actions. -->
+          <p
+            v-if="mode === 'setup' && sendsCredentialsInClear(item)"
+            class="flex basis-full items-start gap-2 ps-10 text-sm text-toned"
+            :data-testid="`http-suggestion-${suggestionId(item)}`"
+          >
+            <UIcon
+              name="i-lucide-lock-open"
+              class="mt-0.5 size-4 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+            <span>
+              <span class="font-medium text-warning">
+                {{ t('approvals.httpTitle') }}
+              </span>
+              {{ t('approvals.httpWarning') }}
             </span>
-            {{ t('approvals.httpWarning') }}
-          </span>
-        </p>
-      </li>
-    </ul>
-  </component>
+          </p>
+        </li>
+      </ul>
+    </component>
+  </section>
 </template>

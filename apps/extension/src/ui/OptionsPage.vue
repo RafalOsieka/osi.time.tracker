@@ -173,7 +173,7 @@ onMounted(async () => {
 
 <template>
   <main
-    class="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-4 pb-12 text-sm text-default"
+    class="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-4 pb-12 text-sm text-default"
     :aria-busy="busy"
   >
     <div class="flex items-center justify-between gap-4 border-b border-default pb-3">
@@ -221,6 +221,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
+      class="rounded-xl"
       icon="i-lucide-circle-alert"
       :title="t(errorTitleKey(errorKey))"
     >
@@ -246,6 +247,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
+      class="rounded-xl"
       icon="i-lucide-languages"
       :description="t(localeErrorKey)"
     />
@@ -257,6 +259,7 @@ onMounted(async () => {
         data-testid="missing-access"
         color="warning"
         variant="subtle"
+        class="rounded-xl"
         icon="i-lucide-shield-alert"
         :title="accessAlert.title"
       >

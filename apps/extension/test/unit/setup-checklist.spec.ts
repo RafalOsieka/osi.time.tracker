@@ -47,8 +47,9 @@ describe('setup checklist', () => {
     expect(stepState(html, 'website')).toBe('done');
     expect(stepState(html, 'tracker')).toBe('current');
     expect(html).toMatch(/data-testid="checklist-tracker"[^>]*aria-current="step"/);
-    expect(html).toContain('Zatwierdź tracker dla tej Time Tracker App');
-    expect(html).toContain('data-testid="checklist-action-tracker"');
+    expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
+    // What to do in OSI is the tracker step's second line, not a note of its own.
+    expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
   });
 
   it('makes the popup offer for the open tab the website step itself', async () => {
@@ -60,9 +61,9 @@ describe('setup checklist', () => {
       offer: 'https://time.example.com',
     });
     expect(html).not.toContain('data-testid="checklist-action-website"');
-    // The open tab's address sits on its own line above a short "Approve this website" button.
-    expect(html).toMatch(/data-testid="current-website-host"[\s\S]*?time\.example\.com/);
-    expect(html).toMatch(/aria-label="Approve this time tracker app time\.example\.com"/);
+    // The open tab's address titles the step, above a short "Approve time tracker app" button.
+    expect(html).toMatch(/data-testid="current-website-host"[^>]*>\s*time\.example\.com/);
+    expect(html).toMatch(/aria-label="Approve time tracker app time\.example\.com"/);
   });
 
   it('names the approved website in the done step', async () => {
@@ -84,8 +85,6 @@ describe('setup checklist', () => {
       trackerDone: false,
       mode: 'setup',
     });
-    expect(html.replaceAll(' ', ' ')).toContain(
-      '„Zezwalaj na bezpośrednie połączenie z przeglądarki”',
-    );
+    expect(html.replaceAll(' ', ' ')).toContain('„Bezpośrednie połączenie z przeglądarki”');
   });
 });

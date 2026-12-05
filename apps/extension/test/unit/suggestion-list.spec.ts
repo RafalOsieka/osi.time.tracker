@@ -46,6 +46,16 @@ describe('suggestion list', () => {
     expect(html).toMatch(/data-testid="suggestions-count".*?class="truncate">2<\/span>/);
   });
 
+  it('leaves out the count while one tracker waits', async () => {
+    useExtensionI18n().setLocale('en');
+    const html = await renderWithUi(SuggestionList, {
+      suggestions: [suggestion('https://rm.example.com')],
+      disabled: false,
+      mode: 'setup',
+    });
+    expect(html).not.toContain('data-testid="suggestions-count"');
+  });
+
   it('names the HTTP approve action by its visible label', async () => {
     useExtensionI18n().setLocale('en');
     const plain = suggestion('http://rm.internal');

@@ -16,8 +16,9 @@ export function errorTitleKey(errorKey: string): string {
 }
 
 /**
- * The missing-access alert: it names what lost access and where to restore it. The popup sends
- * the user to the setup page; the setup page restores one approval from the alert itself.
+ * The missing-access alert: its title says what kind of approval lost access, its body names it
+ * and where to restore it. The popup sends the user to the setup page; the setup page restores
+ * one approval from the alert itself.
  */
 export function missingAccessAlert(
   items: readonly MissingAccess[],
@@ -35,7 +36,7 @@ export function missingAccessAlert(
     };
   }
   return {
-    title: t('approvals.lostAccessTitle', { name: only.name }),
-    description: t(`approvals.lost_${only.kind}_${surface}`),
+    title: t(`approvals.lostAccessTitle_${only.kind}`),
+    description: t(`approvals.lost_${only.kind}_${surface}`, { name: only.name }),
   };
 }

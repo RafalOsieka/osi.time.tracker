@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick } from 'vue';
-import UBadge from '@nuxt/ui/components/Badge.vue';
 import UButton from '@nuxt/ui/components/Button.vue';
 import UCard from '@nuxt/ui/components/Card.vue';
 import UForm from '@nuxt/ui/components/Form.vue';
@@ -9,7 +8,6 @@ import UIcon from '@nuxt/ui/components/Icon.vue';
 import UInput from '@nuxt/ui/components/Input.vue';
 import ULink from '@nuxt/ui/components/Link.vue';
 import USelect from '@nuxt/ui/components/Select.vue';
-import UTooltip from '@nuxt/ui/components/Tooltip.vue';
 import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ActivityMap } from '../activity/activity-store.js';
 import {
@@ -20,12 +18,15 @@ import {
 import { displayDestination, displayUrl, isPlainHttp } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import ActivityLine from './ActivityLine.vue';
+import { ADDRESS_LINK_CLASS, PRESSED_FILL_CLASS } from './recipes.js';
+import RowRemoveButton from './RowRemoveButton.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
- * The setup page's approved trackers: the list first, each row leading with its address and
- * last activity, and the approve form behind "Add tracker" once something is listed. Without an
- * approved website there is no form, only what to do first.
+ * The setup page's approved trackers: a section titled on the canvas, its card holding only the
+ * rows, each leading with its address and last activity, and the approve form in its own card
+ * under it, behind the title line's add pill once something is listed. Without an approved time
+ * tracker app there is no form, only what to do first.
  */
 const {
   websites,
@@ -109,151 +110,142 @@ function closeForm(): void {
   emit('update:destinationUrl', '');
   emit('update:open', false);
 }
+
+function toggleForm(): void {
+  if (open) closeForm();
+  else void openForm();
+}
 </script>
 
 <template>
-  <UCard
-    as="section"
-    aria-labelledby="destinations-title"
-    :ui="{ header: 'sm:py-5', body: 'p-0 sm:p-0' }"
-  >
-    <template #header>
-      <div class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <h2 id="destinations-title" class="text-base font-semibold text-highlighted">
-            {{ t(empty ? 'approvals.destinationsEmptyTitle' : 'approvals.destinationsTitle') }}
-          </h2>
-          <p class="mt-0.5 text-sm text-muted">
-            {{ t(empty ? 'approvals.destinationsEmptyHelp' : 'approvals.destinationsHelp') }}
-          </p>
-        </div>
-        <UButton
-          v-if="hasWebsite && !formShown"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-plus"
-          class="shrink-0"
-          data-testid="new-destination"
-          :disabled="disabled"
-          :label="t('approvals.newDestination')"
-          @click="openForm"
-        />
-      </div>
-    </template>
+  <section aria-labelledby="destinations-title" class="flex flex-col">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="destinations-title" class="text-base font-semibold text-highlighted">
+        {{ t(empty ? 'approvals.destinationsEmptyTitle' : 'approvals.destinationsTitle') }}
+      </h2>
+      <!-- Top-aligned with the title, so the muted line runs the full width under both. -->
+      <UButton
+        v-if="hasWebsite && !empty"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        icon="i-lucide-plus"
+        class="-mb-1 shrink-0"
+        :class="open ? PRESSED_FILL_CLASS : undefined"
+        :aria-expanded="open"
+        data-testid="new-destination"
+        :disabled="disabled"
+        :label="t('approvals.newDestination')"
+        @click="toggleForm"
+      />
+    </div>
+    <p class="mt-1 text-sm text-muted">
+      {{ t(empty ? 'approvals.destinationsEmptyHelp' : 'approvals.destinationsHelp') }}
+    </p>
 
-    <ul v-if="!empty" class="divide-y divide-default">
-      <li
-        v-for="item in destinations"
-        :key="destinationKey(item)"
-        class="flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-6"
-      >
-        <TrackerTypeMark :system-type="item.provider" />
-        <span class="flex min-w-0 grow flex-col gap-0.5">
-          <span class="flex min-w-0 items-center gap-2">
-            <ULink
-              :to="`${item.origin}${item.basePath}`"
-              target="_blank"
-              class="group inline-flex min-w-0 items-center gap-1 font-medium text-highlighted hover:text-primary focus-visible:text-primary"
-              :data-testid="`open-destination-${destinationKey(item)}`"
-            >
-              <span class="truncate group-hover:underline">{{ displayDestination(item) }}</span>
-              <UIcon
-                name="i-lucide-arrow-up-right"
-                class="size-3.5 shrink-0 text-dimmed group-hover:text-primary"
-                aria-hidden="true"
-              />
-              <span class="sr-only">
-                {{ t(`approvals.${item.provider}`) }} ({{ t('app.opensInNewTab') }})
+    <UCard v-if="!empty" class="mt-2" :ui="{ body: 'p-0 sm:p-0' }">
+      <ul class="divide-y divide-default">
+        <li
+          v-for="item in destinations"
+          :key="destinationKey(item)"
+          class="flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-6"
+        >
+          <TrackerTypeMark :system-type="item.provider" />
+          <span class="flex min-w-0 grow flex-col gap-0.5">
+            <span class="flex min-w-0 items-center gap-2">
+              <ULink
+                :to="`${item.origin}${item.basePath}`"
+                target="_blank"
+                :class="ADDRESS_LINK_CLASS"
+                :data-testid="`open-destination-${destinationKey(item)}`"
+              >
+                <span class="truncate">{{ displayDestination(item) }}</span>
+                <UIcon
+                  name="i-lucide-arrow-up-right"
+                  class="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span class="sr-only">
+                  {{ t(`approvals.${item.provider}`) }} ({{ t('app.opensInNewTab') }})
+                </span>
+              </ULink>
+              <span
+                v-if="isPlainHttp(item)"
+                class="inline-flex shrink-0 items-center gap-1 text-caption text-warning"
+                :data-testid="`http-destination-${destinationKey(item)}`"
+              >
+                <UIcon name="i-lucide-lock-open" class="size-3.5" aria-hidden="true" />
+                {{ t('approvals.httpShort') }}
               </span>
-            </ULink>
-            <span
-              v-if="isPlainHttp(item)"
-              class="inline-flex shrink-0 items-center gap-1 text-caption text-warning"
-              :data-testid="`http-destination-${destinationKey(item)}`"
-            >
-              <UIcon name="i-lucide-lock-open" class="size-3.5" aria-hidden="true" />
-              {{ t('approvals.httpShort') }}
             </span>
-            <UBadge
+            <span
               v-if="missingOrigins.includes(item.origin)"
-              color="warning"
-              variant="soft"
-              size="sm"
-              class="shrink-0"
-              icon="i-lucide-shield-alert"
-              :label="t('approvals.noAccess')"
+              class="flex items-center gap-1 text-caption text-muted"
+            >
+              <UIcon name="i-lucide-shield-alert" class="size-3.5 shrink-0" aria-hidden="true" />
+              {{ t('approvals.noAccess') }}
+            </span>
+            <span v-if="showsWebsite" class="truncate text-sm text-muted">
+              {{ t('approvals.websiteLine', { website: displayUrl(item.websiteOrigin) }) }}
+            </span>
+            <span
+              v-if="missingOrigins.includes(item.websiteOrigin)"
+              class="text-sm text-warning"
+              :data-testid="`website-access-${destinationKey(item)}`"
+            >
+              {{ t('approvals.websitePermissionMissing') }}
+            </span>
+            <ActivityLine
+              class="text-sm"
+              :record="activity[destinationKey(item)]"
+              :now="now"
+              :access-missing="missingOrigins.includes(item.origin)"
+              :data-testid="`activity-${destinationKey(item)}`"
             />
           </span>
-          <span v-if="showsWebsite" class="truncate text-sm text-muted">
-            {{ t('approvals.websiteLine', { website: displayUrl(item.websiteOrigin) }) }}
-          </span>
-          <span
-            v-if="missingOrigins.includes(item.websiteOrigin)"
-            class="text-sm text-warning"
-            :data-testid="`website-access-${destinationKey(item)}`"
-          >
-            {{ t('approvals.websitePermissionMissing') }}
-          </span>
-          <ActivityLine
-            class="text-sm"
-            :record="activity[destinationKey(item)]"
-            :now="now"
-            :access-missing="missingOrigins.includes(item.origin)"
-            :data-testid="`activity-${destinationKey(item)}`"
-          />
-        </span>
-        <div class="flex shrink-0 items-center gap-2">
-          <UButton
-            v-if="rowRestore && missingOrigins.includes(item.origin)"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-shield-check"
-            :disabled="disabled"
-            :label="t('approvals.restorePermission')"
-            :aria-label="`${t('approvals.restorePermission')} ${destinationLabel(item)}`"
-            :data-testid="`restore-destination-${destinationKey(item)}`"
-            @click="emit('restore', item)"
-          />
-          <UTooltip :text="t('approvals.revokeDestination')">
+          <div class="flex shrink-0 items-center gap-2">
             <UButton
-              color="error"
-              variant="soft"
-              square
-              icon="i-lucide-trash-2"
-              :ui="{ base: 'size-8 justify-center', leadingIcon: 'size-4' }"
+              v-if="rowRestore && missingOrigins.includes(item.origin)"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              icon="i-lucide-shield-check"
+              :disabled="disabled"
+              :label="t('approvals.restorePermission')"
+              :aria-label="`${t('approvals.restorePermission')} ${destinationLabel(item)}`"
+              :data-testid="`restore-destination-${destinationKey(item)}`"
+              @click="emit('restore', item)"
+            />
+            <RowRemoveButton
+              :tooltip="t('approvals.revokeDestination')"
               :disabled="disabled"
               :data-testid="`revoke-destination-${destinationKey(item)}`"
               :aria-label="`${t('approvals.revokeDestination')} ${destinationLabel(item)}`"
               @click="emit('revoke', item)"
             />
-          </UTooltip>
-        </div>
-      </li>
-    </ul>
-
-    <div
-      v-if="!hasWebsite"
-      class="flex items-start gap-3 px-4 py-4 sm:px-6 sm:py-5"
-      data-testid="destination-website-required"
+          </div>
+        </li>
+      </ul>
+    </UCard>
+    <!-- The caveat about activity is a footnote under the rows it explains, hidden while the add
+      form is open below them. -->
+    <p
+      v-if="!empty && !formShown"
+      class="mt-2 text-caption text-muted"
+      data-testid="destinations-note"
     >
-      <span
-        class="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash text-primary"
-        aria-hidden="true"
-      >
-        <UIcon name="i-lucide-lock" class="size-4" />
-      </span>
-      <p class="pt-1.5 text-sm text-muted">{{ t('approvals.websiteRequired') }}</p>
-    </div>
+      {{ t('approvals.destinationsActivityNote') }}
+    </p>
 
-    <div
-      v-else-if="formShown"
-      class="px-4 py-4 sm:px-6"
-      :class="{ 'border-t border-default': !empty }"
-    >
+    <UCard v-if="!hasWebsite" class="mt-2" data-testid="destination-website-required">
+      <p class="flex items-center gap-2 text-sm text-muted">
+        <UIcon name="i-lucide-lock" class="size-4 shrink-0" aria-hidden="true" />
+        {{ t('approvals.websiteRequired') }}
+      </p>
+    </UCard>
+
+    <UCard v-else-if="formShown" class="mt-2">
       <UForm :state="formState" class="flex flex-col gap-4" @submit="emit('add')">
-        <h3 v-if="!empty" class="text-sm font-semibold text-highlighted">
-          {{ t('approvals.destinationFormTitle') }}
-        </h3>
         <p
           v-if="singleWebsite"
           class="flex items-center gap-1.5 text-sm text-muted"
@@ -363,7 +355,6 @@ function closeForm(): void {
           />
           <UButton
             type="submit"
-            icon="i-lucide-check"
             data-testid="add-destination"
             :color="httpWarning ? 'warning' : 'primary'"
             :variant="httpWarning ? 'outline' : 'solid'"
@@ -372,14 +363,6 @@ function closeForm(): void {
           />
         </div>
       </UForm>
-    </div>
-    <!-- The caveat about activity is a footnote under the rows it explains, hidden while the add
-      form is open below them; the subtitle says what trackers are for. -->
-    <template v-if="!empty && !formShown" #footer>
-      <p class="flex items-center gap-2 text-caption text-muted" data-testid="destinations-note">
-        <UIcon name="i-lucide-info" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
-        {{ t('approvals.destinationsActivityNote') }}
-      </p>
-    </template>
-  </UCard>
+    </UCard>
+  </section>
 </template>
