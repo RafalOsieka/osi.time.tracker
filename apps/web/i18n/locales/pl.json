@@ -201,7 +201,7 @@
       "flagUnexported": "Brak czasu w trackerach",
       "flagRemoteOnly": "Tylko w trackerze",
       "flagFetchFailed": "Tracker nie odpowiedział",
-      "reasonDirect": "W trackerze, bez powiązania z eksportem z tej aplikacji.",
+      "reasonDirect": "Zdalne wpisy niepowiązane z dniem zadania.",
       "reasonUnexported": "Nic z tego dnia nie trafiło do trackerów.",
       "reasonRemoteOnly": "Godziny istnieją tylko w zdalnym trackerze.",
       "reasonFetchFailed": "Nie udało się wczytać zdalnych godzin dla trackera."

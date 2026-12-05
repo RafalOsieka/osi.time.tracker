@@ -63,23 +63,50 @@ export function fitTapPopover(
   return { side: 'bottom', minHeight: growPast(below, controls).bottom - below.top };
 }
 
+/** Whether an overlay covers a value whole on both axes. */
+function contains(overlay: Rect, value: Rect): boolean {
+  return (
+    overlay.top <= value.top &&
+    overlay.bottom >= value.bottom &&
+    overlay.left <= value.left &&
+    overlay.right >= value.right
+  );
+}
+
 /**
  * The size a tap popover that opens below a table value, start-aligned with it, grows to so that
  * no value under it is cut: down until it covers whole each value its bottom edge cuts, and
- * across until it covers whole each value its end edge cuts in the rows it then spans. A value it
- * clears by 8 px stays clear, so a popover that already ends above a row keeps its own size.
+ * across until it covers whole each value its end edge cuts in the rows it then spans. A covered
+ * value counts as covered only if the rounded corners (`radius`) cover it too, so a value within
+ * the radius of a bottom corner moves the bottom edge on by the radius, and one within the radius
+ * of the top end corner the end edge. A value it clears by 8 px stays clear, so a popover that
+ * already ends above a row keeps its own size.
  * `values` are the visible values, except those on the tapped value's row.
  */
-export function growTapPopover(box: Rect, values: readonly Rect[]) {
+export function growTapPopover(box: Rect, values: readonly Rect[], radius = 0) {
   const across = (rect: Rect): Band => ({ top: rect.left, bottom: rect.right });
   // Copied field by field: a DOMRect's sides are getters, which a spread drops.
   const grown = { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
   for (;;) {
     const inColumns = values.filter((value) => !clears(across(grown), across(value)));
-    const bottom = growPast(grown, inColumns).bottom;
+    let bottom = growPast(grown, inColumns).bottom;
     const inRows = values.filter((value) => !clears({ top: grown.top, bottom }, value));
-    const right = growPast(across(grown), inRows.map(across)).bottom;
-    if (bottom === grown.bottom && right === grown.right) break;
+    let right = growPast(across(grown), inRows.map(across)).bottom;
+    if (bottom === grown.bottom && right === grown.right) {
+      const covered = values.filter((value) => contains(grown, value));
+      const inEndColumns = (value: Rect) => value.right > grown.right - radius;
+      const underBottomCorner = covered.some(
+        (value) =>
+          value.bottom > grown.bottom - radius &&
+          (value.left < grown.left + radius || inEndColumns(value)),
+      );
+      const underTopEndCorner = covered.some(
+        (value) => value.top < grown.top + radius && inEndColumns(value),
+      );
+      if (underBottomCorner) bottom += radius;
+      if (underTopEndCorner) right += radius;
+      if (!underBottomCorner && !underTopEndCorner) break;
+    }
     grown.bottom = bottom;
     grown.right = right;
   }

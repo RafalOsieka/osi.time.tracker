@@ -65,4 +65,14 @@ describe('growTapPopover', () => {
     const corner = { top: 484, bottom: 506, left: 510, right: 530 };
     expect(growTapPopover(box, [corner])).toEqual({ width: 530 - 233, height: 506 - 427 });
   });
+
+  it('grows down by its corner radius past a covered value under a rounded bottom corner', () => {
+    const underCorner = { top: 484, bottom: 500, left: 500, right: 520 };
+    const midRow = { top: 484, bottom: 500, left: 340, right: 350 };
+    expect(growTapPopover(box, [midRow], 12)).toEqual({ width: 290, height: 76 });
+    expect(growTapPopover(box, [underCorner, midRow], 12)).toEqual({
+      width: 290,
+      height: 76 + 12,
+    });
+  });
 });

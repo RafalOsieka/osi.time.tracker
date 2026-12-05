@@ -100,7 +100,8 @@ function valueRect(cell: HTMLElement): Rect | null {
 /**
  * Fits the open popover over the table once it is placed below the value: an edge never cuts a
  * value of another row, so the popover ends 8px above a row's values or grows down and across to
- * cover them whole, its content centred in the grown box (`growTapPopover`). The values count as
+ * cover them whole, its rounded corners included, its content centred in the grown box
+ * (`growTapPopover`). The values count as
  * far as the table's scrolling frame shows them. A legend sample's popover, or one opened above
  * for lack of room, keeps its own size.
  */
@@ -132,7 +133,8 @@ async function fitPopover() {
       return shown.right > shown.left && shown.bottom > shown.top ? [shown] : [];
     });
   const placed = wrapper.getBoundingClientRect();
-  const { width, height } = growTapPopover(placed, values);
+  const radius = Number.parseFloat(getComputedStyle(content).borderBottomRightRadius) || 0;
+  const { width, height } = growTapPopover(placed, values, radius);
   boxStyle.value = {
     ...(width > placed.width && { minWidth: `${Math.ceil(width)}px` }),
     ...(height > placed.height && { minHeight: `${Math.ceil(height)}px` }),

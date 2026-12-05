@@ -201,7 +201,7 @@
       "flagUnexported": "No time in any tracker",
       "flagRemoteOnly": "Only in the tracker",
       "flagFetchFailed": "Tracker did not answer",
-      "reasonDirect": "In the tracker, not matched to an export from this app.",
+      "reasonDirect": "Remote logs not matched to a task’s day.",
       "reasonUnexported": "Nothing from this day reached a tracker.",
       "reasonRemoteOnly": "Hours exist only on a remote tracker.",
       "reasonFetchFailed": "Remote hours could not be loaded for a tracker."
