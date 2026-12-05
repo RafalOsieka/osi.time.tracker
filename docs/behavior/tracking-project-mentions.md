@@ -234,7 +234,7 @@ While a timer runs, the chip SHALL hold the running time entry's project and fol
 
 ### Requirement: Accessible, localized mentions
 
-The project chip's remove control SHALL be keyboard operable and SHALL have an accessible name that includes the project name (for example "Remove project Helios"). The project-mode group label, the "(new task in {project})" option label, and the title placeholders mentioning `@` (top bar and add-entry dialog) SHALL come from the i18n catalogs, with `en`/`pl` parity. The chip SHALL meet WCAG 2.1 AA contrast.
+The project chip's remove control SHALL be keyboard operable and SHALL have an accessible name that includes the project name (for example "Remove project Helios"). The project-mode group label, the "(new task in {project})" option label, and the title placeholders mentioning `@` (top bar and add-entry dialog), with the top bar's shorter one below the `sm` breakpoint, SHALL come from the i18n catalogs, with `en`/`pl` parity. The chip SHALL meet WCAG 2.1 AA contrast.
 
 #### Scenario: Remove control is labelled
 
@@ -243,8 +243,13 @@ The project chip's remove control SHALL be keyboard operable and SHALL have an a
 
 #### Scenario: Placeholder hints at mentions
 
-- **WHEN** the top-bar title input is empty and idle, or the add-entry dialog opens
+- **WHEN** the top-bar title input is empty and idle (below the `sm` breakpoint, only once it has the focus), or the add-entry dialog opens
 - **THEN** the placeholder SHALL mention that `@` selects a project, in the active locale
+
+#### Scenario: The top-bar placeholder at rest below the sm breakpoint
+
+- **WHEN** below the `sm` breakpoint the top-bar title input is empty and idle and does not have the focus
+- **THEN** the placeholder SHALL be the question alone, "What are you working on?" ("Nad czym pracujesz?" in Polish), without the `@` hint
 
 #### Scenario: Strings in parity
 

@@ -671,7 +671,7 @@ The manual-entry dialog SHALL tell the user what the entry will be before it is 
 
 ### Requirement: Issue picker context and keyboard picking
 
-The issue picker, opened from a Timer group, SHALL name the Task, its day and its Tracker, since a link moves only that day's entries. Its mode control SHALL come before the query in reading and tab order. Once results are listed, the first SHALL be active and Enter SHALL link it until the query, mode or scope changes; it is marked only with a fine pointer. With a fine pointer the picker SHALL open below its row, scrolling the page first when that makes room; under a coarse pointer, here and on Remote Sync, above its row or trigger, clear of the on-screen keyboard its focused query brings up.
+The issue picker, opened from a Timer group, SHALL name the Task, its day and its Tracker, since a link moves only that day's entries. Its mode control SHALL come before the query in reading and tab order. Once results are listed, the first SHALL be active and Enter SHALL link it until the query, mode or scope changes; it is marked only with a fine pointer. Where it opens is "Issue picker placement".
 
 #### Scenario: Picker names its day and Tracker
 
@@ -703,12 +703,31 @@ The issue picker, opened from a Timer group, SHALL name the Task, its day and it
 - **WHEN** a title search returns results whose titles contain the searched text
 - **THEN** that text SHALL be visibly marked inside each result title
 
+### Requirement: Issue picker placement
+
+From the `sm` breakpoint the issue picker, here and on Remote Sync, SHALL open by its row: with a fine pointer below it, scrolling the page first when that makes room; under a coarse pointer above the row or trigger, clear of the on-screen keyboard. Below `sm` it SHALL open 8 px under the top bar within the page's 16 px gutters, whatever row opened it, end at least 16 px above the bottom of the visible area, above the keyboard, its results scrolling within it, and offer a close button.
+
 #### Scenario: Picker opens below its row
 
-- **WHEN**, with a fine pointer, the user opens the picker on a row near the bottom of the viewport and the page can scroll
+- **WHEN**, from the `sm` breakpoint with a fine pointer, the user opens the picker on a row near the bottom of the viewport and the page can scroll
 - **THEN** the page SHALL first scroll that row up so the popover opens below it; it SHALL open above the row only when the page cannot make room
 
 #### Scenario: Picker opens above its row on touch
 
-- **WHEN**, under a coarse pointer, the user taps "Link issue" on a Timer group, or the link action on a Remote Sync row
+- **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps "Link issue" on a Timer group, or the link action on a Remote Sync row
 - **THEN** the picker SHALL open above that row or action without scrolling the page, and below it only when it does not fit above
+
+#### Scenario: Picker opens under the top bar below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint, the user opens the picker from a Timer group near the bottom of the page, or from a Remote Sync row
+- **THEN** the picker SHALL open 8 px under the top bar, starting at the page's 16 px gutter and at most as wide as the page between its gutters, without scrolling the page
+
+#### Scenario: Results stay above the keyboard
+
+- **WHEN**, below the `sm` breakpoint, the on-screen keyboard is up while the picker lists more results than fit
+- **THEN** the picker SHALL end at least 16 px above the keyboard, and its results SHALL scroll within it while its heading and query stay in view
+
+#### Scenario: The picker's close button below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint, the picker is open
+- **THEN** its header SHALL end with a close button named "Close" ("Zamknij" in Polish) that closes the picker without linking, and from `sm` the picker SHALL have no close button

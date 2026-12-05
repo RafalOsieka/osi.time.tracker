@@ -394,7 +394,7 @@ Each collapsed row SHALL show its state as an icon in its own column (in the nar
 
 ### Requirement: Row state explanation
 
-A visible state icon SHALL open an explanation with the short state label as its title and the full reason as its own sentence under it: on hover and focus with a fine pointer, and on a tap under a coarse pointer, then above the icon, starting at it, closed by a tap outside. The icon's accessible name SHALL give the label followed by the reason.
+A visible state icon SHALL open an explanation with the short state label as its title and the full reason as its own sentence under it: on hover and focus with a fine pointer, and on a tap under a coarse pointer, closed by a tap outside. A tap SHALL open it above the icon, starting at it, from the `sm` breakpoint; below `sm` below the icon, across the page within its 16 px gutters so the row's Task stays readable, and above it only when it does not fit below. The icon's accessible name SHALL give the label followed by the reason.
 
 #### Scenario: State reads as label and reason
 
@@ -403,8 +403,13 @@ A visible state icon SHALL open an explanation with the short state label as its
 
 #### Scenario: State by touch
 
-- **WHEN**, under a coarse pointer, the user taps a row's state icon
+- **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps a row's state icon
 - **THEN** the same title and reason SHALL open above the icon, starting at its start edge, the icon SHALL look pressed while they are open, and a tap outside SHALL close them
+
+#### Scenario: State by touch below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user taps the state icon of a row with room below it, then of a row at the bottom of the viewport
+- **THEN** the first explanation SHALL open below its icon and the second above it, each 16 px from both edges of the screen
 
 #### Scenario: State for assistive technology
 

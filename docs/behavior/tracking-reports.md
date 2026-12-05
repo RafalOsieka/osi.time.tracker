@@ -214,12 +214,17 @@ A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-acce
 
 ### Requirement: Reading a flag by touch
 
-Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHALL open a popover under the duration, starting at its start edge so the Date column stays readable, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). It SHALL be titled with the flag's name, the reason under it: "Direct" and "No time in any tracker", as the legend names them, "Only in the tracker" for Exported hours without Local ones, and "Tracker did not answer" for a failed fetch's cell. The fine pointer's tooltip SHALL give the reason only.
+Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHALL open a popover under the duration, from the `sm` breakpoint starting at its start edge so the Date column stays readable, below `sm` across the page within its 16 px gutters, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). It SHALL be titled with the flag's name, the reason under it: "Direct" and "No time in any tracker", as the legend names them, "Only in the tracker" for Exported hours without Local ones, and "Tracker did not answer" for a failed fetch's cell. The fine pointer's tooltip SHALL give the reason only.
 
 #### Scenario: A flagged Local duration by touch
 
-- **WHEN**, under a coarse pointer, the user taps a day's flagged Local cell anywhere around its duration
+- **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps a day's flagged Local cell anywhere around its duration
 - **THEN** a popover under the duration, starting at its start edge, SHALL show the title "No time in any tracker" and under it "Nothing from this day reached a tracker.", the duration SHALL look pressed while it is open, and a tap outside SHALL close it
+
+#### Scenario: A flag by touch below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user taps a flagged duration
+- **THEN** its popover SHALL open under the duration, 16 px from both edges of the screen
 
 #### Scenario: A flagged Direct duration by touch
 

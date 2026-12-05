@@ -8,7 +8,7 @@ Define the live timer widget in the authenticated shell's top bar: its layout an
 
 ### Requirement: Reserved timer region hosts the live timer widget
 
-The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title field with task autocomplete that grows to fill the free width, an elapsed-time display, and a start/stop control on the right. While a timer runs, the widget SHALL show the running time entry's title and live elapsed time as unpadded `H:MM:SS` in tabular figures, the one duration in the shell that shows seconds (`tracking-reports`). Its colors SHALL come from theme tokens, it SHALL meet WCAG 2.1 AA (labelled, keyboard-operable controls), and its strings SHALL have `en`/`pl` parity.
+The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title field with task autocomplete that grows to fill the free width, an elapsed-time display (below the `sm` breakpoint not always, "The elapsed time below the sm breakpoint"), and a start/stop control on the right. While a timer runs, the widget SHALL show the running time entry's title and live elapsed time as unpadded `H:MM:SS` in tabular figures, the one duration in the shell that shows seconds (`tracking-reports`). Its colors SHALL come from theme tokens, it SHALL meet WCAG 2.1 AA (labelled, keyboard-operable controls), and its strings SHALL have `en`/`pl` parity.
 
 #### Scenario: Running indicator shown while a timer runs
 
@@ -28,7 +28,7 @@ The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title 
 #### Scenario: Title grows and controls sit on the right
 
 - **WHEN** the timer widget is rendered
-- **THEN** the title field SHALL grow to consume free horizontal space within the widget and the elapsed display and start/stop control SHALL sit to the right of it
+- **THEN** the title field SHALL grow to consume free horizontal space within the widget and the elapsed display, when shown, and the start/stop control SHALL sit to the right of it
 
 #### Scenario: Free space after the title focuses it
 
@@ -37,7 +37,7 @@ The shell's timer region (`ui-shell`) SHALL host one live timer widget: a title 
 
 ### Requirement: The Project chip below the sm breakpoint
 
-Below the `sm` breakpoint the widget SHALL show its Project chip (`tracking-project-mentions`) only while the focus is in the title field or the chip, so at rest it is one line of the title, the elapsed time and the start/stop control. The project stays set while the chip is hidden; a running time entry's project is seen and changed on the Timer view's running group ("Group title and project editors" in `tracking-timer-view`) or by focusing the title. From `sm` the chip SHALL show at rest.
+Below the `sm` breakpoint the widget SHALL show its Project chip (`tracking-project-mentions`) only while the focus is in the title field or the chip, so at rest a running timer is one line of the title, the elapsed time and the stop control. While it shows, it SHALL take the elapsed time's place, the title keeping the larger share of the room. The project stays set while the chip is hidden; a running time entry's project is seen and changed on the Timer view's running group ("Group title and project editors" in `tracking-timer-view`) or by focusing the title. From `sm` the chip SHALL show at rest.
 
 #### Scenario: A running time entry at rest
 
@@ -47,12 +47,36 @@ Below the `sm` breakpoint the widget SHALL show its Project chip (`tracking-proj
 #### Scenario: Focusing the title shows the chip
 
 - **WHEN** below the `sm` breakpoint the user focuses the title field of that running timer
-- **THEN** the chip SHALL show "Helios" with its remove control, and SHALL hide again once the focus leaves the title field and the chip
+- **THEN** the chip SHALL show "Helios" with its remove control in place of the elapsed time, and once the focus leaves the title field and the chip, the chip SHALL hide and the elapsed time SHALL return
+
+#### Scenario: A long title and Project share the room
+
+- **WHEN** below the `sm` breakpoint the user focuses the title of a running timer whose title and Project are both too long for the widget
+- **THEN** both SHALL end in an ellipsis, the title keeping more of the room than the Project, and the chip's remove control SHALL stay clear of the stop control
 
 #### Scenario: The chip from the sm breakpoint
 
 - **WHEN** from the `sm` breakpoint a timer runs in "Helios" and the title field does not have the focus
 - **THEN** the chip SHALL show "Helios" after the title
+
+### Requirement: The elapsed time below the sm breakpoint
+
+Below the `sm` breakpoint the widget SHALL show the elapsed time only while a timer runs and the focus is not in the title field or its Project chip: an idle widget is the title field and the start control, and while the title has the focus its room goes to the title and the chip ("The Project chip below the sm breakpoint"). From `sm` the elapsed time SHALL always show.
+
+#### Scenario: An idle widget shows no elapsed time
+
+- **WHEN** below the `sm` breakpoint no timer runs
+- **THEN** the widget SHALL show the title field and the start control, and no elapsed time
+
+#### Scenario: Editing the title hides the elapsed time
+
+- **WHEN** below the `sm` breakpoint a timer runs for "Fix login" without a Project and the user focuses its title
+- **THEN** the elapsed time SHALL be hidden while the focus stays in the title field, and SHALL show again once it leaves
+
+#### Scenario: The elapsed time from the sm breakpoint
+
+- **WHEN** from the `sm` breakpoint no timer runs, or one runs and its title has the focus
+- **THEN** the widget SHALL show the elapsed time beside the start/stop control
 
 ### Requirement: Start/stop control
 

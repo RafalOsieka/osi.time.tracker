@@ -69,7 +69,7 @@ The shared confirm dialog and the Remote Sync export review (`remote-sync-export
 
 ### Requirement: Dialog placement follows the pointer
 
-With a fine pointer a dialog SHALL open centred in the viewport. Under a coarse pointer a form dialog SHALL open 96 px from the top of the viewport and end at least 32 px above its bottom, so the on-screen keyboard its fields bring up leaves its actions in view; a confirmation ("Confirmations are compact") SHALL stay centred.
+With a fine pointer a dialog SHALL open centred in the viewport. Under a coarse pointer a form dialog SHALL open 96 px from the top of the viewport and end at least 32 px above its bottom (16 px below the `sm` breakpoint), so the on-screen keyboard its fields bring up leaves its actions in view; below `sm` it then gives way to the keyboard ("Form dialogs give way to the on-screen keyboard"). A confirmation ("Confirmations are compact") SHALL stay centred, also while the keyboard is up.
 
 #### Scenario: Dialog with a fine pointer
 
@@ -79,12 +79,50 @@ With a fine pointer a dialog SHALL open centred in the viewport. Under a coarse 
 #### Scenario: Form dialog on touch
 
 - **WHEN**, under a coarse pointer, the user opens a form dialog such as the Project dialog
-- **THEN** its top edge SHALL sit 96 px below the top of the viewport, and it SHALL end at least 32 px above the viewport's bottom
+- **THEN** its top edge SHALL sit 96 px below the top of the viewport, and it SHALL end at least 32 px above the viewport's bottom, or at least 16 px below the `sm` breakpoint
 
 #### Scenario: Confirmation on touch
 
 - **WHEN**, under a coarse pointer, a confirmation opens
 - **THEN** it SHALL open centred in the viewport
+
+### Requirement: Form dialogs give way to the on-screen keyboard
+
+Below the `sm` breakpoint under a coarse pointer, a form dialog SHALL keep its header and its actions in view, its fields scrolling between them once it reaches its height. While the on-screen keyboard shortens the visible area, the dialog SHALL move to 16 px below the top of the visible area and end at least 16 px above its bottom, and the focused field SHALL be scrolled back into view as the keyboard rises.
+
+#### Scenario: The keyboard rises in a form dialog
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user taps the Project dialog's name field and the on-screen keyboard comes up
+- **THEN** the dialog's top edge SHALL sit 16 px below the top of the visible area, it SHALL end at least 16 px above the keyboard, and its title, the name field and its actions SHALL stay in view
+
+#### Scenario: A tall form scrolls between its header and actions
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, a form dialog's fields do not fit its height
+- **THEN** only its fields SHALL scroll, its title and close control above them and its Cancel and submit actions under them staying in view
+
+#### Scenario: The keyboard goes down
+
+- **WHEN** the on-screen keyboard closes while a form dialog is open below the `sm` breakpoint
+- **THEN** the dialog SHALL return to 96 px from the top of the viewport
+
+### Requirement: Form dialogs open on their first field
+
+The Project and Tracker dialogs SHALL open with the focus in their name field rather than on the close control. Below the `sm` breakpoint under a coarse pointer, a dialog that edits an existing Project or Tracker SHALL open with the focus on the dialog itself and no field focused, so the on-screen keyboard rises only once the user taps a field; a dialog that creates one SHALL still focus its name.
+
+#### Scenario: Creating focuses the name
+
+- **WHEN** the user opens the New project dialog
+- **THEN** the focus SHALL be in its name field
+
+#### Scenario: Editing on touch focuses no field
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user opens the edit dialog of an existing Tracker
+- **THEN** the focus SHALL be on the dialog itself, no field SHALL have the focus until the user taps one, and Tab SHALL still reach its fields
+
+#### Scenario: Editing elsewhere focuses the name
+
+- **WHEN**, with a fine pointer or from the `sm` breakpoint, the user opens the edit dialog of an existing Project
+- **THEN** the focus SHALL be in its name field
 
 ### Requirement: Locale-aware shared date formatting
 
