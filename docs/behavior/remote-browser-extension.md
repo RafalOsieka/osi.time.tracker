@@ -341,28 +341,30 @@ The extension popup and options page SHALL use the same component library, brand
 - **WHEN** an extension page opens while the browser has no network access
 - **THEN** every icon, font and style SHALL render, and the page SHALL make no network request to load them
 
-#### Scenario: Popup status is a labelled badge
+#### Scenario: Popup header shows a labelled status
 
 - **WHEN** reading the approvals or another popup operation failed
-- **THEN** the header SHALL show a "Needs attention" badge
+- **THEN** the header SHALL show the status "Needs attention"
 - **WHEN** nothing failed and some approved origin lacks browser site access
-- **THEN** the header SHALL show a "No access" badge, an alert SHALL name the affected Time Tracker App or tracker with a restore action that opens the setup page with focus on the control that restores it, and the affected row, where the approval lists are shown, SHALL carry a "No access" badge
+- **THEN** the header SHALL show "Needs attention", an alert SHALL say whether a Time Tracker App or a tracker lost access and name its address (several under one title that names them all), with a restore action that opens the setup page with focus on the control that restores it, and the affected row, where the approval lists are shown, SHALL say "No access" on a line of its own
 - **WHEN** nothing failed, every approval has access and tracker suggestions are pending
-- **THEN** the badge SHALL show the count to approve, for example "2 to approve"
+- **THEN** the status SHALL show the count to approve, for example "2 to approve"
 - **WHEN** nothing failed or is pending and no Time Tracker App or no tracker is approved yet
-- **THEN** the badge SHALL read "Setup needed"
+- **THEN** the status SHALL read "Setup needed"
 - **WHEN** a Time Tracker App and a tracker are approved, nothing failed or is pending and every approval has access
-- **THEN** the badge SHALL read "Ready"
+- **THEN** the status SHALL read "Ready"
 
-#### Scenario: Status never depends on color alone
+#### Scenario: Status is quiet and never depends on color alone
 
-- **WHEN** the popup shows any status badge
-- **THEN** the badge SHALL carry its label and an icon of its own
+- **WHEN** the popup header shows any status
+- **THEN** it SHALL show an icon and the label as a muted caption, not a colored badge, with only Ready's icon in color, and each label SHALL always carry the same icon
+- **WHEN** an approval lacks browser site access
+- **THEN** the alert SHALL carry the warning color, and the header status and the row's "No access" line SHALL stay neutral
 
 #### Scenario: Approval lists show access state per row
 
 - **WHEN** the options page lists an approved Time Tracker App or tracker whose origin lacks browser site access
-- **THEN** an alert above the lists SHALL name it, and that row SHALL show a "No access" badge; when it is the only affected approval, the alert's action SHALL restore it and the row SHALL offer no second restore action, otherwise each affected row SHALL show its own restore action next to the revoke action
+- **THEN** an alert above the lists SHALL say whether a Time Tracker App or a tracker lost access and name its address, and that row SHALL say "No access" on a line of its own; when it is the only affected approval, the alert's action SHALL restore it and the row SHALL offer no second restore action, otherwise each affected row SHALL show its own restore action next to the revoke action
 - **WHEN** a row's origin has site access
 - **THEN** the row SHALL show only the revoke action
 
@@ -464,7 +466,7 @@ The Time Tracker App and the extension SHALL both require the same bridge protoc
 
 ### Requirement: Popup content scrolls within the browser's popup
 
-The extension popup SHALL fit the height a browser allows for a popup (600 pixels). When its content is taller, the popup SHALL keep its header and footer in place and scroll only the content between them, so the status badge and the footer actions stay reachable.
+The extension popup SHALL fit the height a browser allows for a popup (600 pixels). When its content is taller, the popup SHALL keep its header and any footer in place and scroll only the content between them, so the status and the footer's action stay reachable.
 
 #### Scenario: Tall popup content
 
@@ -475,3 +477,22 @@ The extension popup SHALL fit the height a browser allows for a popup (600 pixel
 
 - **WHEN** the popup's content fits
 - **THEN** the popup SHALL be only as tall as its content and SHALL NOT show a scroll bar
+
+### Requirement: Popup footer opens setup once set up
+
+Once a Time Tracker App and a tracker are approved and the popup shows no error, its footer SHALL offer an "Open setup" action that opens the setup page. Before that, the popup SHALL show no footer: the checklist's current step, or the error alert's retry, is the way on.
+
+#### Scenario: Setup complete
+
+- **WHEN** the popup opens with a Time Tracker App and a tracker approved and nothing failed
+- **THEN** its footer SHALL show "Open setup", which opens the setup page
+
+#### Scenario: Checklist shows
+
+- **WHEN** the popup shows the setup checklist
+- **THEN** it SHALL show no footer
+
+#### Scenario: Error shows
+
+- **WHEN** reading the approvals or another popup operation failed
+- **THEN** the popup SHALL show no footer while the error alert shows

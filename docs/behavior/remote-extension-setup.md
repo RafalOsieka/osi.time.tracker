@@ -8,7 +8,7 @@ Defines the extension-owned setup experience: how a user goes from a fresh insta
 
 ### Requirement: Setup guidance is an onboarding checklist
 
-While setup is incomplete, the setup page and the popup SHALL show a checklist: approve the Time Tracker App, then a tracker, each step reflecting saved approvals and the current one carrying its action. An instruction set apart from the steps SHALL tell the user to turn off the tracker's direct browser connection in OSI, which the extension cannot observe. Once a Time Tracker App and a tracker are approved, both pages SHALL hide the checklist and SHALL NOT show a permanent status sentence.
+While setup is incomplete, the setup page and the popup SHALL show a checklist: approve the Time Tracker App, then a tracker, each step reflecting saved approvals and the current one carrying its action. The tracker step SHALL also tell the user to clear the tracker's "Direct browser access" in OSI so OSI uses the extension, a setting the extension cannot observe. Once a Time Tracker App and a tracker are approved, both pages SHALL hide the checklist and SHALL NOT show a permanent status sentence.
 
 #### Scenario: Fresh install
 
@@ -18,12 +18,17 @@ While setup is incomplete, the setup page and the popup SHALL show a checklist: 
 #### Scenario: First use in the popup
 
 - **WHEN** the popup opens before setup is complete
-- **THEN** it SHALL say in one sentence what the extension does, SHALL NOT show the approval lists, and the current step SHALL say that the approval continues on the setup page, which its action SHALL open with that step's form focused
+- **THEN** it SHALL say in one sentence what the extension does, SHALL NOT show the approval lists, and the current step SHALL say what it needs (the address where the user opens OSI, or the tracker URL), with an action that SHALL open the setup page with that step's form focused
 
 #### Scenario: Current step on the setup page
 
 - **WHEN** the setup page shows the checklist and the user activates the current step's action
 - **THEN** focus SHALL move to that step's form field
+
+#### Scenario: OSI-side setting in the tracker step
+
+- **WHEN** the checklist shows the tracker step
+- **THEN** a caption line in that step SHALL say to clear "Direct browser access" in the tracker's settings in OSI to use the extension; while the step is current, the line SHALL come last in the step, after its action, and start with "Then"
 
 #### Scenario: Time Tracker App approved, no tracker
 
@@ -76,7 +81,7 @@ Revoking a Time Tracker App that still has approved Tracker URLs SHALL first ask
 #### Scenario: Time Tracker App with trackers
 
 - **WHEN** the user activates revoke on a Time Tracker App that has three approved trackers
-- **THEN** a confirmation SHALL state that the approval of the Time Tracker App and of its three trackers will be removed, list those trackers, and say that nothing changes in the trackers themselves, and nothing SHALL change until the user confirms
+- **THEN** a confirmation SHALL state that the approval of the Time Tracker App and of its three trackers will be removed, list those trackers, and say that data in the Time Tracker App and the trackers stays unchanged, and nothing SHALL change until the user confirms
 
 #### Scenario: Cancel
 
@@ -134,7 +139,7 @@ When the popup opens on a tab whose origin is a valid Time Tracker App origin (`
 #### Scenario: Handed-over address explained
 
 - **WHEN** the setup page opens with an address the popup handed over
-- **THEN** the Time Tracker App form SHALL say that the address comes from the tab where the extension was opened and that the user should approve it if they use that OSI
+- **THEN** the Time Tracker App form SHALL say that the address comes from the user's open tab and that they should approve it if it is their Time Tracker App
 
 #### Scenario: Already approved
 
@@ -158,7 +163,7 @@ The extension SHALL keep suggestions from approved Time Tracker Apps (`remote-br
 #### Scenario: Review a suggestion
 
 - **WHEN** an approved Time Tracker App suggests a Redmine Tracker URL
-- **THEN** the popup and the setup page SHALL list it as pending under a section that names trackers to approve, naming the provider, the tracker URL and the Time Tracker App (once for the section when every pending item comes from the same Time Tracker App); the setup page SHALL show the count beside the section title
+- **THEN** the popup and the setup page SHALL list it as pending under a section that names trackers to approve, naming the provider, the tracker URL and the Time Tracker App (once for the section when every pending item comes from the same Time Tracker App); the setup page SHALL show the count beside the section title when more than one is pending
 
 #### Scenario: Approve from the setup page
 
@@ -240,7 +245,7 @@ For each approved Tracker URL, the extension SHALL record the most recent operat
 #### Scenario: Failed operation
 
 - **WHEN** the latest operation on a Tracker URL failed
-- **THEN** the row SHALL say in words that the operation failed, with its time, using one failure phrase on both pages, and a line below SHALL give the reason, kept apart from the row's current-state badge
+- **THEN** the row SHALL say in words that the operation failed, with its time, using one failure phrase on both pages, and a line below SHALL give the reason, kept apart from the row's "No access" line
 
 #### Scenario: Timeout
 
