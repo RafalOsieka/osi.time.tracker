@@ -54,6 +54,9 @@ function groupColor(group: DashboardGroupDto): ChartColor {
 
 const groups = computed(() => dashboard?.groups[grouping.value] ?? []);
 
+/** A year's chart has a bar per month, a week's or month's a bar per day. */
+const bucketKind = computed(() => (dashboard?.period.kind === 'year' ? 'month' : 'day'));
+
 /** The chart has no badge, so its name says that a group is deleted. */
 function toSeries(group: DashboardGroupDto) {
   return {
@@ -98,9 +101,14 @@ const series = computed(() => {
     data-testid="dashboard-groups"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="dashboard-groups-heading" class="m-0 text-base font-semibold text-highlighted">
-        {{ t('dashboard.timeInPeriod') }}
-      </h2>
+      <div class="grid gap-0.5">
+        <h2 id="dashboard-groups-heading" class="m-0 text-base font-semibold text-highlighted">
+          {{ t('dashboard.timeInPeriod') }}
+        </h2>
+        <p class="m-0 text-sm text-pretty text-muted" data-testid="dashboard-groups-hint">
+          {{ t(`dashboard.timeInPeriodHint.${bucketKind}.${grouping}`) }}
+        </p>
+      </div>
       <SegmentedControl
         :options="groupings"
         :selected="grouping"
@@ -174,7 +182,7 @@ const series = computed(() => {
                     />
                   </span>
                 </th>
-                <td class="text-end font-medium tabular-nums text-highlighted">
+                <td class="text-end tabular-nums text-highlighted">
                   {{ formatReportDuration(group.totalSeconds) }}
                 </td>
                 <td class="text-end text-muted tabular-nums">

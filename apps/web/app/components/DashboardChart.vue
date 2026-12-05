@@ -102,6 +102,14 @@ const scale = computed(() => {
   };
 });
 
+/** The longest tick label, which sizes the axis lane on a phone (figures are tabular). */
+const widestTick = computed(() =>
+  scale.value.ticks.reduce(
+    (widest, tick) => (tick.label.length > widest.length ? tick.label : widest),
+    '',
+  ),
+);
+
 const {
   tabStop,
   shownIndex,
@@ -123,8 +131,14 @@ const shown = computed(() =>
 </script>
 
 <template>
+  <!-- On a phone the axis lane is as wide as its widest label, which starts on the card's
+       content edge, 8px before the plot; wider screens keep a 40px lane. -->
   <div class="flex gap-2 pt-2" data-testid="dashboard-chart">
-    <div class="relative h-56 w-10 shrink-0 text-xs tabular-nums text-muted" aria-hidden="true">
+    <div
+      class="relative h-56 w-10 shrink-0 text-xs tabular-nums text-muted max-sm:w-auto"
+      aria-hidden="true"
+    >
+      <span class="invisible hidden whitespace-nowrap max-sm:block">{{ widestTick }}</span>
       <span
         v-for="tick in scale.ticks"
         :key="tick.label"

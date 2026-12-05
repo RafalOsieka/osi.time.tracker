@@ -372,8 +372,10 @@ describe('Dashboard time per group', () => {
     const tracker = byTestId('dashboard-grouping-tracker');
     expect(project.attributes('aria-pressed')).toBe('true');
     expect(tracker.attributes('aria-pressed')).toBe('false');
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per day, by project.');
 
     await tracker.trigger('click');
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per day, by tracker.');
     expect(tableText()).toEqual([
       ['Tracker', 'Time', 'Share'],
       ['Redmine', '3:45', '50%'],
@@ -385,6 +387,12 @@ describe('Dashboard time per group', () => {
     expect(byTestId('dashboard-grouping-tracker').attributes('aria-pressed')).toBe('true');
     expect(harness.fetch).toHaveBeenCalledOnce();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('names the months of a year in its hint', async () => {
+    harness.fetch.mockResolvedValue({ ...november, period: { ...november.period, kind: 'year' } });
+    await mountPage();
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per month, by project.');
   });
 
   it('lists every group of a long period', async () => {
@@ -1267,7 +1275,7 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     const grid = byTestId('dashboard-weekday-hours').find('[role="grid"]');
     expect(grid.attributes('aria-label')).toBe('Average time per weekday and hour');
     expect(byTestId('dashboard-weekday-hours').text()).toContain(
-      'Average time per hour over the last 12 weeks, today left out.',
+      'Average time per hour over the last 12 weeks, today left out.',
     );
   });
 

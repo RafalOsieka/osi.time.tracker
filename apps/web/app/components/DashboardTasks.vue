@@ -109,7 +109,7 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
                 <span class="sr-only">{{ t('dashboard.tasks.noIssue') }}</span>
               </span>
             </td>
-            <td class="ps-2 pe-4 text-end font-medium tabular-nums text-highlighted">
+            <td class="ps-2 pe-4 text-end tabular-nums text-highlighted">
               {{ formatReportDuration(task.totalSeconds) }}
             </td>
           </tr>

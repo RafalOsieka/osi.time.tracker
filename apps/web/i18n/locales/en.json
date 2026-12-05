@@ -79,6 +79,16 @@
     "emptyPeriod": "No completed time entries in this period.",
     "exportBacklog": "Export backlog",
     "timeInPeriod": "Time in the period",
+    "timeInPeriodHint": {
+      "day": {
+        "project": "Time per day, by project.",
+        "tracker": "Time per day, by tracker."
+      },
+      "month": {
+        "project": "Time per month, by project.",
+        "tracker": "Time per month, by tracker."
+      }
+    },
     "groupBy": "Group by",
     "grouping": {
       "project": "Project",
@@ -146,7 +156,7 @@
     },
     "weekdayHours": {
       "heading": "Daily rhythm",
-      "hint": "Average time per hour over the last {weeks} weeks, today left out.",
+      "hint": "Average time per hour over the last {weeks} weeks, today left out.",
       "caption": "Average time per weekday and hour",
       "cell": "{weekday}, {from}–{to}",
       "levelUpTo": "Up to {minutes} min"
@@ -165,7 +175,7 @@
       "legendUnexported": "No time in any tracker for that day",
       "zeroDash": "–",
       "legendSample": "h:mm",
-      "legendDirect": "in the tracker, not matched to an export",
+      "legendDirect": "remote logs not matched to a task’s day",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
       "columnDate": "Date",
@@ -283,7 +293,7 @@
     "wholeTracker": "Whole tracker",
     "unscopedHelp": "Projects without a scope get no remote logs automatically. Pick them in the Mapping step or on the Projects page.",
     "allUnscopedWarning": "No remote project scopes set",
-    "allUnscopedHelp": "You can scan now and choose where the remote logs go in the next step.",
+    "allUnscopedHelp": "You can scan now\nand choose where the remote logs go in the next step.",
     "setLinksButton": "Set scopes",
     "unknownRemoteProject": "Unknown remote project",
     "scanButton": "Scan history",

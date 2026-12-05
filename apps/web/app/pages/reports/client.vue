@@ -399,8 +399,9 @@ async function onExport() {
         @submit="onExport"
       >
         <!-- The footer's rule stops at the card's content inset, as the summary card's does, so
-             the two cards draw one kind of divider. -->
-        <UCard :ui="{ root: 'divide-y-0', body: 'space-y-6', footer: 'space-y-3 pt-0' }">
+             the two cards draw one kind of divider; the pill under it keeps the card's inset
+             above and below (24px, 16px on a phone). -->
+        <UCard :ui="{ root: 'divide-y-0', body: 'space-y-6', footer: 'space-y-3 pt-0 sm:pb-6' }">
           <LoadError
             v-if="presetsStatus === 'error'"
             :message="t('clientReport.presetsLoadFailed')"
@@ -552,7 +553,7 @@ async function onExport() {
           </div>
 
           <template #footer>
-            <USeparator class="mb-4" />
+            <USeparator class="mb-4 sm:mb-6" />
             <UButton
               type="submit"
               icon="i-lucide-file-down"
@@ -604,9 +605,7 @@ async function onExport() {
           <h2 id="client-report-preview-title" class="m-0 text-base font-semibold text-highlighted">
             {{ t('clientReport.previewTitle') }}
           </h2>
-          <p
-            class="col-span-2 m-0 text-sm text-muted max-sm:text-balance lg:col-span-1 lg:col-start-2"
-          >
+          <p class="col-span-2 m-0 text-sm text-balance text-muted lg:col-span-1 lg:col-start-2">
             {{ t('clientReport.previewDescription') }}
           </p>
         </div>

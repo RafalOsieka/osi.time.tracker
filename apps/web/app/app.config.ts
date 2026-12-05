@@ -49,10 +49,20 @@ const FOCUSED_SEGMENT = {
 const OVERLAY_PRETTY =
   'max-sm:[[role=dialog]_&]:text-pretty max-sm:[[role=dialog]_&]:whitespace-pre-line';
 
-/** The same segment and gap override for every field size (a size variant outranks a slot). */
+/**
+ * The same segment and gap override for every field size (a size variant outranks a slot). The
+ * start padding gives back the first segment's 2px inset, so a date or time starts where a text
+ * input's or a select's text does at the same size.
+ */
 function tightSegments(segment: string) {
-  const slots = { base: 'gap-0', segment };
-  return { xs: slots, sm: slots, md: slots, lg: slots, xl: slots };
+  const slots = (start: string) => ({ base: `gap-0 ${start}`, segment });
+  return {
+    xs: slots('ps-1.5'),
+    sm: slots('ps-2'),
+    md: slots('ps-2'),
+    lg: slots('ps-2.5'),
+    xl: slots('ps-2.5'),
+  };
 }
 
 export default defineAppConfig({

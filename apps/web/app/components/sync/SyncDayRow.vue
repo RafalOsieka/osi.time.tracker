@@ -146,6 +146,27 @@ const stateExplainContent = computed(() => {
   return { side: 'bottom' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
 });
 
+/** How far the tablet's state popover keeps from the Issue column, where a Link issue pill sits. */
+const STATE_POPOVER_CLEARANCE_PX = 8;
+/**
+ * On a tablet the state popover, starting at the mark, ends 8px before the row's Issue column, so
+ * it never cuts across the next row's Link issue pill: its text wraps instead.
+ */
+const stateWidthStyle = shallowRef<{ maxWidth: string } | undefined>(undefined);
+
+function onStateOpen(open: boolean) {
+  stateWidthStyle.value = undefined;
+  if (!open || !coarse.value || phone.value) return;
+  const mark = document.querySelector(`[data-testid="remote-sync-state-${row.taskId}"]`);
+  const issue = mark?.closest('[role="row"]')?.querySelector('[data-row-issue]');
+  if (!mark || !issue) return;
+  const room =
+    issue.getBoundingClientRect().left -
+    STATE_POPOVER_CLEARANCE_PX -
+    mark.getBoundingClientRect().left;
+  if (room > 0) stateWidthStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+}
+
 /**
  * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
  * end, its content centred, so the chevron, the state and the Export comment, a field or plain
@@ -314,13 +335,13 @@ function onActivityMenuAutoFocus(event: Event) {
 }
 
 /**
- * The menu opens 4px under its field, on a phone 8px, kept inside the card's content edge (the
- * 16px gutter and the card's 16px inset).
+ * The menu opens 4px under its field, under a coarse pointer 8px as every list does, and on a
+ * phone it is kept inside the card's content edge (the 16px gutter and the card's 16px inset).
  */
 const activityMenuContent = computed(() => ({
   side: 'bottom' as const,
   align: 'start' as const,
-  sideOffset: phone.value ? 8 : 4,
+  sideOffset: coarse.value ? 8 : 4,
   ...(phone.value && { collisionPadding: 32 }),
   onOpenAutoFocus: onActivityMenuAutoFocus,
 }));
@@ -403,14 +424,16 @@ function onEditToSend() {
       :narrow="SYNC_NARROW.state"
       :class="[LINE_ONE_MEDIUM, '@max-[52rem]/list:justify-center', STATE_NARROW]"
     >
-      <!-- The state is the explanation's title and the reason its own sentence under it. Under a
-           coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
-           open mark sits on the touch pressed fill (`bg-touch-pressed`). -->
+      <!-- The state is the explanation's title and the reason its own muted sentence under it.
+           Under a coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark
+           (`onStateOpen` caps its width on a tablet), and the open mark sits on the touch pressed
+           fill (`bg-touch-pressed`). -->
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
         :mode="explainMode"
         :content="stateExplainContent"
+        @update:open="onStateOpen"
       >
         <UButton
           :icon="stateIcons[kind].icon"
@@ -429,6 +452,7 @@ function onEditToSend() {
           <div
             class="grid max-w-xs gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
             :class="TAP_POPOVER_PHONE_CLASS"
+            :style="stateWidthStyle"
           >
             <p
               class="m-0 font-semibold text-highlighted"
@@ -436,7 +460,7 @@ function onEditToSend() {
             >
               {{ kindLabel }}
             </p>
-            <p class="m-0" :data-testid="`remote-sync-state-reason-${row.taskId}`">
+            <p class="m-0 text-muted" :data-testid="`remote-sync-state-reason-${row.taskId}`">
               {{ reason }}
             </p>
           </div>
@@ -495,6 +519,7 @@ function onEditToSend() {
       col="issue"
       :narrow="SYNC_NARROW.issue"
       :medium="SYNC_MEDIUM.issue"
+      data-row-issue
       class="@max-[40rem]/list:self-start @max-[40rem]/list:py-2"
       :class="kind !== 'pending' && STATE_LINE"
     >
@@ -515,9 +540,10 @@ function onEditToSend() {
             >
               <!-- The number leads and never truncates; the title gives way. -->
               <!-- On a phone the number and the title are one block of text, a word space apart,
-               the title's second line running under the number. -->
+               the title's second line running under the number. Balanced, since Chromium's
+               `pretty` leaves a two-line block's last word alone. -->
               <span
-                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-pretty"
+                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-balance"
                 :data-testid="`remote-sync-issue-${row.taskId}`"
               >
                 <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1">
@@ -710,7 +736,9 @@ function onEditToSend() {
           <!-- The menu starts at the trigger's start edge and grows past its width to fit the
                longest option, up to 280px (on a phone up to the card's content width, wrapping an
                option only beyond it). The options are one Tracker's activities, so no group
-               caption names it. -->
+               caption names it. An option's text starts on the trigger's (the list's 4px and its
+               own 4px), and under a coarse pointer no option takes a hover fill, so none opens
+               highlighted. -->
           <template #content>
             <div
               ref="activityList"
@@ -726,7 +754,7 @@ function onEditToSend() {
                 :key="option.id"
                 variant="ghost"
                 color="neutral"
-                class="w-full justify-start rounded-md font-normal hover:bg-elevated pointer-coarse:min-h-11 dark:hover:bg-accented/60"
+                class="w-full justify-start rounded-md ps-1 font-normal hover:bg-elevated pointer-coarse:min-h-11 pointer-coarse:hover:bg-transparent dark:hover:bg-accented/60 dark:pointer-coarse:hover:bg-transparent"
                 :class="[
                   option.id === selectedActivityId && 'text-highlighted',
                   option.id === activeOptionId && 'bg-elevated dark:bg-accented/60',

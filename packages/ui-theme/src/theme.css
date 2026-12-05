@@ -79,10 +79,11 @@
  * A note that needs attention (the Dashboard's Export backlog, a warning alert, `nuxt-ui.ts`) sits
  * on a soft amber surface (`bg-attention`) inside a slightly deeper amber hairline
  * (`ring-attention-edge`). In light mode a pale golden amber, the hue of its icon rather than a
- * peach; in dark mode the warning colour mixed into the card, opaque, and the edge twice as much of
- * it, so the note stays an outlined surface rather than a brown block. The edge parts from the
- * surface around it and from its own fill by at least the light pair's contrast (1.29:1 on the
- * card, 1.18:1 on the canvas, 1.20:1 to the fill).
+ * peach; in dark mode the warning colour mixed into the card, opaque, and the edge three times as
+ * much of it, so the note stays an outlined surface rather than a brown block. The edge parts from
+ * the surface around it and from its own fill by at least the light pair's contrast (1.29:1 on the
+ * card, 1.18:1 on the canvas, 1.20:1 to the fill); in dark mode about 1.5:1 to the fill, where a
+ * lower contrast reads fainter, and still far quieter than the icon (7.6:1).
  */
 @theme inline {
   --color-attention: var(--app-attention);
@@ -96,7 +97,7 @@
 
 .dark {
   --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
-  --app-attention-edge: color-mix(in oklab, var(--ui-warning) 20%, var(--ui-bg));
+  --app-attention-edge: color-mix(in oklab, var(--ui-warning) 30%, var(--ui-bg));
 }
 
 /*
@@ -171,7 +172,11 @@
   --ui-warning: oklch(0.8 0.14 72);
   /* Red a notch quieter than its 400 shade, for late-night use. */
   --ui-error: color-mix(in oklab, var(--ui-color-error-400) 65%, var(--ui-color-neutral-400));
-  --ui-border: color-mix(in oklab, var(--ui-color-neutral-800) 80%, transparent);
+  /*
+   * Dividers, card edges and row fields' hairlines: about 1.5:1 on the card, the contrast the
+   * drawer's dividers have on the elevated layer, so a divider inside a card stays visible.
+   */
+  --ui-border: color-mix(in oklab, var(--ui-color-neutral-700) 70%, var(--ui-color-neutral-800));
   --ui-border-muted: var(--ui-color-neutral-800);
   /* Field outlines: clear on the raised dark cards. */
   --ui-border-accented: var(--ui-color-neutral-500);

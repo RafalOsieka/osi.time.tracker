@@ -35,10 +35,13 @@ const ICON_UI = {
 const EDIT_CLASS = 'hover:text-highlighted focus-visible:text-highlighted';
 const DELETE_CLASS = 'hover:bg-error/10 hover:text-error focus-visible:text-error';
 
-/** A pressed action keeps a fill while its dialog is open (the soft extra pill a deeper one). */
+/**
+ * A pressed action keeps a neutral fill while its dialog is open (the soft extra pill a deeper
+ * one). Delete keeps its glyph in the resting tone: red belongs to the confirmation's button.
+ */
 function pressedClass(action: 'extra' | 'edit' | 'delete') {
   if (pressed !== action) return undefined;
-  if (action === 'delete') return 'bg-error/10 text-error';
+  if (action === 'delete') return 'bg-elevated text-muted';
   return action === 'extra' ? 'bg-accented text-highlighted' : 'bg-elevated text-highlighted';
 }
 </script>
@@ -87,7 +90,7 @@ function pressedClass(action: 'extra' | 'edit' | 'delete') {
         size="md"
         square
         :ui="ICON_UI"
-        :class="[DELETE_CLASS, pressedClass('delete')]"
+        :class="pressed === 'delete' ? pressedClass('delete') : DELETE_CLASS"
         :aria-label="deleteLabel"
         :data-testid="deleteTestid"
         @click="emit('delete')"

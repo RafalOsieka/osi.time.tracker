@@ -272,7 +272,6 @@ onMounted(async () => {
             data-testid="missing-access-restore"
             color="neutral"
             variant="outline"
-            icon="i-lucide-shield-check"
             :disabled="disabled"
             :label="t('approvals.restorePermission')"
             @click="restoreOnly()"

@@ -132,6 +132,23 @@ describe('RowActions', () => {
     await deleteButton.trigger('click');
     expect(wrapper.emitted('delete')).toHaveLength(1);
   });
+
+  it('keeps a pressed Delete neutral, leaving red to the confirmation', async () => {
+    const wrapper = await mountSuspended(RowActions, {
+      props: {
+        editLabel: 'Edit',
+        deleteLabel: 'Delete',
+        editTestid: 'edit-client-1',
+        deleteTestid: 'delete-client-1',
+        pressed: 'delete',
+      },
+      global: { stubs: { UButton: ButtonStub, UTooltip: TooltipStub } },
+    });
+
+    const deleteClasses = wrapper.find('[data-testid="delete-client-1"]').classes();
+    expect(deleteClasses).toContain('bg-elevated');
+    expect(deleteClasses.filter((name) => name.includes('error'))).toEqual([]);
+  });
 });
 
 describe('DurationInput', () => {

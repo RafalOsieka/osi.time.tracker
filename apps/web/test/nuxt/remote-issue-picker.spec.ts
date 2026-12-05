@@ -410,6 +410,17 @@ describe('RemoteIssuePicker', () => {
     expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(false);
   });
 
+  it('shows the open quiet trigger pressed, not hovered', async () => {
+    const wrapper = await mount();
+    const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
+    await trigger.trigger('click');
+    await flushPromises();
+
+    expect(trigger.classes()).toContain('text-highlighted');
+    expect(trigger.classes()).toContain('pointer-fine:aria-expanded:bg-touch-pressed');
+    expect(trigger.classes().filter((name) => name.endsWith('underline'))).toEqual([]);
+  });
+
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {
     fetchMock.mockResolvedValue({
       ok: true,

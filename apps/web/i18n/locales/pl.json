@@ -79,6 +79,16 @@
     "emptyPeriod": "Brak zakończonych wpisów czasu w tym okresie.",
     "exportBacklog": "Zaległy eksport",
     "timeInPeriod": "Czas w okresie",
+    "timeInPeriodHint": {
+      "day": {
+        "project": "Czas dzienny według projektów.",
+        "tracker": "Czas dzienny według trackerów."
+      },
+      "month": {
+        "project": "Czas miesięczny według projektów.",
+        "tracker": "Czas miesięczny według trackerów."
+      }
+    },
     "groupBy": "Grupowanie",
     "grouping": {
       "project": "Projekt",
@@ -165,7 +175,7 @@
       "legendUnexported": "Brak czasu w trackerach",
       "zeroDash": "–",
       "legendSample": "g:mm",
-      "legendDirect": "w trackerze, bez powiązania z eksportem",
+      "legendDirect": "zdalne wpisy niepowiązane z dniem zadania",
       "previousMonth": "Poprzedni miesiąc",
       "nextMonth": "Następny miesiąc",
       "columnDate": "Data",
@@ -283,7 +293,7 @@
     "wholeTracker": "Cały tracker",
     "unscopedHelp": "Projekty bez zakresu nie dostaną zdalnych wpisów automatycznie. Wskaż je w kroku Przypisanie albo na stronie Projekty.",
     "allUnscopedWarning": "Nie ustawiono zakresów projektów",
-    "allUnscopedHelp": "Możesz skanować już teraz,\na projekty wybrać w następnym kroku.",
+    "allUnscopedHelp": "Możesz skanować już teraz,\na zdalne wpisy przypisać w następnym kroku.",
     "setLinksButton": "Ustaw zakresy",
     "unknownRemoteProject": "Nieznany zdalny projekt",
     "scanButton": "Skanuj historię",
@@ -325,7 +335,7 @@
     "columnRecent": "Ostatnie 30 dni",
     "localTrackerLabel": "Projekt lokalny",
     "emptyStateTitle": "Brak projektów",
-    "emptyState": "Projekt grupuje zadania.\nZ trackerem wyeksportujesz czas projektu.",
+    "emptyState": "Projekt grupuje zadania.\nWybierz mu tracker, aby eksportować jego czas.",
     "dialogTitleCreate": "Nowy projekt",
     "dialogTitleEdit": "Edytuj projekt",
     "nameLabel": "Nazwa",
@@ -346,7 +356,7 @@
     "detachConfirmAccept": "Zmień tracker",
     "createButton": "Utwórz projekt",
     "deleteConfirmHeader": "Usunąć projekt?",
-    "deleteConfirmMessage": "Do projektu „{name}” nie dodasz już wpisów.\nDotychczasowe wpisy pozostaną bez zmian.",
+    "deleteConfirmMessage": "Nie dodasz już wpisów do projektu „{name}”.\nDotychczasowe wpisy pozostaną bez zmian.",
     "deleteConfirmAccept": "Usuń projekt",
     "toastCreatedSummary": "Projekt utworzony",
     "toastCreatedDetail": "„{name}” został utworzony.",
@@ -691,7 +701,7 @@
     "inactiveTrackers": "{count} tracker z tego szablonu został usunięty i nie jest już uwzględniany. | {count} trackery z tego szablonu zostały usunięte i nie są już uwzględniane. | {count} trackerów z tego szablonu zostało usuniętych i nie jest już uwzględnianych.",
     "clientNameLabel": "Nazwa klienta",
     "contractorDetailsLabel": "Dane wykonawcy",
-    "contractorDetailsHint": "Trafią na stronę tytułową raportu.",
+    "contractorDetailsHint": "Dane trafią na stronę tytułową raportu.",
     "trackersLabel": "Trackery",
     "noTrackers": "Najpierw dodaj tracker, aby utworzyć raport dla klienta.",
     "hoursFormatLabel": "Format godzin",

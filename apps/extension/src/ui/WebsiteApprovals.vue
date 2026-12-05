@@ -176,7 +176,6 @@ function toggleForm(): void {
               color="neutral"
               variant="outline"
               size="sm"
-              icon="i-lucide-shield-check"
               :disabled="disabled"
               :label="t('approvals.restorePermission')"
               :aria-label="`${t('approvals.restorePermission')} ${website.origin}`"
