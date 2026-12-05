@@ -70,8 +70,14 @@ it('asks before removing a website that still has trackers and names the tracker
   await click(`revoke-website-${website}`);
 
   expect(revoked).toEqual([]);
-  expect(document.body.textContent).toContain('Remove time tracker app “time.example.com”?');
-  expect(document.body.textContent).toContain('and the approvals of 2 trackers:');
+  expect(document.body.textContent).toContain('Remove time tracker app?');
+  // The address carries its own weight inside the description.
+  expect(byTestId('revoke-website-description')?.querySelector('strong')?.textContent).toBe(
+    'time.example.com',
+  );
+  expect(byTestId('revoke-website-description')?.textContent).toBe(
+    'The extension will stop acting for time.example.com and remove the approval of its 2 trackers:',
+  );
   expect(
     [...byTestId('revoke-website-trackers')!.querySelectorAll('li')].map((item) =>
       item.textContent?.replace(/\s+/g, ''),

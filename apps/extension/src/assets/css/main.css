@@ -6,12 +6,45 @@
 /* The web app's tokens, so the popup and the setup page look like OSI itself. */
 @import '@osi/time-tracker-ui-theme/theme.css';
 
+/*
+ * The web app's `attention`, `attention-edge` and `selected` colours (`apps/web/app/assets/css/
+ * main.css`), mirrored here until they move to `packages/ui-theme`. A note that needs attention
+ * sits on a soft amber surface (`bg-attention`) inside a slightly deeper amber hairline
+ * (`ring-attention-edge`); in dark mode the warning colour mixed into the card, with no edge. The
+ * selected item (`bg-selected`) is the primary wash as a tint in light mode, and the card surface
+ * in dark mode.
+ */
+@theme inline {
+  --color-attention: var(--app-attention);
+  --color-attention-edge: var(--app-attention-edge);
+  --color-selected: var(--app-selected);
+}
+
+:root {
+  --app-attention: color-mix(in oklab, var(--ui-color-warning-100) 65%, var(--ui-bg));
+  --app-attention-edge: color-mix(in oklab, var(--ui-color-warning-300) 70%, var(--ui-bg));
+  --app-selected: color-mix(in oklab, var(--app-wash) 60%, transparent);
+}
+
+.dark {
+  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
+  --app-attention-edge: transparent;
+  --app-selected: var(--ui-bg);
+}
+
 html,
 body {
   margin: 0;
 }
 
+/*
+ * Chrome injects an unlayered `body { font-family: <system font>; font-size: 75% }` into every
+ * extension page, which beats Tailwind's layered preflight. Unlayered here too, so the pages keep
+ * the web app's face and 16 px base.
+ */
 body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
   background: var(--app-canvas);
   color: var(--ui-text);
 }

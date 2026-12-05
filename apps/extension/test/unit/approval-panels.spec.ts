@@ -84,8 +84,10 @@ it('names the one rule a website address breaks and disables controls while busy
     missingOrigins: [],
     rowRestore: false,
   });
-  expect(html).toContain('Zatwierdź Time Tracker App');
-  expect(html).toContain('Podaj sam adres Time Tracker App, bez ścieżki');
+  // Polish binds "Time Tracker App" with non-breaking spaces, so it never breaks.
+  const text = html.replaceAll('\u00a0', ' ');
+  expect(text).toContain('Zatwierdź Time Tracker App');
+  expect(text).toContain('Podaj sam adres Time Tracker App, bez ścieżki');
   const input = /<input[^>]*data-testid="website-origin"[^>]*>/.exec(html)?.[0];
   expect(input).toContain('aria-invalid="true"');
   expect(input).toMatch(/aria-describedby="[^"]*-error[\s"]/);
@@ -130,7 +132,7 @@ it('approves trackers for the only website without asking which one', async () =
     destinations: [],
   });
   expect(html).not.toContain('data-testid="destination-website"');
-  expect(html).toMatch(/The tracker is approved for[\s\S]*?time\.example\.com/);
+  expect(html).toMatch(/The tracker will be approved for[\s\S]*?time\.example\.com/);
   expect(isDisabled(html, 'add-destination')).toBe(false);
 });
 

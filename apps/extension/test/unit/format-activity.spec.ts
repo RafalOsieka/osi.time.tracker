@@ -54,4 +54,16 @@ describe('compact activity', () => {
     expect(summary.failure).toBe('Nieudany eksport zdalnego wpisu');
     expect(summary.when).toBe('20\u00a0min\u00a0temu');
   });
+
+  it('keeps the long English time in the popup', () => {
+    const t = (key: string) => translate('en', key);
+    const summary = summarizeActivity(
+      { at: '2026-10-05T11:56:00.000Z', operation: 'createTimeEntry', outcome: 'ok' },
+      now,
+      'en',
+      t,
+      true,
+    );
+    expect(summary.when).toBe('4\u00a0minutes\u00a0ago');
+  });
 });

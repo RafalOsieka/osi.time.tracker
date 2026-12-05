@@ -35,6 +35,10 @@ describe('setup checklist', () => {
     expect(html).toContain('data-testid="checklist-action-website"');
     expect(html).not.toContain('data-testid="checklist-action-tracker"');
     expect(html).toContain('connects OSI to your trackers through this browser');
+    // While the tracker step waits, its OSI note says what to do, not when.
+    expect(html.replaceAll('\u00a0', ' ')).toMatch(
+      /data-testid="checklist-direct"[^>]*>\s*<span>In OSI: clear /,
+    );
   });
 
   it('moves to the tracker step once a website is approved', async () => {
@@ -47,8 +51,21 @@ describe('setup checklist', () => {
     expect(stepState(html, 'website')).toBe('done');
     expect(stepState(html, 'tracker')).toBe('current');
     expect(html).toMatch(/data-testid="checklist-tracker"[^>]*aria-current="step"/);
-    expect(html).toContain('Zatwierdź tracker dla tej Time Tracker App');
-    expect(html).toContain('data-testid="checklist-action-tracker"');
+    expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
+    // What to do in OSI is the tracker step's second line, not a note of its own.
+    expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
+    // The current step says what to have ready before its note says what follows.
+    expect(html.replaceAll('\u00a0', ' ')).toMatch(
+      /Przygotuj URL trackera\.[\s\S]*?Potem w OSI odznacz/,
+    );
+    // The current step's note follows its action, so it says when.
+    expect(html.replaceAll('\u00a0', ' ')).toContain('<span>Potem w OSI odznacz </span>');
+    // The current step's note sets its quoted label apart.
+    expect(html.replaceAll('\u00a0', ' ')).toContain(
+      '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',
+    );
+    // The approved list sits right under the checklist, so the done step names no address.
+    expect(html).not.toContain('data-testid="checklist-website-link"');
   });
 
   it('makes the popup offer for the open tab the website step itself', async () => {
@@ -60,9 +77,9 @@ describe('setup checklist', () => {
       offer: 'https://time.example.com',
     });
     expect(html).not.toContain('data-testid="checklist-action-website"');
-    // The open tab's address sits on its own line above a short "Approve this website" button.
-    expect(html).toMatch(/data-testid="current-website-host"[\s\S]*?time\.example\.com/);
-    expect(html).toMatch(/aria-label="Approve this time tracker app time\.example\.com"/);
+    // The open tab's address titles the step, above a short "Approve time tracker app" button.
+    expect(html).toMatch(/data-testid="current-website-host"[^>]*>\s*time\.example\.com/);
+    expect(html).toMatch(/aria-label="Approve time tracker app time\.example\.com"/);
   });
 
   it('names the approved website in the done step', async () => {
@@ -84,8 +101,9 @@ describe('setup checklist', () => {
       trackerDone: false,
       mode: 'setup',
     });
-    expect(html.replaceAll(' ', ' ')).toContain(
-      '„Zezwalaj na bezpośrednie połączenie z przeglądarki”',
-    );
+    const text = html.replaceAll('\u00a0', ' ');
+    expect(text).toContain('„Bezpośrednie połączenie z przeglądarki”');
+    // While the tracker step waits, the label is as muted as the rest of the note.
+    expect(text).not.toContain('class="text-highlighted">„Bezpośrednie');
   });
 });

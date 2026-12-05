@@ -258,7 +258,7 @@ describeChromium('extension options UI', () => {
     await chooseOption(page, 'language', optionNames.pl);
     await expect
       .poll(() => page.getByTestId('new-website').textContent())
-      .toMatch(/Zatwierdź Time Tracker App/);
+      .toMatch(/Dodaj Time\s+Tracker\s+App/);
     await expect
       .poll(() => page.getByTestId('add-destination').textContent())
       .toMatch(/Zatwierdź tracker/i);
@@ -278,7 +278,7 @@ describeChromium('extension options UI', () => {
     expect(await popup.getByTestId('saved-trackers').count()).toBe(0);
     await expect
       .poll(() => popup.getByTestId('popup-status').textContent())
-      .toMatch(/Do skonfigurowania/);
+      .toMatch(/Do\s+skonfigurowania/);
     await page.getByTestId('destination-url').fill('https://tracker.example.com/team');
     await page.getByTestId('add-destination').press('Enter');
     await expect.poll(() => page.locator('[data-testid^="revoke-destination-"]').count()).toBe(1);
@@ -306,7 +306,7 @@ describeChromium('extension options UI', () => {
     await revokeLocalhost.press('Enter');
     await expect
       .poll(() => page.getByRole('dialog').textContent())
-      .toMatch(/zatwierdzenie 1\s+trackera:[\s\S]*tracker\.example\.com\/team/);
+      .toMatch(/zatwierdzenie jej\s+trackera:[\s\S]*tracker\.example\.com\/team/);
     // Escape belongs to the dialog only once its focus trap has taken focus from the trigger.
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null))
@@ -321,7 +321,7 @@ describeChromium('extension options UI', () => {
     await confirmRevoke(page);
     await expect
       .poll(() => toasts(page).textContent())
-      .toMatch(/Usunięto Time Tracker App\s*localhost:3000/);
+      .toMatch(/Usunięto Time\s+Tracker\s+App\s*localhost:3000/);
     await expect.poll(() => page.locator('[data-testid^="revoke-destination-"]').count()).toBe(0);
     await expect
       .poll(() => page.getByTestId('destination-website-required').isVisible())
@@ -391,7 +391,9 @@ describeChromium('extension options UI', () => {
           : contains(request);
     });
     await popup.goto(popupUrl(harness!));
-    await expect.poll(() => popup.getByTestId('popup-status').textContent()).toMatch(/No access/);
+    await expect
+      .poll(() => popup.getByTestId('popup-status').textContent())
+      .toMatch(/Needs attention/);
     await expect.poll(() => popup.getByTestId('popup-missing-access').isVisible()).toBe(true);
     await expect
       .poll(async () =>

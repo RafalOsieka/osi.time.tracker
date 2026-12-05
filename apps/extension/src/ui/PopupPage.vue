@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue';
 import UAlert from '@nuxt/ui/components/Alert.vue';
-import UBadge from '@nuxt/ui/components/Badge.vue';
 import UButton from '@nuxt/ui/components/Button.vue';
 import UCard from '@nuxt/ui/components/Card.vue';
 import UIcon from '@nuxt/ui/components/Icon.vue';
@@ -22,9 +21,12 @@ import { errorTitleKey, missingAccessAlert } from './alerts.js';
 import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
 import { extensionStatus, missingAccessItems, type ExtensionStatus } from './extension-status.js';
 import { openWebsite } from './open-website.js';
+import { ADDRESS_LINK_CLASS } from './recipes.js';
 import SetupChecklist from './SetupChecklist.vue';
 import SuggestionList from './SuggestionList.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
+import NoAccessLine from './NoAccessLine.vue';
+import WebsiteMark from './WebsiteMark.vue';
 import { currentWebsiteOffer, openSetupPage, type SetupStep } from './open-setup.js';
 
 const { t, localeErrorKey } = useExtensionI18n();
@@ -47,6 +49,11 @@ const {
 const setupComplete = computed(() => websites.value.length > 0 && destinations.value.length > 0);
 /** First use: the checklist leads and replaces the footer's generic way into setup. */
 const onboarding = computed(() => loaded.value && !setupComplete.value);
+/**
+ * The footer's way into setup shows once set up: the checklist's step action is the way in
+ * before that, and the setup page shows the same storage error.
+ */
+const footerShown = computed(() => loaded.value && setupComplete.value && !errorKey.value);
 const lostAccess = computed(() =>
   missingAccessItems(websites.value, destinations.value, missingOrigins.value),
 );
@@ -61,45 +68,19 @@ const status = computed(() =>
   }),
 );
 /**
- * How the badge shows each status: a label, a colour and an icon, never colour alone. Kept in
- * this file because the icon bundler only scans components for icon names.
+ * How the header's passive status mark shows each status: an icon and a label, muted, with only
+ * Ready's icon in colour; the alert below carries any warning, and lost access needs attention
+ * like an error ("No access" stays on the affected row). Kept in this file because the icon
+ * bundler only scans components for icon names.
  */
-const STATUS_BADGES = {
-  error: {
-    labelKey: 'app.statusError',
-    color: 'warning',
-    variant: 'soft',
-    icon: 'i-lucide-circle-alert',
-  },
-  access: {
-    labelKey: 'app.statusAccess',
-    color: 'warning',
-    variant: 'soft',
-    icon: 'i-lucide-shield-alert',
-  },
-  review: {
-    labelKey: 'app.statusReview',
-    color: 'primary',
-    variant: 'soft',
-    icon: 'i-lucide-inbox',
-  },
-  setup: {
-    labelKey: 'app.statusSetup',
-    color: 'neutral',
-    variant: 'soft',
-    icon: 'i-lucide-circle-dashed',
-  },
-  ready: {
-    labelKey: 'app.statusReady',
-    color: 'success',
-    variant: 'soft',
-    icon: 'i-lucide-circle-check',
-  },
-} as const satisfies Record<
-  ExtensionStatus,
-  { labelKey: string; color: string; variant: string; icon: string }
->;
-const badge = computed(() => STATUS_BADGES[status.value]);
+const STATUS_MARKS = {
+  error: { labelKey: 'app.statusError', icon: 'i-lucide-circle-alert' },
+  access: { labelKey: 'app.statusError', icon: 'i-lucide-circle-alert' },
+  review: { labelKey: 'app.statusReview', icon: 'i-lucide-inbox' },
+  setup: { labelKey: 'app.statusSetup', icon: 'i-lucide-circle-dashed' },
+  ready: { labelKey: 'app.statusReady', icon: 'i-lucide-circle-check' },
+} as const satisfies Record<ExtensionStatus, { labelKey: string; icon: string }>;
+const statusMark = computed(() => STATUS_MARKS[status.value]);
 /** Trackers name their website only when there is more than one to tell apart. */
 const showsWebsite = computed(() => websites.value.length > 1);
 
@@ -182,28 +163,35 @@ function openOptions(): void {
         <h1 class="text-sm font-semibold text-highlighted">OSI Time Tracker</h1>
         <span class="text-xs text-muted">{{ t('app.popupTitle') }}</span>
       </div>
-      <UBadge
+      <span
         v-if="loaded || errorKey"
         role="status"
         aria-live="polite"
         data-testid="popup-status"
         :data-status="status"
-        class="shrink-0"
-        :color="badge.color"
-        :variant="badge.variant"
-        :icon="badge.icon"
-        :label="t(badge.labelKey, { count: suggestions.length })"
-      />
+        class="flex shrink-0 items-center gap-1.5 text-caption text-muted"
+      >
+        <UIcon
+          :name="statusMark.icon"
+          class="size-4 shrink-0"
+          :class="status === 'ready' ? 'text-success' : undefined"
+          aria-hidden="true"
+        />
+        {{ t(statusMark.labelKey, { count: suggestions.length }) }}
+      </span>
     </header>
 
     <div class="min-h-0 grow overflow-y-auto bg-(--app-canvas) [scrollbar-width:thin]">
-      <div class="flex flex-col gap-3 p-4">
+      <!-- 24 px between blocks; each section's heading stands 12 px over its card. -->
+      <div class="flex flex-col gap-6 p-4">
         <UAlert
           v-if="errorKey"
           role="alert"
           color="warning"
           variant="subtle"
           icon="i-lucide-circle-alert"
+          class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :title="t(errorTitleKey(errorKey))"
           :actions="errorActions"
         >
@@ -217,6 +205,8 @@ function openOptions(): void {
           color="warning"
           variant="subtle"
           icon="i-lucide-languages"
+          class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :description="t(localeErrorKey)"
         />
         <UAlert
@@ -226,10 +216,15 @@ function openOptions(): void {
           color="warning"
           variant="subtle"
           icon="i-lucide-shield-alert"
+          class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :title="accessAlert.title"
-          :description="accessAlert.description"
           :actions="accessActions"
-        />
+        >
+          <template #description>
+            <AlertBody :text="accessAlert.description" :emphasis="accessAlert.emphasis" />
+          </template>
+        </UAlert>
 
         <UCard
           v-if="websiteOffer && !offerInChecklist"
@@ -247,7 +242,7 @@ function openOptions(): void {
               <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('app.currentWebsiteTitle') }}
               </h2>
-              <p class="text-caption text-muted">{{ t('app.currentWebsiteHelp') }}</p>
+              <p class="text-caption text-wrap text-muted">{{ t('app.currentWebsiteHelp') }}</p>
               <UButton
                 class="mt-2"
                 trailing-icon="i-lucide-arrow-up-right"
@@ -281,60 +276,47 @@ function openOptions(): void {
           <!-- While onboarding, the checklist names the approved website instead. -->
           <section
             v-if="!onboarding && websites.length"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-3"
             aria-labelledby="saved-websites-title"
             data-testid="saved-websites"
           >
-            <h2 id="saved-websites-title" class="px-1 text-xs font-medium text-muted">
+            <h2 id="saved-websites-title" class="text-sm font-semibold text-highlighted">
               {{ t('approvals.websitesTitle') }}
             </h2>
             <ul class="panel divide-y divide-default overflow-hidden">
               <li
                 v-for="website in websites"
                 :key="website.origin"
-                class="flex min-h-11 items-center gap-3 px-4 py-2"
+                class="flex items-start gap-3 px-4 py-2.5"
               >
-                <span
-                  class="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-wash/60 text-primary"
-                  aria-hidden="true"
-                >
-                  <UIcon name="i-lucide-globe" class="size-3.5" />
+                <WebsiteMark />
+                <span class="flex min-w-0 grow flex-col gap-0.5">
+                  <ULink
+                    :to="website.origin"
+                    :class="ADDRESS_LINK_CLASS"
+                    data-testid="popup-website"
+                    @click.prevent="openWebsite(website.origin)"
+                  >
+                    <span class="truncate">{{ displayUrl(website.origin) }}</span>
+                    <UIcon
+                      name="i-lucide-arrow-up-right"
+                      class="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </ULink>
+                  <NoAccessLine v-if="missingOrigins.includes(website.origin)" />
                 </span>
-                <ULink
-                  :to="website.origin"
-                  class="group inline-flex min-w-0 items-center gap-1 font-medium text-highlighted hover:text-primary focus-visible:text-primary"
-                  data-testid="popup-website"
-                  @click.prevent="openWebsite(website.origin)"
-                >
-                  <span class="truncate group-hover:underline">
-                    {{ displayUrl(website.origin) }}
-                  </span>
-                  <UIcon
-                    name="i-lucide-arrow-up-right"
-                    class="size-3.5 shrink-0 text-dimmed group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </ULink>
-                <UBadge
-                  v-if="missingOrigins.includes(website.origin)"
-                  class="ms-auto shrink-0"
-                  color="warning"
-                  variant="soft"
-                  size="sm"
-                  icon="i-lucide-shield-alert"
-                  :label="t('approvals.noAccess')"
-                />
               </li>
             </ul>
           </section>
 
           <section
             v-if="destinations.length"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-3"
             aria-labelledby="saved-trackers-title"
             data-testid="saved-trackers"
           >
-            <h2 id="saved-trackers-title" class="px-1 text-xs font-medium text-muted">
+            <h2 id="saved-trackers-title" class="text-sm font-semibold text-highlighted">
               {{ t('approvals.destinationsTitle') }}
             </h2>
             <ul class="panel divide-y divide-default overflow-hidden">
@@ -344,36 +326,26 @@ function openOptions(): void {
                 class="flex items-start gap-3 px-4 py-2.5"
                 data-testid="popup-tracker"
               >
-                <TrackerTypeMark :system-type="destination.provider" class="mt-px" />
+                <TrackerTypeMark :system-type="destination.provider" />
                 <span class="flex min-w-0 grow flex-col gap-0.5">
-                  <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <ULink
-                      :to="`${destination.origin}${destination.basePath}`"
-                      target="_blank"
-                      class="group inline-flex min-w-0 items-center gap-1 font-medium text-highlighted hover:text-primary focus-visible:text-primary"
-                    >
-                      <span class="truncate group-hover:underline" data-testid="popup-tracker-url">
-                        {{ displayDestination(destination) }}
-                      </span>
-                      <UIcon
-                        name="i-lucide-arrow-up-right"
-                        class="size-3.5 shrink-0 text-dimmed group-hover:text-primary"
-                        aria-hidden="true"
-                      />
-                      <span class="sr-only">
-                        {{ t(`approvals.${destination.provider}`) }} ({{ t('app.opensInNewTab') }})
-                      </span>
-                    </ULink>
-                    <UBadge
-                      v-if="missingOrigins.includes(destination.origin)"
-                      class="shrink-0"
-                      color="warning"
-                      variant="soft"
-                      size="sm"
-                      icon="i-lucide-shield-alert"
-                      :label="t('approvals.noAccess')"
+                  <ULink
+                    :to="`${destination.origin}${destination.basePath}`"
+                    target="_blank"
+                    :class="ADDRESS_LINK_CLASS"
+                  >
+                    <span class="truncate" data-testid="popup-tracker-url">
+                      {{ displayDestination(destination) }}
+                    </span>
+                    <UIcon
+                      name="i-lucide-arrow-up-right"
+                      class="size-3.5 shrink-0"
+                      aria-hidden="true"
                     />
-                  </span>
+                    <span class="sr-only">
+                      {{ t(`approvals.${destination.provider}`) }} ({{ t('app.opensInNewTab') }})
+                    </span>
+                  </ULink>
+                  <NoAccessLine v-if="missingOrigins.includes(destination.origin)" />
                   <span
                     v-if="isPlainHttp(destination)"
                     class="flex items-center gap-1 text-caption text-warning"
@@ -404,20 +376,21 @@ function openOptions(): void {
           </section>
         </template>
       </div>
-      <!-- Content that scrolls on under the footer fades out instead of being cut off. -->
+      <!-- The canvas keeps a 10 px bottom inset while it scrolls, so the footer's hairline falls
+        in the air between two lines of a row rather than through one. -->
       <div
-        class="pointer-events-none sticky bottom-0 -mt-4 h-4 bg-linear-to-t from-(--app-canvas)"
+        class="pointer-events-none sticky bottom-0 -mt-2.5 h-2.5 bg-(--app-canvas)"
         aria-hidden="true"
       />
     </div>
-
-    <footer class="shrink-0 border-t border-default bg-default px-4 py-3">
+    <footer
+      v-if="footerShown"
+      class="flex shrink-0 justify-end border-t border-default bg-default px-4 py-2"
+    >
       <UButton
-        block
         color="neutral"
-        variant="soft"
-        :ui="{ trailingIcon: 'ms-0' }"
-        icon="i-lucide-settings-2"
+        variant="outline"
+        size="sm"
         trailing-icon="i-lucide-arrow-up-right"
         data-testid="open-options"
         :label="t('app.openOptions')"

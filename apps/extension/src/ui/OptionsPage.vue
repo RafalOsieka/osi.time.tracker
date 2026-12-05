@@ -172,11 +172,12 @@ onMounted(async () => {
 </script>
 
 <template>
+  <!-- Blocks stand 32 px apart (24 px under the top bar), each section a title on the canvas. -->
   <main
-    class="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-4 pb-12 text-sm text-default"
+    class="mx-auto flex max-w-2xl flex-col gap-8 px-4 pt-4 pb-12 text-sm text-default"
     :aria-busy="busy"
   >
-    <div class="flex items-center justify-between gap-4 border-b border-default pb-3">
+    <div class="-mb-2 flex items-center justify-between gap-4 border-b border-default pb-3">
       <div class="flex items-center gap-2.5">
         <BrandMark class="size-6" label="OSI Time Tracker" />
         <span class="text-sm font-semibold text-highlighted">OSI Time Tracker</span>
@@ -221,6 +222,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
+      class="-mt-2 rounded-xl"
       icon="i-lucide-circle-alert"
       :title="t(errorTitleKey(errorKey))"
     >
@@ -246,6 +248,7 @@ onMounted(async () => {
       role="alert"
       color="warning"
       variant="subtle"
+      class="-mt-2 rounded-xl"
       icon="i-lucide-languages"
       :description="t(localeErrorKey)"
     />
@@ -257,11 +260,12 @@ onMounted(async () => {
         data-testid="missing-access"
         color="warning"
         variant="subtle"
+        class="-mt-2 rounded-xl"
         icon="i-lucide-shield-alert"
         :title="accessAlert.title"
       >
         <template #description>
-          <AlertBody :text="accessAlert.description" />
+          <AlertBody :text="accessAlert.description" :emphasis="accessAlert.emphasis" />
         </template>
         <template v-if="restorable" #actions>
           <UButton
@@ -275,58 +279,61 @@ onMounted(async () => {
           />
         </template>
       </UAlert>
-      <SetupChecklist
-        v-if="!setupComplete"
-        mode="setup"
-        :website-done="websites.length > 0"
-        :tracker-done="destinations.length > 0"
-        :website="websites[0]?.origin ?? null"
-        @act="goToStep"
-      />
-      <SuggestionList
-        :suggestions="suggestions"
-        :disabled="disabled"
-        mode="setup"
-        :highlight-id="focus.suggestion"
-        @approve="approveSuggestion($event)"
-        @dismiss="dismissAndMoveOn($event)"
-      />
-      <WebsiteApprovals
-        v-model:open="websiteFormOpen"
-        :websites="websites"
-        :destinations="destinations"
-        :origin="websiteOrigin"
-        :handed-off="focus.website !== undefined && websiteOrigin === focus.website"
-        :disabled="disabled"
-        :error-key="websiteErrorKey"
-        :missing-origins="missingOrigins"
-        :row-restore="!restorable"
-        @update:origin="websiteOrigin = $event"
-        @add="submitWebsite()"
-        @revoke="revokeWebsite($event)"
-        @restore="restoreWebsite($event)"
-      />
-      <DestinationApprovals
-        v-model:open="destinationFormOpen"
-        :websites="websites"
-        :destinations="destinations"
-        :website="destinationWebsite"
-        :provider="destinationProvider"
-        :destination-url="destinationUrl"
-        :http-warning="httpWarning"
-        :disabled="disabled"
-        :error-key="destinationErrorKey"
-        :missing-origins="missingOrigins"
-        :row-restore="!restorable"
-        :activity="activity"
-        :now="now"
-        @update:website="destinationWebsite = $event"
-        @update:provider="destinationProvider = $event"
-        @update:destination-url="destinationUrl = $event"
-        @add="submitDestination()"
-        @revoke="revokeDestination($event)"
-        @restore="restoreDestination($event)"
-      />
+      <!-- The sections start 40 px under the page header or its alerts, then stand 32 px apart. -->
+      <div class="mt-2 flex flex-col gap-8">
+        <SetupChecklist
+          v-if="!setupComplete"
+          mode="setup"
+          :website-done="websites.length > 0"
+          :tracker-done="destinations.length > 0"
+          :website="websites[0]?.origin ?? null"
+          @act="goToStep"
+        />
+        <SuggestionList
+          :suggestions="suggestions"
+          :disabled="disabled"
+          mode="setup"
+          :highlight-id="focus.suggestion"
+          @approve="approveSuggestion($event)"
+          @dismiss="dismissAndMoveOn($event)"
+        />
+        <WebsiteApprovals
+          v-model:open="websiteFormOpen"
+          :websites="websites"
+          :destinations="destinations"
+          :origin="websiteOrigin"
+          :handed-off="focus.website !== undefined && websiteOrigin === focus.website"
+          :disabled="disabled"
+          :error-key="websiteErrorKey"
+          :missing-origins="missingOrigins"
+          :row-restore="!restorable"
+          @update:origin="websiteOrigin = $event"
+          @add="submitWebsite()"
+          @revoke="revokeWebsite($event)"
+          @restore="restoreWebsite($event)"
+        />
+        <DestinationApprovals
+          v-model:open="destinationFormOpen"
+          :websites="websites"
+          :destinations="destinations"
+          :website="destinationWebsite"
+          :provider="destinationProvider"
+          :destination-url="destinationUrl"
+          :http-warning="httpWarning"
+          :disabled="disabled"
+          :error-key="destinationErrorKey"
+          :missing-origins="missingOrigins"
+          :row-restore="!restorable"
+          :activity="activity"
+          :now="now"
+          @update:website="destinationWebsite = $event"
+          @update:provider="destinationProvider = $event"
+          @update:destination-url="destinationUrl = $event"
+          @add="submitDestination()"
+          @revoke="revokeDestination($event)"
+          @restore="restoreDestination($event)"
+        />
+      </div>
     </template>
   </main>
 </template>

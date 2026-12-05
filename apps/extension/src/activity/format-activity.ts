@@ -35,8 +35,8 @@ export interface ActivitySummary {
 
 /**
  * Summarizes a record for a row. Both pages use one failure phrase per operation ("Nieudane
- * wyszukiwanie zgłoszeń"); `compact` (the narrow popup only) takes the short time ("20 min
- * temu"), so a failure keeps the same one-line layout as a success there.
+ * wyszukiwanie zgłoszeń") and the long time ("4 minutes ago"); in Polish `compact` (the narrow
+ * popup only) takes the short time ("20 min temu"), so a failure keeps one line there.
  */
 export function summarizeActivity(
   record: ActivityRecord,
@@ -50,6 +50,11 @@ export function summarizeActivity(
     outcome: t(`activity.outcome_${record.outcome}`),
     operation: t(`activity.operation_${record.operation}`),
     failure: t(`activity.failed_${record.operation}`),
-    when: relativeTime(record.at, now, locale, compact ? 'short' : 'long').replaceAll(' ', ' '),
+    when: relativeTime(
+      record.at,
+      now,
+      locale,
+      compact && locale === 'pl' ? 'short' : 'long',
+    ).replaceAll(' ', ' '),
   };
 }
