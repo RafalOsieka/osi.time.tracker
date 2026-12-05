@@ -103,9 +103,10 @@ function onCalendarSelect(value: CalendarDate | null) {
         </UPopover>
       </PeriodStepper>
       <!-- Export is the page's primary action. Unavailable, it stays the solid primary at a lower
-         opacity (65% in light, where the emerald stays saturated, Nuxt UI's 75% in dark), so it
-         reads as the same action resting, not as a soft row pill, and says why: in the line under
-         it and in the tooltip on its focusable host. -->
+         opacity, so it reads as the same action resting, not as a soft row pill, and says why: in
+         the line under it and in the tooltip on its focusable host. One drop in both themes: 65%
+         in light and 60% in dark each take the fill to about 55% of its contrast with the canvas
+         and 1.8:1 from the enabled fill. -->
       <UTooltip :text="exportDisabledReason ?? ''" :disabled="!exportDisabledReason">
         <span
           :tabindex="exportDisabledReason ? 0 : undefined"
@@ -118,7 +119,7 @@ function onCalendarSelect(value: CalendarDate | null) {
             :disabled="exportDisabled"
             aria-haspopup="dialog"
             :aria-expanded="exportOpen"
-            class="disabled:bg-primary disabled:text-inverted disabled:opacity-65 dark:disabled:bg-brand-dark dark:disabled:text-highlighted dark:disabled:opacity-75"
+            class="disabled:bg-primary disabled:text-inverted disabled:opacity-65 dark:disabled:bg-brand-dark dark:disabled:text-highlighted dark:disabled:opacity-60"
             :class="[TOUCH_PILL_CLASS, exportOpen && PRESSED_SOLID_CLASS]"
             data-testid="remote-sync-export-button"
             @click="emit('export')"

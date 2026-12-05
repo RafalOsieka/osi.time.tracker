@@ -91,7 +91,7 @@
     "denied": "Odmówiono uprawnienia, więc nic nie zostało zapisane. Zatwierdź ponownie, aby spróbować jeszcze raz.",
     "deniedTitle": "Odmówiono uprawnienia",
     "retry": "Spróbuj ponownie",
-    "loadFailed": "Rozszerzenie nie odczytało listy Time Tracker App i trackerów.\nNic nie zostało usunięte. Jeśli to nie pomoże, uruchom ponownie przeglądarkę.",
+    "loadFailed": "Rozszerzenie nie odczytało listy Time Tracker App i trackerów.\nNic nie zostało usunięte. Jeśli to nie pomoże, uruchom ponownie przeglądarkę.",
     "loadFailedTitle": "Nie można odczytać ustawień",
     "changeFailed": "Zmiana nie została w pełni wykonana. Lista pokazuje ostatnio zapisane zatwierdzenia. Spróbuj ponownie, aby dokończyć porządkowanie uprawnień.",
     "changeFailedTitle": "Nie udało się dokończyć zmiany",

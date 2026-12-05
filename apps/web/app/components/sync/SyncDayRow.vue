@@ -129,42 +129,107 @@ const { t } = useI18n();
 const coarse = useCoarsePointer();
 const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+/** The side the open state popover takes under a coarse pointer (`fitStatePopover`). */
+const stateSide = shallowRef<'bottom' | 'top'>('bottom');
 /**
  * The state's explanation: above the mark for a mouse; under a coarse pointer a tap popover below
- * the mark (above it only when it does not fit), so it leaves the row's Task readable: starting at
- * the mark on a tablet, and on a phone running the page gutter.
+ * the mark, so it leaves the row's Task readable, or above it when only that leaves the controls
+ * under it whole (`fitStatePopover`): starting at the mark on a tablet, and on a phone running the
+ * page gutter.
  */
 const stateExplainContent = computed(() => {
   if (!coarse.value) return { side: 'top' as const };
   if (phone.value) {
     return {
       ...TAP_POPOVER_CONTENT,
-      side: 'bottom' as const,
+      side: stateSide.value,
       collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
     };
   }
-  return { side: 'bottom' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
+  return { side: stateSide.value, align: 'start' as const, ...TAP_POPOVER_CONTENT };
 });
 
-/** How far the tablet's state popover keeps from the Issue column, where a Link issue pill sits. */
-const STATE_POPOVER_CLEARANCE_PX = 8;
-/**
- * On a tablet the state popover, starting at the mark, ends 8px before the row's Issue column, so
- * it never cuts across the next row's Link issue pill: its text wraps instead.
- */
-const stateWidthStyle = shallowRef<{ maxWidth: string } | undefined>(undefined);
+/** The open state popover's size under a coarse pointer (`fitStatePopover`). */
+const stateBoxStyle = shallowRef<{ maxWidth?: string; width?: string; minHeight?: string }>({});
+const statePopover = useTemplateRef<HTMLElement>('statePopover');
+/** What a finger can hit in the list: the controls a tap popover covers whole or clears. */
+const LIST_CONTROLS = 'button, input, textarea, a[href], [role="combobox"]';
 
 function onStateOpen(open: boolean) {
-  stateWidthStyle.value = undefined;
-  if (!open || !coarse.value || phone.value) return;
+  stateSide.value = 'bottom';
+  stateBoxStyle.value = {};
+  if (open && coarse.value) void fitStatePopover();
+}
+
+/** Each rendered line's width of an element's text, undoing the open animation's scale. */
+function lineWidths(element: HTMLElement): number[] {
+  const scale = element.getBoundingClientRect().width / element.offsetWidth || 1;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return Array.from(range.getClientRects(), (rect) => rect.width / scale);
+}
+
+/**
+ * Sizes and places the state popover once it is laid out. On a tablet it starts at the mark, ends
+ * 8px before the row's Issue column, where a Link issue pill sits, and is as wide as its balanced
+ * text; on a phone it runs the gutters. At every size it then covers each control under it whole
+ * or clears it by 8px (`fitTapPopover`): below the mark, above it, or below and grown.
+ */
+async function fitStatePopover() {
   const mark = document.querySelector(`[data-testid="remote-sync-state-${row.taskId}"]`);
-  const issue = mark?.closest('[role="row"]')?.querySelector('[data-row-issue]');
-  if (!mark || !issue) return;
-  const room =
-    issue.getBoundingClientRect().left -
-    STATE_POPOVER_CLEARANCE_PX -
-    mark.getBoundingClientRect().left;
-  if (room > 0) stateWidthStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+  const list = mark?.closest('[role="table"]');
+  if (!mark || !list) return;
+  const markRect = mark.getBoundingClientRect();
+  if (!phone.value) {
+    const issue = mark.closest('[role="row"]')?.querySelector('[data-row-issue]');
+    const room = issue
+      ? issue.getBoundingClientRect().left - TAP_POPOVER_CLEARANCE_PX - markRect.left
+      : 0;
+    if (room > 0) stateBoxStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+  }
+  // The content mounts on the next tick and is placed in the frame after.
+  await nextTick();
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  const box = statePopover.value;
+  if (!box) return;
+  if (!phone.value) {
+    const style = getComputedStyle(box);
+    const insets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const widest = Math.max(...Array.from(box.querySelectorAll('p'), lineWidths).flat());
+    if (widest > 0) {
+      stateBoxStyle.value = { ...stateBoxStyle.value, width: `${Math.ceil(widest + insets)}px` };
+    }
+    await nextTick();
+    // Closed meanwhile: the content is gone.
+    if (!box.isConnected) return;
+  }
+  const height = box.offsetHeight;
+  const placed = box.closest('[data-reka-popper-content-wrapper]')?.getBoundingClientRect();
+  if (!placed) return;
+  const offset = TAP_POPOVER_CONTENT.sideOffset;
+  const below = { top: markRect.bottom + offset, bottom: markRect.bottom + offset + height };
+  const aboveTop = markRect.top - offset - height;
+  const topBar = document.querySelector('[data-testid="app-topbar"]')?.getBoundingClientRect();
+  const above =
+    aboveTop >= (topBar?.bottom ?? 0) + offset
+      ? { top: aboveTop, bottom: markRect.top - offset }
+      : null;
+  const controls = Array.from(list.querySelectorAll(LIST_CONTROLS), (control) =>
+    control.getBoundingClientRect(),
+  ).filter(
+    (rect) =>
+      rect.width > 1 &&
+      rect.height > 1 &&
+      rect.left < placed.right &&
+      rect.right > placed.left &&
+      (rect.bottom <= markRect.top || rect.top >= markRect.bottom),
+  );
+  const fit = fitTapPopover(below, above, controls);
+  stateSide.value = fit.side;
+  if (fit.minHeight !== undefined) {
+    stateBoxStyle.value = { ...stateBoxStyle.value, minHeight: `${Math.ceil(fit.minHeight)}px` };
+  }
 }
 
 /**
@@ -425,9 +490,9 @@ function onEditToSend() {
       :class="[LINE_ONE_MEDIUM, '@max-[52rem]/list:justify-center', STATE_NARROW]"
     >
       <!-- The state is the explanation's title and the reason its own muted sentence under it.
-           Under a coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark
-           (`onStateOpen` caps its width on a tablet), and the open mark sits on the touch pressed
-           fill (`bg-touch-pressed`). -->
+           Under a coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark,
+           sized and placed once open (`fitStatePopover`), and the open mark sits on the touch
+           pressed fill (`bg-touch-pressed`). On a phone the reason fills the gutters' width. -->
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
@@ -450,9 +515,10 @@ function onEditToSend() {
         </UButton>
         <template #content>
           <div
-            class="grid max-w-xs gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
+            ref="statePopover"
+            class="grid max-w-xs content-start gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
             :class="TAP_POPOVER_PHONE_CLASS"
-            :style="stateWidthStyle"
+            :style="stateBoxStyle"
           >
             <p
               class="m-0 font-semibold text-highlighted"
@@ -461,7 +527,7 @@ function onEditToSend() {
               {{ kindLabel }}
             </p>
             <p
-              class="m-0 text-balance text-muted"
+              class="m-0 text-balance text-muted max-sm:text-pretty"
               :data-testid="`remote-sync-state-reason-${row.taskId}`"
             >
               {{ reason }}

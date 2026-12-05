@@ -23,6 +23,18 @@ const DATE_SEGMENT =
 const TIME_SEGMENT = 'not-data-[segment=literal]:w-auto';
 
 /**
+ * A menu item under a coarse pointer shows its highlight only for keyboard focus: a menu a tap
+ * opened (the user menu, its Theme submenu) opens with no item highlighted, even when the browser
+ * moves the highlight onto the item under the finger. A sub-trigger whose submenu is open keeps its
+ * pressed look. The selectors outrank the framework's highlight and the dark override; they are
+ * spelled out in full so Tailwind finds them.
+ */
+const TAP_UNHIGHLIGHTED = {
+  item: 'pointer-coarse:[&[data-highlighted]:not(:focus-visible):not([data-state=open])]:text-default pointer-coarse:[&[data-highlighted]:not(:focus-visible):not([data-state=open])]:before:bg-transparent',
+  icon: 'pointer-coarse:[[data-highlighted]:not(:focus-visible):not([data-state=open])_&]:text-dimmed',
+};
+
+/**
  * Each value segment keeps a 2px inset, so the wash of the segment being typed in does not hug its
  * digits; a literal ("/", ":") overlaps those insets on both sides and paints above the wash, so the
  * separators sit tight ("12/3/2026", "23:25") in the digits' colour. An empty literal (the space
@@ -151,7 +163,11 @@ export default defineAppConfig({
       variants: {
         active: {
           false: {
-            item: 'dark:data-highlighted:before:bg-accented/60 dark:data-[state=open]:before:bg-accented/60',
+            item: [
+              'dark:data-highlighted:before:bg-accented/60 dark:data-[state=open]:before:bg-accented/60',
+              TAP_UNHIGHLIGHTED.item,
+            ],
+            itemLeadingIcon: TAP_UNHIGHLIGHTED.icon,
           },
         },
       },
