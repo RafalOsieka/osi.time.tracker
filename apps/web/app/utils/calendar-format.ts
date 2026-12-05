@@ -21,6 +21,28 @@ export function calendarFormat(locale: string, options: Intl.DateTimeFormatOptio
   };
 }
 
+/**
+ * A formatted date that stands alone (a heading, a stepper, a popover title, a field value) starts
+ * with a capital letter, though Polish writes weekdays and months lower-case ("sobota, 5 grudnia"
+ * becomes "Sobota, 5 grudnia"). A date inside a sentence keeps the locale's case.
+ */
+export function standaloneDate(text: string, locale: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+const WEEKDAY_AXIS_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+/**
+ * The message key of an ISO weekday's label on a heatmap's axis. The catalogs name them because
+ * Polish axes take the calendar's two letters ("pn", "nd"), where `Intl`'s short form ("niedz.")
+ * crowds the first column; a popover title keeps the `Intl` form.
+ */
+export function weekdayAxisKey(isoWeekday: number) {
+  const key = WEEKDAY_AXIS_KEYS[isoWeekday - 1];
+  if (!key) throw new RangeError(`Not an ISO weekday: ${isoWeekday}`);
+  return `dashboard.heatmap.weekdayAxis.${key}` as const;
+}
+
 /** The ISO weekdays of a week that opens on `firstDayOfWeek`, in order. */
 export function weekdaysFrom(firstDayOfWeek: number): number[] {
   return Array.from(

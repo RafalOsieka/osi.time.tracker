@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { Temporal } from 'temporal-polyfill';
 import type { DashboardPastYearDto } from '~~/shared/types/dashboard';
-import { calendarFormat, weekdaysFrom } from '~/utils/calendar-format';
+import {
+  calendarFormat,
+  standaloneDate,
+  weekdayAxisKey,
+  weekdaysFrom,
+} from '~/utils/calendar-format';
 
 /**
  * The time of each day over the past year as a calendar heatmap: a column per week, a row per
@@ -34,7 +39,6 @@ const legend = computed(() => [
 const formats = computed(() => {
   const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
   return {
-    weekday: format({ weekday: 'short' }),
     month: format({ month: 'short' }),
     monthYear: format({ month: 'short', year: 'numeric' }),
     day: format({ weekday: 'short', day: 'numeric', month: 'short' }),
@@ -55,8 +59,11 @@ const days = computed(() => {
     return {
       date: date.toString(),
       dayOfMonth: date.day,
-      label: (date.year === currentYear.value ? formats.value.day : formats.value.dayYear).date(
-        date.toString(),
+      label: standaloneDate(
+        (date.year === currentYear.value ? formats.value.day : formats.value.dayYear).date(
+          date.toString(),
+        ),
+        locale.value,
       ),
       seconds,
     };
@@ -81,7 +88,7 @@ function dayAt(week: number, row: number): number | null {
 
 const rows = computed(() =>
   weekdaysFrom(firstDayOfWeek).map((weekday, row) => ({
-    label: formats.value.weekday.weekday(weekday),
+    label: t(weekdayAxisKey(weekday)),
     cells: Array.from({ length: weekCount.value }, (_, week) => dayAt(week, row)),
   })),
 );

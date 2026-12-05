@@ -536,7 +536,8 @@ onBeforeUnmount(() => {
           data-testid="remote-issue-picker-popover"
         >
           <!--
-            The action's one label as the heading, then the Task being linked (when the caller
+            The action as the heading (in English its label; Polish names the issue there, as the
+            row's short "Połącz" does not), then the Task being linked (when the caller
             knows it) on its own line, then where the link goes: the day whose entries move and
             the Tracker. Under the top bar on a phone the dialogs' quiet close X ends the header,
             centred on the heading's line, its 44px target 12px clear of the text (18px from the
@@ -545,7 +546,7 @@ onBeforeUnmount(() => {
           <div class="flex min-w-0 items-start gap-4.5">
             <div class="grid min-w-0 flex-1 gap-0.5">
               <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
-                {{ t('remoteIssuePicker.linkAction') }}
+                {{ t('remoteIssuePicker.linkHeading') }}
               </h3>
               <p
                 v-if="contextLabel"

@@ -84,19 +84,19 @@ describe('count-sensitive catalogs', () => {
         completed: 1,
         total: 1,
       }),
-    ).toBe('1 z 1 zadania ukończonego');
+    ).toBe('1 z\u00a01 zadania ukończonego');
     expect(
       applyPipePlural(pl.remoteSync.exportDialog.progress, polishPluralRule(3, 3), {
         completed: 2,
         total: 3,
       }),
-    ).toBe('2 z 3 zadań ukończonych');
+    ).toBe('2 z\u00a03 zadań ukończonych');
     expect(
       applyPipePlural(pl.remoteSync.exportDialog.progress, polishPluralRule(5, 3), {
         completed: 5,
         total: 5,
       }),
-    ).toBe('5 z 5 zadań ukończonych');
+    ).toBe('5 z\u00a05 zadań ukończonych');
   });
 
   it('declines the export review title, its introduction and the left-out counts', () => {
@@ -116,9 +116,11 @@ describe('count-sensitive catalogs', () => {
         trackers: 'Acme OpenProject',
         date: '3 grudnia',
       });
-    expect(created(1)).toBe('Utworzy 1 zdalny wpis w Acme OpenProject na dzień 3 grudnia.');
-    expect(created(3)).toBe('Utworzy 3 zdalne wpisy w Acme OpenProject na dzień 3 grudnia.');
-    expect(created(5)).toBe('Utworzy 5 zdalnych wpisów w Acme OpenProject na dzień 3 grudnia.');
+    expect(created(1)).toBe('Powstanie 1 zdalny wpis z\u00a03 grudnia w\u00a0Acme OpenProject.');
+    expect(created(3)).toBe('Powstaną 3 zdalne wpisy z\u00a03 grudnia w\u00a0Acme OpenProject.');
+    expect(created(5)).toBe(
+      'Powstanie 5 zdalnych wpisów z\u00a03 grudnia w\u00a0Acme OpenProject.',
+    );
     const leftOut = review.excludedHeading;
     expect(applyPipePlural(leftOut, polishPluralRule(1, 3), { count: 1 })).toBe(
       '1 zadanie nie zostanie wyeksportowane',
@@ -131,13 +133,23 @@ describe('count-sensitive catalogs', () => {
     );
     const local = review.excluded.localProject;
     expect(applyPipePlural(local, polishPluralRule(1, 3), { count: 1 })).toBe(
-      '1 w projekcie lokalnym',
+      '1 w\u00a0projekcie lokalnym',
     );
     expect(applyPipePlural(local, polishPluralRule(2, 3), { count: 2 })).toBe(
-      '2 w projektach lokalnych',
+      '2 w\u00a0projektach lokalnych',
     );
     expect(applyPipePlural(en.remoteSync.exportDialog.titleReview, 0, { count: 1 })).toBe(
       'Export 1 task?',
+    );
+  });
+
+  it('waits in the outage alert for one tracker or for several', () => {
+    const help = pl.remoteSync.trackersNoAnswerHelp;
+    expect(applyPipePlural(help, polishPluralRule(1, 3), {})).toBe(
+      'Eksport ruszy, gdy tracker odpowie.\nWpisy czasu pozostają bez zmian.',
+    );
+    expect(applyPipePlural(help, polishPluralRule(2, 3), {})).toBe(
+      'Eksport ruszy, gdy trackery odpowiedzą.\nWpisy czasu pozostają bez zmian.',
     );
   });
 });

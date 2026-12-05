@@ -296,7 +296,7 @@ describe('buildClientReportPdf table pages', () => {
     expect(headerOrFooter(doc.header, 1, 3)).toBe('null');
     expect(headerOrFooter(doc.header, 2, 3)).toContain('Zestawienie godzin');
     expect(headerOrFooter(doc.header, 2, 3)).toContain('Helios Energy');
-    expect(headerOrFooter(doc.footer, 2, 3)).toContain('Strona 2 z 3');
+    expect(headerOrFooter(doc.footer, 2, 3)).toContain('Strona 2 z\u00a03');
   });
 });
 

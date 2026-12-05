@@ -112,7 +112,7 @@ function testI18n() {
     legacy: false,
     locale: 'en',
     messages: {
-      en: { remoteIssuePicker: { linkAction: 'Link issue' } },
+      en: { remoteIssuePicker: { linkAction: 'Link issue', linkHeading: 'Link issue' } },
       pl: {},
     },
     missingWarn: false,

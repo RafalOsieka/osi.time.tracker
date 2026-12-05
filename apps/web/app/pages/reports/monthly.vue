@@ -131,11 +131,14 @@ const monthLabel = computed(() => {
   if (!month) return '';
   const [year, monthNum] = month.split('-').map(Number);
   if (!year || !monthNum) return month;
-  return new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale.value, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return standaloneDate(
+    new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale.value, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+    locale.value,
+  );
 });
 
 function goMonth(delta: number) {

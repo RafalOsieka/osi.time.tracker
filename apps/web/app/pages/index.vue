@@ -10,7 +10,7 @@ import {
   type DashboardPeriodKind,
   type DashboardQuery,
 } from '~~/shared/types/dashboard';
-import { calendarFormat } from '~/utils/calendar-format';
+import { calendarFormat, standaloneDate } from '~/utils/calendar-format';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import { formatReportDuration } from '~/utils/format-report-duration';
 
@@ -95,7 +95,9 @@ function formatPeriod({ kind, firstDay, lastDay }: DashboardPeriodDto): string {
   return kind === 'week' ? format.range(firstDay, lastDay) : format.date(firstDay);
 }
 
-const periodLabel = computed(() => (data.value ? formatPeriod(data.value.period) : ''));
+const periodLabel = computed(() =>
+  data.value ? standaloneDate(formatPeriod(data.value.period), locale.value) : '',
+);
 
 const nextUnavailable = computed(
   () => !!data.value && data.value.period.lastDay >= data.value.today,

@@ -57,9 +57,9 @@ const isEmpty = computed(
 );
 
 /**
- * The day in the Timer view's day-heading format (`formatDayHeading`, "sobota, 7 listopada"), a
- * short form for phones, and the plain date the export review and the issue picker name
- * ("7 listopada"); a day of
+ * The day in the Timer view's day-heading format (`formatDayHeading`, "Sobota, 7 listopada"), a
+ * short form for phones, both standing alone in the stepper and so capitalised, and the plain date
+ * the export review and the issue picker name inside a sentence ("7 listopada"); a day of
  * the user's current year leaves the year out, as every single day the app names does.
  * SSR and hydration keep the ISO date so Node vs browser `toLocaleDateString` cannot mismatch;
  * format after mount.
@@ -71,14 +71,17 @@ function refreshDayLabels() {
   );
   const sameYear = Number(date.value.slice(0, 4)) === currentYear;
   dayLabels.value = {
-    long: formatDayHeading(date.value, locale.value, { currentYear }),
-    short: new Date(`${date.value}T12:00:00Z`).toLocaleDateString(locale.value, {
-      weekday: 'short',
-      year: sameYear ? undefined : 'numeric',
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    }),
+    long: standaloneDate(formatDayHeading(date.value, locale.value, { currentYear }), locale.value),
+    short: standaloneDate(
+      new Date(`${date.value}T12:00:00Z`).toLocaleDateString(locale.value, {
+        weekday: 'short',
+        year: sameYear ? undefined : 'numeric',
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      }),
+      locale.value,
+    ),
     plain: formatDayHeading(date.value, locale.value, { weekday: false, currentYear }),
   };
 }
@@ -688,7 +691,9 @@ const inTrackerAlert = computed(() => {
       ? t('remoteSync.trackersNoAnswer', { trackers: list.format(silent) }, silent.length)
       : undefined,
     lines: [
-      ...(silent.length ? [{ key: silentLine, names: null, text: t(silentLine) }] : []),
+      ...(silent.length
+        ? [{ key: silentLine, names: null, text: t(silentLine, {}, silent.length) }]
+        : []),
       ...[...byReason].map(([key, names]) => ({
         key,
         names: list.format(names),
@@ -1231,10 +1236,10 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
     </div>
 
     <!-- Why the in-tracker total is missing, told once for the page: the page's one amber
-         surface and its one recovery point. The failed Trackers grouped by reason, and one
-         retry for all of them. On the canvas, it takes the card corner. On a phone Retry goes
-         under the copy, 12px below it on the text column's edge (after the 20px icon and its
-         10px gap), and the icon tops the title. -->
+         surface and its one recovery point. The failed Trackers grouped by reason (a `\n` in a
+         line's message starts a new line), and one retry for all of them. On the canvas, it
+         takes the card corner. On a phone Retry goes under the copy, 12px below it on the text
+         column's edge (after the 20px icon and its 10px gap), and the icon tops the title. -->
     <UAlert
       v-if="inTrackerSummary.status === 'unavailable'"
       color="warning"
@@ -1252,7 +1257,11 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       data-testid="remote-sync-total-in-tracker-unavailable"
     >
       <template #description>
-        <p v-for="line in inTrackerAlert?.lines ?? []" :key="line.key" class="m-0">
+        <p
+          v-for="line in inTrackerAlert?.lines ?? []"
+          :key="line.key"
+          class="m-0 whitespace-pre-line"
+        >
           <span v-if="line.names" class="font-medium text-highlighted">{{ line.names }}:</span>
           {{ line.text }}
         </p>

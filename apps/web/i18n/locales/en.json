@@ -120,7 +120,16 @@
     "heatmap": {
       "cell": "{label}: {time}",
       "legend": "Legend",
-      "levelNone": "No time"
+      "levelNone": "No time",
+      "weekdayAxis": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
     },
     "pastYear": {
       "heading": "Last 12 months",
@@ -491,6 +500,7 @@
     "durationClusterAria": "Tracked {tracked}, export duration {toSend}, delta {delta}",
     "activityLabel": "Activity",
     "activityEmptyOption": "Select an activity",
+    "activityEmptyOptionShort": "Select an activity",
     "activityFetchError": "Activities could not be loaded.",
     "activityLoading": "Loading activities\u2026",
     "activityRetry": "Retry loading activities",
@@ -634,6 +644,7 @@
   },
   "remoteIssuePicker": {
     "linkAction": "Link issue",
+    "linkHeading": "Link issue",
     "modeLabel": "Search by",
     "modeTitle": "Title",
     "modeId": "Issue ID",
