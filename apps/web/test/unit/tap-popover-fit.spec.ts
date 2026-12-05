@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitTapPopover, growTapPopover } from '../../app/utils/tap-popover-fit';
+import { endOnRowDivider, fitTapPopover } from '../../app/utils/tap-popover-fit';
 
 // A 76px popover opening 8px under a mark that spans 480–504, or 8px above it.
 const below = { top: 512, bottom: 588 };
@@ -39,40 +39,37 @@ describe('fitTapPopover', () => {
   });
 });
 
-// A 290 × 76px popover under a tapped value, over the next row (values 441–457) and reaching into
-// the row after it (values 484–500, a flagged one's underline to 506).
-const box = { top: 427, bottom: 503, left: 233, right: 523 };
+// Body rows of a timesheet 45px apart, the tapped one first; the last is the Total row.
+const rows = [
+  { top: 383, bottom: 427 },
+  { top: 427, bottom: 472 },
+  { top: 472, bottom: 517 },
+  { top: 517, bottom: 562 },
+];
 
-describe('growTapPopover', () => {
-  it('keeps its size when every value is covered whole or cleared by 8px', () => {
-    const nextRow = { top: 441, bottom: 457, left: 340, right: 350 };
-    const besideIt = { top: 441, bottom: 457, left: 531, right: 541 };
-    const rowAfter = { top: 529, bottom: 545, left: 340, right: 350 };
-    expect(growTapPopover(box, [nextRow, besideIt, rowAfter])).toEqual({ width: 290, height: 76 });
+describe('endOnRowDivider', () => {
+  it('moves a bottom edge that cuts a row on to the divider below it', () => {
+    expect(endOnRowDivider({ top: 427, bottom: 503 }, 'bottom', rows)).toEqual({
+      top: 427,
+      bottom: 517,
+    });
   });
 
-  it('grows down to cover whole a value its bottom edge cuts', () => {
-    const underlined = { top: 484, bottom: 506, left: 407, right: 433 };
-    expect(growTapPopover(box, [underlined])).toEqual({ width: 290, height: 506 - 427 });
+  it('grows by one row at most, however many rows the popover spans', () => {
+    expect(endOnRowDivider({ top: 427, bottom: 520 }, 'bottom', rows).bottom).toBe(562);
   });
 
-  it('grows across to cover whole a value its end edge cuts', () => {
-    const total = { top: 441, bottom: 457, left: 510, right: 530 };
-    expect(growTapPopover(box, [total])).toEqual({ width: 530 - 233, height: 76 });
+  it('keeps an edge that lies on a divider or past the last row', () => {
+    const onDivider = { top: 427, bottom: 517 };
+    const pastLast = { top: 520, bottom: 600 };
+    expect(endOnRowDivider(onDivider, 'bottom', rows)).toEqual(onDivider);
+    expect(endOnRowDivider(pastLast, 'bottom', rows)).toEqual(pastLast);
   });
 
-  it('grows down and across to cover whole a value cut at its corner', () => {
-    const corner = { top: 484, bottom: 506, left: 510, right: 530 };
-    expect(growTapPopover(box, [corner])).toEqual({ width: 530 - 233, height: 506 - 427 });
-  });
-
-  it('grows down by its corner radius past a covered value under a rounded bottom corner', () => {
-    const underCorner = { top: 484, bottom: 500, left: 500, right: 520 };
-    const midRow = { top: 484, bottom: 500, left: 340, right: 350 };
-    expect(growTapPopover(box, [midRow], 12)).toEqual({ width: 290, height: 76 });
-    expect(growTapPopover(box, [underCorner, midRow], 12)).toEqual({
-      width: 290,
-      height: 76 + 12,
+  it('moves the top edge of a popover opened above on to the divider above it', () => {
+    expect(endOnRowDivider({ top: 490, bottom: 570 }, 'top', rows)).toEqual({
+      top: 472,
+      bottom: 570,
     });
   });
 });

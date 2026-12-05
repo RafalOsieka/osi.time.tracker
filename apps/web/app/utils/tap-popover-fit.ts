@@ -4,12 +4,6 @@ export interface Band {
   bottom: number;
 }
 
-/** An extent on screen in CSS pixels on both axes: an overlay's, or a value's it may cover. */
-export interface Rect extends Band {
-  left: number;
-  right: number;
-}
-
 /** Where a tap popover opens, and the height it grows to when it must cover a control whole. */
 export interface TapPopoverFit {
   side: 'bottom' | 'top';
@@ -63,52 +57,18 @@ export function fitTapPopover(
   return { side: 'bottom', minHeight: growPast(below, controls).bottom - below.top };
 }
 
-/** Whether an overlay covers a value whole on both axes. */
-function contains(overlay: Rect, value: Rect): boolean {
-  return (
-    overlay.top <= value.top &&
-    overlay.bottom >= value.bottom &&
-    overlay.left <= value.left &&
-    overlay.right >= value.right
-  );
-}
-
 /**
- * The size a tap popover that opens below a table value, start-aligned with it, grows to so that
- * no value under it is cut: down until it covers whole each value its bottom edge cuts, and
- * across until it covers whole each value its end edge cuts in the rows it then spans. A covered
- * value counts as covered only if the rounded corners (`radius`) cover it too, so a value within
- * the radius of a bottom corner moves the bottom edge on by the radius, and one within the radius
- * of the top end corner the end edge. A value it clears by 8 px stays clear, so a popover that
- * already ends above a row keeps its own size.
- * `values` are the visible values, except those on the tapped value's row.
+ * A tap popover's band over a table, its far edge (the bottom when it opens below, the top above)
+ * moved on to the divider that closes the body row it would cut: at most one row of growth, and
+ * none when that edge already lies on a divider or outside the body's rows, so it never runs past
+ * the body's last row. `rows` are the body rows' boxes.
  */
-export function growTapPopover(box: Rect, values: readonly Rect[], radius = 0) {
-  const across = (rect: Rect): Band => ({ top: rect.left, bottom: rect.right });
-  // Copied field by field: a DOMRect's sides are getters, which a spread drops.
-  const grown = { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
-  for (;;) {
-    const inColumns = values.filter((value) => !clears(across(grown), across(value)));
-    let bottom = growPast(grown, inColumns).bottom;
-    const inRows = values.filter((value) => !clears({ top: grown.top, bottom }, value));
-    let right = growPast(across(grown), inRows.map(across)).bottom;
-    if (bottom === grown.bottom && right === grown.right) {
-      const covered = values.filter((value) => contains(grown, value));
-      const inEndColumns = (value: Rect) => value.right > grown.right - radius;
-      const underBottomCorner = covered.some(
-        (value) =>
-          value.bottom > grown.bottom - radius &&
-          (value.left < grown.left + radius || inEndColumns(value)),
-      );
-      const underTopEndCorner = covered.some(
-        (value) => value.top < grown.top + radius && inEndColumns(value),
-      );
-      if (underBottomCorner) bottom += radius;
-      if (underTopEndCorner) right += radius;
-      if (!underBottomCorner && !underTopEndCorner) break;
-    }
-    grown.bottom = bottom;
-    grown.right = right;
-  }
-  return { width: grown.right - grown.left, height: grown.bottom - grown.top };
+export function endOnRowDivider(box: Band, side: TapPopoverFit['side'], rows: readonly Band[]) {
+  const edge = side === 'bottom' ? box.bottom : box.top;
+  const cut = rows.find((row) => row.top < edge && edge < row.bottom);
+  // Built field by field: a DOMRect's sides are getters, which a spread drops.
+  const band: Band = { top: box.top, bottom: box.bottom };
+  if (cut && side === 'bottom') band.bottom = cut.bottom;
+  if (cut && side === 'top') band.top = cut.top;
+  return band;
 }
