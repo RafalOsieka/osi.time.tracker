@@ -3,7 +3,8 @@
  * The title input's Project chip: the Project's name with a keyboard-operable remove control that
  * appears on hover or focus, and stays shown on a touch screen, which cannot hover. A small primary
  * pill before the text, or `plain` after it in the top-bar timer: muted text after a " · ", its
- * remove control a 44px target 8px clear of the name under a coarse pointer.
+ * remove control a 44px target 8px clear of the name under a coarse pointer. On a phone the target
+ * starts right where the name ends, its glyph centred in it.
  */
 const {
   name,
@@ -34,7 +35,7 @@ const { t } = useI18n();
       variant="link"
       size="xs"
       icon="i-lucide-x"
-      class="ms-0 w-0 shrink-0 overflow-hidden p-0 text-muted opacity-0 group-hover/chip:ms-1 group-hover/chip:w-3.5 group-hover/chip:opacity-100 hover:text-highlighted focus-visible:ms-1 focus-visible:w-3.5 focus-visible:opacity-100 pointer-coarse:ms-2 pointer-coarse:size-11 pointer-coarse:justify-center pointer-coarse:overflow-visible pointer-coarse:opacity-100"
+      class="ms-0 w-0 shrink-0 overflow-hidden p-0 text-muted opacity-0 group-hover/chip:ms-1 group-hover/chip:w-3.5 group-hover/chip:opacity-100 hover:text-highlighted focus-visible:ms-1 focus-visible:w-3.5 focus-visible:opacity-100 pointer-coarse:ms-2 pointer-coarse:size-11 pointer-coarse:justify-center pointer-coarse:overflow-visible pointer-coarse:opacity-100 max-sm:pointer-coarse:ms-0"
       :aria-label="t('timer.mention.removeProject', { project: name })"
       :data-testid="`${testid}-chip-remove`"
       @click="emit('remove')"

@@ -128,6 +128,23 @@ const { t } = useI18n();
  */
 const coarse = useCoarsePointer();
 const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+/**
+ * The state's explanation: above the mark for a mouse; a tap popover starting at the mark under a
+ * coarse pointer, and on a phone one that runs the page gutter below the mark (above it only when
+ * it does not fit), so it leaves the row's Task readable.
+ */
+const stateExplainContent = computed(() => {
+  if (!coarse.value) return { side: 'top' as const };
+  if (phone.value) {
+    return {
+      ...TAP_POPOVER_CONTENT,
+      side: 'bottom' as const,
+      collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
+    };
+  }
+  return { side: 'top' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
+});
 
 /**
  * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
@@ -292,6 +309,18 @@ function onActivityMenuAutoFocus(event: Event) {
   )?.focus();
 }
 
+/**
+ * The menu opens 4px under its field, on a phone 8px, kept inside the card's content edge (the
+ * 16px gutter and the card's 16px inset).
+ */
+const activityMenuContent = computed(() => ({
+  side: 'bottom' as const,
+  align: 'start' as const,
+  sideOffset: phone.value ? 8 : 4,
+  ...(phone.value && { collisionPadding: 32 }),
+  onOpenAutoFocus: onActivityMenuAutoFocus,
+}));
+
 /** The listbox keys: arrows, Home and End move between options; Enter and Space pick one. */
 function onActivityListKeydown(event: KeyboardEvent) {
   const options = activityOptionElements();
@@ -377,9 +406,7 @@ function onEditToSend() {
         v-if="kind !== 'pending'"
         :key="explainMode"
         :mode="explainMode"
-        :content="
-          coarse ? { side: 'top', align: 'start', ...TAP_POPOVER_CONTENT } : { side: 'top' }
-        "
+        :content="stateExplainContent"
       >
         <UButton
           :icon="stateIcons[kind].icon"
@@ -397,6 +424,7 @@ function onEditToSend() {
         <template #content>
           <div
             class="grid max-w-xs gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
+            :class="TAP_POPOVER_PHONE_CLASS"
           >
             <p
               class="m-0 font-semibold text-highlighted"
@@ -644,12 +672,7 @@ function onEditToSend() {
           v-else-if="showEditors"
           :open="activityOpen"
           :modal="false"
-          :content="{
-            side: 'bottom',
-            align: 'start',
-            sideOffset: 4,
-            onOpenAutoFocus: onActivityMenuAutoFocus,
-          }"
+          :content="activityMenuContent"
           @update:open="onActivityOpen"
         >
           <OverflowTooltip :text="activityDisplayValue">
@@ -680,13 +703,14 @@ function onEditToSend() {
             />
           </OverflowTooltip>
           <!-- The menu starts at the trigger's start edge and grows past its width to fit the
-               longest option, up to 280px. The options are one Tracker's activities, so no group
+               longest option, up to 280px (on a phone up to the card's content width, wrapping an
+               option only beyond it). The options are one Tracker's activities, so no group
                caption names it. -->
           <template #content>
             <div
               ref="activityList"
               tabindex="-1"
-              class="flex max-h-60 w-max max-w-70 min-w-(--reka-popover-trigger-width) flex-col overflow-auto p-1 outline-none"
+              class="flex max-h-60 w-max max-w-70 min-w-(--reka-popover-trigger-width) flex-col overflow-auto p-1 outline-none max-sm:max-w-[calc(100vw-4rem)]"
               role="listbox"
               :aria-label="t('remoteSync.activityLabel')"
               :data-testid="`remote-sync-activity-list-${row.taskId}`"
@@ -702,7 +726,10 @@ function onEditToSend() {
                   option.id === selectedActivityId && 'text-highlighted',
                   option.id === activeOptionId && 'bg-elevated dark:bg-accented/60',
                 ]"
-                :ui="{ label: 'truncate', trailingIcon: 'ms-auto size-4 text-primary' }"
+                :ui="{
+                  label: 'truncate max-sm:whitespace-normal max-sm:text-start',
+                  trailingIcon: 'ms-auto size-4 text-primary',
+                }"
                 role="option"
                 :aria-selected="option.id === selectedActivityId"
                 :trailing-icon="option.id === selectedActivityId ? 'i-lucide-check' : undefined"

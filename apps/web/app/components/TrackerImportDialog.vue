@@ -228,6 +228,17 @@ function closeDialog() {
     :close="phase !== 'scanning' && phase !== 'importing'"
     :ui="{ content: 'sm:max-w-lg', description: 'text-caption' }"
   >
+    <!-- On a phone the Tracker's name moves to the next line whole when the title wraps, and wraps
+         inside itself only when it alone is longer than a line. -->
+    <template #title>
+      <i18n-t keypath="trackerImport.dialogTitle">
+        <template #name>
+          <span class="max-sm:inline-block" data-testid="tracker-import-title-name">
+            {{ tracker.name }}
+          </span>
+        </template>
+      </i18n-t>
+    </template>
     <template #body>
       <!--
             The testid lives on this inner element, not on `UModal` itself:
@@ -240,12 +251,15 @@ function closeDialog() {
       <div class="grid gap-4" data-testid="tracker-import-dialog">
         <!-- Range phase -->
         <div v-if="phase === 'range'" class="grid gap-4" data-testid="tracker-import-range">
-          <p class="m-0 text-sm text-muted">{{ t('trackerImport.description') }}</p>
+          <!-- On a phone a line break in the copy starts its second clause on a line of its own. -->
+          <p class="m-0 text-sm text-muted max-sm:whitespace-pre-line">
+            {{ t('trackerImport.description') }}
+          </p>
 
           <UFormField
             :label="t('trackerImport.rangeLabel')"
             :help="t('trackerImport.scanNote')"
-            :ui="{ help: 'mt-1 whitespace-pre-line' }"
+            :ui="{ help: 'mt-1' }"
             name="range"
             :error="rangeError || undefined"
           >

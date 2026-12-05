@@ -272,10 +272,66 @@ function measureSideOffset() {
   sideOffset.value = Math.max(0, inset) + POPOVER_GAP_PX;
 }
 
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+const appConfig = useAppConfig();
+/** The gap between the top bar and the picker on a phone, the start editor's. */
+const TOP_BAR_GAP_PX = 8;
+/** The page's side gutter on a phone, which the picker runs along. */
+const PHONE_GUTTER_PX = 16;
+/**
+ * On a phone, the top bar the picker opens under, whatever row opened it, so its focused query
+ * sits near the top and the on-screen keyboard leaves its results in view; null elsewhere.
+ */
+const topBar = shallowRef<HTMLElement | null>(null);
+/** The picker's top edge on a phone, from which its height fits above the keyboard. */
+const phoneTop = shallowRef(0);
+
+function placeUnderTopBar(): boolean {
+  const bar = phone.value ? document.querySelector('[data-testid="app-topbar"]') : null;
+  topBar.value = bar instanceof HTMLElement ? bar : null;
+  if (!topBar.value) return false;
+  phoneTop.value = topBar.value.getBoundingClientRect().bottom + TOP_BAR_GAP_PX;
+  return true;
+}
+
+const popoverContent = computed(() =>
+  topBar.value
+    ? {
+        side: 'bottom' as const,
+        align: 'start' as const,
+        sideOffset: TOP_BAR_GAP_PX,
+        alignOffset: PHONE_GUTTER_PX,
+        collisionPadding: PHONE_GUTTER_PX,
+        onOpenAutoFocus: focusQueryInput,
+      }
+    : {
+        side: side.value,
+        align: alignTo ? ('end' as const) : ('start' as const),
+        sideOffset: sideOffset.value,
+        alignOffset: alignOffset.value,
+        collisionPadding: 16,
+        onOpenAutoFocus: focusQueryInput,
+      },
+);
+
+/**
+ * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
+ * keyboard, `useVisibleViewport`), and only its results scroll.
+ */
+const phoneHeightStyle = computed(() =>
+  topBar.value
+    ? {
+        maxHeight: `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${phoneTop.value + PHONE_GUTTER_PX}px)`,
+      }
+    : undefined,
+);
+
 async function onTriggerClick() {
-  side.value = sideForOpen();
-  if (side.value === 'bottom') makeRoomBelow();
-  measureSideOffset();
+  if (!placeUnderTopBar()) {
+    side.value = sideForOpen();
+    if (side.value === 'bottom') makeRoomBelow();
+    measureSideOffset();
+  }
   open.value = true;
   await resetForOpen();
 }
@@ -436,7 +492,10 @@ onBeforeUnmount(() => {
       A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
       hover, on focus and while its picker is open; under a coarse pointer the open trigger also
       sits on the touch pressed fill (`bg-touch-pressed`), 6px past its text, drawn as a spread
-      shadow so nothing moves.
+      shadow so nothing moves. On a phone, where the row grows the trigger to its 44px lane with
+      the text at the top, the fill is a 32px pill behind the glyph and label instead, 8px past
+      them and centred on the text line (the button's 4px top padding plus half a line), so it
+      stays inside the row; the hit area stays the whole lane.
     -->
     <UButton
       v-else-if="!currentRef"
@@ -444,7 +503,7 @@ onBeforeUnmount(() => {
       color="neutral"
       variant="link"
       size="xs"
-      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline pointer-coarse:aria-expanded:bg-touch-pressed pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)]"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline sm:pointer-coarse:aria-expanded:bg-touch-pressed sm:pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] max-sm:pointer-coarse:isolate max-sm:pointer-coarse:aria-expanded:before:absolute max-sm:pointer-coarse:aria-expanded:before:-inset-x-2 max-sm:pointer-coarse:aria-expanded:before:top-[calc(0.25rem+0.5lh-1rem)] max-sm:pointer-coarse:aria-expanded:before:-z-1 max-sm:pointer-coarse:aria-expanded:before:h-8 max-sm:pointer-coarse:aria-expanded:before:rounded-full max-sm:pointer-coarse:aria-expanded:before:bg-touch-pressed"
       :class="open ? 'text-primary underline' : 'text-muted'"
       :ui="{ leadingIcon: 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
@@ -456,15 +515,8 @@ onBeforeUnmount(() => {
     <UPopover
       :open="open"
       :modal="false"
-      :reference="alignTo ?? rootEl ?? undefined"
-      :content="{
-        side,
-        align: alignTo ? 'end' : 'start',
-        sideOffset,
-        alignOffset,
-        collisionPadding: 16,
-        onOpenAutoFocus: focusQueryInput,
-      }"
+      :reference="topBar ?? alignTo ?? rootEl ?? undefined"
+      :content="popoverContent"
       @update:open="onOpenChange"
     >
       <template #content>
@@ -473,41 +525,58 @@ onBeforeUnmount(() => {
           column's end, below the row (above it under a coarse pointer, clear of the on-screen
           keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
           Issue and Time columns whole and leaves the Task column and the row tiles (the running
-          row's stop) in view. Otherwise it opens from the trigger.
+          row's stop) in view. Otherwise it opens from the trigger. On a phone it opens 8px under
+          the top bar across the 16px gutters, a column whose results list alone scrolls.
         -->
         <div
           role="group"
           :aria-labelledby="headingId"
-          class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-4"
+          class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-4 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
+          :style="phoneHeightStyle"
+          data-testid="remote-issue-picker-popover"
         >
           <!--
             The action's one label as the heading, then the Task being linked (when the caller
             knows it) on its own line, then where the link goes: the day whose entries move and
-            the Tracker.
+            the Tracker. Under the top bar on a phone the dialogs' quiet close X ends the header,
+            centred on the heading's line, its 44px target 12px clear of the text (18px from the
+            32px button).
           -->
-          <div class="grid min-w-0 gap-0.5">
-            <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
-              {{ t('remoteIssuePicker.linkAction') }}
-            </h3>
-            <p
-              v-if="contextLabel"
-              class="m-0 truncate text-sm text-default"
-              data-testid="remote-issue-picker-context"
-            >
-              {{ contextLabel }}
-            </p>
-            <p
-              class="m-0 truncate text-xs text-muted"
-              data-testid="remote-issue-picker-destination"
-            >
-              <!-- The day whose entries a link moves, when known, then the Tracker it goes to,
+          <div class="flex min-w-0 items-start gap-4.5">
+            <div class="grid min-w-0 flex-1 gap-0.5">
+              <h3 :id="headingId" class="m-0 text-sm font-semibold text-highlighted">
+                {{ t('remoteIssuePicker.linkAction') }}
+              </h3>
+              <p
+                v-if="contextLabel"
+                class="m-0 truncate text-sm text-default"
+                data-testid="remote-issue-picker-context"
+              >
+                {{ contextLabel }}
+              </p>
+              <p
+                class="m-0 truncate text-xs text-muted"
+                data-testid="remote-issue-picker-destination"
+              >
+                <!-- The day whose entries a link moves, when known, then the Tracker it goes to,
                    parted by the app's padded separator, as in the result rows. -->
-              <template v-if="dayLabel">
-                <span>{{ t('remoteIssuePicker.dayContext', { day: dayLabel }) }}</span>
-                <span class="before:mx-1.5 before:content-['·']">{{ config.name }}</span>
-              </template>
-              <template v-else>{{ config.name }}</template>
-            </p>
+                <template v-if="dayLabel">
+                  <span>{{ t('remoteIssuePicker.dayContext', { day: dayLabel }) }}</span>
+                  <span class="before:mx-1.5 before:content-['·']">{{ config.name }}</span>
+                </template>
+                <template v-else>{{ config.name }}</template>
+              </p>
+            </div>
+            <UButton
+              v-if="topBar"
+              :icon="appConfig.ui.icons.close"
+              color="neutral"
+              variant="ghost"
+              class="-mt-1.5 shrink-0"
+              :aria-label="t('common.close')"
+              data-testid="remote-issue-picker-close"
+              @click="onClose"
+            />
           </div>
 
           <UForm
@@ -594,7 +663,7 @@ onBeforeUnmount(() => {
           <ul
             v-if="hasSearched && results.length > 0"
             ref="resultsList"
-            class="m-0 -mt-1 grid max-h-60 list-none gap-0.5 overflow-auto p-0"
+            class="m-0 -mt-1 grid max-h-60 list-none gap-0.5 overflow-auto p-0 max-sm:min-h-0 max-sm:max-h-none"
             :aria-label="t('remoteIssuePicker.resultsLabel')"
             data-testid="remote-issue-picker-results"
           >

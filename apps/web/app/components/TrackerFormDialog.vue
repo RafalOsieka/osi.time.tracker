@@ -84,10 +84,9 @@ watch(
   },
 );
 
-/** The dialog opens on its first field, the name, rather than on the header's close button. */
+/** The dialog opens on its first field, the name; editing on a touch phone, on itself. */
 function focusNameField(event: Event) {
-  event.preventDefault();
-  document.getElementById('tracker-name')?.focus();
+  focusFormDialog(event, 'tracker-name', !!tracker);
 }
 
 function closeDialog() {
@@ -281,7 +280,7 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
             :label="t('trackers.secretLabel')"
             :hint="t('common.optional')"
             :help="t('trackers.secretHelp')"
-            :ui="{ help: 'mt-1 whitespace-pre-line' }"
+            :ui="{ help: 'mt-1' }"
             name="secret"
           >
             <UInput

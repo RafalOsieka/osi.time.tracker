@@ -245,10 +245,9 @@ watch(
   },
 );
 
-/** The dialog opens on its first field, the name, rather than on the header's close button. */
+/** The dialog opens on its first field, the name; editing on a touch phone, on itself. */
 function focusNameField(event: Event) {
-  event.preventDefault();
-  document.getElementById('project-name')?.focus();
+  focusFormDialog(event, 'project-name', !!project);
 }
 
 function closeDialog() {

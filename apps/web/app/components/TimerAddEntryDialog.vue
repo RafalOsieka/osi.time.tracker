@@ -166,7 +166,7 @@ async function onSave() {
         :schema="timerAddEntryFormSchema"
         :state="state"
         data-testid="add-entry-dialog"
-        class="grid min-w-80 gap-4"
+        class="grid min-w-80 gap-4 max-sm:pointer-coarse:[&>[data-form-dialog-footer]]:mt-0"
         @submit="onSave"
         @error="onError"
       >
@@ -290,26 +290,32 @@ async function onSave() {
               testid="add-entry-time-input"
             />
           </UFormField>
-          <p
-            v-if="rangeError"
-            id="add-entry-range-error"
-            class="col-start-2 row-start-2 m-0 self-start text-sm text-error"
-            role="alert"
-            data-testid="add-entry-range-error"
+          <!-- On a phone the two captions share one line under both fields, the zone at its start
+               (wrapping rather than cut short) and the length at its end. -->
+          <div
+            class="col-span-2 row-start-2 grid grid-cols-subgrid max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-x-3"
           >
-            {{ rangeError }}
-          </p>
-          <p
-            v-else-if="previewDuration"
-            class="col-start-2 row-start-2 m-0 self-start text-xs/4 text-muted"
-          >
-            {{ t('timerView.addEntry.durationHint') }}
-            <span class="ms-1 tabular-nums text-default" data-testid="add-entry-duration">
-              {{ previewDuration }}
-            </span>
-          </p>
-          <div class="col-start-1 row-start-2 min-w-0 self-start">
-            <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
+            <div class="col-start-1 row-start-1 min-w-0 self-start">
+              <TimeZoneNote :zone="zoneWithOffset" testid="add-entry-time-zone" />
+            </div>
+            <p
+              v-if="rangeError"
+              id="add-entry-range-error"
+              class="col-start-2 row-start-1 m-0 self-start text-sm text-error"
+              role="alert"
+              data-testid="add-entry-range-error"
+            >
+              {{ rangeError }}
+            </p>
+            <p
+              v-else-if="previewDuration"
+              class="col-start-2 row-start-1 m-0 self-start text-xs/4 text-muted max-sm:shrink-0"
+            >
+              {{ t('timerView.addEntry.durationHint') }}
+              <span class="ms-1 tabular-nums text-default" data-testid="add-entry-duration">
+                {{ previewDuration }}
+              </span>
+            </p>
           </div>
         </div>
 

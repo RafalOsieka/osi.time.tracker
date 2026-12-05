@@ -11,3 +11,10 @@ export const TAP_POPOVER_CONTENT = {
   sideOffset: 8,
   collisionPadding: { left: 40, right: 40 },
 } as const;
+
+/**
+ * On a phone a tap popover runs the page gutter instead: as wide as the page, 16 px from both
+ * screen edges (`TAP_POPOVER_PHONE_CLASS` on its content), whichever item was tapped.
+ */
+export const TAP_POPOVER_PHONE_COLLISION_PADDING = { left: 16, right: 16 } as const;
+export const TAP_POPOVER_PHONE_CLASS = 'max-sm:w-[calc(100vw-2rem)] max-sm:max-w-none';

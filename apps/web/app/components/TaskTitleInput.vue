@@ -82,6 +82,8 @@ const emit = defineEmits<{
   blur: [];
   /** Enter was pressed while the overlay is closed. */
   enter: [];
+  /** The focus entered or left the field and its chip (`focusWithin`). */
+  focusWithin: [focused: boolean];
 }>();
 
 const { t } = useI18n();
@@ -241,21 +243,39 @@ function removeChip() {
  * The bare field's padding matches its sizing copy (`ps-2.5 pe-1`, no room for the hidden chevron),
  * and the copy repeats the input's type size (16px, 14px from `md`), so the chip lands 8px after
  * the last letter; the overlay keeps a usable width however short the title is. A title with no
- * room left ends in an ellipsis at rest rather than a glyph cut in half.
+ * room left ends in an ellipsis at rest rather than a glyph cut in half. On a phone, while the
+ * Project shows beside it (`phoneChipShown`), the field ends 8px before the Project's "·", so a
+ * Task cut short while it is edited never touches the separator.
  */
 const bareUi = computed(() => ({
   trailing: 'hidden',
-  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${strong ? 'font-medium' : ''}`,
+  base: `w-full pe-1 text-ellipsis max-sm:ps-1 ${phoneChipShown.value ? 'max-sm:pe-2' : ''} ${strong ? 'font-medium' : ''}`,
   content: 'min-w-80',
 }));
 
 /**
  * Whether the focus is in the field or its chip: below `sm` the top bar's Project chip shows only
  * then (while the Task is edited or an "@" mention picks a Project), so at rest the phone's pill is
- * the Task alone.
+ * the Task alone. Emitted, so the top bar gives the chip the elapsed time's room meanwhile.
  */
 const root = useTemplateRef<HTMLElement>('root');
 const focusWithin = shallowRef(false);
+watch(focusWithin, (focused) => emit('focusWithin', focused));
+/** The top bar's Project chip shows on a phone: the focus is in the field and a Project is set. */
+const phoneChipShown = computed(() => bare && focusWithin.value && !!project.value);
+
+/**
+ * The phone's focused pill shares its text room, the Task a little ahead. The chip takes at most
+ * 45% of what the field's 12px of padding, its "·" (about 10px), its 44px remove lane and the
+ * spacer's 4px leave (`0.45 * (100% - 70px)` plus its 54px of fixed parts), and the Task's field
+ * takes the rest (55% when both are cut), so the Project always ends one remove lane and 8px (the
+ * spacer and the pill's gap) before Stop's target, and a short Project leaves its room to the Task.
+ */
+const PHONE_CHIP = {
+  field: 'max-sm:flex-1',
+  chip: 'max-sm:ms-0 max-sm:max-w-[calc(45%+1.40625rem)] max-sm:shrink-0',
+  spacer: 'max-sm:w-1 max-sm:flex-none',
+};
 
 function onFocusOut(event: FocusEvent) {
   const next = event.relatedTarget;
@@ -337,11 +357,17 @@ defineExpose({ resolveCommit, openProjectList });
       copy of the text sizes the shared grid cell, shrinking when space runs out), so the chip
       sits right after the title, and the free space after both still focuses the field.
     -->
-    <div :class="bare ? 'grid min-w-0 grid-cols-[minmax(0,auto)]' : 'contents'">
+    <div
+      :class="
+        bare
+          ? ['grid min-w-0 grid-cols-[minmax(0,auto)]', phoneChipShown && PHONE_CHIP.field]
+          : 'contents'
+      "
+    >
       <span
         v-if="bare"
         class="invisible col-start-1 row-start-1 min-w-12 overflow-hidden ps-2.5 pe-1 max-sm:ps-1 text-base/5 whitespace-pre md:text-sm/5"
-        :class="strong && 'font-medium'"
+        :class="[strong && 'font-medium', phoneChipShown && 'max-sm:pe-2']"
         aria-hidden="true"
       >
         {{ text || placeholder }}
@@ -372,11 +398,13 @@ defineExpose({ resolveCommit, openProjectList });
       />
     </div>
     <!-- When the bar is short of room the Project truncates before the Task does. On a phone it
-         shows only while the focus is in the field (`focusWithin`). -->
+         shows only while the focus is in the field (`focusWithin`), then the Task and the
+         Project share the text room (`PHONE_CHIP`), its name ending in an ellipsis, and its
+         remove target stays 8px clear of Stop. -->
     <TaskProjectChip
       v-if="project && bare"
       class="ms-1.5 min-w-0 shrink-1000"
-      :class="!focusWithin && 'max-sm:hidden'"
+      :class="phoneChipShown ? PHONE_CHIP.chip : 'max-sm:hidden'"
       plain
       :name="project.name"
       :testid="chipTestid"
@@ -384,7 +412,8 @@ defineExpose({ resolveCommit, openProjectList });
     />
     <div
       v-if="bare"
-      class="min-w-4 flex-1 self-stretch cursor-text max-sm:min-w-0"
+      class="min-w-4 flex-1 self-stretch cursor-text"
+      :class="phoneChipShown ? PHONE_CHIP.spacer : 'max-sm:min-w-0'"
       aria-hidden="true"
       @click="focusInput"
     />

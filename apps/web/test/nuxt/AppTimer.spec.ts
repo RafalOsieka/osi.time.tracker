@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { CalendarDate, Time } from '@internationalized/date';
 import AppTimer from '../../app/components/AppTimer.vue';
+import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { TaskDto } from '../../shared/types/task';
 
@@ -647,6 +648,61 @@ describe('AppTimer', () => {
 
       await input.trigger('focusout', { relatedTarget: null });
       expect(chip().classes()).toContain('max-sm:hidden');
+    });
+
+    it("gives the elapsed time's room to the Project while the field has the focus", async () => {
+      runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      const elapsed = () => wrapper.get('[data-testid="timer-elapsed"]');
+      const chip = () => wrapper.get('[data-testid="timer-project-chip"]');
+      expect(elapsed().classes()).not.toContain('max-sm:hidden');
+
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      await input.trigger('focusin');
+      expect(elapsed().classes()).toContain('max-sm:hidden');
+      // The Project takes at most 45% of the text room and the Task the rest, the field ending 8px
+      // before the "·"; the remove lane and 8px separate the Project from Stop.
+      expect(chip().classes()).toEqual(
+        expect.arrayContaining([
+          'max-sm:shrink-0',
+          'max-sm:ms-0',
+          'max-sm:max-w-[calc(45%+1.40625rem)]',
+        ]),
+      );
+      const menu = wrapper.findComponent(InputMenuStub);
+      expect(menu.element.parentElement?.classList).toContain('max-sm:flex-1');
+      expect(menu.props('ui').base).toContain('max-sm:pe-2');
+      expect(chip().element.nextElementSibling?.classList).toContain('max-sm:w-1');
+
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(elapsed().classes()).not.toContain('max-sm:hidden');
+    });
+
+    it('asks the question alone at rest, and adds the "@" hint once the field has the focus', async () => {
+      const matchMedia = window.matchMedia.bind(window);
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+        const list = matchMedia(query);
+        Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
+        return list;
+      });
+      runningState.value = null;
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+      const input = wrapper.get('[data-testid="timer-title-input"]');
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholderShort');
+
+      await input.trigger('focusin');
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholder');
+
+      await input.trigger('focusout', { relatedTarget: null });
+      expect(input.attributes('placeholder')).toBe('timer.titlePlaceholderShort');
+      vi.restoreAllMocks();
+    });
+
+    it("leaves out the idle pill's zeros, so the placeholder reads whole", async () => {
+      runningState.value = null;
+      const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+
+      expect(wrapper.get('[data-testid="timer-elapsed"]').classes()).toContain('max-sm:hidden');
     });
   });
 
