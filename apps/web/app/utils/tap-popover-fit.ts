@@ -4,6 +4,12 @@ export interface Band {
   bottom: number;
 }
 
+/** An extent on screen in CSS pixels on both axes: an overlay's, or a value's it may cover. */
+export interface Rect extends Band {
+  left: number;
+  right: number;
+}
+
 /** Where a tap popover opens, and the height it grows to when it must cover a control whole. */
 export interface TapPopoverFit {
   side: 'bottom' | 'top';
@@ -13,13 +19,30 @@ export interface TapPopoverFit {
 /** How far a tap popover keeps from a control it does not cover whole. */
 export const TAP_POPOVER_CLEARANCE_PX = 8;
 
+/** Whether an overlay keeps 8 px from a control. */
+function clears(overlay: Band, control: Band): boolean {
+  return (
+    control.top >= overlay.bottom + TAP_POPOVER_CLEARANCE_PX ||
+    control.bottom <= overlay.top - TAP_POPOVER_CLEARANCE_PX
+  );
+}
+
 /** Whether an overlay leaves a control whole: it covers all of it or keeps 8 px from it. */
 function leavesWhole(overlay: Band, control: Band): boolean {
   const covers = overlay.top <= control.top && overlay.bottom >= control.bottom;
-  const clears =
-    control.top >= overlay.bottom + TAP_POPOVER_CLEARANCE_PX ||
-    control.bottom <= overlay.top - TAP_POPOVER_CLEARANCE_PX;
-  return covers || clears;
+  return covers || clears(overlay, control);
+}
+
+/** An overlay's band moved on past its end until it covers whole each control its end edge cuts. */
+function growPast(overlay: Band, controls: readonly Band[]): Band {
+  const grown = { ...overlay };
+  for (;;) {
+    const cut = controls.filter(
+      (control) => !leavesWhole(grown, control) && control.bottom > grown.bottom,
+    );
+    if (cut.length === 0) return grown;
+    grown.bottom = Math.max(...cut.map((control) => control.bottom));
+  }
 }
 
 /**
@@ -37,13 +60,28 @@ export function fitTapPopover(
   const holds = (band: Band) => controls.every((control) => leavesWhole(band, control));
   if (holds(below)) return { side: 'bottom' };
   if (above && holds(above)) return { side: 'top' };
-  const grown = { ...below };
+  return { side: 'bottom', minHeight: growPast(below, controls).bottom - below.top };
+}
+
+/**
+ * The size a tap popover that opens below a table value, start-aligned with it, grows to so that
+ * no value under it is cut: down until it covers whole each value its bottom edge cuts, and
+ * across until it covers whole each value its end edge cuts in the rows it then spans. A value it
+ * clears by 8 px stays clear, so a popover that already ends above a row keeps its own size.
+ * `values` are the visible values, except those on the tapped value's row.
+ */
+export function growTapPopover(box: Rect, values: readonly Rect[]) {
+  const across = (rect: Rect): Band => ({ top: rect.left, bottom: rect.right });
+  // Copied field by field: a DOMRect's sides are getters, which a spread drops.
+  const grown = { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
   for (;;) {
-    const cutBelow = controls.filter(
-      (control) => !leavesWhole(grown, control) && control.bottom > grown.bottom,
-    );
-    if (cutBelow.length === 0) break;
-    grown.bottom = Math.max(...cutBelow.map((control) => control.bottom));
+    const inColumns = values.filter((value) => !clears(across(grown), across(value)));
+    const bottom = growPast(grown, inColumns).bottom;
+    const inRows = values.filter((value) => !clears({ top: grown.top, bottom }, value));
+    const right = growPast(across(grown), inRows.map(across)).bottom;
+    if (bottom === grown.bottom && right === grown.right) break;
+    grown.bottom = bottom;
+    grown.right = right;
   }
-  return { side: 'bottom', minHeight: grown.bottom - grown.top };
+  return { width: grown.right - grown.left, height: grown.bottom - grown.top };
 }

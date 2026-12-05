@@ -173,7 +173,8 @@ function lineWidths(element: HTMLElement): number[] {
  * Sizes and places the state popover once it is laid out. On a tablet it starts at the mark, ends
  * 8px before the row's Issue column, where a Link issue pill sits, and is as wide as its balanced
  * text; on a phone it runs the gutters. At every size it then covers each control under it whole
- * or clears it by 8px (`fitTapPopover`): below the mark, above it, or below and grown.
+ * or clears it by 8px (`fitTapPopover`): below the mark, above it, or below and grown, its title
+ * and reason centred in the grown box.
  */
 async function fitStatePopover() {
   const mark = document.querySelector(`[data-testid="remote-sync-state-${row.taskId}"]`);
@@ -516,7 +517,7 @@ function onEditToSend() {
         <template #content>
           <div
             ref="statePopover"
-            class="grid max-w-xs content-start gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
+            class="grid max-w-xs content-center gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
             :class="TAP_POPOVER_PHONE_CLASS"
             :style="stateBoxStyle"
           >
