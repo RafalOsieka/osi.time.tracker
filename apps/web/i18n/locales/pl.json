@@ -81,12 +81,12 @@
     "timeInPeriod": "Czas w okresie",
     "timeInPeriodHint": {
       "day": {
-        "project": "Czas dzienny według projektów.",
-        "tracker": "Czas dzienny według trackerów."
+        "project": "Czas w każdym dniu, według projektów.",
+        "tracker": "Czas w każdym dniu, według trackerów."
       },
       "month": {
-        "project": "Czas miesięczny według projektów.",
-        "tracker": "Czas miesięczny według trackerów."
+        "project": "Czas w każdym miesiącu, według projektów.",
+        "tracker": "Czas w każdym miesiącu, według trackerów."
       }
     },
     "groupBy": "Grupowanie",
@@ -335,7 +335,7 @@
     "columnRecent": "Ostatnie 30 dni",
     "localTrackerLabel": "Projekt lokalny",
     "emptyStateTitle": "Brak projektów",
-    "emptyState": "Projekt grupuje zadania.\nWybierz mu tracker, aby eksportować jego czas.",
+    "emptyState": "Projekt grupuje zadania.\nWybierz tracker, aby eksportować czas.",
     "dialogTitleCreate": "Nowy projekt",
     "dialogTitleEdit": "Edytuj projekt",
     "nameLabel": "Nazwa",
@@ -345,7 +345,7 @@
     "trackerHelpConnected": "Zadania łączysz ze zgłoszeniami tego trackera i eksportujesz do niego czas.",
     "remoteProjectLabel": "Zakres projektu",
     "remoteProjectPlaceholder": "Cały tracker",
-    "remoteProjectHelpWhole": "Zgłoszeń szukasz we wszystkich zdalnych projektach trackera.",
+    "remoteProjectHelpWhole": "Zgłoszeń szukasz we wszystkich zdalnych projektach trackera.",
     "remoteProjectHelpScoped": "Zgłoszeń szukasz tylko w tym projekcie i jego podprojektach. Import historii kieruje tu jego zdalne wpisy.",
     "remoteProjectNone": "Nie wybrano",
     "remoteProjectClear": "Wyczyść",

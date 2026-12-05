@@ -68,7 +68,7 @@ const valueClass = computed(() => [
         <p class="m-0 font-semibold text-highlighted" :data-testid="`${testid}-title`">
           {{ title }}
         </p>
-        <p class="m-0 text-muted" :data-testid="`${testid}-reason`">{{ reason }}</p>
+        <p class="m-0 text-balance text-muted" :data-testid="`${testid}-reason`">{{ reason }}</p>
       </div>
     </template>
   </UPopover>

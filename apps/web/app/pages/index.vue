@@ -242,8 +242,8 @@ function selectKind(kind: DashboardPeriodKind): void {
       <!-- The heatmaps are the same whatever the period, so they stay while another period loads.
            A new window starts one afresh. Without the Tasks, the rhythm takes the whole row. From
            lg up the two sections share their rows (subgrid), so both headings and hints sit on one
-           row and both cards start on one line; the rhythm's card takes the Tasks card's height,
-           its grid and legend centred in it. The rhythm's share fits all 24 hours and its legend
+           row and both cards start on one line; the rhythm's card sizes to its grid and legend.
+           The rhythm's share fits all 24 hours and its legend
            on one line at desktop width. -->
       <div class="grid gap-6 lg:grid-cols-[minmax(0,24fr)_minmax(0,28fr)] lg:gap-y-3">
         <DashboardTasks

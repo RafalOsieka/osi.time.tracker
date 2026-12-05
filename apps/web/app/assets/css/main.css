@@ -23,8 +23,8 @@
  * A trigger held open under a coarse pointer (`bg-touch-pressed`): the Timer's Link issue, Remote
  * sync's Activity field and state mark, a tapped flagged value. One fill that reads both on a card
  * and on the canvas: the selected wash in light mode, and in dark mode the accented layer, two steps
- * above the card, where the selected surface is the card's own. The sidebar footer's triggers sit on
- * the canvas and keep `bg-selected`.
+ * above the card, where the selected surface is the card's own. The sidebar footer's triggers take
+ * the neutral pressed fill instead (`SIDEBAR_FOOTER_PRESSED_CLASS`), where emerald means the page.
  */
 @theme inline {
   --color-touch-pressed: var(--app-touch-pressed);

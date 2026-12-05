@@ -28,15 +28,26 @@ const emit = defineEmits<{
 
 const pending = shallowRef(false);
 
-/** The description split around its first `emphasis` occurrence (whole text when absent). */
+const OPENING_QUOTES = ['“', '„', '"'];
+const CLOSING_QUOTES = ['”', '"'];
+
+/**
+ * The description split around its first `emphasis` occurrence (whole text when absent). The
+ * quotes around the emphasis go with it (`open`, `close`), so a quoted name wraps as one unit.
+ */
 const descriptionParts = computed(() => {
   const text = description ?? '';
   const at = emphasis ? text.indexOf(emphasis) : -1;
-  if (!emphasis || at < 0) return { before: text, strong: '', after: '' };
+  if (!emphasis || at < 0) return { before: text, open: '', strong: '', close: '', after: '' };
+  const end = at + emphasis.length;
+  const open = OPENING_QUOTES.includes(text.charAt(at - 1)) ? text.charAt(at - 1) : '';
+  const close = CLOSING_QUOTES.includes(text.charAt(end)) ? text.charAt(end) : '';
   return {
-    before: text.slice(0, at),
+    before: text.slice(0, at - open.length),
+    open,
     strong: emphasis,
-    after: text.slice(at + emphasis.length),
+    close,
+    after: text.slice(end + close.length),
   };
 });
 
@@ -61,13 +72,19 @@ function reject() {
   <UModal :title="title" :dismissible="!pending" :close="false" :ui="CONFIRM_DIALOG_UI">
     <template v-if="description" #description>
       <span class="whitespace-pre-line" data-testid="confirm-description">
-        <!-- Each part in its own element, so line breaks in the template add no spaces. -->
+        <!-- Each part in its own element, so line breaks in the template add no spaces. The quoted
+             name is one inline block: it moves to the next line whole and wraps inside only when
+             it is longer than a line. -->
         <span v-text="descriptionParts.before" />
-        <strong
+        <span
           v-if="descriptionParts.strong"
-          class="font-medium text-highlighted"
-          v-text="descriptionParts.strong"
-        />
+          class="inline-block max-w-full"
+          data-testid="confirm-emphasis"
+        >
+          <span v-text="descriptionParts.open" />
+          <strong class="font-medium text-highlighted" v-text="descriptionParts.strong" />
+          <span v-text="descriptionParts.close" />
+        </span>
         <span v-text="descriptionParts.after" />
       </span>
     </template>

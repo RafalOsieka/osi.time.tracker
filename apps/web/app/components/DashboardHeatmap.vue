@@ -314,8 +314,9 @@ type TapSide = 'bottom' | 'left' | 'right';
  * inner edge, past the rows only into their outer gaps, never over the column labels or the legend,
  * and shifted along its side to fit. Its edges fall in the middle of the grid's gaps, so no row or
  * column shows in part and the cells it leaves are whole and can be tapped again. Beside a 12-month
- * day its near edge sits in the gap past the neighbouring week and its far edge is grown into a gap
- * too; below or above a Daily rhythm hour it starts in the gap past the next row, its height snapped
+ * day its near edge sits in the gap past the neighbouring week and it widens until its far edge is
+ * in a gap too; when it is taller than the rows it spans both outer gaps, from under the month
+ * labels to the legend's clearance, so its top and bottom edges are on gaps as well; below or above a Daily rhythm hour it starts in the gap past the next row, its height snapped
  * to whole rows and its width to whole columns around the tapped one. On a phone the tapped cell's
  * outline is drawn inside it (`SELECTED_INSET`). Pitches are measured, not the cells' boxes alone:
  * a Daily rhythm row is taller than its cells (the weekday label sets its height).
@@ -337,6 +338,8 @@ type TouchPlacement = {
   hours: { starts: number[]; tapped: number; lane: GridLane } | null;
   /** Beside a day: the columns its far edge falls between. */
   columns: GridLane | null;
+  /** Beside a day: the rows' height, and the span from under the month labels to the legend. */
+  span: { rows: number; outer: number } | null;
 };
 
 function tapPopoverContent(
@@ -391,10 +394,11 @@ function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | n
     ? legendList.value.getBoundingClientRect().top +
       (parseFloat(getComputedStyle(legendList.value).paddingTop) || 0)
     : gridBox.bottom;
+  const below = Math.max(0, legendTop - LEGEND_CLEARANCE_PX - gridBox.bottom);
   const collisionPadding = {
     top: -rowGap / 2,
     right: 0,
-    bottom: -Math.max(0, legendTop - LEGEND_CLEARANCE_PX - gridBox.bottom),
+    bottom: -below,
     left: axisEnd - start + columnGap / 2,
   };
   const boundary = [area, grid];
@@ -411,15 +415,20 @@ function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | n
         lane: { pitch: columnPitch, gap: columnGap },
       },
       columns: null,
+      span: null,
     };
   }
+  // Beside a day the popover may also take the gap between the month labels and the first row.
+  const labelsBottom = grid.previousElementSibling?.getBoundingClientRect().bottom ?? gridBox.top;
+  const above = Math.max(0, gridBox.top - labelsBottom);
   return {
     boundary,
-    collisionPadding,
+    collisionPadding: { ...collisionPadding, top: -above },
     sideOffset: columnPitch + columnGap / 2,
     rows: null,
     hours: null,
     columns: { pitch: columnPitch, gap: columnGap },
+    span: { rows: gridBox.height, outer: above + gridBox.height + below },
   };
 }
 
@@ -479,8 +488,9 @@ const tapPopover = useTemplateRef<HTMLElement>('tapPopover');
 /**
  * The snapped size of the open popover: below or above an hour its height in whole rows and its
  * width in whole columns, the tapped one about its middle (`tapAlignOffset` moves its start edge
- * into the gap before the first); beside a day the inset that grows its far side (the side away
- * from the tapped cell), its content staying against the near side (`snapToLanes`).
+ * into the gap before the first); beside a day its width grown on the far side (away from the
+ * tapped cell, `snapToLanes`), its content filling it, and its height the outer span when it is
+ * taller than the rows.
  */
 const tapPopoverStyle = shallowRef<Record<string, string> | undefined>(undefined);
 const tapAlignOffset = shallowRef<number | null>(null);
@@ -513,13 +523,14 @@ watch(
       tapAlignOffset.value =
         (hours.starts[first] ?? tappedStart) - hours.lane.gap / 2 - tappedStart;
     }
-    if (placement.columns && tapped) {
+    if (placement.columns) {
       // Measured from the tapped cell's edge: the near offset plus the popover's width.
       const length = placement.sideOffset + element.offsetWidth;
       const grow = snapToLanes(length, placement.columns) - length;
-      const far = tapped.side === 'left' ? 'paddingLeft' : 'paddingRight';
-      const inset = parseFloat(getComputedStyle(element)[far]) || 0;
-      if (grow > 0) style[far] = `${inset + grow}px`;
+      if (grow > 0) style.width = `${element.offsetWidth + grow}px`;
+    }
+    if (placement.span && element.offsetHeight > placement.span.rows) {
+      style.height = `${placement.span.outer}px`;
     }
     tapPopoverStyle.value = style;
   },
@@ -603,10 +614,9 @@ function onKeydown(event: KeyboardEvent): void {
     <!-- A narrow screen scrolls the columns here, never the page, under fixed row labels. A
          reversed row starts scrolled to its end, already in the server's HTML. -->
     <!-- `min-w-0`: the card, not its scroller, is now the grid item, and must not grow to the cells. -->
-    <!-- The card fills its row when a neighbour in a shared row (subgrid) is taller, the grid and
-         its legend at its top inset, level with the neighbour's first row, the spare height under
-         them. -->
-    <div v-else class="panel flex min-w-0 flex-col self-stretch p-4">
+    <!-- The card sizes to its grid and legend, also beside a taller neighbour in a shared row
+         (subgrid): its top level with the neighbour's, it ends one inset under the legend. -->
+    <div v-else class="panel flex min-w-0 flex-col p-4">
       <div
         ref="scroller"
         class="overflow-x-auto pb-1"
@@ -745,8 +755,8 @@ function onKeydown(event: KeyboardEvent): void {
       </template>
     </UTooltip>
     <!-- One tap popover shape (`TAP_POPOVER_CONTENT`) for both grids: the label and time on one
-         line, the activatable grid's action on its own row under them (on a phone across the
-         popover's inner width, flush with the label and the time). It opens below a Daily rhythm
+         line, the activatable grid's action on its own row under them, across the popover's
+         inner width, flush with the label and the time. It opens below a Daily rhythm
          hour and beside a 12-month day, inside the grid (`TouchPlacement`). -->
     <UPopover
       :open="!!selectedCell"
@@ -769,10 +779,10 @@ function onKeydown(event: KeyboardEvent): void {
             <span class="font-semibold text-highlighted">{{ selectedCell.label }}</span>
             <span class="font-medium tabular-nums">{{ selectedCell.time }}</span>
           </p>
-          <div v-if="activatable" class="flex justify-end">
+          <div v-if="activatable" class="flex">
             <UButton
               :label="activateLabel"
-              :class="[TOUCH_PILL_CLASS, 'max-sm:w-full max-sm:justify-center']"
+              :class="[TOUCH_PILL_CLASS, 'w-full justify-center']"
               :data-testid="`${id}-popover-activate`"
               @click="activateSelected"
             />

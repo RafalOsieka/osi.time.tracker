@@ -293,7 +293,7 @@
     "wholeTracker": "Whole tracker",
     "unscopedHelp": "Projects without a scope get no remote logs automatically. Pick them in the Mapping step or on the Projects page.",
     "allUnscopedWarning": "No remote project scopes set",
-    "allUnscopedHelp": "You can scan now\nand choose where the remote logs go in the next step.",
+    "allUnscopedHelp": "You can scan now and choose where the remote logs go next.",
     "setLinksButton": "Set scopes",
     "unknownRemoteProject": "Unknown remote project",
     "scanButton": "Scan history",

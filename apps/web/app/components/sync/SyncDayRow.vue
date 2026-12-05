@@ -335,13 +335,13 @@ function onActivityMenuAutoFocus(event: Event) {
 }
 
 /**
- * The menu opens 4px under its field, under a coarse pointer 8px as every list does, and on a
- * phone it is kept inside the card's content edge (the 16px gutter and the card's 16px inset).
+ * The menu opens 8px under its field, as every overlay does, and on a phone it is kept inside
+ * the card's content edge (the 16px gutter and the card's 16px inset).
  */
 const activityMenuContent = computed(() => ({
   side: 'bottom' as const,
   align: 'start' as const,
-  sideOffset: coarse.value ? 8 : 4,
+  sideOffset: 8,
   ...(phone.value && { collisionPadding: 32 }),
   onOpenAutoFocus: onActivityMenuAutoFocus,
 }));
@@ -460,7 +460,10 @@ function onEditToSend() {
             >
               {{ kindLabel }}
             </p>
-            <p class="m-0 text-muted" :data-testid="`remote-sync-state-reason-${row.taskId}`">
+            <p
+              class="m-0 text-balance text-muted"
+              :data-testid="`remote-sync-state-reason-${row.taskId}`"
+            >
               {{ reason }}
             </p>
           </div>
@@ -633,7 +636,7 @@ function onEditToSend() {
                 </span>
               </UButton>
               <template #content>
-                <p class="max-w-xs p-2 text-xs">
+                <p class="max-w-xs p-2 text-xs text-balance">
                   {{ t(extensionActivityErrorKey ?? 'remoteSync.activityFetchError') }}
                 </p>
               </template>

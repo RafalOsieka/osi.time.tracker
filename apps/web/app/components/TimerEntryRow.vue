@@ -176,13 +176,14 @@ async function onDelete() {
 
 <template>
   <!--
-    On a phone the entry keeps one line on tracks of its own: one step in (the chevron lane), the
-    times and the title pencil, the duration ending on the groups' duration lane, then Delete in
-    the action lane.
+    On a phone the entry keeps one line on tracks of its own: a lead lane as wide as the group's
+    chevron and count lanes less the field's 12px text inset, so the times' text starts on the
+    Task text's edge; the times and the title pencil; the duration ending on the groups' duration
+    lane; then Delete in the action lane.
   -->
   <ColumnRow
     kind="sub"
-    class="py-1 [--narrow-cols:1.5rem_minmax(0,1fr)_auto_max(2rem,var(--touch-target-min))]"
+    class="py-1 [--narrow-cols:2.5rem_minmax(0,1fr)_auto_max(2rem,var(--touch-target-min))]"
     :data-testid="`timer-entry-${entry.id}`"
   >
     <!--

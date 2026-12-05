@@ -275,7 +275,7 @@ function openDetails() {
           </h2>
 
           <p
-            class="m-0 flex items-start gap-2 text-sm whitespace-pre-line"
+            class="m-0 flex items-start gap-2 text-sm text-balance whitespace-pre-line"
             :class="websiteStatus.icon ? undefined : 'text-muted'"
             data-testid="extension-status-website"
           >
@@ -319,7 +319,7 @@ function openDetails() {
                 </p>
                 <p
                   v-if="tracker.approval"
-                  class="m-0 flex basis-full items-start gap-1.5 text-sm text-muted"
+                  class="m-0 flex basis-full items-start gap-1.5 text-sm text-balance text-muted"
                 >
                   <UIcon
                     v-if="tracker.approval.icon"
