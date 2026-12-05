@@ -54,6 +54,10 @@ describe('setup checklist', () => {
     expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
     // What to do in OSI is the tracker step's second line, not a note of its own.
     expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
+    // The current step says what to have ready before its note says what follows.
+    expect(html.replaceAll('\u00a0', ' ')).toMatch(
+      /Przygotuj URL trackera\.[\s\S]*?Potem w OSI odznacz/,
+    );
     // The current step's note follows its action, so it says when.
     expect(html.replaceAll('\u00a0', ' ')).toContain('<span>Potem w OSI odznacz </span>');
     // The current step's note sets its quoted label apart.

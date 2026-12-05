@@ -85,7 +85,7 @@ const steps = computed(() => {
  * The OSI-side note split around the setting's label, so the label can stand out. Once the tracker
  * step is current the note follows its action, so it says "then".
  */
-function directNote(state: StepState): { before: string; label: string; after: string } {
+function directNote(state: StepState) {
   const marker = '\u0000';
   const key = state === 'current' ? 'app.checklistDirectCurrent' : 'app.checklistDirect';
   const [before = '', after = ''] = t.value(key, { label: marker }).split(marker);
@@ -219,6 +219,14 @@ const stateKeys = {
                 @click="emit('act', step.id)"
               />
             </template>
+            <!-- On the setup page the form is right below, so the current tracker step only says
+              what to have ready, as the popup does. -->
+            <p
+              v-else-if="step.id === 'tracker' && step.state === 'current'"
+              class="text-caption text-muted"
+            >
+              {{ t('app.checklistActionHelp') }}
+            </p>
             <!-- What to do in OSI itself, which the extension cannot observe: under the title, or
               12 px under the popup's step action. -->
             <p
