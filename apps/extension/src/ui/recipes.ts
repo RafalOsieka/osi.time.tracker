@@ -1,20 +1,7 @@
 /**
- * Class recipes the extension re-creates from the web app, which it cannot import. Keep each in
- * step with the web file named on it.
+ * Class recipes only the extension uses. One the web app uses too lives in
+ * `@osi/time-tracker-ui-theme/recipes`.
  */
-
-/**
- * The compact shell of a confirmation (`apps/web/app/utils/confirm-dialog-ui.ts`, its fine-pointer
- * part): about 480 px wide, no dividers. The title, the toned description under it, any content,
- * then the right-aligned actions. Pass it as the `UModal`'s `ui` with `:close="false"`.
- */
-export const CONFIRM_DIALOG_UI = {
-  content: 'max-w-120 divide-y-0',
-  header: 'min-h-0 px-6 pt-6 pb-0 sm:px-6',
-  description: 'mt-2 text-pretty text-toned',
-  body: 'px-6 pt-4 pb-0 sm:px-6 sm:pt-4 sm:pb-0',
-  footer: 'px-6 pt-6 pb-6 sm:px-6',
-};
 
 /**
  * An approved address drawn as a link, as the web Trackers page draws a Tracker URL

@@ -12,9 +12,10 @@ import type { DestinationApproval, WebsiteApproval } from '../approvals/approval
 import { displayDestination, displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
-import { ADDRESS_LINK_CLASS, CONFIRM_DIALOG_UI, PRESSED_FILL_CLASS } from './recipes.js';
+import { ADDRESS_LINK_CLASS, PRESSED_FILL_CLASS } from './recipes.js';
 import NoAccessLine from './NoAccessLine.vue';
 import RowRemoveButton from './RowRemoveButton.vue';
+import { CONFIRM_DIALOG_UI } from '@osi/time-tracker-ui-theme/recipes';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 import WebsiteMark from './WebsiteMark.vue';
 

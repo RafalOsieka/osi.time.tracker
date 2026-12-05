@@ -1,4 +1,5 @@
 import {
+  alert,
   button,
   card,
   colors,
@@ -58,7 +59,7 @@ export default defineAppConfig({
   ui: {
     tv,
     colors,
-    // The selected navigation item sits on the selection wash (`bg-selected`, `main.css`) rather
+    // The selected navigation item sits on the selection wash (`bg-selected`, `theme.css`) rather
     // than a grey one, as the account control does on Profile.
     navigationMenu: {
       // A navigation item is a 44 px tall target under a coarse pointer.
@@ -118,34 +119,11 @@ export default defineAppConfig({
     },
     slideover,
     button,
-    // A warning alert is a note that needs attention, the same surface as the Dashboard's Export
-    // backlog (`bg-attention` inside `ring-attention-edge`, `main.css`): the title highlighted, the
-    // icon in the warning colour. An error alert keeps a neutral surface and body, with the status
-    // colour only on the edge and the icon. Both take the field corner; one on the page canvas
-    // takes the card corner (`rounded-xl`) at its call site.
+    // Warning and error alerts share the extension's look (`nuxt-ui.ts`) and take the field corner.
     alert: {
+      ...alert,
       // Pretty wrapping keeps a single word from ending a short help or alert text alone.
       slots: { description: 'text-pretty' },
-      compoundVariants: [
-        {
-          color: 'warning',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-attention text-default ring ring-attention-edge ring-inset',
-            title: 'text-highlighted',
-            icon: 'text-warning',
-          },
-        },
-        {
-          color: 'error',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-default text-default ring-red-400/60 dark:bg-elevated dark:ring-red-400/40',
-            title: 'text-highlighted',
-            icon: 'text-red-600 dark:text-red-400',
-          },
-        },
-      ],
     },
     // On a phone a help or description line on a page wraps balanced, never leaving a word alone;
     // in a dialog or popover it fills the line and only avoids an orphan, so a short help does not
