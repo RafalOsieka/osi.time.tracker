@@ -129,22 +129,109 @@ const { t } = useI18n();
 const coarse = useCoarsePointer();
 const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
+/** The side the open state popover takes under a coarse pointer (`fitStatePopover`). */
+const stateSide = shallowRef<'bottom' | 'top'>('bottom');
 /**
- * The state's explanation: above the mark for a mouse; a tap popover starting at the mark under a
- * coarse pointer, and on a phone one that runs the page gutter below the mark (above it only when
- * it does not fit), so it leaves the row's Task readable.
+ * The state's explanation: above the mark for a mouse; under a coarse pointer a tap popover below
+ * the mark, so it leaves the row's Task readable, or above it when only that leaves the controls
+ * under it whole (`fitStatePopover`): starting at the mark on a tablet, and on a phone running the
+ * page gutter.
  */
 const stateExplainContent = computed(() => {
   if (!coarse.value) return { side: 'top' as const };
   if (phone.value) {
     return {
       ...TAP_POPOVER_CONTENT,
-      side: 'bottom' as const,
+      side: stateSide.value,
       collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
     };
   }
-  return { side: 'top' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
+  return { side: stateSide.value, align: 'start' as const, ...TAP_POPOVER_CONTENT };
 });
+
+/** The open state popover's size under a coarse pointer (`fitStatePopover`). */
+const stateBoxStyle = shallowRef<{ maxWidth?: string; width?: string; minHeight?: string }>({});
+const statePopover = useTemplateRef<HTMLElement>('statePopover');
+/** What a finger can hit in the list: the controls a tap popover covers whole or clears. */
+const LIST_CONTROLS = 'button, input, textarea, a[href], [role="combobox"]';
+
+function onStateOpen(open: boolean) {
+  stateSide.value = 'bottom';
+  stateBoxStyle.value = {};
+  if (open && coarse.value) void fitStatePopover();
+}
+
+/** Each rendered line's width of an element's text, undoing the open animation's scale. */
+function lineWidths(element: HTMLElement): number[] {
+  const scale = element.getBoundingClientRect().width / element.offsetWidth || 1;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return Array.from(range.getClientRects(), (rect) => rect.width / scale);
+}
+
+/**
+ * Sizes and places the state popover once it is laid out. On a tablet it starts at the mark, ends
+ * 8px before the row's Issue column, where a Link issue pill sits, and is as wide as its balanced
+ * text; on a phone it runs the gutters. At every size it then covers each control under it whole
+ * or clears it by 8px (`fitTapPopover`): below the mark, above it, or below and grown, its title
+ * and reason centred in the grown box.
+ */
+async function fitStatePopover() {
+  const mark = document.querySelector(`[data-testid="remote-sync-state-${row.taskId}"]`);
+  const list = mark?.closest('[role="table"]');
+  if (!mark || !list) return;
+  const markRect = mark.getBoundingClientRect();
+  if (!phone.value) {
+    const issue = mark.closest('[role="row"]')?.querySelector('[data-row-issue]');
+    const room = issue
+      ? issue.getBoundingClientRect().left - TAP_POPOVER_CLEARANCE_PX - markRect.left
+      : 0;
+    if (room > 0) stateBoxStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+  }
+  // The content mounts on the next tick and is placed in the frame after.
+  await nextTick();
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  const box = statePopover.value;
+  if (!box) return;
+  if (!phone.value) {
+    const style = getComputedStyle(box);
+    const insets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const widest = Math.max(...Array.from(box.querySelectorAll('p'), lineWidths).flat());
+    if (widest > 0) {
+      stateBoxStyle.value = { ...stateBoxStyle.value, width: `${Math.ceil(widest + insets)}px` };
+    }
+    await nextTick();
+    // Closed meanwhile: the content is gone.
+    if (!box.isConnected) return;
+  }
+  const height = box.offsetHeight;
+  const placed = box.closest('[data-reka-popper-content-wrapper]')?.getBoundingClientRect();
+  if (!placed) return;
+  const offset = TAP_POPOVER_CONTENT.sideOffset;
+  const below = { top: markRect.bottom + offset, bottom: markRect.bottom + offset + height };
+  const aboveTop = markRect.top - offset - height;
+  const topBar = document.querySelector('[data-testid="app-topbar"]')?.getBoundingClientRect();
+  const above =
+    aboveTop >= (topBar?.bottom ?? 0) + offset
+      ? { top: aboveTop, bottom: markRect.top - offset }
+      : null;
+  const controls = Array.from(list.querySelectorAll(LIST_CONTROLS), (control) =>
+    control.getBoundingClientRect(),
+  ).filter(
+    (rect) =>
+      rect.width > 1 &&
+      rect.height > 1 &&
+      rect.left < placed.right &&
+      rect.right > placed.left &&
+      (rect.bottom <= markRect.top || rect.top >= markRect.bottom),
+  );
+  const fit = fitTapPopover(below, above, controls);
+  stateSide.value = fit.side;
+  if (fit.minHeight !== undefined) {
+    stateBoxStyle.value = { ...stateBoxStyle.value, minHeight: `${Math.ceil(fit.minHeight)}px` };
+  }
+}
 
 /**
  * Line 1's lane in the medium layout: a field's height (44px under a coarse pointer) at the line's
@@ -314,13 +401,13 @@ function onActivityMenuAutoFocus(event: Event) {
 }
 
 /**
- * The menu opens 4px under its field, on a phone 8px, kept inside the card's content edge (the
- * 16px gutter and the card's 16px inset).
+ * The menu opens 8px under its field, as every overlay does, and on a phone it is kept inside
+ * the card's content edge (the 16px gutter and the card's 16px inset).
  */
 const activityMenuContent = computed(() => ({
   side: 'bottom' as const,
   align: 'start' as const,
-  sideOffset: phone.value ? 8 : 4,
+  sideOffset: 8,
   ...(phone.value && { collisionPadding: 32 }),
   onOpenAutoFocus: onActivityMenuAutoFocus,
 }));
@@ -403,14 +490,16 @@ function onEditToSend() {
       :narrow="SYNC_NARROW.state"
       :class="[LINE_ONE_MEDIUM, '@max-[52rem]/list:justify-center', STATE_NARROW]"
     >
-      <!-- The state is the explanation's title and the reason its own sentence under it. Under a
-           coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark, and the
-           open mark sits on the touch pressed fill (`bg-touch-pressed`). -->
+      <!-- The state is the explanation's title and the reason its own muted sentence under it.
+           Under a coarse pointer it is a tap popover (`TAP_POPOVER_CONTENT`) starting at the mark,
+           sized and placed once open (`fitStatePopover`), and the open mark sits on the touch
+           pressed fill (`bg-touch-pressed`). On a phone the reason fills the gutters' width. -->
       <UPopover
         v-if="kind !== 'pending'"
         :key="explainMode"
         :mode="explainMode"
         :content="stateExplainContent"
+        @update:open="onStateOpen"
       >
         <UButton
           :icon="stateIcons[kind].icon"
@@ -427,8 +516,10 @@ function onEditToSend() {
         </UButton>
         <template #content>
           <div
-            class="grid max-w-xs gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
+            ref="statePopover"
+            class="grid max-w-xs content-center gap-0.5 p-2 text-xs pointer-coarse:gap-1 pointer-coarse:p-4 pointer-coarse:text-sm"
             :class="TAP_POPOVER_PHONE_CLASS"
+            :style="stateBoxStyle"
           >
             <p
               class="m-0 font-semibold text-highlighted"
@@ -436,7 +527,10 @@ function onEditToSend() {
             >
               {{ kindLabel }}
             </p>
-            <p class="m-0" :data-testid="`remote-sync-state-reason-${row.taskId}`">
+            <p
+              class="m-0 text-balance text-muted max-sm:text-pretty"
+              :data-testid="`remote-sync-state-reason-${row.taskId}`"
+            >
               {{ reason }}
             </p>
           </div>
@@ -495,6 +589,7 @@ function onEditToSend() {
       col="issue"
       :narrow="SYNC_NARROW.issue"
       :medium="SYNC_MEDIUM.issue"
+      data-row-issue
       class="@max-[40rem]/list:self-start @max-[40rem]/list:py-2"
       :class="kind !== 'pending' && STATE_LINE"
     >
@@ -515,9 +610,10 @@ function onEditToSend() {
             >
               <!-- The number leads and never truncates; the title gives way. -->
               <!-- On a phone the number and the title are one block of text, a word space apart,
-               the title's second line running under the number. -->
+               the title's second line running under the number. Balanced, since Chromium's
+               `pretty` leaves a two-line block's last word alone. -->
               <span
-                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-pretty"
+                class="flex min-w-0 items-baseline gap-1.5 text-sm/5 @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:gap-0 @max-[40rem]/list:text-balance"
                 :data-testid="`remote-sync-issue-${row.taskId}`"
               >
                 <span class="shrink-0 text-xs tabular-nums text-muted @max-[40rem]/list:me-1">
@@ -607,7 +703,7 @@ function onEditToSend() {
                 </span>
               </UButton>
               <template #content>
-                <p class="max-w-xs p-2 text-xs">
+                <p class="max-w-xs p-2 text-xs text-balance">
                   {{ t(extensionActivityErrorKey ?? 'remoteSync.activityFetchError') }}
                 </p>
               </template>
@@ -622,6 +718,7 @@ function onEditToSend() {
               size="xs"
               icon="i-lucide-refresh-cw"
               class="min-w-0"
+              :class="TOUCH_PILL_CLASS"
               :ui="{ label: 'truncate', leadingIcon: 'size-3.5' }"
               :label="t('trackers.extensionRecheckButton')"
               :data-testid="`remote-sync-activity-retry-${row.taskId}`"
@@ -709,7 +806,9 @@ function onEditToSend() {
           <!-- The menu starts at the trigger's start edge and grows past its width to fit the
                longest option, up to 280px (on a phone up to the card's content width, wrapping an
                option only beyond it). The options are one Tracker's activities, so no group
-               caption names it. -->
+               caption names it. An option's text starts on the trigger's (the list's 4px and its
+               own 4px), and under a coarse pointer no option takes a hover fill, so none opens
+               highlighted. -->
           <template #content>
             <div
               ref="activityList"
@@ -725,7 +824,7 @@ function onEditToSend() {
                 :key="option.id"
                 variant="ghost"
                 color="neutral"
-                class="w-full justify-start rounded-md font-normal hover:bg-elevated pointer-coarse:min-h-11 dark:hover:bg-accented/60"
+                class="w-full justify-start rounded-md ps-1 font-normal hover:bg-elevated pointer-coarse:min-h-11 pointer-coarse:hover:bg-transparent dark:hover:bg-accented/60 dark:pointer-coarse:hover:bg-transparent"
                 :class="[
                   option.id === selectedActivityId && 'text-highlighted',
                   option.id === activeOptionId && 'bg-elevated dark:bg-accented/60',

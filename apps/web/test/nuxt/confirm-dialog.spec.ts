@@ -111,4 +111,26 @@ describe('shared confirm overlay', () => {
     expect(description.text()).toBe('Project „Acme” leaves the list.');
     expect(description.get('strong').text()).toBe('Acme');
   });
+
+  it('keeps a quoted name with its quotes in one unit that wraps whole', async () => {
+    const wrapper = await mountSuspended(ConfirmModal, {
+      props: {
+        title: 'Delete project?',
+        description: 'Project „Acme Client Portal” leaves the list.',
+        emphasis: 'Acme Client Portal',
+      },
+      global: {
+        stubs: {
+          UModal: { template: '<div><slot name="description" /></div>' },
+        },
+      },
+    });
+
+    const unit = wrapper.get('[data-testid="confirm-emphasis"]');
+    expect(unit.text()).toBe('„Acme Client Portal”');
+    expect(unit.classes()).toEqual(expect.arrayContaining(['inline-block', 'max-w-full']));
+    expect(wrapper.get('[data-testid="confirm-description"]').text()).toBe(
+      'Project „Acme Client Portal” leaves the list.',
+    );
+  });
 });

@@ -278,12 +278,17 @@ async function onSave() {
             </UInputDate>
           </UFormField>
           <!-- Under a coarse pointer 16px clear on each side of the dash keep the start and the
-               end two targets. -->
+               end two targets. On a phone the half-width field has no room for that: the dash
+               keeps 12px each side and takes whatever space is left, centred, so the end time
+               ends 12px from the edge as the start time starts. -->
           <UFormField :label="t('timerView.addEntry.timesLabel')">
             <TimeField
               v-model="timesValue"
               range
-              :ui="{ separator: 'pointer-coarse:px-4' }"
+              :ui="{
+                separator:
+                  'pointer-coarse:px-4 max-sm:pointer-coarse:flex-1 max-sm:pointer-coarse:px-3 max-sm:pointer-coarse:text-center',
+              }"
               :label="t('timerView.addEntry.timesLabel')"
               :invalid="!!rangeError"
               :describedby="rangeError ? 'add-entry-range-error' : undefined"

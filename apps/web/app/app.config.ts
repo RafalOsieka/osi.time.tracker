@@ -1,4 +1,5 @@
 import {
+  alert,
   button,
   card,
   colors,
@@ -20,6 +21,18 @@ import {
 const DATE_SEGMENT =
   'data-[segment=day]:w-auto data-[segment=month]:w-auto data-[segment=year]:w-auto';
 const TIME_SEGMENT = 'not-data-[segment=literal]:w-auto';
+
+/**
+ * A menu item under a coarse pointer shows its highlight only for keyboard focus: a menu a tap
+ * opened (the user menu, its Theme submenu) opens with no item highlighted, even when the browser
+ * moves the highlight onto the item under the finger. A sub-trigger whose submenu is open keeps its
+ * pressed look. The selectors outrank the framework's highlight and the dark override; they are
+ * spelled out in full so Tailwind finds them.
+ */
+const TAP_UNHIGHLIGHTED = {
+  item: 'pointer-coarse:[&[data-highlighted]:not(:focus-visible):not([data-state=open])]:text-default pointer-coarse:[&[data-highlighted]:not(:focus-visible):not([data-state=open])]:before:bg-transparent',
+  icon: 'pointer-coarse:[[data-highlighted]:not(:focus-visible):not([data-state=open])_&]:text-dimmed',
+};
 
 /**
  * Each value segment keeps a 2px inset, so the wash of the segment being typed in does not hug its
@@ -48,17 +61,27 @@ const FOCUSED_SEGMENT = {
 const OVERLAY_PRETTY =
   'max-sm:[[role=dialog]_&]:text-pretty max-sm:[[role=dialog]_&]:whitespace-pre-line';
 
-/** The same segment and gap override for every field size (a size variant outranks a slot). */
+/**
+ * The same segment and gap override for every field size (a size variant outranks a slot). The
+ * start padding gives back the first segment's 2px inset, so a date or time starts where a text
+ * input's or a select's text does at the same size.
+ */
 function tightSegments(segment: string) {
-  const slots = { base: 'gap-0', segment };
-  return { xs: slots, sm: slots, md: slots, lg: slots, xl: slots };
+  const slots = (start: string) => ({ base: `gap-0 ${start}`, segment });
+  return {
+    xs: slots('ps-1.5'),
+    sm: slots('ps-2'),
+    md: slots('ps-2'),
+    lg: slots('ps-2.5'),
+    xl: slots('ps-2.5'),
+  };
 }
 
 export default defineAppConfig({
   ui: {
     tv,
     colors,
-    // The selected navigation item sits on the selection wash (`bg-selected`, `main.css`) rather
+    // The selected navigation item sits on the selection wash (`bg-selected`, `theme.css`) rather
     // than a grey one, as the account control does on Profile.
     navigationMenu: {
       // A navigation item is a 44 px tall target under a coarse pointer.
@@ -118,34 +141,11 @@ export default defineAppConfig({
     },
     slideover,
     button,
-    // A warning alert is a note that needs attention, the same surface as the Dashboard's Export
-    // backlog (`bg-attention` inside `ring-attention-edge`, `main.css`): the title highlighted, the
-    // icon in the warning colour. An error alert keeps a neutral surface and body, with the status
-    // colour only on the edge and the icon. Both take the field corner; one on the page canvas
-    // takes the card corner (`rounded-xl`) at its call site.
+    // Warning and error alerts share the extension's look (`nuxt-ui.ts`) and take the field corner.
     alert: {
+      ...alert,
       // Pretty wrapping keeps a single word from ending a short help or alert text alone.
       slots: { description: 'text-pretty' },
-      compoundVariants: [
-        {
-          color: 'warning',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-attention text-default ring ring-attention-edge ring-inset',
-            title: 'text-highlighted',
-            icon: 'text-warning',
-          },
-        },
-        {
-          color: 'error',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-default text-default ring-red-400/60 dark:bg-elevated dark:ring-red-400/40',
-            title: 'text-highlighted',
-            icon: 'text-red-600 dark:text-red-400',
-          },
-        },
-      ],
     },
     // On a phone a help or description line on a page wraps balanced, never leaving a word alone;
     // in a dialog or popover it fills the line and only avoids an orphan, so a short help does not
@@ -163,7 +163,11 @@ export default defineAppConfig({
       variants: {
         active: {
           false: {
-            item: 'dark:data-highlighted:before:bg-accented/60 dark:data-[state=open]:before:bg-accented/60',
+            item: [
+              'dark:data-highlighted:before:bg-accented/60 dark:data-[state=open]:before:bg-accented/60',
+              TAP_UNHIGHLIGHTED.item,
+            ],
+            itemLeadingIcon: TAP_UNHIGHLIGHTED.icon,
           },
         },
       },

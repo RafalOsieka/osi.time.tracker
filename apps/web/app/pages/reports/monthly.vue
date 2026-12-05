@@ -246,6 +246,12 @@ const PINNED_DATE = `${PINNED} max-sm:start-0 max-sm:pe-2`;
 const PINNED_TRACKED = `${PINNED} max-sm:start-28 max-sm:px-2 max-sm:border-e max-sm:border-default`;
 /** The date's own width on a phone, so the Date column is exactly the pin offset `start-28`. */
 const DATE_WIDTH = 'max-sm:inline-block max-sm:w-22';
+/**
+ * A Tracker group's caption on a phone: while the table scrolls sideways it stays 8px after the
+ * pinned columns for as long as any of the group's columns is in view, then leaves with the group.
+ */
+const GROUP_CAPTION =
+  'max-sm:sticky max-sm:start-[calc(var(--pinned-end,0px)+0.5rem)] max-sm:inline-block';
 /** A Tracker group's later columns on a phone: 12px between figures. */
 const TIGHT_PHONE = 'max-sm:ps-1 max-sm:pe-2';
 /** A day row's divider on a phone, drawn by each cell. */
@@ -259,17 +265,24 @@ function pinnedTd(isTotal: boolean): string {
 }
 
 /**
- * Whether the table is wider than its card (only a phone's), so the legend says it scrolls. Measured
- * on the table's own scroller whenever it or the table changes size.
+ * Whether the table is wider than its card (only a phone's), so the legend says it scrolls, and
+ * where its pinned Date and Tracked time columns end (`--pinned-end`), so that a Tracker group's
+ * caption pins right after them (`GROUP_CAPTION`). Measured on the table's own scroller whenever it
+ * or the table changes size.
  */
 const timesheetTable = useTemplateRef<ComponentPublicInstance>('timesheetTable');
 const tableOverflows = ref(false);
+const pinnedEnd = ref<string>();
 let tableResize: ResizeObserver | undefined;
 
 function measureTableOverflow() {
   const scroller = timesheetTable.value?.$el;
   tableOverflows.value =
     scroller instanceof HTMLElement && scroller.scrollWidth > scroller.clientWidth + 1;
+  const tracked =
+    scroller instanceof HTMLElement ? scroller.querySelector('tbody td:nth-child(2)') : null;
+  pinnedEnd.value =
+    tracked instanceof HTMLElement ? `${tracked.offsetLeft + tracked.offsetWidth}px` : undefined;
 }
 
 watch(timesheetTable, (table) => {
@@ -485,7 +498,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
     return {
       id: tracker.id,
       header: () =>
-        h('span', { 'data-testid': `reports-tracker-group-${tracker.id}` }, tracker.name),
+        h(
+          'span',
+          { class: GROUP_CAPTION, 'data-testid': `reports-tracker-group-${tracker.id}` },
+          tracker.name,
+        ),
       enableSorting: false,
       meta: {
         class: {
@@ -636,7 +653,11 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
          the card's footer: what an underlined value means, each key led by what it flags (a flag
          meaning, never a column definition), the two joined by " · ", then how to see each
          value's own reason. -->
-    <div v-if="!reportErrorKey && !showEmpty" class="panel overflow-hidden">
+    <div
+      v-if="!reportErrorKey && !showEmpty"
+      class="panel overflow-hidden"
+      :style="{ '--pinned-end': pinnedEnd }"
+    >
       <UTable
         ref="timesheetTable"
         :data="rows"

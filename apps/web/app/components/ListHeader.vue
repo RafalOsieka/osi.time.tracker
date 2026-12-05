@@ -33,7 +33,7 @@ const pressedClass = computed(() => {
       icon="i-lucide-plus"
       :color="quiet ? 'neutral' : 'primary'"
       :variant="quiet ? 'outline' : 'solid'"
-      :class="pressedClass"
+      :class="[TOUCH_PILL_CLASS, pressedClass]"
       :aria-expanded="pressed"
       aria-haspopup="dialog"
       :data-testid="newTestid"

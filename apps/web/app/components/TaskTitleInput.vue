@@ -241,8 +241,9 @@ function removeChip() {
 
 /**
  * The bare field's padding matches its sizing copy (`ps-2.5 pe-1`, no room for the hidden chevron),
- * and the copy repeats the input's type size (16px, 14px from `md`), so the chip lands 8px after
- * the last letter; the overlay keeps a usable width however short the title is. A title with no
+ * and the copy repeats the input's type size (16px, 14px from `md`), so with the chip's 2px the
+ * chip's "·" lands 6px after the last letter, the 6px it keeps before the Project, as the tables'
+ * padded " · "; the overlay keeps a usable width however short the title is. A title with no
  * room left ends in an ellipsis at rest rather than a glyph cut in half. On a phone, while the
  * Project shows beside it (`phoneChipShown`), the field ends 8px before the Project's "·", so a
  * Task cut short while it is edited never touches the separator.
@@ -274,7 +275,7 @@ const phoneChipShown = computed(() => bare && focusWithin.value && !!project.val
 const PHONE_CHIP = {
   field: 'max-sm:flex-1',
   chip: 'max-sm:ms-0 max-sm:max-w-[calc(45%+1.40625rem)] max-sm:shrink-0',
-  spacer: 'max-sm:w-1 max-sm:flex-none',
+  spacer: 'max-sm:w-1 max-sm:min-w-0 max-sm:flex-none',
 };
 
 function onFocusOut(event: FocusEvent) {
@@ -355,7 +356,9 @@ defineExpose({ resolveCommit, openProjectList });
     <!--
       The top-bar timer reads "Task, then its Project": the bare field hugs its text (an invisible
       copy of the text sizes the shared grid cell, shrinking when space runs out), so the chip
-      sits right after the title, and the free space after both still focuses the field.
+      sits right after the title, and the free space after both still focuses the field. The
+      menu's root is `w-0 min-w-full` so only the copy sizes the cell: the input's default width
+      (about 20 characters) would otherwise hold the track open after a short title.
     -->
     <div
       :class="
@@ -386,7 +389,7 @@ defineExpose({ resolveCommit, openProjectList });
         :placeholder="placeholder"
         mode="autocomplete"
         ignore-filter
-        :class="bare ? 'col-start-1 row-start-1 min-w-0' : 'min-w-0 flex-1'"
+        :class="bare ? 'col-start-1 row-start-1 w-0 min-w-full' : 'min-w-0 flex-1'"
         :ui="bare ? bareUi : undefined"
         @update:model-value="onModelUpdate"
         @update:search-term="onSearchTerm"
@@ -403,7 +406,7 @@ defineExpose({ resolveCommit, openProjectList });
          remove target stays 8px clear of Stop. -->
     <TaskProjectChip
       v-if="project && bare"
-      class="ms-1.5 min-w-0 shrink-1000"
+      class="ms-0.5 min-w-0 shrink-1000"
       :class="phoneChipShown ? PHONE_CHIP.chip : 'max-sm:hidden'"
       plain
       :name="project.name"

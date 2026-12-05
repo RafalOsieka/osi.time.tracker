@@ -623,6 +623,17 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalledWith('Linked Task', 'project-1', null);
   });
 
+  it("sizes the Task's field by its text alone, so the Project follows a short Task", async () => {
+    runningState.value = { ...runningEntry('test'), projectId: 'p-1', projectName: 'Helios' };
+    const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
+
+    // A zero width keeps the input's default width (about 20 characters) out of the grid track
+    // the invisible copy of the text sizes; the menu still fills that track.
+    expect(wrapper.get('[data-testid="timer-title-input"]').classes()).toEqual(
+      expect.arrayContaining(['w-0', 'min-w-full']),
+    );
+  });
+
   describe('on a phone', () => {
     it('shows the running Project only while the field has the focus', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };

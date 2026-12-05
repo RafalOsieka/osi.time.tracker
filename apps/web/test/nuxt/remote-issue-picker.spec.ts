@@ -186,6 +186,10 @@ describe('RemoteIssuePicker', () => {
     expect(menu.exists()).toBe(true);
     expect(menu.classes()).toContain('absolute');
     expect(menu.classes()).toContain('top-full');
+    // Out of the layout at rest, so under a page's last row it does not lengthen the page.
+    expect(menu.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'group-hover/ri:block', 'group-focus-within/ri:block']),
+    );
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
     expect(trigger.exists()).toBe(true);
     expect(trigger.text()).toContain('common.edit');
@@ -404,6 +408,17 @@ describe('RemoteIssuePicker', () => {
       wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
     ).toBeUndefined();
     expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(false);
+  });
+
+  it('shows the open quiet trigger pressed, not hovered', async () => {
+    const wrapper = await mount();
+    const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
+    await trigger.trigger('click');
+    await flushPromises();
+
+    expect(trigger.classes()).toContain('text-highlighted');
+    expect(trigger.classes()).toContain('pointer-fine:aria-expanded:bg-touch-pressed');
+    expect(trigger.classes().filter((name) => name.endsWith('underline'))).toEqual([]);
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {

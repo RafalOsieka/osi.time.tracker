@@ -1,5 +1,6 @@
 import type ui from '@nuxt/ui/vite';
 import {
+  alert,
   button,
   card,
   colors,
@@ -34,38 +35,17 @@ export const nuxtUiOptions = {
     colors,
     modal: { ...modal, slots: { ...modal.slots, title: 'text-base' } },
     button,
-    // The web app's alert recipe (`apps/web/app/app.config.ts`): a warning is a note that needs
-    // attention (`bg-attention` inside `ring-attention-edge`, `main.css`), the title highlighted
-    // and the icon in the warning colour; an error keeps a neutral surface and body, with the
-    // colour only on the edge and the icon. One on the canvas takes the card corner (`rounded-xl`)
-    // at its call site. The icon sits on the title line, and the explanation fills its measure. A
-    // body that runs past one line keeps its action below it, and a message with a line break
-    // shows each part as its own short paragraph (see `AlertBody.vue`).
+    // The alert theme shared with the web app (`nuxt-ui.ts`): a warning is a note that needs
+    // attention, an error keeps a neutral surface with the colour on the edge and the icon. The icon
+    // sits on the title line, and the explanation fills its measure. A body that runs past one line
+    // keeps its action below it, and a message with a line break shows each part as its own short
+    // paragraph (see `AlertBody.vue`).
     alert: {
+      ...alert,
       slots: { description: 'opacity-100 text-pretty' },
       variants: {
         orientation: { horizontal: { root: 'items-start', actions: 'self-center' } },
       },
-      compoundVariants: [
-        {
-          color: 'warning',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-attention text-default ring ring-attention-edge ring-inset',
-            title: 'text-highlighted',
-            icon: 'text-warning',
-          },
-        },
-        {
-          color: 'error',
-          variant: ['soft', 'subtle'],
-          class: {
-            root: 'bg-default text-default ring-red-400/60 dark:bg-elevated dark:ring-red-400/40',
-            title: 'text-highlighted',
-            icon: 'text-red-600 dark:text-red-400',
-          },
-        },
-      ],
     },
     formField,
     input,

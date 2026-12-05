@@ -56,8 +56,11 @@ describeProjectMention('top-bar @project mention journey', async () => {
     expect(started.taskName).toBe('fix login');
     expect(started.projectName).toBe('Helios');
 
-    // Re-project while running: mention another project after the title.
-    await titleInput.click();
+    // Re-project while running: mention another project after the title. The field hugs its
+    // text, so click at its end to put the caret after the title.
+    const titleBox = await titleInput.boundingBox();
+    if (!titleBox) throw new Error('The title field has no box.');
+    await titleInput.click({ position: { x: titleBox.width - 1, y: titleBox.height / 2 } });
     await titleInput.press('End');
     await titleInput.pressSequentially(' @nord');
     await pickProject('Nordwind');

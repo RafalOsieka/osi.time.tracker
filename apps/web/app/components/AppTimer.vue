@@ -386,7 +386,8 @@ async function onSaveStartedAt() {
           <div class="col-span-full -mt-2 min-w-0">
             <TimeZoneNote :zone="startTimeZone" testid="timer-start-editor-time-zone" />
           </div>
-          <div class="col-span-full flex justify-end gap-2">
+          <!-- 16px under the zone line, a popover's step before its actions row. -->
+          <div class="col-span-full mt-1 flex justify-end gap-2">
             <UButton
               color="neutral"
               variant="outline"

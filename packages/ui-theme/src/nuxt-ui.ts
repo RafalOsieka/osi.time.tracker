@@ -122,6 +122,36 @@ export const card = {
   },
 };
 
+/**
+ * A warning alert is a note that needs attention, the same surface as the Dashboard's Export
+ * backlog (`bg-attention` inside `ring-attention-edge`, `theme.css`): the title highlighted, the
+ * icon in the warning colour. An error alert keeps a neutral surface and body, with the status
+ * colour only on the edge and the icon. One on the page canvas takes the card corner
+ * (`rounded-xl`) at its call site. Each app adds its own slots.
+ */
+export const alert = {
+  compoundVariants: [
+    {
+      color: 'warning',
+      variant: ['soft', 'subtle'],
+      class: {
+        root: 'bg-attention text-default ring ring-attention-edge ring-inset',
+        title: 'text-highlighted',
+        icon: 'text-warning',
+      },
+    },
+    {
+      color: 'error',
+      variant: ['soft', 'subtle'],
+      class: {
+        root: 'bg-default text-default ring-red-400/60 dark:bg-elevated dark:ring-red-400/40',
+        title: 'text-highlighted',
+        icon: 'text-red-600 dark:text-red-400',
+      },
+    },
+  ],
+};
+
 /** Pretty wrapping keeps a single word from ending a short help or description alone. */
 export const formField = { slots: { help: 'text-pretty', description: 'text-pretty' } };
 

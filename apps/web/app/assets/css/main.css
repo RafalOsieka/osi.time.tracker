@@ -8,36 +8,23 @@
 
 /*
  * A solid primary button held down while the dialog it opened is open (`bg-pressed`,
- * `PRESSED_SOLID_CLASS`) takes its own fill, no ring: a step deeper than the primary in light
- * mode, a step lighter in dark mode, so it still reads as a filled button under the scrim. A note that needs attention sits on a soft amber surface (`bg-attention`) inside a
- * slightly deeper amber hairline (`ring-attention-edge`): in light mode a pale golden amber, the
- * hue of its icon rather than a peach; in dark mode the warning colour mixed into the card,
- * opaque, with no edge.
- */
-/*
- * The selected item (`bg-selected`): the navigation's current page and the account control on
- * Profile share one surface under emerald text and icon. In light mode the primary wash as a tint
- * on the canvas; in dark mode a warm grey one step above the canvas, the dark cards' surface, so
- * emerald stays on the icon and label only.
+ * `PRESSED_SOLID_CLASS`) takes its own fill, no ring: a step deeper than the solid button in both
+ * modes, under its white label, so under the scrim it still reads as a filled button.
  */
 @theme inline {
-  --color-selected: var(--app-selected);
+  --color-pressed: var(--app-pressed);
 }
 
 :root {
-  --app-selected: color-mix(in oklab, var(--app-wash) 60%, transparent);
-}
-
-.dark {
-  --app-selected: var(--ui-bg);
+  --app-pressed: var(--ui-color-primary-800);
 }
 
 /*
  * A trigger held open under a coarse pointer (`bg-touch-pressed`): the Timer's Link issue, Remote
  * sync's Activity field and state mark, a tapped flagged value. One fill that reads both on a card
  * and on the canvas: the selected wash in light mode, and in dark mode the accented layer, two steps
- * above the card, where the selected surface is the card's own. The sidebar footer's triggers sit on
- * the canvas and keep `bg-selected`.
+ * above the card, where the selected surface is the card's own. The sidebar footer's triggers take
+ * the neutral pressed fill instead (`SIDEBAR_FOOTER_PRESSED_CLASS`), where emerald means the page.
  */
 @theme inline {
   --color-touch-pressed: var(--app-touch-pressed);
@@ -49,24 +36,6 @@
 
 .dark {
   --app-touch-pressed: var(--ui-bg-accented);
-}
-
-@theme inline {
-  --color-pressed: var(--app-pressed);
-  --color-attention: var(--app-attention);
-  --color-attention-edge: var(--app-attention-edge);
-}
-
-:root {
-  --app-pressed: var(--ui-color-primary-800);
-  --app-attention: color-mix(in oklab, var(--ui-color-warning-100) 65%, var(--ui-bg));
-  --app-attention-edge: color-mix(in oklab, var(--ui-color-warning-300) 70%, var(--ui-bg));
-}
-
-.dark {
-  --app-pressed: var(--ui-color-primary-600);
-  --app-attention: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
-  --app-attention-edge: transparent;
 }
 
 /*
@@ -124,7 +93,11 @@
  * is the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode; in light
  * mode the six sit at one mid lightness (0.51 to 0.63 in OKLCH), so adjacent stack segments part
  * by hue rather than one reading near-black, and the blue is a greyed slate at the others' chroma,
- * so no series stands out of the muted family. Every slot reaches 3:1 on the card; the neutrals are
+ * so no series stands out of the muted family; in dark mode the first four sit at two lightnesses,
+ * the sage and the blue at 0.60 and the plum and the taupe at 0.53, so none of them leads (one
+ * lightness for all four would merge the blue and the plum under the simulation below), and the
+ * ochre and the olive stay lighter to part from the taupe and the sage. Every slot reaches 3:1 on
+ * the card; the neutrals are
  * keyed by the table beside the chart and need not ("Other" is the light stone-400 in both modes,
  * since a mid grey falls between the taupe and the sage). Simulated with protan and deutan vision
  * (Machado, severity 1, in linear RGB), every pair of the eight, neutrals included, stays at least
@@ -154,8 +127,8 @@
 
 .dark {
   --chart-1: oklch(0.6 0.055 135);
-  --chart-2: oklch(0.72 0.085 252);
-  --chart-3: oklch(0.64 0.085 322);
+  --chart-2: oklch(0.6 0.07 252);
+  --chart-3: oklch(0.53 0.075 322);
   --chart-4: oklch(0.53 0.035 55);
   --chart-5: oklch(0.78 0.08 66);
   --chart-6: oklch(0.68 0.085 102);
@@ -166,8 +139,9 @@
 /*
  * Sequential scale of the Dashboard's heatmaps: a warm stone "none", then four steps from sage to
  * emerald that grow darker in light mode and lighter in dark mode, about 0.14 apart in OKLab
- * lightness (in dark mode the first two sit a little higher, about 0.15 above none, the top steps
- * unchanged), the first a clear step from none. The palest steps miss 3:1 on the card, so
+ * lightness, the first a clear step from none. In dark mode a low lightness step reads smaller, so
+ * the first sits about 0.21 above none (2.5:1 against it) and the three above it about 0.09 apart
+ * up to the light mint top. The palest steps miss 3:1 on the card, so
  * every cell's time is also in text and the legend names each level.
  */
 @theme inline {
@@ -188,9 +162,9 @@
 
 .dark {
   --heat-0: color-mix(in oklab, var(--ui-bg-elevated) 50%, var(--ui-bg-accented));
-  --heat-1: oklch(0.47 0.05 150);
-  --heat-2: oklch(0.58 0.075 158);
-  --heat-3: oklch(0.68 0.095 162);
+  --heat-1: oklch(0.53 0.055 150);
+  --heat-2: oklch(0.62 0.08 158);
+  --heat-3: oklch(0.71 0.095 162);
   --heat-4: oklch(0.81 0.1 163);
 }
 

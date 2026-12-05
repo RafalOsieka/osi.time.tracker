@@ -83,10 +83,14 @@ const state = reactive<{ mode: RemoteIssueSearchMode; query: string }>({
 });
 
 const showEditMenu = computed(() => !!currentRef && !open.value);
+/**
+ * The linked issue's Edit / Unlink menu, under the issue on hover or focus. At rest it is not
+ * rendered as a box at all (`hidden`), not merely transparent: hanging below the last row of a
+ * page, a transparent menu would still lengthen the page's scroll past its bottom padding.
+ */
 const editMenuClass = computed(() => [
-  'pointer-events-none absolute top-full right-0 z-20 pt-1 opacity-0',
-  'group-hover/ri:pointer-events-auto group-hover/ri:opacity-100',
-  'group-focus-within/ri:pointer-events-auto group-focus-within/ri:opacity-100',
+  'absolute top-full right-0 z-20 hidden pt-1',
+  'group-hover/ri:block group-focus-within/ri:block',
 ]);
 
 const searchModeLabelKeys = {
@@ -229,9 +233,9 @@ const PRESSED_FILL_SPREAD_PX = 6;
 /**
  * The popover's distance from its reference: 4px, or with `alignTo` (a cell inside the row) the
  * distance from that cell's edge to the row's edge on the popover's side plus 4px, so the popover
- * starts just past the row and the row keeps its divider. Above the row (a coarse pointer) from the
- * quiet Link issue trigger, it ends a tap popover's 8px above the trigger's pressed fill instead,
- * so the gap reads from the pressed trigger, not from the row.
+ * starts just past the row and the row keeps its divider. From the quiet Link issue trigger, below
+ * or above the row (a coarse pointer), it starts 8px from the trigger's pressed fill instead, as a
+ * select list does from its trigger, so the gap reads from the pressed trigger, not from the row.
  */
 const sideOffset = shallowRef(POPOVER_GAP_PX);
 /**
@@ -262,10 +266,15 @@ function measureSideOffset() {
   }
   const rowBox = row.getBoundingClientRect();
   const cellBox = alignTo.getBoundingClientRect();
-  const trigger = rootEl.value;
-  if (side.value === 'top' && !currentRef && !pill && trigger) {
-    const fillTop = trigger.getBoundingClientRect().top - PRESSED_FILL_SPREAD_PX;
-    sideOffset.value = cellBox.top - fillTop + TAP_POPOVER_CONTENT.sideOffset;
+  // The button itself: the root is taller than it under a fine pointer.
+  const trigger = rootEl.value?.querySelector('button');
+  if (!currentRef && !pill && trigger) {
+    const triggerBox = trigger.getBoundingClientRect();
+    sideOffset.value =
+      (side.value === 'top'
+        ? cellBox.top - (triggerBox.top - PRESSED_FILL_SPREAD_PX)
+        : triggerBox.bottom + PRESSED_FILL_SPREAD_PX - cellBox.bottom) +
+      TAP_POPOVER_CONTENT.sideOffset;
     return;
   }
   const inset = side.value === 'top' ? cellBox.top - rowBox.top : rowBox.bottom - cellBox.bottom;
@@ -484,18 +493,21 @@ onBeforeUnmount(() => {
       :active="open"
       active-variant="soft"
       class="text-sm font-normal"
+      :class="TOUCH_PILL_CLASS"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
     />
     <!--
       A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
-      hover, on focus and while its picker is open; under a coarse pointer the open trigger also
-      sits on the touch pressed fill (`bg-touch-pressed`), 6px past its text, drawn as a spread
-      shadow so nothing moves. On a phone, where the row grows the trigger to its 44px lane with
-      the text at the top, the fill is a 32px pill behind the glyph and label instead, 8px past
-      them and centred on the text line (the button's 4px top padding plus half a line), so it
-      stays inside the row; the hit area stays the whole lane.
+      hover and on focus. While its picker is open it looks pressed, as every open trigger does:
+      the pressed fill (`bg-touch-pressed`) on a pill hugging the glyph and label, 6px past them,
+      drawn as a spread shadow so nothing moves, the label in `text-highlighted` and only the
+      glyph emerald, no underline. On a phone under a coarse pointer, where the row grows the
+      trigger to its 44px lane with the text at the top, the fill is a 32px pill behind the glyph
+      and label instead, 8px past them and centred on the text line (the button's 4px top padding
+      plus half a line), so it stays inside the row; the hit area stays the whole lane.
     -->
     <UButton
       v-else-if="!currentRef"
@@ -503,10 +515,15 @@ onBeforeUnmount(() => {
       color="neutral"
       variant="link"
       size="xs"
-      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline sm:pointer-coarse:aria-expanded:bg-touch-pressed sm:pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] max-sm:pointer-coarse:isolate max-sm:pointer-coarse:aria-expanded:before:absolute max-sm:pointer-coarse:aria-expanded:before:-inset-x-2 max-sm:pointer-coarse:aria-expanded:before:top-[calc(0.25rem+0.5lh-1rem)] max-sm:pointer-coarse:aria-expanded:before:-z-1 max-sm:pointer-coarse:aria-expanded:before:h-8 max-sm:pointer-coarse:aria-expanded:before:rounded-full max-sm:pointer-coarse:aria-expanded:before:bg-touch-pressed"
-      :class="open ? 'text-primary underline' : 'text-muted'"
-      :ui="{ leadingIcon: 'size-3.5' }"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal pointer-fine:aria-expanded:bg-touch-pressed pointer-fine:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] sm:pointer-coarse:aria-expanded:bg-touch-pressed sm:pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] max-sm:pointer-coarse:isolate max-sm:pointer-coarse:aria-expanded:before:absolute max-sm:pointer-coarse:aria-expanded:before:-inset-x-2 max-sm:pointer-coarse:aria-expanded:before:top-[calc(0.25rem+0.5lh-1rem)] max-sm:pointer-coarse:aria-expanded:before:-z-1 max-sm:pointer-coarse:aria-expanded:before:h-8 max-sm:pointer-coarse:aria-expanded:before:rounded-full max-sm:pointer-coarse:aria-expanded:before:bg-touch-pressed"
+      :class="
+        open
+          ? 'text-highlighted'
+          : 'text-muted hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline'
+      "
+      :ui="{ leadingIcon: open ? 'size-3.5 text-primary' : 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :aria-expanded="open"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
