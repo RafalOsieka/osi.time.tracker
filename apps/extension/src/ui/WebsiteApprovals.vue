@@ -13,6 +13,7 @@ import { displayDestination, displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
 import { ADDRESS_LINK_CLASS, CONFIRM_DIALOG_UI, PRESSED_FILL_CLASS } from './recipes.js';
+import NoAccessLine from './NoAccessLine.vue';
 import RowRemoveButton from './RowRemoveButton.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 import WebsiteMark from './WebsiteMark.vue';
@@ -147,12 +148,12 @@ function toggleForm(): void {
       {{ t(empty ? 'approvals.websitesEmptyHelp' : 'approvals.websitesHelp') }}
     </p>
 
-    <UCard v-if="!empty" class="mt-2" :ui="{ body: 'p-0 sm:p-0' }">
+    <UCard v-if="!empty" class="mt-3" :ui="{ body: 'p-0 sm:p-0' }">
       <ul class="divide-y divide-default">
         <li
           v-for="website in websites"
           :key="website.origin"
-          class="flex min-h-11 items-center gap-3 px-4 py-1.5 sm:px-6"
+          class="flex items-start gap-3 px-4 py-3 sm:px-6"
         >
           <WebsiteMark />
           <span class="flex min-w-0 grow flex-col gap-0.5">
@@ -166,15 +167,9 @@ function toggleForm(): void {
               <span class="truncate">{{ displayUrl(website.origin) }}</span>
               <UIcon name="i-lucide-arrow-up-right" class="size-3.5 shrink-0" aria-hidden="true" />
             </ULink>
-            <span
-              v-if="missingOrigins.includes(website.origin)"
-              class="flex items-center gap-1 text-caption text-muted"
-            >
-              <UIcon name="i-lucide-shield-alert" class="size-3.5 shrink-0" aria-hidden="true" />
-              {{ t('approvals.noAccess') }}
-            </span>
+            <NoAccessLine v-if="missingOrigins.includes(website.origin)" />
           </span>
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex -my-1.5 shrink-0 items-center gap-2 self-center">
             <UButton
               v-if="rowRestore && missingOrigins.includes(website.origin)"
               color="neutral"
@@ -201,7 +196,7 @@ function toggleForm(): void {
       </ul>
     </UCard>
 
-    <UCard v-if="formShown" class="mt-2">
+    <UCard v-if="formShown" :class="empty ? 'mt-3' : 'mt-4'">
       <UForm :state="formState" class="flex flex-col gap-4" @submit="emit('add')">
         <UFormField
           :label="t('approvals.websiteOrigin')"
@@ -276,7 +271,7 @@ function toggleForm(): void {
           <li
             v-for="item in pendingTrackers"
             :key="`${item.provider}${item.origin}${item.basePath}`"
-            class="flex items-center gap-3 font-medium text-highlighted"
+            class="flex items-center gap-3 text-highlighted"
           >
             <TrackerTypeMark :system-type="item.provider" />
             <span class="truncate">{{ displayDestination(item) }}</span>

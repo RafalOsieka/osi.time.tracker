@@ -33,14 +33,7 @@ export const nuxtUiOptions = {
     tv,
     colors,
     modal: { ...modal, slots: { ...modal.slots, title: 'text-base' } },
-    // A warning outline reaches the 3:1 control outline.
-    button: {
-      ...button,
-      compoundVariants: [
-        ...button.compoundVariants,
-        { color: 'warning', variant: 'outline', class: 'ring-warning dark:ring-warning/70' },
-      ],
-    },
+    button,
     // The web app's alert recipe (`apps/web/app/app.config.ts`): a warning is a note that needs
     // attention (`bg-attention` inside `ring-attention-edge`, `main.css`), the title highlighted
     // and the icon in the warning colour; an error keeps a neutral surface and body, with the

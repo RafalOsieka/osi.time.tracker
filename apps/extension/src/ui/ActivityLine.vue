@@ -4,6 +4,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue';
 import type { ActivityRecord } from '../activity/activity-store.js';
 import { summarizeActivity } from '../activity/format-activity.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
+import { ROW_ICON_BOX_CLASS } from './recipes.js';
 
 /**
  * A tracker row's last activity: a mark, then what ran and how long ago. A failure says
@@ -30,12 +31,13 @@ const {
 const quiet = computed(() => accessMissing && record?.outcome === 'permission');
 
 /**
- * The " · " before the time sits in the time's 16 px start inset; the items are shifted 16 px
- * past a clipping edge, so when the time wraps to a line of its own its dot falls outside the box
- * and no line starts with one (the web Trackers page's kind line).
+ * The " · " before the time sits in the time's 12 px start inset (about 4 px either side of the
+ * dot); the items are shifted 12 px past a clipping edge, so when the time wraps to a line of its
+ * own its dot falls outside the box and no line starts with one (the web Trackers page's kind
+ * line).
  */
 const SEPARATOR =
-  "relative ps-4 whitespace-nowrap before:absolute before:start-0 before:w-4 before:text-center before:content-['·']";
+  "relative ps-3 whitespace-nowrap before:absolute before:start-0 before:w-3 before:text-center before:content-['·']";
 
 const { t, locale } = useExtensionI18n();
 const summary = computed(() =>
@@ -47,16 +49,17 @@ const summary = computed(() =>
     <span class="sr-only">{{ t('activity.label') }}:</span>
     <template v-if="summary">
       <!-- A past failure has its own glyph; the "!" circle is kept for problems that are live. -->
-      <UIcon
-        :name="summary.ok ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
-        class="mt-[0.2em] size-[1.1em] shrink-0"
-        :class="summary.ok ? 'text-success' : quiet ? 'text-dimmed' : 'text-warning'"
-        aria-hidden="true"
-      />
+      <span :class="ROW_ICON_BOX_CLASS" aria-hidden="true">
+        <UIcon
+          :name="summary.ok ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
+          class="size-3.5"
+          :class="summary.ok ? 'text-success' : quiet ? 'text-dimmed' : 'text-warning'"
+        />
+      </span>
       <span class="flex min-w-0 flex-col">
         <span class="overflow-hidden">
-          <span class="-ms-4 flex flex-wrap">
-            <span class="ps-4">
+          <span class="-ms-3 flex flex-wrap">
+            <span class="ps-3">
               <span v-if="summary.ok" class="sr-only">{{ summary.outcome }}</span>
               {{ summary.ok ? summary.operation : summary.failure }}
             </span>

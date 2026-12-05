@@ -85,6 +85,9 @@ describe('setup checklist', () => {
       trackerDone: false,
       mode: 'setup',
     });
-    expect(html.replaceAll(' ', ' ')).toContain('„Bezpośrednie połączenie z przeglądarki”');
+    // The quoted label stands out of the muted note.
+    expect(html.replaceAll('\u00a0', ' ')).toContain(
+      '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',
+    );
   });
 });

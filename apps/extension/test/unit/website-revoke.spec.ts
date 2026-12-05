@@ -76,7 +76,7 @@ it('asks before removing a website that still has trackers and names the tracker
     'time.example.com',
   );
   expect(byTestId('revoke-website-description')?.textContent).toBe(
-    'The extension will stop acting for time.example.com and remove the approvals of its 2 trackers:',
+    'The extension will stop acting for time.example.com and remove the approval of its 2 trackers:',
   );
   expect(
     [...byTestId('revoke-website-trackers')!.querySelectorAll('li')].map((item) =>

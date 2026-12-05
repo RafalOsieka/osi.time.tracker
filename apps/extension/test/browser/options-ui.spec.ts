@@ -258,7 +258,7 @@ describeChromium('extension options UI', () => {
     await chooseOption(page, 'language', optionNames.pl);
     await expect
       .poll(() => page.getByTestId('new-website').textContent())
-      .toMatch(/Zatwierdź Time Tracker App/);
+      .toMatch(/Dodaj Time\s+Tracker\s+App/);
     await expect
       .poll(() => page.getByTestId('add-destination').textContent())
       .toMatch(/Zatwierdź tracker/i);
@@ -321,7 +321,7 @@ describeChromium('extension options UI', () => {
     await confirmRevoke(page);
     await expect
       .poll(() => toasts(page).textContent())
-      .toMatch(/Usunięto Time Tracker App\s*localhost:3000/);
+      .toMatch(/Usunięto Time\s+Tracker\s+App\s*localhost:3000/);
     await expect.poll(() => page.locator('[data-testid^="revoke-destination-"]').count()).toBe(0);
     await expect
       .poll(() => page.getByTestId('destination-website-required').isVisible())
@@ -391,7 +391,9 @@ describeChromium('extension options UI', () => {
           : contains(request);
     });
     await popup.goto(popupUrl(harness!));
-    await expect.poll(() => popup.getByTestId('popup-status').textContent()).toMatch(/No access/);
+    await expect
+      .poll(() => popup.getByTestId('popup-status').textContent())
+      .toMatch(/Needs attention/);
     await expect.poll(() => popup.getByTestId('popup-missing-access').isVisible()).toBe(true);
     await expect
       .poll(async () =>

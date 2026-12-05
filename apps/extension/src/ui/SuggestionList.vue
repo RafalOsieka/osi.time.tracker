@@ -13,7 +13,7 @@ import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 /**
  * Trackers that approved time tracker apps asked the user to approve, as a titled section. The
  * setup page titles it on the canvas with its count (from two up) and approves them in place (the
- * click runs the permission prompt), the reviewed one under a full-bleed selected wash; the popup
+ * click runs the permission prompt), the reviewed one under a full-bleed neutral wash; the popup
  * only dismisses or hands over to setup. A plain-HTTP tracker says so under its address, and its
  * approval is worded as a deliberate exception.
  */
@@ -103,7 +103,7 @@ onMounted(() =>
     aria-labelledby="suggestions-title"
     data-testid="suggestions"
     class="flex flex-col"
-    :class="mode === 'popup' ? 'gap-2' : ''"
+    :class="mode === 'popup' ? 'gap-3' : ''"
   >
     <template v-if="mode === 'setup'">
       <div class="flex items-center gap-2">
@@ -146,7 +146,7 @@ onMounted(() =>
     <component
       :is="mode === 'setup' ? UCard : 'div'"
       v-bind="mode === 'setup' ? { ui: { body: 'p-0 sm:p-0' } } : {}"
-      :class="mode === 'setup' ? 'mt-2' : 'panel overflow-hidden'"
+      :class="mode === 'setup' ? 'mt-3' : 'panel overflow-hidden'"
     >
       <ul class="divide-y divide-default">
         <li
@@ -157,7 +157,7 @@ onMounted(() =>
             mode === 'popup'
               ? 'flex-col gap-2 px-4 py-3'
               : 'flex-wrap items-center gap-3 px-4 py-3 sm:px-6',
-            mode === 'setup' && suggestionId(item) === highlightId ? 'bg-selected' : '',
+            mode === 'setup' && suggestionId(item) === highlightId ? 'bg-elevated/50' : '',
           ]"
           :data-highlighted="suggestionId(item) === highlightId || undefined"
           :data-testid="`suggestion-${suggestionId(item)}`"
@@ -210,7 +210,7 @@ onMounted(() =>
               v-else
               color="neutral"
               variant="soft"
-              size="sm"
+              size="xs"
               class="text-default"
               trailing-icon="i-lucide-arrow-up-right"
               :disabled="disabled"
@@ -222,7 +222,7 @@ onMounted(() =>
             <UButton
               color="neutral"
               variant="ghost"
-              size="sm"
+              :size="mode === 'popup' ? 'xs' : 'sm'"
               :disabled="disabled"
               :label="t('approvals.dismissSuggestion')"
               :aria-label="`${t('approvals.dismissSuggestion')} ${displayDestination(item)}`"

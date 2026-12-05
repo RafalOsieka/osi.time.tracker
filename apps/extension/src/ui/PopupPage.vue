@@ -25,6 +25,7 @@ import { ADDRESS_LINK_CLASS } from './recipes.js';
 import SetupChecklist from './SetupChecklist.vue';
 import SuggestionList from './SuggestionList.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
+import NoAccessLine from './NoAccessLine.vue';
 import WebsiteMark from './WebsiteMark.vue';
 import { currentWebsiteOffer, openSetupPage, type SetupStep } from './open-setup.js';
 
@@ -68,12 +69,13 @@ const status = computed(() =>
 );
 /**
  * How the header's passive status mark shows each status: an icon and a label, muted, with only
- * Ready's icon in colour; the alert below carries any warning. Kept in this file because the icon
+ * Ready's icon in colour; the alert below carries any warning, and lost access needs attention
+ * like an error ("No access" stays on the affected row). Kept in this file because the icon
  * bundler only scans components for icon names.
  */
 const STATUS_MARKS = {
   error: { labelKey: 'app.statusError', icon: 'i-lucide-circle-alert' },
-  access: { labelKey: 'app.statusAccess', icon: 'i-lucide-shield-alert' },
+  access: { labelKey: 'app.statusError', icon: 'i-lucide-shield-alert' },
   review: { labelKey: 'app.statusReview', icon: 'i-lucide-inbox' },
   setup: { labelKey: 'app.statusSetup', icon: 'i-lucide-circle-dashed' },
   ready: { labelKey: 'app.statusReady', icon: 'i-lucide-circle-check' },
@@ -188,6 +190,7 @@ function openOptions(): void {
           variant="subtle"
           icon="i-lucide-circle-alert"
           class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :title="t(errorTitleKey(errorKey))"
           :actions="errorActions"
         >
@@ -202,6 +205,7 @@ function openOptions(): void {
           variant="subtle"
           icon="i-lucide-languages"
           class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :description="t(localeErrorKey)"
         />
         <UAlert
@@ -212,6 +216,7 @@ function openOptions(): void {
           variant="subtle"
           icon="i-lucide-shield-alert"
           class="rounded-xl"
+          :ui="{ description: 'text-wrap' }"
           :title="accessAlert.title"
           :description="accessAlert.description"
           :actions="accessActions"
@@ -233,7 +238,7 @@ function openOptions(): void {
               <h2 class="text-sm font-semibold text-highlighted">
                 {{ t('app.currentWebsiteTitle') }}
               </h2>
-              <p class="text-caption text-muted">{{ t('app.currentWebsiteHelp') }}</p>
+              <p class="text-caption text-wrap text-muted">{{ t('app.currentWebsiteHelp') }}</p>
               <UButton
                 class="mt-2"
                 trailing-icon="i-lucide-arrow-up-right"
@@ -267,7 +272,7 @@ function openOptions(): void {
           <!-- While onboarding, the checklist names the approved website instead. -->
           <section
             v-if="!onboarding && websites.length"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-3"
             aria-labelledby="saved-websites-title"
             data-testid="saved-websites"
           >
@@ -278,7 +283,7 @@ function openOptions(): void {
               <li
                 v-for="website in websites"
                 :key="website.origin"
-                class="flex min-h-11 items-center gap-3 px-4 py-2"
+                class="flex items-start gap-3 px-4 py-2.5"
               >
                 <WebsiteMark />
                 <span class="flex min-w-0 grow flex-col gap-0.5">
@@ -295,17 +300,7 @@ function openOptions(): void {
                       aria-hidden="true"
                     />
                   </ULink>
-                  <span
-                    v-if="missingOrigins.includes(website.origin)"
-                    class="flex items-center gap-1 text-caption text-muted"
-                  >
-                    <UIcon
-                      name="i-lucide-shield-alert"
-                      class="size-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    {{ t('approvals.noAccess') }}
-                  </span>
+                  <NoAccessLine v-if="missingOrigins.includes(website.origin)" />
                 </span>
               </li>
             </ul>
@@ -313,7 +308,7 @@ function openOptions(): void {
 
           <section
             v-if="destinations.length"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-3"
             aria-labelledby="saved-trackers-title"
             data-testid="saved-trackers"
           >
@@ -346,17 +341,7 @@ function openOptions(): void {
                       {{ t(`approvals.${destination.provider}`) }} ({{ t('app.opensInNewTab') }})
                     </span>
                   </ULink>
-                  <span
-                    v-if="missingOrigins.includes(destination.origin)"
-                    class="flex items-center gap-1 text-caption text-muted"
-                  >
-                    <UIcon
-                      name="i-lucide-shield-alert"
-                      class="size-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    {{ t('approvals.noAccess') }}
-                  </span>
+                  <NoAccessLine v-if="missingOrigins.includes(destination.origin)" />
                   <span
                     v-if="isPlainHttp(destination)"
                     class="flex items-center gap-1 text-caption text-warning"

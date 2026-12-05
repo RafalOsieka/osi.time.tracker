@@ -19,6 +19,7 @@ import { displayDestination, displayUrl, isPlainHttp } from '../approvals/displa
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import ActivityLine from './ActivityLine.vue';
 import { ADDRESS_LINK_CLASS, PRESSED_FILL_CLASS } from './recipes.js';
+import NoAccessLine from './NoAccessLine.vue';
 import RowRemoveButton from './RowRemoveButton.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
@@ -143,12 +144,12 @@ function toggleForm(): void {
       {{ t(empty ? 'approvals.destinationsEmptyHelp' : 'approvals.destinationsHelp') }}
     </p>
 
-    <UCard v-if="!empty" class="mt-2" :ui="{ body: 'p-0 sm:p-0' }">
+    <UCard v-if="!empty" class="mt-3" :ui="{ body: 'p-0 sm:p-0' }">
       <ul class="divide-y divide-default">
         <li
           v-for="item in destinations"
           :key="destinationKey(item)"
-          class="flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-6"
+          class="flex items-start gap-3 px-4 py-3 sm:px-6"
         >
           <TrackerTypeMark :system-type="item.provider" />
           <span class="flex min-w-0 grow flex-col gap-0.5">
@@ -178,32 +179,26 @@ function toggleForm(): void {
                 {{ t('approvals.httpShort') }}
               </span>
             </span>
-            <span
-              v-if="missingOrigins.includes(item.origin)"
-              class="flex items-center gap-1 text-caption text-muted"
-            >
-              <UIcon name="i-lucide-shield-alert" class="size-3.5 shrink-0" aria-hidden="true" />
-              {{ t('approvals.noAccess') }}
-            </span>
-            <span v-if="showsWebsite" class="truncate text-sm text-muted">
+            <NoAccessLine v-if="missingOrigins.includes(item.origin)" />
+            <span v-if="showsWebsite" class="truncate text-caption text-muted">
               {{ t('approvals.websiteLine', { website: displayUrl(item.websiteOrigin) }) }}
             </span>
             <span
               v-if="missingOrigins.includes(item.websiteOrigin)"
-              class="text-sm text-warning"
+              class="text-caption text-warning"
               :data-testid="`website-access-${destinationKey(item)}`"
             >
               {{ t('approvals.websitePermissionMissing') }}
             </span>
             <ActivityLine
-              class="text-sm"
+              class="text-caption"
               :record="activity[destinationKey(item)]"
               :now="now"
               :access-missing="missingOrigins.includes(item.origin)"
               :data-testid="`activity-${destinationKey(item)}`"
             />
           </span>
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex -my-1.5 shrink-0 items-center gap-2 self-center">
             <UButton
               v-if="rowRestore && missingOrigins.includes(item.origin)"
               color="neutral"
@@ -237,14 +232,14 @@ function toggleForm(): void {
       {{ t('approvals.destinationsActivityNote') }}
     </p>
 
-    <UCard v-if="!hasWebsite" class="mt-2" data-testid="destination-website-required">
+    <UCard v-if="!hasWebsite" class="mt-3" data-testid="destination-website-required">
       <p class="flex items-center gap-2 text-sm text-muted">
         <UIcon name="i-lucide-lock" class="size-4 shrink-0" aria-hidden="true" />
         {{ t('approvals.websiteRequired') }}
       </p>
     </UCard>
 
-    <UCard v-else-if="formShown" class="mt-2">
+    <UCard v-else-if="formShown" :class="empty ? 'mt-3' : 'mt-4'">
       <UForm :state="formState" class="flex flex-col gap-4" @submit="emit('add')">
         <p
           v-if="singleWebsite"
@@ -356,7 +351,7 @@ function toggleForm(): void {
           <UButton
             type="submit"
             data-testid="add-destination"
-            :color="httpWarning ? 'warning' : 'primary'"
+            :color="httpWarning ? 'neutral' : 'primary'"
             :variant="httpWarning ? 'outline' : 'solid'"
             :disabled="!canAdd"
             :label="t(httpWarning ? 'approvals.approveDespiteHttp' : 'approvals.addDestination')"

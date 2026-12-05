@@ -7,6 +7,7 @@ import ULink from '@nuxt/ui/components/Link.vue';
 import { displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
+import AlertBody from './AlertBody.vue';
 import { ADDRESS_LINK_CLASS } from './recipes.js';
 import type { SetupStep } from './open-setup.js';
 
@@ -16,7 +17,8 @@ import type { SetupStep } from './open-setup.js';
  * step carries its own action: in the popup it opens the setup page on that step (or, on an
  * unapproved OSI tab, approves that tab's address, which then titles the step); on the setup page
  * the step itself moves focus to its form. A done website step names the approved address. The
- * OSI-side setting is the tracker step's muted second line: the extension cannot observe it.
+ * OSI-side setting is a muted note in the tracker step, its quoted label highlighted: the
+ * extension cannot observe it.
  */
 const {
   websiteDone,
@@ -45,7 +47,7 @@ function websiteLabel(): string {
   return mode === 'setup' ? 'app.checklistWebsite' : 'app.checklistStepWebsite';
 }
 
-/** The website step's help: with an offer it also says what the address is. */
+/** The website step's help: with an offer it also says what the address is, on two lines. */
 const websiteHelp = computed(() =>
   offer ? 'app.checklistOfferHelp' : 'app.checklistWebsiteActionHelp',
 );
@@ -79,10 +81,18 @@ const steps = computed(() => {
   }[];
 });
 
+/** The OSI-side note split around the setting's label, so the label can stand out. */
+const directNote = computed(() => {
+  const marker = '\u0000';
+  const [before = '', after = ''] = t.value('app.checklistDirect', { label: marker }).split(marker);
+  return { before, label: t.value('app.checklistDirectSetting'), after };
+});
+
+/** Every marker is one outlined ring: emerald while current, stone otherwise. */
 const markers = {
-  done: 'bg-success/12 text-success dark:bg-success/16',
+  done: 'bg-default text-success ring-1 ring-accented ring-inset',
   current: 'bg-default text-primary ring-1 ring-primary ring-inset',
-  todo: 'text-muted ring-1 ring-accented ring-inset',
+  todo: 'bg-default text-muted ring-1 ring-accented ring-inset',
 } as const satisfies Record<StepState, string>;
 
 /** The dot before the approved website when it shares the done step's line (setup page). */
@@ -114,14 +124,14 @@ const stateKeys = {
       <p class="mt-1 text-sm text-muted">{{ t('app.checklistSetupHelp') }}</p>
     </template>
     <UCard
-      :class="mode === 'setup' ? 'mt-2' : undefined"
+      :class="mode === 'setup' ? 'mt-3' : undefined"
       :ui="mode === 'popup' ? { body: 'flex flex-col gap-4' } : { body: 'sm:py-5' }"
     >
       <div v-if="mode === 'popup'" class="flex flex-col gap-1">
         <h2 id="setup-checklist-title" class="text-base font-semibold text-highlighted">
           {{ t('app.checklistTitle') }}
         </h2>
-        <p class="text-caption text-muted">{{ t('app.purpose') }}</p>
+        <p class="text-caption text-wrap text-muted">{{ t('app.purpose') }}</p>
       </div>
 
       <ol class="flex flex-col" :class="mode === 'popup' ? 'gap-3' : 'gap-2.5'">
@@ -143,12 +153,12 @@ const stateKeys = {
           </span>
           <div class="flex min-w-0 flex-col items-start gap-0.5 pt-0.5">
             <span class="sr-only">{{ t(stateKeys[step.state]) }}:</span>
-            <!-- On the setup page the current step jumps to its form. -->
+            <!-- On the setup page the current step is a link that jumps to its form. -->
             <UButton
               v-if="mode === 'setup' && step.state === 'current'"
               variant="link"
               color="neutral"
-              class="-my-0.5 p-0 text-sm font-medium text-highlighted hover:text-highlighted hover:underline"
+              class="-my-0.5 rounded-sm p-0 text-sm font-medium text-highlighted hover:text-highlighted hover:underline focus-visible:underline"
               trailing-icon="i-lucide-arrow-down"
               :label="t(step.labelKey)"
               :data-testid="`checklist-action-${step.id}`"
@@ -183,22 +193,13 @@ const stateKeys = {
                 </ULink>
               </span>
             </span>
-            <!-- What to do in OSI itself, which the extension cannot observe. -->
-            <p
-              v-if="step.id === 'tracker'"
-              class="text-caption text-muted"
-              data-testid="checklist-direct"
-              data-state="info"
-            >
-              <span class="font-medium text-toned">{{ t('app.checklistDirectLabel') }}</span>
-              {{ t('app.checklistDirect') }}
-            </p>
 
             <!-- The popup's step action hands over to the setup page, and says so. -->
             <template v-if="mode === 'popup' && step.state === 'current'">
-              <p class="text-caption text-muted">
-                {{ t(step.id === 'tracker' ? 'app.checklistActionHelp' : websiteHelp) }}
-              </p>
+              <AlertBody
+                class="text-caption text-wrap text-muted"
+                :text="t(step.id === 'tracker' ? 'app.checklistActionHelp' : websiteHelp)"
+              />
               <UButton
                 v-if="step.id === 'website' && offer"
                 class="mt-1.5"
@@ -217,6 +218,19 @@ const stateKeys = {
                 @click="emit('act', step.id)"
               />
             </template>
+            <!-- What to do in OSI itself, which the extension cannot observe: under the title, or
+              12 px under the popup's step action. -->
+            <p
+              v-if="step.id === 'tracker'"
+              class="text-caption text-wrap text-muted"
+              :class="{ 'mt-2.5': mode === 'popup' && step.state === 'current' }"
+              data-testid="checklist-direct"
+              data-state="info"
+            >
+              <span v-text="directNote.before" />
+              <span class="text-highlighted" v-text="directNote.label" />
+              <span v-text="directNote.after" />
+            </p>
           </div>
         </li>
       </ol>
