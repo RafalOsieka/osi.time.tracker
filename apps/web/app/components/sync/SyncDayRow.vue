@@ -261,9 +261,13 @@ const nothingToSet = computed(
     !noActivity &&
     selectedActivityName.value === undefined,
 );
+/** On a phone an empty field takes the short placeholder, which its narrow column fits whole. */
 const activityDisplayValue = computed(() => {
   if (activityLoading) return t('remoteSync.activityLoading');
-  return selectedActivityName.value ?? t('remoteSync.activityEmptyOption');
+  return (
+    selectedActivityName.value ??
+    t(phone.value ? 'remoteSync.activityEmptyOptionShort' : 'remoteSync.activityEmptyOption')
+  );
 });
 
 /**

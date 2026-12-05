@@ -315,7 +315,7 @@ function closeDialog() {
 
           <!--
                 With no Project scoped, one warning says so instead of a list repeating it on
-                every row.
+                every row. As in the description, a `\n` in its help starts a line on a phone.
               -->
           <UAlert
             v-if="projectsLoaded && allUnscoped"
@@ -324,6 +324,7 @@ function closeDialog() {
             icon="i-lucide-triangle-alert"
             :title="t('trackerImport.allUnscopedWarning')"
             :description="t('trackerImport.allUnscopedHelp')"
+            :ui="{ description: 'max-sm:whitespace-pre-line' }"
             :actions="[
               {
                 label: t('trackerImport.setLinksButton'),

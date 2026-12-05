@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import SyncDayRow from '../../app/components/sync/SyncDayRow.vue';
+import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }));
 
@@ -127,6 +128,32 @@ describe('SyncDayRow on a phone', () => {
     });
     for (const cell of lineThree(wrapper)) {
       expect(cell?.classList.contains('@max-[40rem]/list:sr-only')).toBe(false);
+    }
+  });
+
+  it('shows the short placeholder in an empty Activity, which keeps its full name', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
+      return list;
+    });
+    try {
+      const wrapper = await mountRow({
+        ...localRow,
+        kind: 'blocked',
+        showEditors: true,
+        canEdit: true,
+        issueTitle: 'Invoice list',
+        issueId: '4821',
+        issueReason: null,
+        activityOptions: [{ id: 'dev', name: 'Development' }],
+      });
+      const field = wrapper.get('[data-testid="remote-sync-activity-select-task"]');
+      expect(field.text()).toBe('remoteSync.activityEmptyOptionShort');
+      expect(field.attributes('aria-label')).toBe('remoteSync.activityLabel');
+    } finally {
+      vi.restoreAllMocks();
     }
   });
 });

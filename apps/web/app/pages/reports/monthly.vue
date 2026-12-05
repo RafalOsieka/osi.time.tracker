@@ -131,11 +131,14 @@ const monthLabel = computed(() => {
   if (!month) return '';
   const [year, monthNum] = month.split('-').map(Number);
   if (!year || !monthNum) return month;
-  return new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale.value, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return standaloneDate(
+    new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale.value, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+    locale.value,
+  );
 });
 
 function goMonth(delta: number) {
@@ -304,13 +307,22 @@ function dayParts(date: string) {
   }).formatToParts(new Date(`${date}T00:00:00Z`));
   const weekdayAt = parts.findIndex((part) => part.type === 'weekday');
   // The weekday and the literal right after it ("czw., ") form the muted lead, when it leads.
-  if (weekdayAt !== 0) return { weekday: '', rest: parts.map((part) => part.value).join('') };
+  if (weekdayAt !== 0) {
+    return {
+      weekday: '',
+      rest: standaloneDate(parts.map((part) => part.value).join(''), locale.value),
+    };
+  }
   const leadEnd = parts[1]?.type === 'literal' ? 2 : 1;
   return {
-    weekday: parts
-      .slice(0, leadEnd)
-      .map((part) => part.value)
-      .join(''),
+    // The row stands alone, so what shows first takes a capital ("Czw., 5 lis").
+    weekday: standaloneDate(
+      parts
+        .slice(0, leadEnd)
+        .map((part) => part.value)
+        .join(''),
+      locale.value,
+    ),
     rest: parts
       .slice(leadEnd)
       .map((part) => part.value)

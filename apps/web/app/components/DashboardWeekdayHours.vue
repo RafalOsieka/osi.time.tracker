@@ -3,7 +3,12 @@ import {
   DASHBOARD_WEEKDAY_HOURS_WEEKS,
   type DashboardWeekdayHoursDto,
 } from '~~/shared/types/dashboard';
-import { calendarFormat, weekdaysFrom } from '~/utils/calendar-format';
+import {
+  calendarFormat,
+  standaloneDate,
+  weekdayAxisKey,
+  weekdaysFrom,
+} from '~/utils/calendar-format';
 
 /**
  * When the user works: the average time per weekday and hour as a heatmap, a row per weekday from
@@ -55,7 +60,7 @@ const cells = computed(() => {
   return weekdays.value.flatMap((weekday) =>
     Array.from({ length: HOURS_PER_DAY }, (_, hour) => ({
       label: t('dashboard.weekdayHours.cell', {
-        weekday: formats.value.weekday.weekday(weekday),
+        weekday: standaloneDate(formats.value.weekday.weekday(weekday), locale.value),
         from: clockHour(hour),
         to: clockHour(hour + 1),
       }),
@@ -66,7 +71,7 @@ const cells = computed(() => {
 
 const rows = computed(() =>
   weekdays.value.map((weekday, row) => ({
-    label: formats.value.weekday.weekday(weekday),
+    label: t(weekdayAxisKey(weekday)),
     cells: Array.from({ length: HOURS_PER_DAY }, (_, hour) => row * HOURS_PER_DAY + hour),
   })),
 );

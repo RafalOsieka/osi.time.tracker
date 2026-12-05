@@ -528,7 +528,9 @@ describe('Dashboard top Tasks', () => {
     await $i18n.setLocale('pl');
     try {
       await mountPage();
-      expect(byTestId('dashboard-tasks').find('h2').text()).toBe('Zadania z największym czasem');
+      expect(byTestId('dashboard-tasks').find('h2').text()).toBe(
+        'Najbardziej czasochłonne zadania',
+      );
       expect(tasksText()).toEqual([
         ['Zadanie', 'Zgłoszenie', 'Czas'],
         ['Checkout Site usunięty', '#42: Fix the checkout', '2:30'],
@@ -828,10 +830,10 @@ describe('Dashboard chart', () => {
       harness.fetch.mockResolvedValue(week);
       await mountPage();
       expect(columns()[0]!.attributes('aria-label')).toBe(
-        'pon., 16 lis: 3:00, w tym Site 2:00, Shop 0:30 i Bez projektu 0:30',
+        'pon., 16 lis: 3:00, w\u00a0tym Site 2:00, Shop 0:30 i Bez projektu 0:30',
       );
       expect(byTestId('dashboard-chart').find('[role="grid"]').attributes('aria-label')).toBe(
-        'Czas według projektów w podziale na dni',
+        'Czas według projektów w\u00a0podziale na\u00a0dni',
       );
     } finally {
       await $i18n.setLocale('en');
@@ -1129,13 +1131,13 @@ describe('Dashboard past year', () => {
     await $i18n.setLocale('pl');
     try {
       await mountPage();
-      expect(texts('dashboard-past-year-row')[0]).toBe('pon.');
-      expect(day('wt., 24 lis').attributes('tabindex')).toBe('0');
+      expect(texts('dashboard-past-year-row')[0]).toBe('pn');
+      expect(day('Wt., 24 lis').attributes('tabindex')).toBe('0');
       expect(
         byTestId('dashboard-past-year-legend')
           .findAll('li')
           .map((item) => item.text()),
-      ).toEqual(['Brak czasu', 'Do 2 h', 'Do 4 h', 'Do 8 h', 'Ponad 8 h']);
+      ).toEqual(['Brak czasu', 'Do\u00a02 h', 'Do\u00a04 h', 'Do\u00a08 h', 'Ponad 8 h']);
     } finally {
       await $i18n.setLocale('en');
     }
@@ -1380,13 +1382,19 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     await $i18n.setLocale('pl');
     try {
       await mountPage();
-      expect(texts('dashboard-weekday-hours-row')[0]).toBe('pon.');
-      expect(cells()[9]!.attributes('aria-label')).toBe('pon., 9:00–10:00: 0:42');
+      expect(texts('dashboard-weekday-hours-row')[0]).toBe('pn');
+      expect(cells()[9]!.attributes('aria-label')).toBe('Pon., 9:00–10:00: 0:42');
       expect(
         byTestId('dashboard-weekday-hours-legend')
           .findAll('li')
           .map((item) => item.text()),
-      ).toEqual(['Brak czasu', 'Do 15 min', 'Do 30 min', 'Do 45 min', 'Do 60 min']);
+      ).toEqual([
+        'Brak czasu',
+        'Do\u00a015 min',
+        'Do\u00a030 min',
+        'Do\u00a045 min',
+        'Do\u00a060 min',
+      ]);
     } finally {
       await $i18n.setLocale('en');
     }

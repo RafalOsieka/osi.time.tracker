@@ -56,6 +56,7 @@ onMounted(() => {
   });
 });
 
+/** The month as a sentence names it ("grudzień 2026"); standing alone it takes `standaloneDate`. */
 const monthLabel = computed(() => {
   if (!month.value) return '';
   return new Date(`${month.value}-01T00:00:00Z`).toLocaleDateString(locale.value, {
@@ -258,7 +259,7 @@ const summaryFacts = computed(() => {
     {
       key: 'month',
       label: t('clientReport.summaryMonth'),
-      values: plain(monthLabel.value ? [monthLabel.value] : []),
+      values: plain(monthLabel.value ? [standaloneDate(monthLabel.value, locale.value)] : []),
     },
     {
       key: 'trackers',
@@ -362,7 +363,7 @@ async function onExport() {
         @next="goMonth(1)"
       >
         <PeriodLabel data-testid="client-report-month-label">
-          {{ monthLabel }}
+          {{ standaloneDate(monthLabel, locale) }}
         </PeriodLabel>
       </PeriodStepper>
     </PageHeader>

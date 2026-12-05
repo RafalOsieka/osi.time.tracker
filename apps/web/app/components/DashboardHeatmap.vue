@@ -520,9 +520,11 @@ function onKeydown(event: KeyboardEvent): void {
           >
             {{ swipeHint }}
           </span>
+          <!-- A `\n` opening the touch hint starts it on its own line on a phone, under the swipe
+               hint; from `sm` it collapses to a space. -->
           <span
             v-if="touchHint"
-            class="hidden pointer-coarse:inline"
+            class="hidden pointer-coarse:inline max-sm:whitespace-pre-line"
             :data-testid="`${id}-touch-hint`"
           >
             {{ touchHint }}

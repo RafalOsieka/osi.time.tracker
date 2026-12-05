@@ -400,7 +400,7 @@ async function onEntryDeleted() {
               <h2
                 class="m-0 min-w-0 truncate text-sm @max-[40rem]/list:line-clamp-2 @max-[40rem]/list:basis-full @max-[40rem]/list:whitespace-normal"
               >
-                {{ formatDayHeading(day.dayKey, locale, { currentYear }) }}
+                {{ standaloneDate(formatDayHeading(day.dayKey, locale, { currentYear }), locale) }}
               </h2>
               <!--
                 A quiet link-style action, not a chip (chips only display), at 14px and at the end of
