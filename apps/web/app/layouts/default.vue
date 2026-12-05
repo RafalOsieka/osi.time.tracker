@@ -45,7 +45,8 @@ useVisibleViewport();
       content by hairlines, so only the content's cards lift. Below `lg` the sidebar is a drawer,
       320px wide from `sm` (the framework's is 448px), full width on a phone. Under a coarse
       pointer its footer keeps 16px under the last control, or the device's bottom safe area when
-      that is taller.
+      that is taller. In dark mode the drawer rises to the elevated layer, so its hairlines (its
+      header's and footer's dividers) move a step up, as a dialog's do.
     -->
     <UDashboardSidebar
       id="osi-sidebar"
@@ -59,7 +60,7 @@ useVisibleViewport();
       :toggle="sidebarToggle"
       :ui="{
         root: 'bg-(--app-canvas)',
-        content: 'sm:max-w-80',
+        content: 'sm:max-w-80 dark:[--ui-border:var(--ui-bg-accented)]',
         footer: 'pointer-coarse:pb-[max(1rem,env(safe-area-inset-bottom))]',
       }"
       data-testid="app-sidebar"

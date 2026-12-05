@@ -701,6 +701,7 @@ function onKeydown(event: KeyboardEvent): void {
           <div v-if="activatable" class="flex justify-end">
             <UButton
               :label="activateLabel"
+              :class="TOUCH_PILL_CLASS"
               :data-testid="`${id}-popover-activate`"
               @click="activateSelected"
             />

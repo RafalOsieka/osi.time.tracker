@@ -115,6 +115,8 @@
       "caption": "Tasks with the most time in the period, with their project, remote issue and time",
       "columnTask": "Task",
       "columnIssue": "Issue",
+      "noIssueMark": "–",
+      "noIssue": "No remote issue",
       "empty": "No tasks in this period."
     },
     "heatmap": {
@@ -281,7 +283,7 @@
     "wholeTracker": "Whole tracker",
     "unscopedHelp": "Projects without a scope get no remote logs automatically. Pick them in the Mapping step or on the Projects page.",
     "allUnscopedWarning": "No remote project scopes set",
-    "allUnscopedHelp": "You can scan now and choose where they go in the next step.",
+    "allUnscopedHelp": "You can scan now and choose where the remote logs go in the next step.",
     "setLinksButton": "Set scopes",
     "unknownRemoteProject": "Unknown remote project",
     "scanButton": "Scan history",
@@ -333,7 +335,7 @@
     "trackerHelpConnected": "Link tasks to this tracker’s issues and export time to it.",
     "remoteProjectLabel": "Remote project scope",
     "remoteProjectPlaceholder": "Whole tracker",
-    "remoteProjectHelpWhole": "Issue search covers all of this tracker’s projects.",
+    "remoteProjectHelpWhole": "Issue search covers all of this tracker’s remote projects.",
     "remoteProjectHelpScoped": "Issue search covers only this project and its subprojects. History import routes its remote logs here.",
     "remoteProjectNone": "None selected",
     "remoteProjectClear": "Clear",
@@ -384,7 +386,7 @@
       "projectPlaceholder": "Select a project (optional)",
       "nameRequiredError": "Name is required.",
       "toastUpdatedSummary": "Task updated",
-      "toastUpdatedDetail": "\"{name}\" has been updated."
+      "toastUpdatedDetail": "“{name}” has been updated."
     },
     "addEntry": {
       "buttonLabel": "New entry",
@@ -500,7 +502,7 @@
     "durationClusterAria": "Tracked {tracked}, export duration {toSend}, delta {delta}",
     "activityLabel": "Activity",
     "activityEmptyOption": "Select an activity",
-    "activityEmptyOptionShort": "Select an activity",
+    "activityEmptyOptionShort": "Select…",
     "activityFetchError": "Activities could not be loaded.",
     "activityLoading": "Loading activities\u2026",
     "activityRetry": "Retry loading activities",
@@ -644,6 +646,7 @@
   },
   "remoteIssuePicker": {
     "linkAction": "Link issue",
+    "linkActionLabel": "Link issue",
     "linkHeading": "Link issue",
     "modeLabel": "Search by",
     "modeTitle": "Title",

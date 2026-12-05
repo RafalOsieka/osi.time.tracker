@@ -120,7 +120,7 @@ function onCalendarSelect(value: CalendarDate | null) {
             aria-haspopup="dialog"
             :aria-expanded="exportOpen"
             class="disabled:bg-accented/70 disabled:text-dimmed disabled:opacity-100 dark:disabled:bg-accented/70"
-            :class="exportOpen && PRESSED_SOLID_CLASS"
+            :class="[TOUCH_PILL_CLASS, exportOpen && PRESSED_SOLID_CLASS]"
             data-testid="remote-sync-export-button"
             @click="emit('export')"
           />

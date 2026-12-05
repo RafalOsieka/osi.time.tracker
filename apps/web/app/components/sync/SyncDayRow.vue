@@ -130,9 +130,9 @@ const coarse = useCoarsePointer();
 const explainMode = computed(() => (coarse.value ? 'click' : 'hover'));
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 /**
- * The state's explanation: above the mark for a mouse; a tap popover starting at the mark under a
- * coarse pointer, and on a phone one that runs the page gutter below the mark (above it only when
- * it does not fit), so it leaves the row's Task readable.
+ * The state's explanation: above the mark for a mouse; under a coarse pointer a tap popover below
+ * the mark (above it only when it does not fit), so it leaves the row's Task readable: starting at
+ * the mark on a tablet, and on a phone running the page gutter.
  */
 const stateExplainContent = computed(() => {
   if (!coarse.value) return { side: 'top' as const };
@@ -143,7 +143,7 @@ const stateExplainContent = computed(() => {
       collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING,
     };
   }
-  return { side: 'top' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
+  return { side: 'bottom' as const, align: 'start' as const, ...TAP_POPOVER_CONTENT };
 });
 
 /**
@@ -622,6 +622,7 @@ function onEditToSend() {
               size="xs"
               icon="i-lucide-refresh-cw"
               class="min-w-0"
+              :class="TOUCH_PILL_CLASS"
               :ui="{ label: 'truncate', leadingIcon: 'size-3.5' }"
               :label="t('trackers.extensionRecheckButton')"
               :data-testid="`remote-sync-activity-retry-${row.taskId}`"

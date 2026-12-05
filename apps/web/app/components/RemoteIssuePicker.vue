@@ -83,10 +83,14 @@ const state = reactive<{ mode: RemoteIssueSearchMode; query: string }>({
 });
 
 const showEditMenu = computed(() => !!currentRef && !open.value);
+/**
+ * The linked issue's Edit / Unlink menu, under the issue on hover or focus. At rest it is not
+ * rendered as a box at all (`hidden`), not merely transparent: hanging below the last row of a
+ * page, a transparent menu would still lengthen the page's scroll past its bottom padding.
+ */
 const editMenuClass = computed(() => [
-  'pointer-events-none absolute top-full right-0 z-20 pt-1 opacity-0',
-  'group-hover/ri:pointer-events-auto group-hover/ri:opacity-100',
-  'group-focus-within/ri:pointer-events-auto group-focus-within/ri:opacity-100',
+  'absolute top-full right-0 z-20 hidden pt-1',
+  'group-hover/ri:block group-focus-within/ri:block',
 ]);
 
 const searchModeLabelKeys = {
@@ -484,7 +488,9 @@ onBeforeUnmount(() => {
       :active="open"
       active-variant="soft"
       class="text-sm font-normal"
+      :class="TOUCH_PILL_CLASS"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
     />
@@ -507,6 +513,7 @@ onBeforeUnmount(() => {
       :class="open ? 'text-primary underline' : 'text-muted'"
       :ui="{ leadingIcon: 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :aria-expanded="open"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"

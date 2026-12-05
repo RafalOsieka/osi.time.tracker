@@ -186,6 +186,10 @@ describe('RemoteIssuePicker', () => {
     expect(menu.exists()).toBe(true);
     expect(menu.classes()).toContain('absolute');
     expect(menu.classes()).toContain('top-full');
+    // Out of the layout at rest, so under a page's last row it does not lengthen the page.
+    expect(menu.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'group-hover/ri:block', 'group-focus-within/ri:block']),
+    );
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
     expect(trigger.exists()).toBe(true);
     expect(trigger.text()).toContain('common.edit');

@@ -97,7 +97,8 @@
  * is the app's own accent. A slot keeps its hue in both modes and is quieter in dark mode; in light
  * mode the six sit at one mid lightness (0.51 to 0.63 in OKLCH), so adjacent stack segments part
  * by hue rather than one reading near-black, and the blue is a greyed slate at the others' chroma,
- * so no series stands out of the muted family. Every slot reaches 3:1 on the card; the neutrals are
+ * so no series stands out of the muted family; in dark mode the blue takes the least chroma that
+ * keeps it apart from "Other" and the plum under the simulation below. Every slot reaches 3:1 on the card; the neutrals are
  * keyed by the table beside the chart and need not ("Other" is the light stone-400 in both modes,
  * since a mid grey falls between the taupe and the sage). Simulated with protan and deutan vision
  * (Machado, severity 1, in linear RGB), every pair of the eight, neutrals included, stays at least
@@ -127,7 +128,7 @@
 
 .dark {
   --chart-1: oklch(0.6 0.055 135);
-  --chart-2: oklch(0.72 0.085 252);
+  --chart-2: oklch(0.71 0.07 252);
   --chart-3: oklch(0.64 0.085 322);
   --chart-4: oklch(0.53 0.035 55);
   --chart-5: oklch(0.78 0.08 66);

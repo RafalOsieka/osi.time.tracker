@@ -355,7 +355,9 @@ defineExpose({ resolveCommit, openProjectList });
     <!--
       The top-bar timer reads "Task, then its Project": the bare field hugs its text (an invisible
       copy of the text sizes the shared grid cell, shrinking when space runs out), so the chip
-      sits right after the title, and the free space after both still focuses the field.
+      sits right after the title, and the free space after both still focuses the field. The
+      menu's root is `w-0 min-w-full` so only the copy sizes the cell: the input's default width
+      (about 20 characters) would otherwise hold the track open after a short title.
     -->
     <div
       :class="
@@ -386,7 +388,7 @@ defineExpose({ resolveCommit, openProjectList });
         :placeholder="placeholder"
         mode="autocomplete"
         ignore-filter
-        :class="bare ? 'col-start-1 row-start-1 min-w-0' : 'min-w-0 flex-1'"
+        :class="bare ? 'col-start-1 row-start-1 w-0 min-w-full' : 'min-w-0 flex-1'"
         :ui="bare ? bareUi : undefined"
         @update:model-value="onModelUpdate"
         @update:search-term="onSearchTerm"

@@ -476,7 +476,7 @@ describe('Dashboard top Tasks', () => {
     expect(tasksText()).toEqual([
       ['Task', 'Issue', 'Time'],
       ['Checkout Site deleted', '#42: Fix the checkout', '2:30'],
-      ['Checkout Site', '', '1:30'],
+      ['Checkout Site', 'No remote issue', '1:30'],
       ['Admin No project', '#7: Bookkeeping', '0:30'],
     ]);
     const table = byTestId('dashboard-tasks-table');
@@ -499,6 +499,13 @@ describe('Dashboard top Tasks', () => {
     expect(links[0]?.attributes('href')).toBe('https://op.example.com/wp/42');
     expect(links[0]?.attributes('target')).toBe('_blank');
     expect(issues[1]?.attributes('tabindex')).toBe('0');
+  });
+
+  it('shows a muted dash for a Task without a Remote issue', async () => {
+    await mountPage();
+    const empty = byTestId('dashboard-task-no-issue');
+    expect(empty.classes()).toContain('text-muted');
+    expect(empty.find('[aria-hidden="true"]').text()).toBe('–');
   });
 
   it('says so instead of an empty list when the period has no Task', async () => {
@@ -534,7 +541,7 @@ describe('Dashboard top Tasks', () => {
       expect(tasksText()).toEqual([
         ['Zadanie', 'Zgłoszenie', 'Czas'],
         ['Checkout Site usunięty', '#42: Fix the checkout', '2:30'],
-        ['Checkout Site', '', '1:30'],
+        ['Checkout Site', 'Brak zgłoszenia', '1:30'],
         ['Admin Bez projektu', '#7: Bookkeeping', '0:30'],
       ]);
     } finally {

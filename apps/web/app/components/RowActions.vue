@@ -58,7 +58,7 @@ function pressedClass(action: 'extra' | 'edit' | 'delete') {
         variant="soft"
         size="sm"
         class="text-default"
-        :class="pressedClass('extra')"
+        :class="[TOUCH_PILL_CLASS, pressedClass('extra')]"
         :disabled="extraDisabled"
         :aria-label="extraLabel"
         :data-testid="extraTestid"

@@ -61,8 +61,11 @@ const selectedSystemType = computed(
   () => trackerItems.value.find((item) => item.id === state.trackerId)?.systemType ?? null,
 );
 
-/** Help lines sit tight under their control (4px), not a field gap away, one sentence per line. */
-const FIELD_UI = { help: 'mt-1 whitespace-pre-line' };
+/**
+ * Help lines sit tight under their control (4px), not a field gap away; a `\n` in one starts a new
+ * line only on a phone (`formField` in `app.config.ts`).
+ */
+const FIELD_UI = { help: 'mt-1' };
 
 /** UI uses undefined for empty/local; API null is mapped at open/submit boundaries. */
 type ProjectFormState = {

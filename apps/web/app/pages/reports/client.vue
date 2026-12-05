@@ -398,7 +398,9 @@ async function onExport() {
         data-testid="client-report-form"
         @submit="onExport"
       >
-        <UCard :ui="{ body: 'space-y-6', footer: 'space-y-3' }">
+        <!-- The footer's rule stops at the card's content inset, as the summary card's does, so
+             the two cards draw one kind of divider. -->
+        <UCard :ui="{ root: 'divide-y-0', body: 'space-y-6', footer: 'space-y-3 pt-0' }">
           <LoadError
             v-if="presetsStatus === 'error'"
             :message="t('clientReport.presetsLoadFailed')"
@@ -408,7 +410,9 @@ async function onExport() {
 
           <!-- Who the report is for and from, then what goes into the PDF and how it reads, at the
                form's one field gap and with no rule between: the footer band is the card's one
-               divider. Under a coarse pointer the fields stand a little further apart, 24px. -->
+               divider. Under a coarse pointer the fields stand a little further apart, 24px; the
+               option groups (Trackers, hours format, PDF language) stand 24px apart at every
+               size. -->
           <div class="space-y-4 pointer-coarse:space-y-6">
             <UFormField :label="t('clientReport.presetLabel')" name="preset">
               <div class="flex items-center gap-1">
@@ -493,59 +497,62 @@ async function onExport() {
               />
             </UFormField>
 
-            <UFormField :label="t('clientReport.trackersLabel')" name="trackerIds">
-              <UCheckboxGroup
-                v-if="trackerItems.length > 0"
-                v-model="state.trackerIds"
-                :items="trackerItems"
-                :ui="{ fieldset: 'gap-y-2', label: 'flex items-center gap-2 font-normal' }"
-                data-testid="client-report-trackers"
-              >
-                <!-- Each Tracker with its OP/RM mark, as on Projects and Trackers. -->
-                <template #label="{ item }">
-                  <TrackerTypeMark :system-type="item.systemType" />
-                  {{ item.label }}
-                </template>
-              </UCheckboxGroup>
-              <p v-else class="text-sm text-muted" data-testid="client-report-no-trackers">
-                {{ t('clientReport.noTrackers') }}
-              </p>
-            </UFormField>
+            <div class="space-y-6">
+              <UFormField :label="t('clientReport.trackersLabel')" name="trackerIds">
+                <UCheckboxGroup
+                  v-if="trackerItems.length > 0"
+                  v-model="state.trackerIds"
+                  :items="trackerItems"
+                  :ui="{ fieldset: 'gap-y-2', label: 'flex items-center gap-2 font-normal' }"
+                  data-testid="client-report-trackers"
+                >
+                  <!-- Each Tracker with its OP/RM mark, as on Projects and Trackers. -->
+                  <template #label="{ item }">
+                    <TrackerTypeMark :system-type="item.systemType" />
+                    {{ item.label }}
+                  </template>
+                </UCheckboxGroup>
+                <p v-else class="text-sm text-muted" data-testid="client-report-no-trackers">
+                  {{ t('clientReport.noTrackers') }}
+                </p>
+              </UFormField>
 
-            <!-- An option that does not fit its line moves whole to the next one, its label never
-                 wrapping beside its radio while there is room for it below. -->
-            <UFormField :label="t('clientReport.hoursFormatLabel')" name="hoursFormat">
-              <URadioGroup
-                v-model="state.hoursFormat"
-                :items="hoursFormatItems"
-                orientation="horizontal"
-                :ui="{
-                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
-                  item: 'max-w-full shrink-0',
-                  wrapper: 'w-auto',
-                  label: 'font-normal',
-                }"
-                data-testid="client-report-hours-format"
-              />
-            </UFormField>
+              <!-- An option that does not fit its line moves whole to the next one, its label
+                   never wrapping beside its radio while there is room for it below. -->
+              <UFormField :label="t('clientReport.hoursFormatLabel')" name="hoursFormat">
+                <URadioGroup
+                  v-model="state.hoursFormat"
+                  :items="hoursFormatItems"
+                  orientation="horizontal"
+                  :ui="{
+                    fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                    item: 'max-w-full shrink-0',
+                    wrapper: 'w-auto',
+                    label: 'font-normal',
+                  }"
+                  data-testid="client-report-hours-format"
+                />
+              </UFormField>
 
-            <UFormField :label="t('clientReport.localeLabel')" name="locale">
-              <URadioGroup
-                v-model="state.locale"
-                :items="localeItems"
-                orientation="horizontal"
-                :ui="{
-                  fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
-                  item: 'max-w-full shrink-0',
-                  wrapper: 'w-auto',
-                  label: 'font-normal',
-                }"
-                data-testid="client-report-locale"
-              />
-            </UFormField>
+              <UFormField :label="t('clientReport.localeLabel')" name="locale">
+                <URadioGroup
+                  v-model="state.locale"
+                  :items="localeItems"
+                  orientation="horizontal"
+                  :ui="{
+                    fieldset: 'flex-wrap gap-x-6 gap-y-2 pointer-coarse:gap-x-6',
+                    item: 'max-w-full shrink-0',
+                    wrapper: 'w-auto',
+                    label: 'font-normal',
+                  }"
+                  data-testid="client-report-locale"
+                />
+              </UFormField>
+            </div>
           </div>
 
           <template #footer>
+            <USeparator class="mb-4" />
             <UButton
               type="submit"
               icon="i-lucide-file-down"

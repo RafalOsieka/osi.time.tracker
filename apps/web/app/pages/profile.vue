@@ -33,6 +33,12 @@ const timezone = ref(storedTimezone.value);
  */
 const now = new Date().toISOString();
 const timezones = TIME_ZONES.map((zone) => ({ value: zone, label: timeZoneLabel(zone, now) }));
+/**
+ * Under touch the picker opens on its list, with the search unfocused, so the on-screen keyboard
+ * comes up only when the user taps the search; a mouse keeps typing straight away.
+ */
+const coarsePointer = useCoarsePointer();
+const timezoneSearch = computed(() => (coarsePointer.value ? { autofocus: false } : true));
 
 const localeItems = computed(
   () =>
@@ -201,6 +207,7 @@ function onTimezoneChange(value: string | undefined) {
               value-key="value"
               label-key="label"
               searchable
+              :search-input="timezoneSearch"
               class="w-full"
               data-testid="profile-timezone"
               @update:model-value="onTimezoneChange"
