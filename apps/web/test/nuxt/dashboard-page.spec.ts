@@ -833,7 +833,7 @@ describe('Dashboard chart', () => {
         'pon., 16 lis: 3:00, w\u00a0tym Site 2:00, Shop 0:30 i Bez projektu 0:30',
       );
       expect(byTestId('dashboard-chart').find('[role="grid"]').attributes('aria-label')).toBe(
-        'Czas według projektów w\u00a0podziale na dni',
+        'Czas według projektów w\u00a0podziale na\u00a0dni',
       );
     } finally {
       await $i18n.setLocale('en');
@@ -1137,7 +1137,7 @@ describe('Dashboard past year', () => {
         byTestId('dashboard-past-year-legend')
           .findAll('li')
           .map((item) => item.text()),
-      ).toEqual(['Brak czasu', 'Do 2 h', 'Do 4 h', 'Do 8 h', 'Ponad 8 h']);
+      ).toEqual(['Brak czasu', 'Do\u00a02 h', 'Do\u00a04 h', 'Do\u00a08 h', 'Ponad 8 h']);
     } finally {
       await $i18n.setLocale('en');
     }
@@ -1388,7 +1388,13 @@ describe('Dashboard weekday-by-hour heatmap', () => {
         byTestId('dashboard-weekday-hours-legend')
           .findAll('li')
           .map((item) => item.text()),
-      ).toEqual(['Brak czasu', 'Do 15 min', 'Do 30 min', 'Do 45 min', 'Do 60 min']);
+      ).toEqual([
+        'Brak czasu',
+        'Do\u00a015 min',
+        'Do\u00a030 min',
+        'Do\u00a045 min',
+        'Do\u00a060 min',
+      ]);
     } finally {
       await $i18n.setLocale('en');
     }

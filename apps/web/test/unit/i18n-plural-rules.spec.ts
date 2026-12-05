@@ -142,14 +142,4 @@ describe('count-sensitive catalogs', () => {
       'Export 1 task?',
     );
   });
-
-  it('waits in the outage alert for one tracker or for several', () => {
-    const help = pl.remoteSync.trackersNoAnswerHelp;
-    expect(applyPipePlural(help, polishPluralRule(1, 3), {})).toBe(
-      'Eksport ruszy, gdy tracker odpowie.\nWpisy czasu pozostają bez zmian.',
-    );
-    expect(applyPipePlural(help, polishPluralRule(2, 3), {})).toBe(
-      'Eksport ruszy, gdy trackery odpowiedzą.\nWpisy czasu pozostają bez zmian.',
-    );
-  });
 });

@@ -140,7 +140,7 @@ const yearRange = computed(() => {
   const last = namedDays.value.findLast(Boolean);
   return first && last
     ? t('dashboard.pastYear.range', {
-        first: formats.value.monthYear.date(first),
+        first: standaloneDate(formats.value.monthYear.date(first), locale.value),
         last: formats.value.monthYear.date(last),
       })
     : undefined;

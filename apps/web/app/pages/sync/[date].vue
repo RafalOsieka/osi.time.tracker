@@ -691,9 +691,7 @@ const inTrackerAlert = computed(() => {
       ? t('remoteSync.trackersNoAnswer', { trackers: list.format(silent) }, silent.length)
       : undefined,
     lines: [
-      ...(silent.length
-        ? [{ key: silentLine, names: null, text: t(silentLine, {}, silent.length) }]
-        : []),
+      ...(silent.length ? [{ key: silentLine, names: null, text: t(silentLine) }] : []),
       ...[...byReason].map(([key, names]) => ({
         key,
         names: list.format(names),
