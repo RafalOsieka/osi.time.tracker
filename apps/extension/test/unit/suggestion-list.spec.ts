@@ -39,6 +39,9 @@ describe('suggestion list', () => {
     expect(html).toMatch(/time\.example\.com<\/span>\s*asks for access to these trackers/);
     expect(html.match(/API key travels unencrypted/g)).toHaveLength(1);
     expect(html).toContain('Approve despite HTTP');
+    // A plain-HTTP suggestion keeps its scheme in sight; an HTTPS one shows the bare host.
+    expect(html).toMatch(/>\s*http:\/\/rm\.internal\/team\s*<span class="sr-only"/);
+    expect(html).toMatch(/>\s*rm\.example\.com\/team\s*<span class="sr-only"/);
     expect(html).toContain('data-testid="suggestion-reviewed"');
     expect(html).toContain(
       `data-highlighted="true" data-testid="suggestion-${suggestionId(plain)}"`,

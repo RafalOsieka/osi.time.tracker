@@ -54,6 +54,7 @@ describe('missing access', () => {
     expect(missingAccessAlert(items, 'popup', t)).toEqual({
       title: 'A tracker lost access',
       description: 'The browser removed the extension’s access to redmine.example.com/team.',
+      emphasis: 'redmine.example.com/team',
     });
   });
 

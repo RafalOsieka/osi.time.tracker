@@ -50,6 +50,12 @@ describe('setup checklist', () => {
     expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
     // What to do in OSI is the tracker step's second line, not a note of its own.
     expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
+    // The current step's note sets its quoted label apart.
+    expect(html.replaceAll('\u00a0', ' ')).toContain(
+      '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',
+    );
+    // The approved list sits right under the checklist, so the done step names no address.
+    expect(html).not.toContain('data-testid="checklist-website-link"');
   });
 
   it('makes the popup offer for the open tab the website step itself', async () => {
@@ -85,9 +91,9 @@ describe('setup checklist', () => {
       trackerDone: false,
       mode: 'setup',
     });
-    // The quoted label stands out of the muted note.
-    expect(html.replaceAll('\u00a0', ' ')).toContain(
-      '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',
-    );
+    const text = html.replaceAll('\u00a0', ' ');
+    expect(text).toContain('„Bezpośrednie połączenie z przeglądarki”');
+    // While the tracker step waits, the label is as muted as the rest of the note.
+    expect(text).not.toContain('class="text-highlighted">„Bezpośrednie');
   });
 });

@@ -7,7 +7,6 @@ import ULink from '@nuxt/ui/components/Link.vue';
 import { displayUrl } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { openWebsite } from './open-website.js';
-import AlertBody from './AlertBody.vue';
 import { ADDRESS_LINK_CLASS } from './recipes.js';
 import type { SetupStep } from './open-setup.js';
 
@@ -16,9 +15,10 @@ import type { SetupStep } from './open-setup.js';
  * are approved: a card in the popup, a section titled on the canvas on the setup page. The current
  * step carries its own action: in the popup it opens the setup page on that step (or, on an
  * unapproved OSI tab, approves that tab's address, which then titles the step); on the setup page
- * the step itself moves focus to its form. A done website step names the approved address. The
- * OSI-side setting is a muted note in the tracker step, its quoted label highlighted: the
- * extension cannot observe it.
+ * the step itself moves focus to its form. In the popup a done website step names the approved
+ * address (the setup page lists it right under the checklist). The OSI-side setting is a muted
+ * note in the tracker step, its quoted label highlighted while that step is current: the extension
+ * cannot observe it.
  */
 const {
   websiteDone,
@@ -30,7 +30,7 @@ const {
   websiteDone: boolean;
   trackerDone: boolean;
   mode: 'popup' | 'setup';
-  /** The first approved website, named in the done website step. */
+  /** The first approved website, named in the popup's done website step. */
   website?: string | null;
   /** The popup's unapproved OSI tab, offered as the website step's action. */
   offer?: string | null;
@@ -94,9 +94,6 @@ const markers = {
   current: 'bg-default text-primary ring-1 ring-primary ring-inset',
   todo: 'bg-default text-muted ring-1 ring-accented ring-inset',
 } as const satisfies Record<StepState, string>;
-
-/** The dot before the approved website when it shares the done step's line (setup page). */
-const SEPARATOR = "before:me-1 before:content-['·']";
 
 const labelClasses = {
   done: 'text-toned',
@@ -175,8 +172,8 @@ const stateKeys = {
             <span v-else :class="labelClasses[step.state]">
               {{ t(step.labelKey) }}
               <span
-                v-if="step.id === 'website' && step.state === 'done' && website"
-                :class="mode === 'popup' ? 'block' : SEPARATOR"
+                v-if="mode === 'popup' && step.id === 'website' && step.state === 'done' && website"
+                class="block"
               >
                 <ULink
                   :to="website"
@@ -196,10 +193,10 @@ const stateKeys = {
 
             <!-- The popup's step action hands over to the setup page, and says so. -->
             <template v-if="mode === 'popup' && step.state === 'current'">
-              <AlertBody
-                class="text-caption text-wrap text-muted"
-                :text="t(step.id === 'tracker' ? 'app.checklistActionHelp' : websiteHelp)"
-              />
+              <!-- A line break in the caption starts a new line of the same paragraph. -->
+              <p class="text-caption whitespace-pre-line text-wrap text-muted">
+                {{ t(step.id === 'tracker' ? 'app.checklistActionHelp' : websiteHelp) }}
+              </p>
               <UButton
                 v-if="step.id === 'website' && offer"
                 class="mt-1.5"
@@ -228,7 +225,10 @@ const stateKeys = {
               data-state="info"
             >
               <span v-text="directNote.before" />
-              <span class="text-highlighted" v-text="directNote.label" />
+              <span
+                :class="{ 'text-highlighted': step.state === 'current' }"
+                v-text="directNote.label"
+              />
               <span v-text="directNote.after" />
             </p>
           </div>

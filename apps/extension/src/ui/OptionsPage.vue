@@ -265,7 +265,7 @@ onMounted(async () => {
         :title="accessAlert.title"
       >
         <template #description>
-          <AlertBody :text="accessAlert.description" />
+          <AlertBody :text="accessAlert.description" :emphasis="accessAlert.emphasis" />
         </template>
         <template v-if="restorable" #actions>
           <UButton
@@ -279,58 +279,61 @@ onMounted(async () => {
           />
         </template>
       </UAlert>
-      <SetupChecklist
-        v-if="!setupComplete"
-        mode="setup"
-        :website-done="websites.length > 0"
-        :tracker-done="destinations.length > 0"
-        :website="websites[0]?.origin ?? null"
-        @act="goToStep"
-      />
-      <SuggestionList
-        :suggestions="suggestions"
-        :disabled="disabled"
-        mode="setup"
-        :highlight-id="focus.suggestion"
-        @approve="approveSuggestion($event)"
-        @dismiss="dismissAndMoveOn($event)"
-      />
-      <WebsiteApprovals
-        v-model:open="websiteFormOpen"
-        :websites="websites"
-        :destinations="destinations"
-        :origin="websiteOrigin"
-        :handed-off="focus.website !== undefined && websiteOrigin === focus.website"
-        :disabled="disabled"
-        :error-key="websiteErrorKey"
-        :missing-origins="missingOrigins"
-        :row-restore="!restorable"
-        @update:origin="websiteOrigin = $event"
-        @add="submitWebsite()"
-        @revoke="revokeWebsite($event)"
-        @restore="restoreWebsite($event)"
-      />
-      <DestinationApprovals
-        v-model:open="destinationFormOpen"
-        :websites="websites"
-        :destinations="destinations"
-        :website="destinationWebsite"
-        :provider="destinationProvider"
-        :destination-url="destinationUrl"
-        :http-warning="httpWarning"
-        :disabled="disabled"
-        :error-key="destinationErrorKey"
-        :missing-origins="missingOrigins"
-        :row-restore="!restorable"
-        :activity="activity"
-        :now="now"
-        @update:website="destinationWebsite = $event"
-        @update:provider="destinationProvider = $event"
-        @update:destination-url="destinationUrl = $event"
-        @add="submitDestination()"
-        @revoke="revokeDestination($event)"
-        @restore="restoreDestination($event)"
-      />
+      <!-- The sections start 40 px under the page header or its alerts, then stand 32 px apart. -->
+      <div class="mt-2 flex flex-col gap-8">
+        <SetupChecklist
+          v-if="!setupComplete"
+          mode="setup"
+          :website-done="websites.length > 0"
+          :tracker-done="destinations.length > 0"
+          :website="websites[0]?.origin ?? null"
+          @act="goToStep"
+        />
+        <SuggestionList
+          :suggestions="suggestions"
+          :disabled="disabled"
+          mode="setup"
+          :highlight-id="focus.suggestion"
+          @approve="approveSuggestion($event)"
+          @dismiss="dismissAndMoveOn($event)"
+        />
+        <WebsiteApprovals
+          v-model:open="websiteFormOpen"
+          :websites="websites"
+          :destinations="destinations"
+          :origin="websiteOrigin"
+          :handed-off="focus.website !== undefined && websiteOrigin === focus.website"
+          :disabled="disabled"
+          :error-key="websiteErrorKey"
+          :missing-origins="missingOrigins"
+          :row-restore="!restorable"
+          @update:origin="websiteOrigin = $event"
+          @add="submitWebsite()"
+          @revoke="revokeWebsite($event)"
+          @restore="restoreWebsite($event)"
+        />
+        <DestinationApprovals
+          v-model:open="destinationFormOpen"
+          :websites="websites"
+          :destinations="destinations"
+          :website="destinationWebsite"
+          :provider="destinationProvider"
+          :destination-url="destinationUrl"
+          :http-warning="httpWarning"
+          :disabled="disabled"
+          :error-key="destinationErrorKey"
+          :missing-origins="missingOrigins"
+          :row-restore="!restorable"
+          :activity="activity"
+          :now="now"
+          @update:website="destinationWebsite = $event"
+          @update:provider="destinationProvider = $event"
+          @update:destination-url="destinationUrl = $event"
+          @add="submitDestination()"
+          @revoke="revokeDestination($event)"
+          @restore="restoreDestination($event)"
+        />
+      </div>
     </template>
   </main>
 </template>

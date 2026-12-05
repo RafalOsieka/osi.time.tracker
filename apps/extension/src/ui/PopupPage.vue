@@ -75,7 +75,7 @@ const status = computed(() =>
  */
 const STATUS_MARKS = {
   error: { labelKey: 'app.statusError', icon: 'i-lucide-circle-alert' },
-  access: { labelKey: 'app.statusError', icon: 'i-lucide-shield-alert' },
+  access: { labelKey: 'app.statusError', icon: 'i-lucide-circle-alert' },
   review: { labelKey: 'app.statusReview', icon: 'i-lucide-inbox' },
   setup: { labelKey: 'app.statusSetup', icon: 'i-lucide-circle-dashed' },
   ready: { labelKey: 'app.statusReady', icon: 'i-lucide-circle-check' },
@@ -182,7 +182,8 @@ function openOptions(): void {
     </header>
 
     <div class="min-h-0 grow overflow-y-auto bg-(--app-canvas) [scrollbar-width:thin]">
-      <div class="flex flex-col gap-3 p-4">
+      <!-- 24 px between blocks; each section's heading stands 12 px over its card. -->
+      <div class="flex flex-col gap-6 p-4">
         <UAlert
           v-if="errorKey"
           role="alert"
@@ -218,9 +219,12 @@ function openOptions(): void {
           class="rounded-xl"
           :ui="{ description: 'text-wrap' }"
           :title="accessAlert.title"
-          :description="accessAlert.description"
           :actions="accessActions"
-        />
+        >
+          <template #description>
+            <AlertBody :text="accessAlert.description" :emphasis="accessAlert.emphasis" />
+          </template>
+        </UAlert>
 
         <UCard
           v-if="websiteOffer && !offerInChecklist"
@@ -372,11 +376,16 @@ function openOptions(): void {
           </section>
         </template>
       </div>
+      <!-- The canvas keeps a 10 px bottom inset while it scrolls, so the footer's hairline falls
+        in the air between two lines of a row rather than through one. -->
+      <div
+        class="pointer-events-none sticky bottom-0 -mt-2.5 h-2.5 bg-(--app-canvas)"
+        aria-hidden="true"
+      />
     </div>
-
     <footer
       v-if="footerShown"
-      class="flex shrink-0 justify-end border-t border-default bg-default px-4 py-3"
+      class="flex shrink-0 justify-end border-t border-default bg-default px-4 py-2"
     >
       <UButton
         color="neutral"

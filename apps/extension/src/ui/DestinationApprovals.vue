@@ -198,7 +198,7 @@ function toggleForm(): void {
               :data-testid="`activity-${destinationKey(item)}`"
             />
           </span>
-          <div class="flex -my-1.5 shrink-0 items-center gap-2 self-center">
+          <div class="flex -my-1.5 shrink-0 items-center gap-2">
             <UButton
               v-if="rowRestore && missingOrigins.includes(item.origin)"
               color="neutral"
@@ -241,19 +241,13 @@ function toggleForm(): void {
 
     <UCard v-else-if="formShown" :class="empty ? 'mt-3' : 'mt-4'">
       <UForm :state="formState" class="flex flex-col gap-4" @submit="emit('add')">
-        <p
-          v-if="singleWebsite"
-          class="flex items-center gap-1.5 text-sm text-muted"
-          data-testid="destination-website-single"
-        >
-          <UIcon name="i-lucide-globe" class="size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {{ t('approvals.forWebsiteLinePrefix') }}
-            <span
-              class="font-medium text-highlighted after:font-normal after:text-muted after:content-['.']"
-            >
-              {{ displayUrl(singleWebsite) }}
-            </span>
+        <!-- The form's first line, on the labels' edge. -->
+        <p v-if="singleWebsite" class="text-sm text-muted" data-testid="destination-website-single">
+          {{ t('approvals.forWebsiteLinePrefix') }}
+          <span
+            class="font-medium text-highlighted after:font-normal after:text-muted after:content-['.']"
+          >
+            {{ displayUrl(singleWebsite) }}
           </span>
         </p>
         <UFormField v-else :label="t('approvals.website')" name="website">

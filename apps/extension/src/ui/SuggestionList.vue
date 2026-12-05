@@ -4,7 +4,7 @@ import UBadge from '@nuxt/ui/components/Badge.vue';
 import UButton from '@nuxt/ui/components/Button.vue';
 import UCard from '@nuxt/ui/components/Card.vue';
 import UIcon from '@nuxt/ui/components/Icon.vue';
-import { displayDestination, displayUrl } from '../approvals/display.js';
+import { displayDestination, displayUrl, isPlainHttp } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { canonicalizeDestination, isHttpCredentialRisk } from '../security/canonicalize.js';
 import { suggestionId, type DestinationSuggestion } from '../suggestions/suggestions.js';
@@ -62,6 +62,14 @@ const helpFrom = computed(() => {
     .split(marker);
   return { before, website: displayUrl(commonWebsite.value), after };
 });
+
+/**
+ * The suggestion's address as its row shows it: a plain-HTTP one keeps its `http://`, so the
+ * scheme the warning is about is in sight; the others are the bare host and path.
+ */
+function suggestionAddress(item: DestinationSuggestion): string {
+  return isPlainHttp(item) ? `${item.origin}${item.basePath}` : displayDestination(item);
+}
 
 function sendsCredentialsInClear(item: DestinationSuggestion): boolean {
   return isHttpCredentialRisk(canonicalizeDestination(`${item.origin}${item.basePath}`));
@@ -169,7 +177,7 @@ onMounted(() =>
               :class="mode === 'popup' ? 'text-caption' : 'text-sm'"
             >
               <span class="min-w-0 truncate text-sm font-medium text-highlighted">
-                {{ displayDestination(item) }}
+                {{ suggestionAddress(item) }}
                 <span class="sr-only">({{ t(`approvals.${item.provider}`) }})</span>
                 <!-- The reviewed row is marked by its wash; its name says so to a screen reader. -->
                 <span
@@ -194,7 +202,7 @@ onMounted(() =>
             </div>
           </div>
           <!-- Popup actions start at the text column, 8 px under the row's last line. -->
-          <div class="flex shrink-0 gap-2" :class="mode === 'popup' ? 'ps-10' : ''">
+          <div class="flex shrink-0" :class="mode === 'popup' ? 'gap-1 ps-10' : 'gap-2'">
             <UButton
               v-if="mode === 'setup'"
               color="neutral"
@@ -202,7 +210,7 @@ onMounted(() =>
               size="sm"
               :disabled="disabled"
               :label="approveLabel(item)"
-              :aria-label="`${approveLabel(item)} ${displayDestination(item)}`"
+              :aria-label="`${approveLabel(item)} ${suggestionAddress(item)}`"
               :data-testid="`approve-suggestion-${suggestionId(item)}`"
               @click="emit('approve', suggestionId(item))"
             />
@@ -215,7 +223,7 @@ onMounted(() =>
               trailing-icon="i-lucide-arrow-up-right"
               :disabled="disabled"
               :label="t('approvals.reviewSuggestion')"
-              :aria-label="`${t('approvals.reviewSuggestion')} ${displayDestination(item)}`"
+              :aria-label="`${t('approvals.reviewSuggestion')} ${suggestionAddress(item)}`"
               :data-testid="`review-suggestion-${suggestionId(item)}`"
               @click="emit('review', suggestionId(item))"
             />
@@ -223,9 +231,10 @@ onMounted(() =>
               color="neutral"
               variant="ghost"
               :size="mode === 'popup' ? 'xs' : 'sm'"
+              class="text-muted hover:text-highlighted focus-visible:text-highlighted"
               :disabled="disabled"
               :label="t('approvals.dismissSuggestion')"
-              :aria-label="`${t('approvals.dismissSuggestion')} ${displayDestination(item)}`"
+              :aria-label="`${t('approvals.dismissSuggestion')} ${suggestionAddress(item)}`"
               :data-testid="`dismiss-suggestion-${suggestionId(item)}`"
               @click="emit('dismiss', suggestionId(item))"
             />

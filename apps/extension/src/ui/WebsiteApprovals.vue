@@ -169,7 +169,7 @@ function toggleForm(): void {
             </ULink>
             <NoAccessLine v-if="missingOrigins.includes(website.origin)" />
           </span>
-          <div class="flex -my-1.5 shrink-0 items-center gap-2 self-center">
+          <div class="flex -my-1.5 shrink-0 items-center gap-2">
             <UButton
               v-if="rowRestore && missingOrigins.includes(website.origin)"
               color="neutral"
