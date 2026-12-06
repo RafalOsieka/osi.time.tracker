@@ -7,7 +7,11 @@ import {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
-import { PHONE_PICKER_GAP_PX, placePhonePicker } from '~/utils/phone-picker-placement';
+import {
+  PHONE_PICKER_GAP_PX,
+  placePhonePicker,
+  wholeItemsHeight,
+} from '~/utils/phone-picker-placement';
 import type { Band } from '~/utils/tap-popover-fit';
 
 defineOptions({ inheritAttrs: false });
@@ -294,7 +298,7 @@ const QUIET_TEXT_TOP_PX = 4;
 /**
  * Where the picker opens on a phone (`placePhonePicker`), whatever row opened it: under the top
  * bar, so its focused query sits near the top and the on-screen keyboard leaves its results in
- * view, ending 8px above its trigger; or 8px below the trigger when that leaves it too short.
+ * view, ending 8px above its trigger's row; or 8px below the trigger when that leaves it too short.
  * `reference` and the offsets place it across the gutters; null away from a phone.
  */
 const phonePlacement = shallowRef<{
@@ -325,7 +329,9 @@ function placeOnPhone(): boolean {
   const root = rootEl.value;
   if (!(bar instanceof HTMLElement) || !root) return false;
   const trigger = triggerBand(root);
-  const placed = placePhonePicker(bar.getBoundingClientRect().bottom, trigger);
+  // The row's first line (the Timer's Task name, duration and play) sits above the trigger.
+  const rowTop = root.closest('[role="row"]')?.getBoundingClientRect().top ?? trigger.top;
+  const placed = placePhonePicker(bar.getBoundingClientRect().bottom, rowTop, trigger);
   phonePlacement.value =
     placed.anchor === 'top-bar'
       ? {
@@ -368,8 +374,8 @@ const popoverContent = computed(() =>
 
 /**
  * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
- * keyboard, `useVisibleViewport`), under the top bar also 8px above its trigger, and only its
- * results scroll.
+ * keyboard, `useVisibleViewport`), under the top bar also 8px above its trigger's row, and only
+ * its results scroll.
  */
 const phoneHeightStyle = computed(() => {
   const placed = phonePlacement.value;
@@ -411,6 +417,43 @@ const currentKey = computed(() => `${state.mode}\n${applyScope.value}\n${state.q
 /** The result Enter picks: the first after every search, moved by the arrow keys. */
 const activeIndex = shallowRef(0);
 const resultsList = useTemplateRef<HTMLElement>('resultsList');
+
+/**
+ * On a phone, the results list's height while it scrolls, snapped to the bottom of the last result
+ * that fits whole (`wholeItemsHeight`): no strip of a cut result shows, and the picker shrinks by
+ * the remainder. Null when every result fits, and away from a phone.
+ */
+const resultsSnapHeight = shallowRef<number | null>(null);
+
+/** Measures the list at its unsnapped height, then snaps it. */
+async function snapResults() {
+  resultsSnapHeight.value = null;
+  if (!open.value || !phonePlacement.value) return;
+  await nextTick();
+  const list = resultsList.value;
+  if (!list || list.scrollHeight <= list.clientHeight) return;
+  const contentTop = list.getBoundingClientRect().top - list.scrollTop;
+  const bottoms = Array.from(
+    list.children,
+    (item) => item.getBoundingClientRect().bottom - contentTop,
+  );
+  resultsSnapHeight.value = wholeItemsHeight(list.clientHeight, bottoms);
+}
+
+watch([open, phonePlacement, results], snapResults, { flush: 'post' });
+
+// The on-screen keyboard changes the room the picker has (`useVisibleViewport`), so the list snaps
+// again; that listener was added first, so the picker's height already follows when this runs.
+watch(
+  () => open.value && phonePlacement.value !== null,
+  (active, _previous, onCleanup) => {
+    const viewport = window.visualViewport;
+    if (!active || !viewport) return;
+    const resnap = () => void snapResults();
+    viewport.addEventListener('resize', resnap);
+    onCleanup(() => viewport.removeEventListener('resize', resnap));
+  },
+);
 
 /**
  * Not awaited by the form: an awaited submit makes UForm disable its fields until the search
@@ -589,8 +632,9 @@ onBeforeUnmount(() => {
           keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
           Issue and Time columns whole and leaves the Task column and the row tiles (the running
           row's stop) in view. Otherwise it opens from the trigger. On a phone it opens 8px under
-          the top bar across the 16px gutters, ending 8px above its trigger (or 8px below the
-          trigger when that leaves it too short), a column whose results list alone scrolls.
+          the top bar across the 16px gutters, ending 8px above its trigger's row (or 8px below the
+          trigger when that leaves it too short), a column whose results list alone scrolls, showing
+          only whole results.
         -->
         <div
           role="group"
@@ -729,6 +773,9 @@ onBeforeUnmount(() => {
             v-if="hasSearched && results.length > 0"
             ref="resultsList"
             class="m-0 -mt-1 grid max-h-60 list-none gap-0.5 overflow-auto p-0 max-sm:min-h-0 max-sm:max-h-none"
+            :style="
+              resultsSnapHeight === null ? undefined : { maxHeight: `${resultsSnapHeight}px` }
+            "
             :aria-label="t('remoteIssuePicker.resultsLabel')"
             data-testid="remote-issue-picker-results"
           >
