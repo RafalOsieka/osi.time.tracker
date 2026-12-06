@@ -1237,7 +1237,8 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
          surface and its one recovery point. The failed Trackers grouped by reason (a `\n` in a
          line's message starts a new line), and one retry for all of them. On the canvas, it
          takes the card corner. On a phone Retry goes under the copy, 12px below it on the text
-         column's edge (after the 20px icon and its 10px gap), and the icon tops the title. -->
+         column's edge (after the 20px icon and its 10px gap). The icon sits on the title's line at
+         every size; from `sm` Retry trails the copy, centred on it. -->
     <UAlert
       v-if="inTrackerSummary.status === 'unavailable'"
       color="warning"
@@ -1248,9 +1249,9 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       class="rounded-xl"
       :title="inTrackerAlert?.title"
       :ui="{
-        root: 'py-3 max-sm:flex-wrap max-sm:items-start',
+        root: 'items-start py-3 max-sm:flex-wrap',
         description: 'grid gap-0.5 opacity-100',
-        actions: 'max-sm:basis-full max-sm:ps-7.5 max-sm:mt-0.5',
+        actions: 'self-center max-sm:basis-full max-sm:self-start max-sm:ps-7.5 max-sm:mt-0.5',
       }"
       data-testid="remote-sync-total-in-tracker-unavailable"
     >

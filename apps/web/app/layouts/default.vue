@@ -30,6 +30,15 @@ const navbarToggle = {
   class:
     'sm:pointer-coarse:ms-1 max-sm:pointer-coarse:-ms-3 pointer-coarse:size-11 pointer-coarse:justify-center',
 };
+/**
+ * The drawer's close X: under a coarse pointer its 44px target and glyph where the menu button's
+ * were (the drawer's header has the top bar's insets), so a second tap in the same place closes
+ * it, and the brand mark 12px after it (the header's 6px gap and the brand's 8px, less 2px).
+ */
+const drawerToggle = {
+  ...sidebarToggle,
+  class: `${navbarToggle.class} pointer-coarse:-me-0.5`,
+};
 
 onMounted(() => {
   resumeTickerIfNeeded();
@@ -45,7 +54,8 @@ useVisibleViewport();
       content by hairlines, so only the content's cards lift. Below `lg` the sidebar is a drawer,
       320px wide from `sm` (the framework's is 448px), full width on a phone. Under a coarse
       pointer its footer keeps 16px under the last control, or the device's bottom safe area when
-      that is taller.
+      that is taller. In dark mode the drawer rises to the elevated layer, so its hairlines (its
+      header's and footer's dividers) move a step up, as a dialog's do.
     -->
     <UDashboardSidebar
       id="osi-sidebar"
@@ -56,10 +66,10 @@ useVisibleViewport();
       :min-size="12"
       :max-size="20"
       :collapsed-size="4"
-      :toggle="sidebarToggle"
+      :toggle="drawerToggle"
       :ui="{
         root: 'bg-(--app-canvas)',
-        content: 'sm:max-w-80',
+        content: 'sm:max-w-80 dark:[--ui-border:var(--ui-bg-accented)]',
         footer: 'pointer-coarse:pb-[max(1rem,env(safe-area-inset-bottom))]',
       }"
       data-testid="app-sidebar"

@@ -372,8 +372,10 @@ describe('Dashboard time per group', () => {
     const tracker = byTestId('dashboard-grouping-tracker');
     expect(project.attributes('aria-pressed')).toBe('true');
     expect(tracker.attributes('aria-pressed')).toBe('false');
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per day, by project.');
 
     await tracker.trigger('click');
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per day, by tracker.');
     expect(tableText()).toEqual([
       ['Tracker', 'Time', 'Share'],
       ['Redmine', '3:45', '50%'],
@@ -385,6 +387,12 @@ describe('Dashboard time per group', () => {
     expect(byTestId('dashboard-grouping-tracker').attributes('aria-pressed')).toBe('true');
     expect(harness.fetch).toHaveBeenCalledOnce();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('names the months of a year in its hint', async () => {
+    harness.fetch.mockResolvedValue({ ...november, period: { ...november.period, kind: 'year' } });
+    await mountPage();
+    expect(byTestId('dashboard-groups-hint').text()).toBe('Time per month, by project.');
   });
 
   it('lists every group of a long period', async () => {
@@ -476,7 +484,7 @@ describe('Dashboard top Tasks', () => {
     expect(tasksText()).toEqual([
       ['Task', 'Issue', 'Time'],
       ['Checkout Site deleted', '#42: Fix the checkout', '2:30'],
-      ['Checkout Site', '', '1:30'],
+      ['Checkout Site', 'No remote issue', '1:30'],
       ['Admin No project', '#7: Bookkeeping', '0:30'],
     ]);
     const table = byTestId('dashboard-tasks-table');
@@ -499,6 +507,13 @@ describe('Dashboard top Tasks', () => {
     expect(links[0]?.attributes('href')).toBe('https://op.example.com/wp/42');
     expect(links[0]?.attributes('target')).toBe('_blank');
     expect(issues[1]?.attributes('tabindex')).toBe('0');
+  });
+
+  it('shows a muted dash for a Task without a Remote issue', async () => {
+    await mountPage();
+    const empty = byTestId('dashboard-task-no-issue');
+    expect(empty.classes()).toContain('text-muted');
+    expect(empty.find('[aria-hidden="true"]').text()).toBe('–');
   });
 
   it('says so instead of an empty list when the period has no Task', async () => {
@@ -534,7 +549,7 @@ describe('Dashboard top Tasks', () => {
       expect(tasksText()).toEqual([
         ['Zadanie', 'Zgłoszenie', 'Czas'],
         ['Checkout Site usunięty', '#42: Fix the checkout', '2:30'],
-        ['Checkout Site', '', '1:30'],
+        ['Checkout Site', 'Brak zgłoszenia', '1:30'],
         ['Admin Bez projektu', '#7: Bookkeeping', '0:30'],
       ]);
     } finally {
@@ -1260,7 +1275,7 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     const grid = byTestId('dashboard-weekday-hours').find('[role="grid"]');
     expect(grid.attributes('aria-label')).toBe('Average time per weekday and hour');
     expect(byTestId('dashboard-weekday-hours').text()).toContain(
-      'Average time per hour over the last 12 weeks, today left out.',
+      'Average time per hour over the last 12 weeks, today left out.',
     );
   });
 

@@ -11,8 +11,9 @@ export const DIALOG_PRIMARY_ACTION_CLASS =
   'pointer-coarse:min-w-22 pointer-coarse:justify-center pointer-coarse:px-4';
 
 /**
- * The dialog actions' 16 px side padding alone, for a lone pill on a page under a coarse pointer:
- * an empty state's call to action (`EmptyState`) and an alert's Retry (`LoadError`, Remote sync's
- * outage alert).
+ * The dialog actions' 16 px side padding alone, for every other labelled pill under a coarse
+ * pointer, so all pills share one end padding there: a header's create or Export pill
+ * (`ListHeader`, Remote sync), a row's pill ("Import history", "Link issue", a retry), a lone pill
+ * in a popover or state (`EmptyState`, `LoadError`). A full-width (`block`) button needs none.
  */
 export const TOUCH_PILL_CLASS = 'pointer-coarse:px-4';

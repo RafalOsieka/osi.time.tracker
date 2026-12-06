@@ -1,7 +1,9 @@
 /** A phone: below Tailwind's `sm` (640 px), the width the `max-sm:` variant matches. */
 export const PHONE_MEDIA_QUERY = '(max-width: 639.98px)';
+/** A finger as the primary pointer, at any width: `pointer-coarse:` in script. */
+export const COARSE_POINTER_MEDIA_QUERY = '(pointer: coarse)';
 /** A phone held by a finger: `max-sm:pointer-coarse:` in script. */
-export const TOUCH_PHONE_MEDIA_QUERY = `${PHONE_MEDIA_QUERY} and (pointer: coarse)`;
+export const TOUCH_PHONE_MEDIA_QUERY = `${PHONE_MEDIA_QUERY} and ${COARSE_POINTER_MEDIA_QUERY}`;
 
 /**
  * Whether a media query matches, for behaviour that differs by device, such as where an overlay

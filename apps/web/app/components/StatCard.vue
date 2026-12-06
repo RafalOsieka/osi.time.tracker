@@ -28,7 +28,7 @@ defineProps<{
       >
         <UIcon :name="icon" class="size-3.5" />
       </span>
-      <span :class="icon && 'py-0.5'">{{ label }}</span>
+      <span class="text-balance" :class="icon && 'py-0.5'">{{ label }}</span>
     </p>
     <div
       class="flex min-h-8 items-center gap-2 text-2xl/8 font-semibold tabular-nums text-highlighted"

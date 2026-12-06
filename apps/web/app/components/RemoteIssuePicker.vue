@@ -7,6 +7,12 @@ import {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
+import {
+  PHONE_PICKER_GAP_PX,
+  coverRow,
+  placePhonePicker,
+  wholeItemsHeight,
+} from '~/utils/phone-picker-placement';
 
 defineOptions({ inheritAttrs: false });
 
@@ -83,10 +89,14 @@ const state = reactive<{ mode: RemoteIssueSearchMode; query: string }>({
 });
 
 const showEditMenu = computed(() => !!currentRef && !open.value);
+/**
+ * The linked issue's Edit / Unlink menu, under the issue on hover or focus. At rest it is not
+ * rendered as a box at all (`hidden`), not merely transparent: hanging below the last row of a
+ * page, a transparent menu would still lengthen the page's scroll past its bottom padding.
+ */
 const editMenuClass = computed(() => [
-  'pointer-events-none absolute top-full right-0 z-20 pt-1 opacity-0',
-  'group-hover/ri:pointer-events-auto group-hover/ri:opacity-100',
-  'group-focus-within/ri:pointer-events-auto group-focus-within/ri:opacity-100',
+  'absolute top-full right-0 z-20 hidden pt-1',
+  'group-hover/ri:block group-focus-within/ri:block',
 ]);
 
 const searchModeLabelKeys = {
@@ -229,9 +239,9 @@ const PRESSED_FILL_SPREAD_PX = 6;
 /**
  * The popover's distance from its reference: 4px, or with `alignTo` (a cell inside the row) the
  * distance from that cell's edge to the row's edge on the popover's side plus 4px, so the popover
- * starts just past the row and the row keeps its divider. Above the row (a coarse pointer) from the
- * quiet Link issue trigger, it ends a tap popover's 8px above the trigger's pressed fill instead,
- * so the gap reads from the pressed trigger, not from the row.
+ * starts just past the row and the row keeps its divider. From the quiet Link issue trigger, below
+ * or above the row (a coarse pointer), it starts 8px from the trigger's pressed fill instead, as a
+ * select list does from its trigger, so the gap reads from the pressed trigger, not from the row.
  */
 const sideOffset = shallowRef(POPOVER_GAP_PX);
 /**
@@ -262,10 +272,15 @@ function measureSideOffset() {
   }
   const rowBox = row.getBoundingClientRect();
   const cellBox = alignTo.getBoundingClientRect();
-  const trigger = rootEl.value;
-  if (side.value === 'top' && !currentRef && !pill && trigger) {
-    const fillTop = trigger.getBoundingClientRect().top - PRESSED_FILL_SPREAD_PX;
-    sideOffset.value = cellBox.top - fillTop + TAP_POPOVER_CONTENT.sideOffset;
+  // The button itself: the root is taller than it under a fine pointer.
+  const trigger = rootEl.value?.querySelector('button');
+  if (!currentRef && !pill && trigger) {
+    const triggerBox = trigger.getBoundingClientRect();
+    sideOffset.value =
+      (side.value === 'top'
+        ? cellBox.top - (triggerBox.top - PRESSED_FILL_SPREAD_PX)
+        : triggerBox.bottom + PRESSED_FILL_SPREAD_PX - cellBox.bottom) +
+      TAP_POPOVER_CONTENT.sideOffset;
     return;
   }
   const inset = side.value === 'top' ? cellBox.top - rowBox.top : rowBox.bottom - cellBox.bottom;
@@ -274,32 +289,46 @@ function measureSideOffset() {
 
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 const appConfig = useAppConfig();
-/** The gap between the top bar and the picker on a phone, the start editor's. */
-const TOP_BAR_GAP_PX = 8;
 /** The page's side gutter on a phone, which the picker runs along. */
 const PHONE_GUTTER_PX = 16;
 /**
- * On a phone, the top bar the picker opens under, whatever row opened it, so its focused query
- * sits near the top and the on-screen keyboard leaves its results in view; null elsewhere.
+ * Where the picker opens on a phone (`placePhonePicker`), whatever row opened it: under the top
+ * bar, so its focused query sits near the top and the on-screen keyboard leaves its results in
+ * view, ending 8px above its trigger's row; or, when that leaves it too short, covering that row
+ * whole (`rows`, the trigger row and the row after it, for `coverRow`). `reference` is the top bar;
+ * null away from a phone.
  */
-const topBar = shallowRef<HTMLElement | null>(null);
-/** The picker's top edge on a phone, from which its height fits above the keyboard. */
-const phoneTop = shallowRef(0);
+const phonePlacement = shallowRef<{
+  reference: HTMLElement;
+  top: number;
+  bottom: number | null;
+  rows: readonly Element[];
+} | null>(null);
 
-function placeUnderTopBar(): boolean {
+function placeOnPhone(): boolean {
+  phonePlacement.value = null;
   const bar = phone.value ? document.querySelector('[data-testid="app-topbar"]') : null;
-  topBar.value = bar instanceof HTMLElement ? bar : null;
-  if (!topBar.value) return false;
-  phoneTop.value = topBar.value.getBoundingClientRect().bottom + TOP_BAR_GAP_PX;
+  const root = rootEl.value;
+  if (!(bar instanceof HTMLElement) || !root) return false;
+  const row = root.closest('[role="row"]');
+  const allRows = Array.from(document.querySelectorAll('[role="row"]'));
+  const index = row ? allRows.indexOf(row) : -1;
+  // The row's first line (the Timer's Task name, duration and play) sits above the trigger.
+  const rowTop = (row ?? root).getBoundingClientRect().top;
+  phonePlacement.value = {
+    reference: bar,
+    ...placePhonePicker(bar.getBoundingClientRect().bottom, rowTop),
+    rows: index < 0 ? [] : allRows.slice(index, index + 2),
+  };
   return true;
 }
 
 const popoverContent = computed(() =>
-  topBar.value
+  phonePlacement.value
     ? {
         side: 'bottom' as const,
         align: 'start' as const,
-        sideOffset: TOP_BAR_GAP_PX,
+        sideOffset: PHONE_PICKER_GAP_PX,
         alignOffset: PHONE_GUTTER_PX,
         collisionPadding: PHONE_GUTTER_PX,
         onOpenAutoFocus: focusQueryInput,
@@ -315,19 +344,29 @@ const popoverContent = computed(() =>
 );
 
 /**
- * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
- * keyboard, `useVisibleViewport`), and only its results scroll.
+ * On a phone, the height a picker the row set no bottom edge for grows to so it covers its row
+ * whole (`coverRow`, measured in `snapResults`). Null when it ends where its content does.
  */
-const phoneHeightStyle = computed(() =>
-  topBar.value
-    ? {
-        maxHeight: `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${phoneTop.value + PHONE_GUTTER_PX}px)`,
-      }
-    : undefined,
-);
+const rowCoverHeight = shallowRef<number | null>(null);
+
+/**
+ * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
+ * keyboard, `useVisibleViewport`), and either 8px above its trigger's row or, grown, on a row's
+ * bottom divider; only its results scroll.
+ */
+const phoneHeightStyle = computed(() => {
+  const placed = phonePlacement.value;
+  if (!placed) return undefined;
+  const visible = `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${placed.top + PHONE_GUTTER_PX}px)`;
+  return {
+    maxHeight:
+      placed.bottom === null ? visible : `min(${visible}, ${placed.bottom - placed.top}px)`,
+    minHeight: rowCoverHeight.value === null ? undefined : `${rowCoverHeight.value}px`,
+  };
+});
 
 async function onTriggerClick() {
-  if (!placeUnderTopBar()) {
+  if (!placeOnPhone()) {
     side.value = sideForOpen();
     if (side.value === 'bottom') makeRoomBelow();
     measureSideOffset();
@@ -356,6 +395,60 @@ const currentKey = computed(() => `${state.mode}\n${applyScope.value}\n${state.q
 /** The result Enter picks: the first after every search, moved by the arrow keys. */
 const activeIndex = shallowRef(0);
 const resultsList = useTemplateRef<HTMLElement>('resultsList');
+const pickerEl = useTemplateRef<HTMLElement>('pickerEl');
+
+/**
+ * On a phone, the results list's height while it scrolls, snapped to the bottom of the last result
+ * that fits whole (`wholeItemsHeight`): no strip of a cut result shows, and the picker shrinks by
+ * the remainder. Null when every result fits, and away from a phone.
+ */
+const resultsSnapHeight = shallowRef<number | null>(null);
+
+/**
+ * Measures the list at its unsnapped height and snaps it; then a picker the row set no bottom
+ * edge for grows from where its content ends to cover its row whole (`coverRow`).
+ */
+async function snapResults() {
+  resultsSnapHeight.value = null;
+  rowCoverHeight.value = null;
+  const placed = open.value ? phonePlacement.value : null;
+  if (!placed) return;
+  await nextTick();
+  const list = resultsList.value;
+  if (list && list.scrollHeight > list.clientHeight) {
+    const contentTop = list.getBoundingClientRect().top - list.scrollTop;
+    const bottoms = Array.from(
+      list.children,
+      (item) => item.getBoundingClientRect().bottom - contentTop,
+    );
+    resultsSnapHeight.value = wholeItemsHeight(list.clientHeight, bottoms);
+    await nextTick();
+  }
+  const picker = pickerEl.value;
+  if (placed.bottom !== null || !picker) return;
+  const viewport = window.visualViewport;
+  const limit =
+    (viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - PHONE_GUTTER_PX;
+  const box = picker.getBoundingClientRect();
+  const rows = placed.rows.map((row) => row.getBoundingClientRect());
+  const bottom = coverRow(box.bottom, rows, limit);
+  rowCoverHeight.value = bottom > box.bottom ? bottom - box.top : null;
+}
+
+watch([open, phonePlacement, results], snapResults, { flush: 'post' });
+
+// The on-screen keyboard changes the room the picker has (`useVisibleViewport`), so the list snaps
+// again; that listener was added first, so the picker's height already follows when this runs.
+watch(
+  () => open.value && phonePlacement.value !== null,
+  (active, _previous, onCleanup) => {
+    const viewport = window.visualViewport;
+    if (!active || !viewport) return;
+    const resnap = () => void snapResults();
+    viewport.addEventListener('resize', resnap);
+    onCleanup(() => viewport.removeEventListener('resize', resnap));
+  },
+);
 
 /**
  * Not awaited by the form: an awaited submit makes UForm disable its fields until the search
@@ -484,18 +577,21 @@ onBeforeUnmount(() => {
       :active="open"
       active-variant="soft"
       class="text-sm font-normal"
+      :class="TOUCH_PILL_CLASS"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
     />
     <!--
       A quiet text action in the issue numbers' size: muted at rest, emerald and underlined on
-      hover, on focus and while its picker is open; under a coarse pointer the open trigger also
-      sits on the touch pressed fill (`bg-touch-pressed`), 6px past its text, drawn as a spread
-      shadow so nothing moves. On a phone, where the row grows the trigger to its 44px lane with
-      the text at the top, the fill is a 32px pill behind the glyph and label instead, 8px past
-      them and centred on the text line (the button's 4px top padding plus half a line), so it
-      stays inside the row; the hit area stays the whole lane.
+      hover and on focus. While its picker is open it looks pressed, as every open trigger does:
+      the pressed fill (`bg-touch-pressed`) on a pill hugging the glyph and label, 6px past them,
+      drawn as a spread shadow so nothing moves, the label in `text-highlighted` and only the
+      glyph emerald, no underline. On a phone under a coarse pointer, where the row grows the
+      trigger to its 44px lane with the text at the top, the fill is a 32px pill behind the glyph
+      and label instead, 8px past them and centred on the text line (the button's 4px top padding
+      plus half a line), so it stays inside the row; the hit area stays the whole lane.
     -->
     <UButton
       v-else-if="!currentRef"
@@ -503,10 +599,15 @@ onBeforeUnmount(() => {
       color="neutral"
       variant="link"
       size="xs"
-      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline sm:pointer-coarse:aria-expanded:bg-touch-pressed sm:pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] max-sm:pointer-coarse:isolate max-sm:pointer-coarse:aria-expanded:before:absolute max-sm:pointer-coarse:aria-expanded:before:-inset-x-2 max-sm:pointer-coarse:aria-expanded:before:top-[calc(0.25rem+0.5lh-1rem)] max-sm:pointer-coarse:aria-expanded:before:-z-1 max-sm:pointer-coarse:aria-expanded:before:h-8 max-sm:pointer-coarse:aria-expanded:before:rounded-full max-sm:pointer-coarse:aria-expanded:before:bg-touch-pressed"
-      :class="open ? 'text-primary underline' : 'text-muted'"
-      :ui="{ leadingIcon: 'size-3.5' }"
+      class="h-6 gap-1 whitespace-nowrap px-0 text-caption font-normal pointer-fine:aria-expanded:bg-touch-pressed pointer-fine:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] sm:pointer-coarse:aria-expanded:bg-touch-pressed sm:pointer-coarse:aria-expanded:shadow-[0_0_0_0.375rem_var(--app-touch-pressed)] max-sm:pointer-coarse:isolate max-sm:pointer-coarse:aria-expanded:before:absolute max-sm:pointer-coarse:aria-expanded:before:-inset-x-2 max-sm:pointer-coarse:aria-expanded:before:top-[calc(0.25rem+0.5lh-1rem)] max-sm:pointer-coarse:aria-expanded:before:-z-1 max-sm:pointer-coarse:aria-expanded:before:h-8 max-sm:pointer-coarse:aria-expanded:before:rounded-full max-sm:pointer-coarse:aria-expanded:before:bg-touch-pressed"
+      :class="
+        open
+          ? 'text-highlighted'
+          : 'text-muted hover:text-primary hover:underline focus-visible:text-primary focus-visible:underline'
+      "
+      :ui="{ leadingIcon: open ? 'size-3.5 text-primary' : 'size-3.5' }"
       :label="t('remoteIssuePicker.linkAction')"
+      :aria-label="t('remoteIssuePicker.linkActionLabel')"
       :aria-expanded="open"
       :data-testid="unlinkedTestid ?? 'remote-issue-picker-trigger'"
       @click.stop="onTriggerClick"
@@ -515,7 +616,7 @@ onBeforeUnmount(() => {
     <UPopover
       :open="open"
       :modal="false"
-      :reference="topBar ?? alignTo ?? rootEl ?? undefined"
+      :reference="phonePlacement?.reference ?? alignTo ?? rootEl ?? undefined"
       :content="popoverContent"
       @update:open="onOpenChange"
     >
@@ -526,9 +627,12 @@ onBeforeUnmount(() => {
           keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
           Issue and Time columns whole and leaves the Task column and the row tiles (the running
           row's stop) in view. Otherwise it opens from the trigger. On a phone it opens 8px under
-          the top bar across the 16px gutters, a column whose results list alone scrolls.
+          the top bar across the 16px gutters, ending 8px above its trigger's row (or, when that
+          leaves it too short, covering that row whole), a column whose results list alone scrolls,
+          showing only whole results.
         -->
         <div
+          ref="pickerEl"
           role="group"
           :aria-labelledby="headingId"
           class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-4 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
@@ -539,7 +643,7 @@ onBeforeUnmount(() => {
             The action as the heading (in English its label; Polish names the issue there, as the
             row's short "Połącz" does not), then the Task being linked (when the caller
             knows it) on its own line, then where the link goes: the day whose entries move and
-            the Tracker. Under the top bar on a phone the dialogs' quiet close X ends the header,
+            the Tracker. On a phone the dialogs' quiet close X ends the header,
             centred on the heading's line, its 44px target 12px clear of the text (18px from the
             32px button).
           -->
@@ -569,7 +673,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <UButton
-              v-if="topBar"
+              v-if="phonePlacement"
               :icon="appConfig.ui.icons.close"
               color="neutral"
               variant="ghost"
@@ -665,6 +769,9 @@ onBeforeUnmount(() => {
             v-if="hasSearched && results.length > 0"
             ref="resultsList"
             class="m-0 -mt-1 grid max-h-60 list-none gap-0.5 overflow-auto p-0 max-sm:min-h-0 max-sm:max-h-none"
+            :style="
+              resultsSnapHeight === null ? undefined : { maxHeight: `${resultsSnapHeight}px` }
+            "
             :aria-label="t('remoteIssuePicker.resultsLabel')"
             data-testid="remote-issue-picker-results"
           >

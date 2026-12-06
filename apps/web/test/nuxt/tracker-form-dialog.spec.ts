@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import TrackerFormDialog from '../../app/components/TrackerFormDialog.vue';
-import { TOUCH_PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
+import { COARSE_POINTER_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TrackerDto } from '../../shared/types/tracker';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
@@ -319,12 +319,12 @@ describe('TrackerFormDialog first focus', () => {
   type AutoFocusContent = { onOpenAutoFocus: (event: Event) => void };
 
   /** Opens the dialog as the modal's focus scope does: the auto-focus event on the dialog. */
-  async function openAndAutoFocus(tracker: TrackerDto | null, touchPhone: boolean) {
+  async function openAndAutoFocus(tracker: TrackerDto | null, coarse: boolean) {
     const matchMedia = window.matchMedia.bind(window);
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
       const list = matchMedia(query);
       Object.defineProperty(list, 'matches', {
-        value: touchPhone && query === TOUCH_PHONE_MEDIA_QUERY,
+        value: coarse && query === COARSE_POINTER_MEDIA_QUERY,
       });
       return list;
     });
@@ -350,20 +350,20 @@ describe('TrackerFormDialog first focus', () => {
     document.body.innerHTML = '';
   });
 
-  it('opens Edit tracker on a touch phone with the focus on the dialog, no field focused', async () => {
+  it('opens Edit tracker under touch with the focus on the dialog, no field focused', async () => {
     const { dialog, event } = await openAndAutoFocus(existingTracker, true);
 
     expect(event.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(dialog);
   });
 
-  it('opens New tracker on a touch phone on its name', async () => {
+  it('opens New tracker under touch on its name', async () => {
     await openAndAutoFocus(null, true);
 
     expect(document.activeElement?.id).toBe('tracker-name');
   });
 
-  it('opens Edit tracker on its name away from a touch phone', async () => {
+  it('opens Edit tracker on its name under a fine pointer', async () => {
     await openAndAutoFocus(existingTracker, false);
 
     expect(document.activeElement?.id).toBe('tracker-name');

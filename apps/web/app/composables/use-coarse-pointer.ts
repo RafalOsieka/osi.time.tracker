@@ -4,5 +4,5 @@
  * only differ use the `pointer-coarse:` variant instead.
  */
 export function useCoarsePointer(): Readonly<Ref<boolean>> {
-  return useMediaQuery('(pointer: coarse)');
+  return useMediaQuery(COARSE_POINTER_MEDIA_QUERY);
 }

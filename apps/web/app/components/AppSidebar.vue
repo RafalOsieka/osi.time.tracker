@@ -19,8 +19,15 @@ const isCollapsed = computed(() => collapsed || iconOnly);
 const onRemoteSync = computed(() => route.path.startsWith('/sync/'));
 const PARENT_ACTIVE_CLASS = 'text-primary before:bg-selected';
 
-/** A small, even gap between items, so a selected tile never touches its neighbour. */
-const NAV_UI = { list: 'flex flex-col gap-1', childList: 'flex flex-col gap-1' };
+/**
+ * A small, even gap between items, so a selected tile never touches its neighbour. Under a coarse
+ * pointer an open branch starts 8px under its parent, so its first child's 44px target does not
+ * run into the parent's.
+ */
+const NAV_UI = {
+  list: 'flex flex-col gap-1',
+  childList: 'flex flex-col gap-1 pointer-coarse:mt-2',
+};
 
 const navItems = computed<NavigationMenuItem[]>(() => [
   {

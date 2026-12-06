@@ -58,11 +58,12 @@ const durationLabel = computed(() =>
 const TIME_SIZER = '00:00';
 
 /**
- * The times read as plain tabular text in a quiet row field (`row-field`), filling the fixed slot so
- * every row's range has one width. A stopped entry's range field is the frame; a running entry's
- * frame holds its start field and "now".
+ * The times read as plain tabular text in a quiet row field (`row-field`), as wide as its text, which
+ * is the same in every row (tabular figures, "now" in an end time's width), so every row's range has
+ * one width. The digits sit 12px from both ends (11px plus a segment's 1px pad). A stopped entry's
+ * range field is the frame; a running entry's frame holds its start field and "now".
  */
-const TIME_FRAME = 'row-field flex h-8 w-full items-center px-2';
+const TIME_FRAME = 'row-field flex h-8 w-full items-center ps-2.75 pe-2.75';
 // `md:text-sm` outranks the field size's own `md:text-xs`.
 const TIME_TEXT = 'text-sm md:text-sm text-default tabular-nums';
 /** Tight segments like a plain "08:00 – 08:30" label; each keeps a small hover/focus pad. */
@@ -175,21 +176,22 @@ async function onDelete() {
 
 <template>
   <!--
-    On a phone the entry keeps one line on tracks of its own: one step in (the chevron lane), the
-    times and the title pencil, the duration ending on the groups' duration lane, then Delete in
-    the action lane.
+    On a phone the entry keeps one line on tracks of its own: a lead lane as wide as the group's
+    chevron and count lanes less the field's 12px text inset, so the times' text starts on the
+    Task text's edge; the times and the title pencil; the duration ending on the groups' duration
+    lane; then Delete in the action lane.
   -->
   <ColumnRow
     kind="sub"
-    class="py-1 [--narrow-cols:1.5rem_minmax(0,1fr)_auto_max(2rem,var(--touch-target-min))]"
+    class="py-1 [--narrow-cols:2.5rem_minmax(0,1fr)_auto_max(2rem,var(--touch-target-min))]"
     :data-testid="`timer-entry-${entry.id}`"
   >
     <!--
-      The row leads with its times in a fixed-width slot whose frame starts 8px in from the Task
-      title's text, so the entries read as nested under their group: a stopped entry's range field,
-      or a running entry's start field with a separator and "now" in a box sized by an invisible
-      `00:00`, so starts, dashes and ends line up. The title editor's pencil follows the times, and
-      while the title is edited, its editor follows the pencil.
+      The row leads with its times, the frame starting on the Task title's text edge, so the
+      entries read as nested under their group: a stopped entry's range field, or a running entry's
+      start field with a separator and "now" centred in a box sized by an invisible `00:00`, so
+      starts, dashes and ends line up. The title editor's pencil follows the times, and while the
+      title is edited, its editor follows the pencil.
     -->
     <ColumnCell
       :columns="columns"
@@ -198,8 +200,7 @@ async function onDelete() {
       :narrow="{ col: [2, 3], row: 1 }"
       class="flex min-w-0 items-center gap-2"
     >
-      <!-- Under a coarse pointer the taller frame starts on the Task names' edge instead. -->
-      <div data-entry-times-slot class="ms-2 flex w-32 shrink-0 pointer-coarse:ms-0">
+      <div data-entry-times-slot class="flex w-fit shrink-0">
         <TimeField
           v-if="entry.stoppedAt"
           v-model="timesModel"
@@ -228,8 +229,9 @@ async function onDelete() {
           <span class="px-1.5 text-muted" aria-hidden="true">
             {{ t('timerView.entryRow.separator') }}
           </span>
-          <!-- `px-0.5` matches the end field's two 1px-padded segments. -->
-          <span class="relative inline-block px-0.5">
+          <!-- No padding: the end field's 1px segment pads go under its ":" (pulled 2px into
+               them), so its width is the digits' and the ":"'s alone, as the sizer's. -->
+          <span class="relative inline-block">
             <span class="invisible" aria-hidden="true">{{ TIME_SIZER }}</span>
             <span class="absolute inset-0 text-center text-primary">
               {{ t('timerView.entryRow.nowLabel') }}

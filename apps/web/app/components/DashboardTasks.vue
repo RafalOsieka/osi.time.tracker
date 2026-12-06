@@ -48,22 +48,25 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
     >
       {{ t('dashboard.tasks.empty') }}
     </p>
-    <!-- A plain table like the groups table: the Task's name is its row's header. -->
-    <div v-else class="panel px-4 pb-1.5">
+    <!-- A plain table like the groups table: the Task's name is its row's header, and its rules
+         run edge to edge, as every table card's do; the cells hold the 16px inset. -->
+    <div v-else class="panel pb-1.5">
       <table class="w-full table-fixed" data-testid="dashboard-tasks-table">
         <caption class="sr-only">
           {{ t('dashboard.tasks.caption') }}
         </caption>
         <thead class="text-xs text-muted">
           <tr class="*:py-2 *:font-medium">
-            <th scope="col" class="pe-2 text-start">{{ t('dashboard.tasks.columnTask') }}</th>
+            <th scope="col" class="ps-4 pe-2 text-start">
+              {{ t('dashboard.tasks.columnTask') }}
+            </th>
             <th scope="col" class="w-16 px-2 text-start">{{ t('dashboard.tasks.columnIssue') }}</th>
-            <th scope="col" class="w-16 ps-2 text-end">{{ t('dashboard.columnTime') }}</th>
+            <th scope="col" class="w-20 ps-2 pe-4 text-end">{{ t('dashboard.columnTime') }}</th>
           </tr>
         </thead>
         <tbody class="text-sm">
           <tr v-for="task in tasks" :key="task.id" class="border-t border-default *:py-2.5">
-            <th scope="row" class="pe-2 text-start font-normal wrap-anywhere">
+            <th scope="row" class="ps-4 pe-2 text-start font-normal wrap-anywhere">
               <!-- On a phone a wrapped name leaves no word alone on its last line. -->
               <span class="block font-medium text-highlighted max-sm:text-pretty">
                 {{ task.name }}
@@ -100,8 +103,13 @@ function issueName({ id, title }: NonNullable<DashboardTaskDto['remoteIssue']>):
                   </span>
                 </UTooltip>
               </template>
+              <!-- An empty cell is a muted dash, as in every table. -->
+              <span v-else class="text-muted" data-testid="dashboard-task-no-issue">
+                <span aria-hidden="true">{{ t('dashboard.tasks.noIssueMark') }}</span>
+                <span class="sr-only">{{ t('dashboard.tasks.noIssue') }}</span>
+              </span>
             </td>
-            <td class="ps-2 text-end font-medium tabular-nums text-highlighted">
+            <td class="ps-2 pe-4 text-end tabular-nums text-highlighted">
               {{ formatReportDuration(task.totalSeconds) }}
             </td>
           </tr>

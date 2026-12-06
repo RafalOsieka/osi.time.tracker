@@ -164,11 +164,11 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
       // Below `lg` sized to its caption and figures and set against the actions, so the figure
       // stands about 24px from Edit and the Tracker column takes the rest. On a phone sized to
       // its caption on two lines ("Last 30" over "days"), so the name cell's lines run to 8px
-      // before the figures.
+      // before the figures, and on the name's first line, as on the Timer.
       meta: {
         class: {
           th: 'w-36 max-lg:w-26 max-lg:pe-0 text-end max-sm:w-14 max-sm:ps-2',
-          td: 'text-end tabular-nums max-lg:pe-0 max-sm:ps-2',
+          td: 'text-end tabular-nums max-lg:pe-0 max-sm:ps-2 max-sm:align-top',
         },
       },
     },
@@ -184,8 +184,10 @@ const columns = computed<TableColumn<ProjectDto>[]>(() => {
           th: 'w-28 pointer-coarse:w-32 text-end max-sm:pointer-coarse:w-30',
           // The end inset leaves the last icon's glyph 16px from the card's edge, as Name's text
           // starts 16px from the other one (the icon button pads its glyph by 8px). On a phone the
-          // start inset is 8px and the last target ends on the card's 16px inset.
-          td: 'whitespace-nowrap py-1.5 pe-2 text-end max-sm:ps-2 max-sm:pe-4',
+          // start inset is 8px and the last target ends on the card's 16px inset, and the targets
+          // centre on the name's first line (its 12px padding plus half a line): 6px down from
+          // the row's top for 32px icons, none for 44px targets.
+          td: 'whitespace-nowrap py-1.5 pe-2 text-end max-sm:ps-2 max-sm:pe-4 max-sm:align-top max-sm:pointer-coarse:pt-0',
         },
       },
       cell: ({ row }) =>

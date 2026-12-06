@@ -124,7 +124,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
 
   /**
    * The "Import history" pill on a phone, where it starts the Name cell's last line: the row
-   * actions' extra action, the same look, name and pressed fill.
+   * actions' extra action, the same look, name, touch padding and pressed fill.
    */
   function importPill(tracker: TrackerDto) {
     const hasSecret = hasSecretFor(tracker);
@@ -145,6 +145,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
           size: 'sm',
           class: [
             'text-default',
+            TOUCH_PILL_CLASS,
             pressed?.id === tracker.id &&
               pressed.action === 'extra' &&
               'bg-accented text-highlighted',
@@ -162,8 +163,9 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
       accessorKey: 'name',
       header: t('trackers.columnName'),
       // Led by the type mark, as on Projects. Below `lg`, where the Tracker URL column is left
-      // out, the address is a muted second line under the name: a link to the Tracker with the
-      // external arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
+      // out, the address is a second line under the name in the smaller caption size: a link to
+      // the Tracker in the link style it has on the desktop (muted on a phone), with the external
+      // arrow trailing it; a long address truncates inside the cell (`min-w-0`: a grid
       // item otherwise grows to its whole text). Under a coarse pointer its target runs from the
       // name's baseline to the row's bottom edge across the cell (positioned), never over the name.
       // On a phone the cell holds the whole row, the other columns folded away, its text at the
@@ -190,7 +192,7 @@ const columns = computed<TableColumn<TrackerDto>[]>(() => {
                 target: '_blank',
                 external: true,
                 class:
-                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 max-sm:order-2 max-sm:mt-1 max-sm:pointer-coarse:relative max-sm:pointer-coarse:min-h-11 max-sm:pointer-coarse:after:top-1/2 max-sm:pointer-coarse:after:bottom-auto max-sm:pointer-coarse:after:h-11 max-sm:pointer-coarse:after:-translate-y-1/2 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary lg:hidden',
+                  'inline-flex max-w-full min-w-0 items-center gap-0.5 justify-self-start rounded-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-9 pointer-coarse:after:bottom-0 max-lg:pointer-coarse:mt-1 max-sm:order-2 max-sm:mt-1 max-sm:pointer-coarse:relative max-sm:pointer-coarse:min-h-11 max-sm:pointer-coarse:after:top-1/2 max-sm:pointer-coarse:after:bottom-auto max-sm:pointer-coarse:after:h-11 max-sm:pointer-coarse:after:-translate-y-1/2 text-caption text-muted hover:text-highlighted hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-primary sm:text-primary sm:hover:text-primary lg:hidden',
                 'data-testid': `tracker-address-${row.original.id}`,
               },
               () => [

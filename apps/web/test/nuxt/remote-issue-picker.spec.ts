@@ -186,6 +186,10 @@ describe('RemoteIssuePicker', () => {
     expect(menu.exists()).toBe(true);
     expect(menu.classes()).toContain('absolute');
     expect(menu.classes()).toContain('top-full');
+    // Out of the layout at rest, so under a page's last row it does not lengthen the page.
+    expect(menu.classes()).toEqual(
+      expect.arrayContaining(['hidden', 'group-hover/ri:block', 'group-focus-within/ri:block']),
+    );
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
     expect(trigger.exists()).toBe(true);
     expect(trigger.text()).toContain('common.edit');
@@ -351,7 +355,8 @@ describe('RemoteIssuePicker', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens under the top bar across the gutters on a phone and closes from its X', async () => {
+  /** A phone under a 64px top bar; `restore` removes the bar and the mocks. */
+  function onPhone() {
     const matchMedia = window.matchMedia.bind(window);
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
       const list = matchMedia(query);
@@ -362,8 +367,23 @@ describe('RemoteIssuePicker', () => {
     topBar.dataset.testid = 'app-topbar';
     vi.spyOn(topBar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 64));
     document.body.append(topBar);
+    return {
+      topBar,
+      restore: () => {
+        topBar.remove();
+        vi.restoreAllMocks();
+      },
+    };
+  }
+
+  it('opens under the top bar across the gutters on a phone and closes from its X', async () => {
+    const { topBar, restore } = onPhone();
     try {
       const wrapper = await mount();
+      // With no row around it, its own top (588) stands for the row's.
+      vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(150, 588, 60, 24),
+      );
       await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
       await flushPromises();
 
@@ -376,10 +396,11 @@ describe('RemoteIssuePicker', () => {
         alignOffset: 16,
         collisionPadding: 16,
       });
-      // Its height ends 16px above the visible area's bottom: the bar's 64px, the 8px gap, 16px.
+      // Its height ends 16px above the visible area's bottom (the bar's 64px, the 8px gap, 16px)
+      // and 8px above its row (from 72 to 580).
       const surface = wrapper.find('[data-testid="remote-issue-picker-popover"]');
       expect(surface.attributes('style')).toContain(
-        'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px)',
+        'max-height: min(calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px), 508px)',
       );
 
       // The header's close X closes it.
@@ -387,8 +408,47 @@ describe('RemoteIssuePicker', () => {
       await flushPromises();
       expect(wrapper.find('[data-testid="remote-issue-picker-query"]').exists()).toBe(false);
     } finally {
-      topBar.remove();
-      vi.restoreAllMocks();
+      restore();
+    }
+  });
+
+  it('covers its trigger row whole on a phone when above it is too short', async () => {
+    const { topBar, restore } = onPhone();
+    // Its trigger row spans 196 to 280, which leaves 108px under the bar; the next row follows.
+    const rows = [196, 280].map((top) => {
+      const row = document.createElement('div');
+      row.setAttribute('role', 'row');
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 390, 84));
+      document.body.append(row);
+      return row;
+    });
+    try {
+      const wrapper = await mount();
+      rows[0]?.append(wrapper.element);
+      // Its content ends at 252, inside the trigger row.
+      const measure = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.dataset.testid === 'remote-issue-picker-popover'
+          ? new DOMRect(16, 72, 358, 180)
+          : measure.call(this);
+      });
+      await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
+      await flushPromises();
+
+      const popover = wrapper.findComponent(PopoverStub);
+      expect(popover.props('reference')).toBe(topBar);
+      expect(popover.props('content')).toMatchObject({ sideOffset: 8, alignOffset: 16 });
+      // No edge from the row: it grows on to the row's bottom divider (from 72 to 280).
+      const style = wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style');
+      expect(style).toContain(
+        'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px)',
+      );
+      expect(style).toContain('min-height: 208px');
+    } finally {
+      for (const row of rows) row.remove();
+      restore();
     }
   });
 
@@ -404,6 +464,17 @@ describe('RemoteIssuePicker', () => {
       wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
     ).toBeUndefined();
     expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(false);
+  });
+
+  it('shows the open quiet trigger pressed, not hovered', async () => {
+    const wrapper = await mount();
+    const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
+    await trigger.trigger('click');
+    await flushPromises();
+
+    expect(trigger.classes()).toContain('text-highlighted');
+    expect(trigger.classes()).toContain('pointer-fine:aria-expanded:bg-touch-pressed');
+    expect(trigger.classes().filter((name) => name.endsWith('underline'))).toEqual([]);
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {

@@ -49,9 +49,10 @@ const InputStub = {
 const SelectStub = { props: ['modelValue', 'items'], template: '<div />' };
 const SelectMenuStub = {
   inheritAttrs: false,
-  props: ['modelValue', 'items'],
+  props: ['modelValue', 'items', 'searchInput'],
   emits: ['update:modelValue'],
   template: `<button type="button" data-testid="profile-timezone-trigger"
+    :data-search-autofocus="String(searchInput?.autofocus ?? true)"
     :data-warsaw="items.find((item) => item.value === 'Europe/Warsaw')?.label"
     @click="$emit('update:modelValue', 'Europe/Warsaw')">{{ modelValue }}|{{ items[0].label }}</button>`,
 };
@@ -155,6 +156,25 @@ describe('profile page', () => {
       expect.objectContaining({ title: 'profile.saveError', color: 'error' }),
     );
     expect(input.element.value).toBe('Jan');
+  });
+
+  it('opens the timezone picker without focusing its search under touch only', async () => {
+    const trigger = (wrapper: Awaited<ReturnType<typeof mountProfile>>) =>
+      wrapper.get('[data-testid="profile-timezone-trigger"]');
+    expect(trigger(await mountProfile()).attributes('data-search-autofocus')).toBe('true');
+
+    // The on-screen keyboard would cover the list; it comes up once the search is tapped.
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    try {
+      expect(trigger(await mountProfile()).attributes('data-search-autofocus')).toBe('false');
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('persists a timezone change immediately', async () => {
