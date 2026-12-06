@@ -72,3 +72,22 @@ export function endOnRowDivider(box: Band, side: TapPopoverFit['side'], rows: re
   if (cut && side === 'top') band.top = cut.top;
   return band;
 }
+
+/** A horizontal extent on screen in CSS pixels: a table cell's. */
+export interface Span {
+  left: number;
+  right: number;
+}
+
+/**
+ * A tap popover's right edge over a table, moved on to the edge of the cell it would cut in the rows
+ * it covers: at most one column of growth, and none when that edge already lies between cells or
+ * the cell's edge lies past `limit` (the table's frame or the page gutter). `cells` are the covered
+ * rows' cell boxes.
+ */
+export function endOnColumnEdge(right: number, cells: readonly Span[], limit: number): number {
+  const cut = cells.filter((cell) => cell.left < right && right < cell.right);
+  if (cut.length === 0) return right;
+  const edge = Math.max(...cut.map((cell) => cell.right));
+  return edge <= limit ? edge : right;
+}

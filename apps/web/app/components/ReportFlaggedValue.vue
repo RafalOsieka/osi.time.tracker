@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { endOnRowDivider } from '~/utils/tap-popover-fit';
+import { endOnColumnEdge, endOnRowDivider } from '~/utils/tap-popover-fit';
 
 /**
  * A Monthly timesheet value that explains itself, underlined in its flag's look: a table value, or
@@ -58,8 +58,10 @@ const popoverContent = computed(() => ({
   ...(phone.value && { collisionPadding: TAP_POPOVER_PHONE_COLLISION_PADDING }),
 }));
 
-/** The open popover's height once fitted over the table (`fitPopover`). */
-const boxStyle = shallowRef<{ minHeight?: string }>({});
+/** The open popover's height and width once fitted over the table (`fitPopover`). */
+/** The size a fitted popover's box grows to. */
+type BoxStyle = { minHeight?: string; minWidth?: string };
+const boxStyle = shallowRef<BoxStyle>({});
 const valueEl = useTemplateRef<HTMLElement>('value');
 const box = useTemplateRef<HTMLElement>('box');
 
@@ -69,8 +71,9 @@ watch(open, (isOpen) => {
 });
 
 /**
- * Fits the open popover over the table once it is placed: its natural height, its far edge moved
- * on to the divider that closes the body row it would cut (`endOnRowDivider`), its content centred
+ * Fits the open popover over the table once it is placed: its natural size, its far edge moved on
+ * to the divider that closes the body row it would cut (`endOnRowDivider`) and its right edge on to
+ * the edge of the cell it would cut in the rows it covers (`endOnColumnEdge`), its content centred
  * in the grown box. A legend sample's popover keeps its own size.
  */
 async function fitPopover() {
@@ -88,8 +91,27 @@ async function fitPopover() {
   const placed = wrapper.getBoundingClientRect();
   const rows = Array.from(body.rows, (row) => row.getBoundingClientRect());
   const fitted = endOnRowDivider(placed, side, rows);
+  const style: BoxStyle = {};
   const growth = fitted.bottom - fitted.top - placed.height;
-  if (growth > 0) boxStyle.value = { minHeight: `${Math.ceil(box.value.offsetHeight + growth)}px` };
+  if (growth > 0) style.minHeight = `${Math.ceil(box.value.offsetHeight + growth)}px`;
+  // The right edge the same way, over the cells of the rows the fitted box covers, inside the
+  // table's frame and the page gutter.
+  const cells = Array.from(body.rows)
+    .filter((row) => {
+      const r = row.getBoundingClientRect();
+      return r.bottom > fitted.top && r.top < fitted.bottom;
+    })
+    .flatMap((row) => Array.from(row.cells, (cell) => cell.getBoundingClientRect()));
+  const frame = body.closest('table')?.parentElement?.getBoundingClientRect();
+  const limit = Math.min(
+    frame?.right ?? Infinity,
+    window.innerWidth - TAP_POPOVER_PHONE_COLLISION_PADDING.right,
+  );
+  const right = endOnColumnEdge(placed.right, cells, limit);
+  if (right > placed.right) {
+    style.minWidth = `${Math.ceil(box.value.offsetWidth + right - placed.right)}px`;
+  }
+  boxStyle.value = style;
 }
 
 const valueClass = computed(() => [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endOnRowDivider, fitTapPopover } from '../../app/utils/tap-popover-fit';
+import { endOnColumnEdge, endOnRowDivider, fitTapPopover } from '../../app/utils/tap-popover-fit';
 
 // A 76px popover opening 8px under a mark that spans 480–504, or 8px above it.
 const below = { top: 512, bottom: 588 };
@@ -71,5 +71,27 @@ describe('endOnRowDivider', () => {
       top: 472,
       bottom: 570,
     });
+  });
+});
+
+describe('endOnColumnEdge', () => {
+  // The tablet timesheet's Acme columns: Exported, Direct, Total, then Globex Exported.
+  const cells = [
+    { left: 280, right: 365 },
+    { left: 365, right: 450 },
+    { left: 450, right: 536 },
+    { left: 536, right: 622 },
+  ];
+
+  it("moves a right edge that cuts a cell on to that cell's edge", () => {
+    expect(endOnColumnEdge(511, cells, 794)).toBe(536);
+  });
+
+  it('keeps an edge that lies between cells', () => {
+    expect(endOnColumnEdge(450, cells, 794)).toBe(450);
+  });
+
+  it('keeps the edge when the cell runs past the limit', () => {
+    expect(endOnColumnEdge(511, cells, 520)).toBe(511);
   });
 });
