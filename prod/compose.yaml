@@ -25,7 +25,7 @@ services:
 
   # Runs to completion before `app` starts; a failed migration keeps the app down.
   migrate:
-    image: ghcr.io/rafalosieka/osi-time-tracker-migrator@sha256:98589ef9217507b441eb541dd9011149968abd3d01608dc2f7e5ffae691617e4
+    image: ghcr.io/rafalosieka/osi-time-tracker-migrator@sha256:29c18eb3f282cb86f7cbef9f6fbd7399e9535dff499500381f8be3703ba8794e
     restart: 'no'
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/osi_time_tracker
@@ -39,7 +39,7 @@ services:
         condition: service_healthy
 
   app:
-    image: ghcr.io/rafalosieka/osi-time-tracker@sha256:af30b4153d16f39a2f3f8bed442c90afd37af764fcc2b1b35e6a936228f74a6e
+    image: ghcr.io/rafalosieka/osi-time-tracker@sha256:6b0f6b33b69fa451bbae3e7b03297b338660193b42ede5d66407926ac74b2d78
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/osi_time_tracker
