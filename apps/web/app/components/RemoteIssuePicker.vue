@@ -7,6 +7,8 @@ import {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
+import { PHONE_PICKER_GAP_PX, placePhonePicker } from '~/utils/phone-picker-placement';
+import type { Band } from '~/utils/tap-popover-fit';
 
 defineOptions({ inheritAttrs: false });
 
@@ -283,33 +285,74 @@ function measureSideOffset() {
 
 const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 const appConfig = useAppConfig();
-/** The gap between the top bar and the picker on a phone, the start editor's. */
-const TOP_BAR_GAP_PX = 8;
 /** The page's side gutter on a phone, which the picker runs along. */
 const PHONE_GUTTER_PX = 16;
-/**
- * On a phone, the top bar the picker opens under, whatever row opened it, so its focused query
- * sits near the top and the on-screen keyboard leaves its results in view; null elsewhere.
- */
-const topBar = shallowRef<HTMLElement | null>(null);
-/** The picker's top edge on a phone, from which its height fits above the keyboard. */
-const phoneTop = shallowRef(0);
+/** The quiet trigger's pressed fill on a phone: its height, and its text line's top in the button. */
+const QUIET_FILL_HEIGHT_PX = 32;
+const QUIET_TEXT_TOP_PX = 4;
 
-function placeUnderTopBar(): boolean {
+/**
+ * Where the picker opens on a phone (`placePhonePicker`), whatever row opened it: under the top
+ * bar, so its focused query sits near the top and the on-screen keyboard leaves its results in
+ * view, ending 8px above its trigger; or 8px below the trigger when that leaves it too short.
+ * `reference` and the offsets place it across the gutters; null away from a phone.
+ */
+const phonePlacement = shallowRef<{
+  reference: HTMLElement;
+  sideOffset: number;
+  alignOffset: number;
+  top: number;
+  bottom: number | null;
+} | null>(null);
+
+/**
+ * The tapped trigger's pressed band on screen: the quiet trigger's pressed fill, a 32px pill centred
+ * on its text line (`max-sm:pointer-coarse:aria-expanded:before:*` below), or the pill's own box;
+ * from the Edit menu, the linked issue.
+ */
+function triggerBand(root: HTMLElement): Band {
+  const button = currentRef ? null : root.querySelector('button');
+  const box = (button ?? root).getBoundingClientRect();
+  if (!button || pill) return { top: box.top, bottom: box.bottom };
+  const lineHeight = Number.parseFloat(getComputedStyle(button).lineHeight) || 0;
+  const top = box.top + QUIET_TEXT_TOP_PX + lineHeight / 2 - QUIET_FILL_HEIGHT_PX / 2;
+  return { top, bottom: top + QUIET_FILL_HEIGHT_PX };
+}
+
+function placeOnPhone(): boolean {
+  phonePlacement.value = null;
   const bar = phone.value ? document.querySelector('[data-testid="app-topbar"]') : null;
-  topBar.value = bar instanceof HTMLElement ? bar : null;
-  if (!topBar.value) return false;
-  phoneTop.value = topBar.value.getBoundingClientRect().bottom + TOP_BAR_GAP_PX;
+  const root = rootEl.value;
+  if (!(bar instanceof HTMLElement) || !root) return false;
+  const trigger = triggerBand(root);
+  const placed = placePhonePicker(bar.getBoundingClientRect().bottom, trigger);
+  phonePlacement.value =
+    placed.anchor === 'top-bar'
+      ? {
+          reference: bar,
+          sideOffset: PHONE_PICKER_GAP_PX,
+          alignOffset: PHONE_GUTTER_PX,
+          top: placed.top,
+          bottom: placed.bottom,
+        }
+      : {
+          // Opened from the trigger's start, its gutter padding shifts it onto both gutters.
+          reference: root,
+          sideOffset: placed.top - root.getBoundingClientRect().bottom,
+          alignOffset: 0,
+          top: placed.top,
+          bottom: null,
+        };
   return true;
 }
 
 const popoverContent = computed(() =>
-  topBar.value
+  phonePlacement.value
     ? {
         side: 'bottom' as const,
         align: 'start' as const,
-        sideOffset: TOP_BAR_GAP_PX,
-        alignOffset: PHONE_GUTTER_PX,
+        sideOffset: phonePlacement.value.sideOffset,
+        alignOffset: phonePlacement.value.alignOffset,
         collisionPadding: PHONE_GUTTER_PX,
         onOpenAutoFocus: focusQueryInput,
       }
@@ -325,18 +368,21 @@ const popoverContent = computed(() =>
 
 /**
  * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
- * keyboard, `useVisibleViewport`), and only its results scroll.
+ * keyboard, `useVisibleViewport`), under the top bar also 8px above its trigger, and only its
+ * results scroll.
  */
-const phoneHeightStyle = computed(() =>
-  topBar.value
-    ? {
-        maxHeight: `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${phoneTop.value + PHONE_GUTTER_PX}px)`,
-      }
-    : undefined,
-);
+const phoneHeightStyle = computed(() => {
+  const placed = phonePlacement.value;
+  if (!placed) return undefined;
+  const visible = `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${placed.top + PHONE_GUTTER_PX}px)`;
+  return {
+    maxHeight:
+      placed.bottom === null ? visible : `min(${visible}, ${placed.bottom - placed.top}px)`,
+  };
+});
 
 async function onTriggerClick() {
-  if (!placeUnderTopBar()) {
+  if (!placeOnPhone()) {
     side.value = sideForOpen();
     if (side.value === 'bottom') makeRoomBelow();
     measureSideOffset();
@@ -532,7 +578,7 @@ onBeforeUnmount(() => {
     <UPopover
       :open="open"
       :modal="false"
-      :reference="topBar ?? alignTo ?? rootEl ?? undefined"
+      :reference="phonePlacement?.reference ?? alignTo ?? rootEl ?? undefined"
       :content="popoverContent"
       @update:open="onOpenChange"
     >
@@ -543,7 +589,8 @@ onBeforeUnmount(() => {
           keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
           Issue and Time columns whole and leaves the Task column and the row tiles (the running
           row's stop) in view. Otherwise it opens from the trigger. On a phone it opens 8px under
-          the top bar across the 16px gutters, a column whose results list alone scrolls.
+          the top bar across the 16px gutters, ending 8px above its trigger (or 8px below the
+          trigger when that leaves it too short), a column whose results list alone scrolls.
         -->
         <div
           role="group"
@@ -556,7 +603,7 @@ onBeforeUnmount(() => {
             The action as the heading (in English its label; Polish names the issue there, as the
             row's short "Połącz" does not), then the Task being linked (when the caller
             knows it) on its own line, then where the link goes: the day whose entries move and
-            the Tracker. Under the top bar on a phone the dialogs' quiet close X ends the header,
+            the Tracker. On a phone the dialogs' quiet close X ends the header,
             centred on the heading's line, its 44px target 12px clear of the text (18px from the
             32px button).
           -->
@@ -586,7 +633,7 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <UButton
-              v-if="topBar"
+              v-if="phonePlacement"
               :icon="appConfig.ui.icons.close"
               color="neutral"
               variant="ghost"

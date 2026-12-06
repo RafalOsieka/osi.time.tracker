@@ -2,6 +2,7 @@
 import type { ComponentPublicInstance } from 'vue';
 import type { CellSteps } from '~/composables/use-chart-cells';
 import { formatReportDuration } from '~/utils/format-report-duration';
+import { fitAcrossRows, type Band } from '~/utils/tap-popover-fit';
 
 /**
  * A Dashboard heatmap: a card with a heading, a hint and a legend of five fixed levels, over a
@@ -9,7 +10,7 @@ import { formatReportDuration } from '~/utils/format-report-duration';
  * `steps`, Home and End to the first and the last cell, and Enter, Space or a click activate a
  * cell when `activatable`.
  * Hovering or focusing a cell shows its label and time. Under a coarse pointer, which cannot
- * hover, a tap selects the cell and opens a popover below it with its label and time; on an
+ * hover, a tap selects the cell and opens a popover next to it with its label and time; on an
  * activatable grid the tap does not activate the cell, and the popover adds the `activateLabel`
  * action that does what a click does.
  */
@@ -307,7 +308,7 @@ const CARD_INSET_PX = 16;
 const SELECTED_OUTLINE_PX = 3;
 /** How far the popover keeps off the legend's swatches. */
 const LEGEND_CLEARANCE_PX = 4;
-type TapSide = 'bottom' | 'left' | 'right';
+type TapSide = 'bottom' | 'top' | 'left' | 'right';
 /**
  * Under a coarse pointer, at every size, the popover keeps its compact width and its side inside
  * the grid in view (the scroll area crossed with the rows): clear of the weekday axis and the card's
@@ -317,7 +318,9 @@ type TapSide = 'bottom' | 'left' | 'right';
  * day its near edge sits in the gap past the neighbouring week and it widens until its far edge is
  * in a gap too; when it is taller than the rows it spans both outer gaps, from under the month
  * labels to the legend's clearance, so its top and bottom edges are on gaps as well; below or above a Daily rhythm hour it starts in the gap past the next row, its height snapped
- * to whole rows and its width to whole columns around the tapped one. On a phone the tapped cell's
+ * to whole rows and its width to whole columns around the tapped one. On a phone, whose Daily
+ * rhythm rows are too few for that, it starts in the gap next to the tapped row instead, below it
+ * when it fits before the legend and otherwise above it (`fitAcrossRows`). On a phone the tapped cell's
  * outline is drawn inside it (`SELECTED_INSET`). Pitches are measured, not the cells' boxes alone:
  * a Daily rhythm row is taller than its cells (the weekday label sets its height).
  */
@@ -334,6 +337,8 @@ type TouchPlacement = {
   sideOffset: number;
   /** Below or above an hour: the rows its height snaps to (`snapToLanes`). */
   rows: GridLane | null;
+  /** Below or above an hour on a phone: each row's cells, the tapped one and the outer limits. */
+  phoneRows: { cells: Band[]; tapped: number; limits: Band } | null;
   /** Below or above an hour: each column's start edge, the tapped one, and their lane. */
   hours: { starts: number[]; tapped: number; lane: GridLane } | null;
   /** Beside a day: the columns its far edge falls between. */
@@ -346,12 +351,13 @@ function tapPopoverContent(
   side: TapSide,
   placement: TouchPlacement | null,
   alignOffset: number | null,
+  rowsFit: { side: TapSide; sideOffset: number } | null,
 ) {
   if (placement) {
     return {
       ...TAP_POPOVER_CONTENT,
-      side,
-      sideOffset: placement.sideOffset,
+      side: rowsFit?.side ?? side,
+      sideOffset: rowsFit?.sideOffset ?? placement.sideOffset,
       collisionBoundary: placement.boundary,
       collisionPadding: placement.collisionPadding,
       sticky: 'always' as const,
@@ -372,6 +378,7 @@ function tapPopoverContent(
 }
 
 const legendList = useTemplateRef<HTMLElement>('legendList');
+const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 
 /** Measured from the tapped cell, its row, the grid and the legend; none without a layout. */
 function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | null {
@@ -404,11 +411,27 @@ function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | n
   const boundary = [area, grid];
   if (side === 'bottom') {
     const cells = [...row.children].slice(1);
+    const rowElements = [...grid.children];
+    const phoneRows = phone.value
+      ? {
+          // A row's cells share its top and bottom; a row without one keeps the row's own.
+          cells: rowElements.map((element) => {
+            const box = (
+              element.querySelector('[role="gridcell"]') ?? element
+            ).getBoundingClientRect();
+            return { top: box.top, bottom: box.bottom };
+          }),
+          tapped: rowElements.indexOf(row),
+          limits: { top: gridBox.top - rowGap / 2, bottom: gridBox.bottom + below },
+        }
+      : null;
     return {
       boundary,
       collisionPadding,
-      sideOffset: rowPitch + (rowPitch - cellBox.height) / 2,
-      rows: { pitch: rowPitch, gap: rowPitch - cellBox.height },
+      // Past the next row, or on a phone in the gap next to the tapped one.
+      sideOffset: (phoneRows ? 0 : rowPitch) + (rowPitch - cellBox.height) / 2,
+      rows: phoneRows ? null : { pitch: rowPitch, gap: rowPitch - cellBox.height },
+      phoneRows,
       hours: {
         starts: cells.map((element) => element.getBoundingClientRect().left),
         tapped: cells.indexOf(cell),
@@ -426,6 +449,7 @@ function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | n
     collisionPadding: { ...collisionPadding, top: -above },
     sideOffset: columnPitch + columnGap / 2,
     rows: null,
+    phoneRows: null,
     hours: null,
     columns: { pitch: columnPitch, gap: columnGap },
     span: { rows: gridBox.height, outer: above + gridBox.height + below },
@@ -490,15 +514,18 @@ const tapPopover = useTemplateRef<HTMLElement>('tapPopover');
  * width in whole columns, the tapped one about its middle (`tapAlignOffset` moves its start edge
  * into the gap before the first); beside a day its width grown on the far side (away from the
  * tapped cell, `snapToLanes`), its content filling it, and its height the outer span when it is
- * taller than the rows.
+ * taller than the rows. On a phone an hour's popover also takes its side and distance from the
+ * fit (`tapRowsFit`).
  */
 const tapPopoverStyle = shallowRef<Record<string, string> | undefined>(undefined);
 const tapAlignOffset = shallowRef<number | null>(null);
+const tapRowsFit = shallowRef<{ side: TapSide; sideOffset: number } | null>(null);
 watch(
   selected,
   async (tapped) => {
     tapPopoverStyle.value = undefined;
     tapAlignOffset.value = null;
+    tapRowsFit.value = null;
     const placement = tapped?.placement;
     if (!placement) return;
     await nextTick();
@@ -507,6 +534,14 @@ watch(
     const style: Record<string, string> = {};
     if (placement.rows) {
       style.height = `${snapToLanes(element.offsetHeight, placement.rows)}px`;
+    }
+    const phoneRows = placement.phoneRows;
+    const fit =
+      phoneRows &&
+      fitAcrossRows(phoneRows.cells, phoneRows.tapped, element.offsetHeight, phoneRows.limits);
+    if (fit) {
+      style.height = `${fit.height}px`;
+      tapRowsFit.value = { side: fit.side, sideOffset: fit.sideOffset };
     }
     const hours = placement.hours;
     const tappedStart = hours?.starts[hours.tapped];
@@ -757,12 +792,18 @@ function onKeydown(event: KeyboardEvent): void {
     <!-- One tap popover shape (`TAP_POPOVER_CONTENT`) for both grids: the label and time on one
          line, the activatable grid's action on its own row under them, across the popover's
          inner width, flush with the label and the time. It opens below a Daily rhythm
-         hour and beside a 12-month day, inside the grid (`TouchPlacement`). -->
+         hour (above it on a phone when below would reach the legend) and beside a 12-month day,
+         inside the grid (`TouchPlacement`). -->
     <UPopover
       :open="!!selectedCell"
       :reference="selected?.element"
       :content="
-        tapPopoverContent(selected?.side ?? 'bottom', selected?.placement ?? null, tapAlignOffset)
+        tapPopoverContent(
+          selected?.side ?? 'bottom',
+          selected?.placement ?? null,
+          tapAlignOffset,
+          tapRowsFit,
+        )
       "
       @update:open="onSelectedOpen"
     >

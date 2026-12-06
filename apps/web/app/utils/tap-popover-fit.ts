@@ -91,3 +91,60 @@ export function endOnColumnEdge(right: number, cells: readonly Span[], limit: nu
   const edge = Math.max(...cut.map((cell) => cell.right));
   return edge <= limit ? edge : right;
 }
+
+/** Where a tap popover over a heatmap's rows opens: its side, distance from the cell and height. */
+export interface RowsFit {
+  side: 'bottom' | 'top';
+  sideOffset: number;
+  height: number;
+}
+
+/**
+ * A tap popover beside a heatmap row of cells (a phone's Daily rhythm hour): it starts in the middle
+ * of the gap next to the tapped row and opens away from it, below when it fits before `limits.bottom`
+ * (the legend's clearance), else above when it fits after `limits.top` (under the axis labels); null
+ * when neither fits. Its far edge stays where it falls when that is in a gap between rows or in the
+ * outer gap past the last row, and otherwise grows to the middle of the next gap (the outer one only
+ * half a row gap past the cells, and never past its limit), so no row shows in part. `rows` are each
+ * row's cells, top to bottom.
+ */
+export function fitAcrossRows(
+  rows: readonly Band[],
+  tapped: number,
+  height: number,
+  limits: Band,
+): RowsFit | null {
+  const below = fitAway(rows, tapped, height, limits.bottom);
+  if (below) return { side: 'bottom', ...below };
+  // Above is below in mirrored coordinates: the rows reversed, every position negated.
+  const mirrored = rows.map((row) => ({ top: -row.bottom, bottom: -row.top })).reverse();
+  const above = fitAway(mirrored, rows.length - 1 - tapped, height, -limits.top);
+  return above ? { side: 'top', ...above } : null;
+}
+
+/** `fitAcrossRows` below the tapped row, up to `limit`. */
+function fitAway(rows: readonly Band[], tapped: number, height: number, limit: number) {
+  const row = rows[tapped];
+  const last = rows.at(-1);
+  if (!row || !last) return null;
+  const first = rows[0];
+  const second = rows[1];
+  const rowGap = first && second ? second.top - first.bottom : 0;
+  const start = row.bottom + rowGap / 2;
+  const gaps: Band[] = [
+    ...rows.slice(tapped + 1).map((next, index) => ({
+      top: rows[tapped + index]?.bottom ?? next.top,
+      bottom: next.top,
+    })),
+    { top: last.bottom, bottom: limit },
+  ];
+  let end = start + height;
+  if (!gaps.some((gap) => gap.top <= end && end <= gap.bottom)) {
+    const next = gaps.find((gap) => gap.top > end);
+    if (!next) return null;
+    end = Math.min(next.top + rowGap / 2, next.bottom);
+  }
+  return end <= limit && end >= start + height
+    ? { sideOffset: rowGap / 2, height: end - start }
+    : null;
+}

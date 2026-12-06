@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { endOnColumnEdge, endOnRowDivider, fitTapPopover } from '../../app/utils/tap-popover-fit';
+import {
+  endOnColumnEdge,
+  endOnRowDivider,
+  fitAcrossRows,
+  fitTapPopover,
+} from '../../app/utils/tap-popover-fit';
 
 // A 76px popover opening 8px under a mark that spans 480–504, or 8px above it.
 const below = { top: 512, bottom: 588 };
@@ -93,5 +98,55 @@ describe('endOnColumnEdge', () => {
 
   it('keeps the edge when the cell runs past the limit', () => {
     expect(endOnColumnEdge(511, cells, 520)).toBe(511);
+  });
+});
+
+describe('fitAcrossRows', () => {
+  // A phone's Daily rhythm: seven rows on a 15px pitch, their cells 9.25px tall (gaps of 5.75px),
+  // under the hour labels' half gap (-1.5) and over the legend's clearance (114).
+  const rows = Array.from({ length: 7 }, (_, index) => ({
+    top: index * 15,
+    bottom: index * 15 + 9.25,
+  }));
+  const limits = { top: -1.5, bottom: 114 };
+
+  it('starts in the gap next to the tapped row and grows to the middle of the next gap', () => {
+    expect(fitAcrossRows(rows, 0, 52, limits)).toEqual({
+      side: 'bottom',
+      sideOffset: 2.875,
+      height: 72.125 - 12.125,
+    });
+  });
+
+  it('ends where it falls in the outer gap before the legend', () => {
+    expect(fitAcrossRows(rows, 3, 52, limits)).toEqual({
+      side: 'bottom',
+      sideOffset: 2.875,
+      height: 52,
+    });
+  });
+
+  it('grows past the last row only half a row gap', () => {
+    expect(fitAcrossRows(rows, 2, 52, limits)?.height).toBe(102.125 - 42.125);
+  });
+
+  it('opens above when below would reach the legend', () => {
+    expect(fitAcrossRows(rows, 6, 52, limits)).toEqual({
+      side: 'top',
+      sideOffset: 2.875,
+      height: 87.125 - 27.125,
+    });
+  });
+
+  it('stops above at the hour labels when the next gap reaches past them', () => {
+    expect(fitAcrossRows(rows, 4, 52, limits)).toEqual({
+      side: 'top',
+      sideOffset: 2.875,
+      height: 57.125 + 1.5,
+    });
+  });
+
+  it('fits neither side when it is taller than the room on both', () => {
+    expect(fitAcrossRows(rows, 3, 64, limits)).toBeNull();
   });
 });
