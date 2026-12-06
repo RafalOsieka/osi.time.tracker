@@ -117,6 +117,11 @@ Every user SHALL have a required IANA `timezone`, set at creation by any path, k
 - **WHEN** the user types into the timezone select's filter
 - **THEN** the option list SHALL narrow to matching IANA identifiers, each shown with its current UTC offset (for example `Europe/Warsaw (UTC+01:00)`)
 
+#### Scenario: The filter takes the focus for the pointer in use
+
+- **WHEN** the user opens the timezone select with a fine pointer, then under a coarse pointer
+- **THEN** the first time the focus SHALL be in its filter, ready to type; the second the list SHALL open with the filter unfocused, so the on-screen keyboard comes up only once the user taps the filter
+
 #### Scenario: No theme, week-start, or Save control
 
 - **WHEN** an authenticated user views `/profile`

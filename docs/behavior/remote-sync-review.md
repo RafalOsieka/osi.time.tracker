@@ -394,7 +394,7 @@ Each collapsed row SHALL show its state as an icon in its own column (in the nar
 
 ### Requirement: Row state explanation
 
-A visible state icon SHALL open an explanation with the short state label as its title and the full reason as its own sentence under it: on hover and focus with a fine pointer, and on a tap under a coarse pointer, closed by a tap outside. A tap SHALL open it above the icon, starting at it, from the `sm` breakpoint; below `sm` below the icon, across the page within its 16 px gutters so the row's Task stays readable, and above it only when it does not fit below. The icon's accessible name SHALL give the label followed by the reason.
+A visible state icon SHALL open an explanation with the short state label as its title and the full reason as its own sentence under it: on hover and focus with a fine pointer, above the icon, and on a tap under a coarse pointer ("State explanation placement by touch"), closed by a tap outside. The icon SHALL look pressed while a tapped explanation is open. The icon's accessible name SHALL give the label followed by the reason.
 
 #### Scenario: State reads as label and reason
 
@@ -403,18 +403,37 @@ A visible state icon SHALL open an explanation with the short state label as its
 
 #### Scenario: State by touch
 
-- **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps a row's state icon
-- **THEN** the same title and reason SHALL open above the icon, starting at its start edge, the icon SHALL look pressed while they are open, and a tap outside SHALL close them
-
-#### Scenario: State by touch below the sm breakpoint
-
-- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user taps the state icon of a row with room below it, then of a row at the bottom of the viewport
-- **THEN** the first explanation SHALL open below its icon and the second above it, each 16 px from both edges of the screen
+- **WHEN**, under a coarse pointer, the user taps a row's state icon
+- **THEN** the same title and reason SHALL open in a popover, the icon SHALL look pressed while it is open, and a tap outside SHALL close it
 
 #### Scenario: State for assistive technology
 
 - **WHEN** assistive technology reads a row's state icon
 - **THEN** its accessible name SHALL give the translated state label followed by the full reason
+
+### Requirement: State explanation placement by touch
+
+Under a coarse pointer, at every width, a tapped state explanation SHALL open 8 px below its icon, so the row's Task stays readable, and leave each control of the list under it whole: covered entirely or cleared by 8 px. When below cuts a control and above the icon, under the top bar, does not, it SHALL open above; when both cut one, it SHALL open below, grown down until it covers that control, its title and reason centred in it. From the `sm` breakpoint it SHALL start at the icon and end at least 8 px before the row's Issue column; below `sm` it SHALL run across the page within its 16 px gutters.
+
+#### Scenario: Explanation below the icon
+
+- **WHEN**, under a coarse pointer, the user taps the state icon of a row whose explanation fits below it without cutting a control
+- **THEN** the explanation SHALL open 8 px below the icon
+
+#### Scenario: Explanation above the icon
+
+- **WHEN**, under a coarse pointer, the explanation would cut a control of the next row below the icon but leaves the controls above it whole
+- **THEN** it SHALL open 8 px above the icon
+
+#### Scenario: Explanation grown over a control
+
+- **WHEN**, under a coarse pointer, the explanation would cut a control both below and above the icon
+- **THEN** it SHALL open below the icon and grow down until it covers that control whole, its title and reason centred in the grown box
+
+#### Scenario: Explanation width by breakpoint
+
+- **WHEN**, under a coarse pointer, the user taps a state icon from the `sm` breakpoint, then below it
+- **THEN** the first explanation SHALL start at the icon's start edge and end at least 8 px before the row's Issue column, and the second SHALL run 16 px from both edges of the screen
 
 ### Requirement: Two-line Sync rows below 52rem
 

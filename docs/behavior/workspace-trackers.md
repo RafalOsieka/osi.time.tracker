@@ -278,7 +278,7 @@ Each tracker row SHALL offer an "Import history" action beside edit and delete â
 
 ### Requirement: Trackers page rows show how each tracker connects
 
-Each row of the Trackers page SHALL show the tracker's name, system type, base URL and connection mode: a tracker with `directBrowserAccess: true` connects directly from the browser, one with `false` connects through the extension. The mode SHALL be stated in text, not by color or icon alone. At or above the `lg` breakpoint the base URL and the mode SHALL each have a column, "Tracker URL" and "Access"; below it those columns SHALL be left out, the base URL becoming a muted line under the name that links to the tracker in a new tab, and the mode a muted line in text under the system type, captioned "Tracker type" over "Access".
+Each row of the Trackers page SHALL show the tracker's name, system type, base URL and connection mode: a tracker with `directBrowserAccess: true` connects directly from the browser, one with `false` connects through the extension. The mode SHALL be stated in text, not by color or icon alone. At or above the `lg` breakpoint the base URL and the mode SHALL each have a column, "Tracker URL" and "Access"; below it those columns SHALL be left out, the base URL becoming a smaller line under the name that links to the tracker in a new tab, in the primary color as in its column (muted below the `sm` breakpoint), and the mode a muted line in text under the system type, captioned "Tracker type" over "Access".
 
 #### Scenario: Direct tracker
 

@@ -235,7 +235,7 @@ Group, entry and day durations SHALL use the shell timer's tabular figures in th
 
 ### Requirement: Timer view remote issue picker
 
-A task whose project has an active tracker SHALL show a compact remote-issue control in a fixed-width slot. Linked: a `#<remoteIssueId>` link, a tooltip with the cached issue and project titles, and on hover or focus an Edit then Unlink menu; Unlink SHALL act at once (`remote-issue-linking`), no confirmation or popover. Unlinked: a quiet "Link issue" text action with a link icon, opening the picker. Without a usable tracker: a muted "–" whose tooltip and visually hidden text explain why. Every supported `systemType`, Redmine included, SHALL work.
+A task whose project has an active tracker SHALL show a compact remote-issue control in a fixed-width slot. Linked: a `#<remoteIssueId>` link, a tooltip with the cached issue and project titles, and on hover or focus an Edit then Unlink menu; Unlink SHALL act at once (`remote-issue-linking`), no confirmation or popover. Unlinked: a quiet "Link issue" text action with a link icon, opening the picker, whose accessible name names the issue in every language. Without a usable tracker: a muted "–" whose tooltip and visually hidden text explain why. Every supported `systemType`, Redmine included, SHALL work.
 
 #### Scenario: Linked Task displays cached data
 
@@ -245,7 +245,17 @@ A task whose project has an active tracker SHALL show a compact remote-issue con
 #### Scenario: Eligible Task is unlinked
 
 - **WHEN** a Timer Task has an active tracker but no remote reference
-- **THEN** its group row SHALL display a localized "Link issue" text action with a link icon, muted at rest and in the primary color, underlined, on hover, on focus and while its picker is open
+- **THEN** its group row SHALL display a localized "Link issue" text action with a link icon, muted at rest and in the primary color, underlined, on hover and on focus
+
+#### Scenario: Link issue looks pressed while its picker is open
+
+- **WHEN** the user opens the picker from a group's "Link issue" action, with a fine or a coarse pointer
+- **THEN** while the picker is open the action SHALL sit on the pressed fill, drawn as a pill around its glyph and label, its label in the highlighted text color and its glyph in the primary color, with no underline
+
+#### Scenario: Link issue's accessible name in Polish
+
+- **WHEN** the active locale is `pl` and assistive technology reads an unlinked group's link action, whose visible label is „Połącz”
+- **THEN** its accessible name SHALL be „Połącz ze zgłoszeniem”; in English label and name SHALL both be "Link issue"
 
 #### Scenario: Link action and issue ids share the column
 
@@ -705,7 +715,7 @@ The issue picker, opened from a Timer group, SHALL name the Task, its day and it
 
 ### Requirement: Issue picker placement
 
-From the `sm` breakpoint the issue picker, here and on Remote Sync, SHALL open by its row: with a fine pointer below it, scrolling the page first when that makes room; under a coarse pointer above the row or trigger, clear of the on-screen keyboard. Below `sm` it SHALL open 8 px under the top bar within the page's 16 px gutters, whatever row opened it, end at least 16 px above the bottom of the visible area, above the keyboard, its results scrolling within it, and offer a close button.
+From the `sm` breakpoint the issue picker, here and on Remote Sync, SHALL open by its row: with a fine pointer below it, scrolling the page first when that makes room; under a coarse pointer above the row or trigger, clear of the on-screen keyboard. Below `sm` it SHALL open 8 px under the top bar within the page's 16 px gutters, whatever row opened it, and end at least 8 px above that row, or cover the row whole when that leaves too little room; it SHALL end at least 16 px above the bottom of the visible area, above the keyboard, its results scrolling within it and showing only whole results, and offer a close button.
 
 #### Scenario: Picker opens below its row
 
@@ -722,10 +732,20 @@ From the `sm` breakpoint the issue picker, here and on Remote Sync, SHALL open b
 - **WHEN**, below the `sm` breakpoint, the user opens the picker from a Timer group near the bottom of the page, or from a Remote Sync row
 - **THEN** the picker SHALL open 8 px under the top bar, starting at the page's 16 px gutter and at most as wide as the page between its gutters, without scrolling the page
 
+#### Scenario: Picker ends above its row below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint, the user opens the picker from a Timer group with room between the top bar and the group for the picker's heading, query and two whole results
+- **THEN** the picker SHALL end at least 8 px above the group's row, so the row's first line stays in view
+
+#### Scenario: Picker covers its row below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint, the user opens the picker from a group near the top of the page, with too little room above its row
+- **THEN** the picker SHALL leave no part of a row showing under its bottom edge: it SHALL end where its content does, or grow to the bottom divider of the row it would cut, never closer than 16 px to the bottom of the visible area
+
 #### Scenario: Results stay above the keyboard
 
 - **WHEN**, below the `sm` breakpoint, the on-screen keyboard is up while the picker lists more results than fit
-- **THEN** the picker SHALL end at least 16 px above the keyboard, and its results SHALL scroll within it while its heading and query stay in view
+- **THEN** the picker SHALL end at least 16 px above the keyboard, and its results SHALL scroll within it, showing only whole results, while its heading and query stay in view
 
 #### Scenario: The picker's close button below the sm breakpoint
 

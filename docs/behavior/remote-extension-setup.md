@@ -33,7 +33,7 @@ While setup is incomplete, the setup page and the popup SHALL show a checklist: 
 #### Scenario: Time Tracker App approved, no tracker
 
 - **WHEN** a Time Tracker App is approved but no Tracker URL is
-- **THEN** the checklist SHALL mark the Time Tracker App step done, naming the approved Time Tracker App, and the tracker step current, in both the popup and the setup page
+- **THEN** the checklist SHALL mark the Time Tracker App step done and the tracker step current, in both the popup and the setup page; the popup's done step SHALL name the approved Time Tracker App as a link to it, and the setup page's SHALL leave it to the Time Tracker App section below the checklist, which lists it
 
 #### Scenario: Setup complete
 

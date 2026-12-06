@@ -68,6 +68,11 @@ Below the `lg` breakpoint the sidebar SHALL be hidden and open as an off-canvas 
 - **WHEN** the drawer is open and the user presses `Escape`
 - **THEN** the drawer SHALL close and focus SHALL return to the menu toggle control
 
+#### Scenario: The drawer closes where it was opened
+
+- **WHEN**, under a coarse pointer, the user opens the drawer with the menu toggle
+- **THEN** the drawer's close control SHALL sit where the menu toggle sat, with the same 44 px target, so a second tap in the same place closes the drawer
+
 #### Scenario: Drawer width follows the breakpoint
 
 - **WHEN** the drawer opens at or above `sm` and below `lg`, or below `sm`

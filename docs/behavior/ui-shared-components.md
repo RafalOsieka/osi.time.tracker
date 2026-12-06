@@ -57,6 +57,11 @@ The application SHALL provide one shared confirmation dialog. Pages SHALL NOT mo
 
 The shared confirm dialog and the Remote Sync export review (`remote-sync-export`) SHALL be compact confirmations: a title, a description under it, any content, then right-aligned Cancel and the confirm action, the only control in color. They SHALL show no icon and no close button; Cancel and Escape SHALL close them. Form dialogs keep their close button.
 
+#### Scenario: A quoted name wraps whole
+
+- **WHEN** a confirmation's description names the item it acts on in quotes, such as the Project to delete, and the name does not fit on the rest of its line
+- **THEN** the name and its quotes SHALL move to the next line together, the name set apart in the highlighted text color, and SHALL wrap inside only when they are longer than a line
+
 #### Scenario: Confirmation without icon or close button
 
 - **WHEN** a confirmation opens
@@ -107,21 +112,21 @@ Below the `sm` breakpoint under a coarse pointer, a form dialog SHALL keep its h
 
 ### Requirement: Form dialogs open on their first field
 
-The Project and Tracker dialogs SHALL open with the focus in their name field rather than on the close control. Below the `sm` breakpoint under a coarse pointer, a dialog that edits an existing Project or Tracker SHALL open with the focus on the dialog itself and no field focused, so the on-screen keyboard rises only once the user taps a field; a dialog that creates one SHALL still focus its name.
+The Project and Tracker dialogs SHALL open with the focus in their name field rather than on the close control. Under a coarse pointer, at any width, a dialog that edits an existing Project or Tracker SHALL open with the focus on the dialog itself and no field focused, so the on-screen keyboard rises only once the user taps a field; a dialog that creates one SHALL still focus its name.
 
 #### Scenario: Creating focuses the name
 
-- **WHEN** the user opens the New project dialog
+- **WHEN** the user opens the New project dialog, with a fine or a coarse pointer
 - **THEN** the focus SHALL be in its name field
 
-#### Scenario: Editing on touch focuses no field
+#### Scenario: Editing under a coarse pointer focuses no field
 
-- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user opens the edit dialog of an existing Tracker
+- **WHEN**, under a coarse pointer, the user opens the edit dialog of an existing Tracker, below or from the `sm` breakpoint
 - **THEN** the focus SHALL be on the dialog itself, no field SHALL have the focus until the user taps one, and Tab SHALL still reach its fields
 
-#### Scenario: Editing elsewhere focuses the name
+#### Scenario: Editing with a fine pointer focuses the name
 
-- **WHEN**, with a fine pointer or from the `sm` breakpoint, the user opens the edit dialog of an existing Project
+- **WHEN**, with a fine pointer, the user opens the edit dialog of an existing Project
 - **THEN** the focus SHALL be in its name field
 
 ### Requirement: Locale-aware shared date formatting

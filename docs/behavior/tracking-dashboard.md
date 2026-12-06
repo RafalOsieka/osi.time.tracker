@@ -305,7 +305,7 @@ The page SHALL list the top Tasks in a captioned table, in the order of the resp
 #### Scenario: Task without a Remote issue
 
 - **WHEN** a Task has no Remote issue
-- **THEN** its row SHALL show its name, Project and time without a link
+- **THEN** its row SHALL show its name, Project and time, and a muted "–" in the Issue cell that assistive technology reads as "No remote issue"
 
 #### Scenario: Only untitled time
 
@@ -400,7 +400,7 @@ The heatmap SHALL be one tab stop, held by today until the user moves it. Up and
 
 ### Requirement: Reading a heatmap day
 
-With a fine pointer, hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL select the day and open a popover beside it, on the side towards the grid's middle so the grid's labels stay readable, with the same date and time, closed by a tap outside or Escape. Each day's accessible name SHALL hold the same.
+With a fine pointer, hovering or focusing a day SHALL show its date, with the year only for a day before today's year, and its time as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL select the day and open a popover beside it, on the side towards the grid's middle so the grid's labels stay readable, with the same date and time, closed by a tap outside or Escape ("Heatmap popovers stay inside the grid"). Each day's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -476,7 +476,7 @@ The heatmap SHALL be one tab stop, held by the first weekday's first hour until 
 
 ### Requirement: Reading a weekday hour
 
-With a fine pointer, hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL open the same in a popover below the hour, so the hour labels above the grid stay readable, without an action, closed by a tap outside or Escape. Each hour's accessible name SHALL hold the same.
+With a fine pointer, hovering or focusing an hour SHALL show its weekday, its hours on the 24-hour clock in every language (`9:00–10:00`), and its average as unpadded `H:MM`, and Escape SHALL hide it until the pointer or the focus moves. Under a coarse pointer, a tap SHALL open the same in a popover below the hour, so the hour labels above the grid stay readable, without an action, closed by a tap outside or Escape ("Heatmap popovers stay inside the grid"). Each hour's accessible name SHALL hold the same.
 
 #### Scenario: Accessible name
 
@@ -492,6 +492,25 @@ With a fine pointer, hovering or focusing an hour SHALL show its weekday, its ho
 
 - **WHEN**, under a coarse pointer, the user taps Monday's 9:00 to 10:00 with an average of 42 minutes
 - **THEN** a popover below it SHALL show `Mon, 9:00–10:00` and `0:42`, with no action
+
+### Requirement: Heatmap popovers stay inside the grid
+
+Under a coarse pointer, at every width, a heatmap's tap popover SHALL stay inside the part of the grid in view: clear of the weekday labels and the card's edge, never over the column labels or the legend, past the rows only into the gaps above and below them, shifted along its side to fit. Its edges SHALL fall in the middle of the gaps between cells, so every cell it leaves shows whole and can be tapped again. An hour's popover SHALL span whole columns, the tapped hour about its middle.
+
+#### Scenario: A day's popover leaves whole weeks
+
+- **WHEN**, under a coarse pointer, the user taps a day of the 12-month heatmap
+- **THEN** its popover SHALL open beside the day with its near edge in the gap past the neighbouring week and its far edge in a gap between weeks, and, when it is taller than the rows, SHALL span from under the month labels to above the legend
+
+#### Scenario: An hour's popover from the sm breakpoint
+
+- **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps an hour
+- **THEN** its popover SHALL start in the gap past the row after the hour's, below it, or above the hour when there is no room below, its height in whole rows and its width in whole hours
+
+#### Scenario: An hour's popover below the sm breakpoint
+
+- **WHEN**, below the `sm` breakpoint under a coarse pointer, the user taps an hour in the last weekday row, then in the first
+- **THEN** the first popover SHALL open above the row, starting in the gap next to it, since below would reach the legend, and the second below the row, starting in the gap under it, each ending in a gap between rows or past the last row
 
 ### Requirement: Opening a week from the heatmap
 
@@ -585,6 +604,11 @@ The page SHALL list every group in a captioned table with its name, its time as 
 ### Requirement: Time chart
 
 Beside the groups table the page SHALL show stacked columns, one per day of a week or month and one per month of a year, with an axis in whole hours. A column SHALL stack, from the bottom, the groups with a slot largest first, then "Other" with the time of every other named group, then "No project", with a gap between segments. Below the `sm` breakpoint the columns SHALL narrow to fit the chart's box, which SHALL NOT scroll, every label whole inside it. From `sm`, when its box is narrower than its columns at 10 CSS pixels each (at the default font size), the chart SHALL scroll in its own box, never the page.
+
+#### Scenario: The card says what its chart shows
+
+- **WHEN** a month grouped by Project is shown, then a year grouped by Tracker
+- **THEN** the line under the card's "Time in the period" heading SHALL read "Time per day, by project." for the month and "Time per month, by tracker." for the year, in the user's language
 
 #### Scenario: A week
 

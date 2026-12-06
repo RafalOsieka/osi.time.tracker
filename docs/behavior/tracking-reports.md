@@ -80,12 +80,17 @@ The monthly timesheet SHALL be a table with a Local column (OSI hours, captioned
 
 ### Requirement: The timesheet scrolls inside its card below the sm breakpoint
 
-From the `sm` breakpoint the timesheet table SHALL fit its card. Below it each column SHALL take its content's width, and a table wider than its card SHALL scroll sideways inside the card, never the page, with Date and Tracked time pinned at its start edge and the other columns passing under them. Each tracker group's name SHALL sit at the start of its group, so the next group's name shows at the card's edge.
+From the `sm` breakpoint the timesheet table SHALL fit its card. Below it each column SHALL take its content's width, and a table wider than its card SHALL scroll sideways inside the card, never the page, with Date and Tracked time pinned at its start edge and the other columns passing under them. Each tracker group's name SHALL sit at the start of its group, so the next group's name shows at the card's edge, and while the table scrolls it SHALL stay 8 px after the pinned columns as long as any of its group's columns is in view, then leave with its group.
 
 #### Scenario: Two trackers on a narrow page
 
 - **WHEN** the user has two active trackers and the page is narrower than the `sm` breakpoint
 - **THEN** the table SHALL scroll sideways inside its card, the page SHALL NOT, and each day's date and tracked time SHALL stay in view while the tracker columns scroll
+
+#### Scenario: A group's name stays while its columns scroll
+
+- **WHEN**, below the `sm` breakpoint, the user scrolls the table until the first tracker group's Exported column has passed under the pinned columns but its Direct column is still in view
+- **THEN** the first group's name SHALL still show, 8 px after the pinned Tracked time column, and once its last column has passed under them, its name SHALL be gone with it
 
 #### Scenario: A table that fits does not scroll
 
@@ -171,7 +176,7 @@ After successful fetches the table SHALL flag the duration itself, not via a sta
 #### Scenario: Direct hours flag that duration
 
 - **WHEN** a tracker has Direct hours on a day
-- **THEN** that Direct duration SHALL be flagged in the neutral look, with a tooltip stating that the time is in the tracker but not matched to an export from this app
+- **THEN** that Direct duration SHALL be flagged in the neutral look, with the tooltip "Remote logs not matched to a task’s day."
 
 #### Scenario: Unexported local flags the Local duration
 
@@ -205,7 +210,7 @@ A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-acce
 #### Scenario: Flagged durations have a non-color cue
 
 - **WHEN** a cell is flagged
-- **THEN** its duration SHALL carry a dotted underline in either look, and its reason SHALL be available from its tooltip on hover and keyboard focus
+- **THEN** its duration SHALL carry a dotted underline in either look, and its reason SHALL be available from its tooltip on hover and keyboard focus with a fine pointer, or from its popover on a tap under a coarse pointer
 
 #### Scenario: Direct hours are flagged without alarm
 
@@ -214,12 +219,12 @@ A flagged duration SHALL carry a dotted underline, a cue besides color (`ui-acce
 
 ### Requirement: Reading a flag by touch
 
-Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHALL open a popover under the duration, from the `sm` breakpoint starting at its start edge so the Date column stays readable, below `sm` across the page within its 16 px gutters, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). It SHALL be titled with the flag's name, the reason under it: "Direct" and "No time in any tracker", as the legend names them, "Only in the tracker" for Exported hours without Local ones, and "Tracker did not answer" for a failed fetch's cell. The fine pointer's tooltip SHALL give the reason only.
+Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHALL open a popover under the duration, from the `sm` breakpoint starting 12 px before it so the Date column stays readable, below `sm` across the page within its 16 px gutters, closed by a tap outside ("Explanations open on tap under a coarse pointer" in `ui-accessibility`). It SHALL be titled with the flag's name, the reason under it: "Direct" and "No time in any tracker", as the legend names them, "Only in the tracker" for Exported hours without Local ones, and "Tracker did not answer" for a failed fetch's cell. The fine pointer's tooltip SHALL give the reason only.
 
 #### Scenario: A flagged Local duration by touch
 
 - **WHEN**, from the `sm` breakpoint under a coarse pointer, the user taps a day's flagged Local cell anywhere around its duration
-- **THEN** a popover under the duration, starting at its start edge, SHALL show the title "No time in any tracker" and under it "Nothing from this day reached a tracker.", the duration SHALL look pressed while it is open, and a tap outside SHALL close it
+- **THEN** a popover under the duration, starting 12 px before it, SHALL show the title "No time in any tracker" and under it "Nothing from this day reached a tracker.", the duration SHALL look pressed while it is open, and a tap outside SHALL close it
 
 #### Scenario: A flag by touch below the sm breakpoint
 
@@ -229,7 +234,12 @@ Under a coarse pointer a tap on a flagged duration, or anywhere in its cell, SHA
 #### Scenario: A flagged Direct duration by touch
 
 - **WHEN**, under a coarse pointer, the user taps a flagged Direct duration
-- **THEN** its popover SHALL show the title "Direct" and under it the reason that the time is in the tracker but not matched to an export from this app
+- **THEN** its popover SHALL show the title "Direct" and under it the reason "Remote logs not matched to a task’s day."
+
+#### Scenario: A flag's popover ends on the table's lines
+
+- **WHEN**, under a coarse pointer, a flagged value's popover would end partway through a day row, or partway across a cell of the rows it covers
+- **THEN** it SHALL grow to the divider that closes that row, by at most one row, and to that cell's end edge, by at most one column and never past the table's frame or the page's gutter, its title and reason centred in the grown box; a legend sample's popover SHALL keep its own size
 
 #### Scenario: The tooltip has no title
 
@@ -271,7 +281,7 @@ Under the monthly timesheet a legend SHALL explain the flags at a glance: what a
 #### Scenario: Legend under the timesheet
 
 - **WHEN** the monthly timesheet is shown with a fine pointer
-- **THEN** a legend under it SHALL say that a warning-look value means no time in any tracker for that day, that a flagged Direct value is in the tracker but not matched to an export, and "Hover an underlined value, or move to it with Tab, to see why."
+- **THEN** a legend under it SHALL say that a warning-look value means no time in any tracker for that day, that a flagged Direct value means remote logs not matched to a task’s day, the same words as that value's own reason, and "Hover an underlined value, or move to it with Tab, to see why."
 
 #### Scenario: Legend under a coarse pointer
 
