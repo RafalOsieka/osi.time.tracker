@@ -380,12 +380,11 @@ describe('RemoteIssuePicker', () => {
     const { topBar, restore } = onPhone();
     try {
       const wrapper = await mount();
-      const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
-      // Its pressed fill starts 12px above the button (no line height here): at 588.
-      vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue(
-        new DOMRect(150, 600, 60, 24),
+      // With no row around it, its own top (588) stands for the row's.
+      vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(150, 588, 60, 24),
       );
-      await trigger.trigger('click');
+      await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
       await flushPromises();
 
       const popover = wrapper.findComponent(PopoverStub);
@@ -398,7 +397,7 @@ describe('RemoteIssuePicker', () => {
         collisionPadding: 16,
       });
       // Its height ends 16px above the visible area's bottom (the bar's 64px, the 8px gap, 16px)
-      // and 8px above the trigger's pressed fill (from 72 to 580).
+      // and 8px above its row (from 72 to 580).
       const surface = wrapper.find('[data-testid="remote-issue-picker-popover"]');
       expect(surface.attributes('style')).toContain(
         'max-height: min(calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px), 508px)',
@@ -413,35 +412,42 @@ describe('RemoteIssuePicker', () => {
     }
   });
 
-  it('opens 8px below its trigger on a phone when above it is too short', async () => {
-    const { restore } = onPhone();
+  it('covers its trigger row whole on a phone when above it is too short', async () => {
+    const { topBar, restore } = onPhone();
+    // Its trigger row spans 196 to 280, which leaves 108px under the bar; the next row follows.
+    const rows = [196, 280].map((top) => {
+      const row = document.createElement('div');
+      row.setAttribute('role', 'row');
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 390, 84));
+      document.body.append(row);
+      return row;
+    });
     try {
       const wrapper = await mount();
-      const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
-      // Its pressed fill spans 188 to 220, which leaves 108px under the bar.
-      vi.spyOn(trigger.element, 'getBoundingClientRect').mockReturnValue(
-        new DOMRect(150, 200, 60, 24),
-      );
-      vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
-        new DOMRect(150, 196, 60, 24),
-      );
-      await trigger.trigger('click');
+      rows[0]?.append(wrapper.element);
+      // Its content ends at 252, inside the trigger row.
+      const measure = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.dataset.testid === 'remote-issue-picker-popover'
+          ? new DOMRect(16, 72, 358, 180)
+          : measure.call(this);
+      });
+      await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
       await flushPromises();
 
       const popover = wrapper.findComponent(PopoverStub);
-      expect(popover.props('reference')).toBe(wrapper.element);
-      expect(popover.props('content')).toMatchObject({
-        side: 'bottom',
-        align: 'start',
-        sideOffset: 228 - 220,
-        collisionPadding: 16,
-      });
-      const surface = wrapper.find('[data-testid="remote-issue-picker-popover"]');
-      expect(surface.attributes('style')).toContain(
-        'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 244px)',
+      expect(popover.props('reference')).toBe(topBar);
+      expect(popover.props('content')).toMatchObject({ sideOffset: 8, alignOffset: 16 });
+      // No edge from the row: it grows on to the row's bottom divider (from 72 to 280).
+      const style = wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style');
+      expect(style).toContain(
+        'max-height: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px)',
       );
-      expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(true);
+      expect(style).toContain('min-height: 208px');
     } finally {
+      for (const row of rows) row.remove();
       restore();
     }
   });

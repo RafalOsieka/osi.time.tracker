@@ -9,10 +9,10 @@ import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
 import {
   PHONE_PICKER_GAP_PX,
+  coverRow,
   placePhonePicker,
   wholeItemsHeight,
 } from '~/utils/phone-picker-placement';
-import type { Band } from '~/utils/tap-popover-fit';
 
 defineOptions({ inheritAttrs: false });
 
@@ -291,64 +291,35 @@ const phone = useMediaQuery(PHONE_MEDIA_QUERY);
 const appConfig = useAppConfig();
 /** The page's side gutter on a phone, which the picker runs along. */
 const PHONE_GUTTER_PX = 16;
-/** The quiet trigger's pressed fill on a phone: its height, and its text line's top in the button. */
-const QUIET_FILL_HEIGHT_PX = 32;
-const QUIET_TEXT_TOP_PX = 4;
-
 /**
  * Where the picker opens on a phone (`placePhonePicker`), whatever row opened it: under the top
  * bar, so its focused query sits near the top and the on-screen keyboard leaves its results in
- * view, ending 8px above its trigger's row; or 8px below the trigger when that leaves it too short.
- * `reference` and the offsets place it across the gutters; null away from a phone.
+ * view, ending 8px above its trigger's row; or, when that leaves it too short, covering that row
+ * whole (`rows`, the trigger row and the row after it, for `coverRow`). `reference` is the top bar;
+ * null away from a phone.
  */
 const phonePlacement = shallowRef<{
   reference: HTMLElement;
-  sideOffset: number;
-  alignOffset: number;
   top: number;
   bottom: number | null;
+  rows: readonly Element[];
 } | null>(null);
-
-/**
- * The tapped trigger's pressed band on screen: the quiet trigger's pressed fill, a 32px pill centred
- * on its text line (`max-sm:pointer-coarse:aria-expanded:before:*` below), or the pill's own box;
- * from the Edit menu, the linked issue.
- */
-function triggerBand(root: HTMLElement): Band {
-  const button = currentRef ? null : root.querySelector('button');
-  const box = (button ?? root).getBoundingClientRect();
-  if (!button || pill) return { top: box.top, bottom: box.bottom };
-  const lineHeight = Number.parseFloat(getComputedStyle(button).lineHeight) || 0;
-  const top = box.top + QUIET_TEXT_TOP_PX + lineHeight / 2 - QUIET_FILL_HEIGHT_PX / 2;
-  return { top, bottom: top + QUIET_FILL_HEIGHT_PX };
-}
 
 function placeOnPhone(): boolean {
   phonePlacement.value = null;
   const bar = phone.value ? document.querySelector('[data-testid="app-topbar"]') : null;
   const root = rootEl.value;
   if (!(bar instanceof HTMLElement) || !root) return false;
-  const trigger = triggerBand(root);
+  const row = root.closest('[role="row"]');
+  const allRows = Array.from(document.querySelectorAll('[role="row"]'));
+  const index = row ? allRows.indexOf(row) : -1;
   // The row's first line (the Timer's Task name, duration and play) sits above the trigger.
-  const rowTop = root.closest('[role="row"]')?.getBoundingClientRect().top ?? trigger.top;
-  const placed = placePhonePicker(bar.getBoundingClientRect().bottom, rowTop, trigger);
-  phonePlacement.value =
-    placed.anchor === 'top-bar'
-      ? {
-          reference: bar,
-          sideOffset: PHONE_PICKER_GAP_PX,
-          alignOffset: PHONE_GUTTER_PX,
-          top: placed.top,
-          bottom: placed.bottom,
-        }
-      : {
-          // Opened from the trigger's start, its gutter padding shifts it onto both gutters.
-          reference: root,
-          sideOffset: placed.top - root.getBoundingClientRect().bottom,
-          alignOffset: 0,
-          top: placed.top,
-          bottom: null,
-        };
+  const rowTop = (row ?? root).getBoundingClientRect().top;
+  phonePlacement.value = {
+    reference: bar,
+    ...placePhonePicker(bar.getBoundingClientRect().bottom, rowTop),
+    rows: index < 0 ? [] : allRows.slice(index, index + 2),
+  };
   return true;
 }
 
@@ -357,8 +328,8 @@ const popoverContent = computed(() =>
     ? {
         side: 'bottom' as const,
         align: 'start' as const,
-        sideOffset: phonePlacement.value.sideOffset,
-        alignOffset: phonePlacement.value.alignOffset,
+        sideOffset: PHONE_PICKER_GAP_PX,
+        alignOffset: PHONE_GUTTER_PX,
         collisionPadding: PHONE_GUTTER_PX,
         onOpenAutoFocus: focusQueryInput,
       }
@@ -373,9 +344,15 @@ const popoverContent = computed(() =>
 );
 
 /**
+ * On a phone, the height a picker the row set no bottom edge for grows to so it covers its row
+ * whole (`coverRow`, measured in `snapResults`). Null when it ends where its content does.
+ */
+const rowCoverHeight = shallowRef<number | null>(null);
+
+/**
  * On a phone the picker ends 16px above the bottom of the visible area (above the on-screen
- * keyboard, `useVisibleViewport`), under the top bar also 8px above its trigger's row, and only
- * its results scroll.
+ * keyboard, `useVisibleViewport`), and either 8px above its trigger's row or, grown, on a row's
+ * bottom divider; only its results scroll.
  */
 const phoneHeightStyle = computed(() => {
   const placed = phonePlacement.value;
@@ -384,6 +361,7 @@ const phoneHeightStyle = computed(() => {
   return {
     maxHeight:
       placed.bottom === null ? visible : `min(${visible}, ${placed.bottom - placed.top}px)`,
+    minHeight: rowCoverHeight.value === null ? undefined : `${rowCoverHeight.value}px`,
   };
 });
 
@@ -417,6 +395,7 @@ const currentKey = computed(() => `${state.mode}\n${applyScope.value}\n${state.q
 /** The result Enter picks: the first after every search, moved by the arrow keys. */
 const activeIndex = shallowRef(0);
 const resultsList = useTemplateRef<HTMLElement>('resultsList');
+const pickerEl = useTemplateRef<HTMLElement>('pickerEl');
 
 /**
  * On a phone, the results list's height while it scrolls, snapped to the bottom of the last result
@@ -425,19 +404,35 @@ const resultsList = useTemplateRef<HTMLElement>('resultsList');
  */
 const resultsSnapHeight = shallowRef<number | null>(null);
 
-/** Measures the list at its unsnapped height, then snaps it. */
+/**
+ * Measures the list at its unsnapped height and snaps it; then a picker the row set no bottom
+ * edge for grows from where its content ends to cover its row whole (`coverRow`).
+ */
 async function snapResults() {
   resultsSnapHeight.value = null;
-  if (!open.value || !phonePlacement.value) return;
+  rowCoverHeight.value = null;
+  const placed = open.value ? phonePlacement.value : null;
+  if (!placed) return;
   await nextTick();
   const list = resultsList.value;
-  if (!list || list.scrollHeight <= list.clientHeight) return;
-  const contentTop = list.getBoundingClientRect().top - list.scrollTop;
-  const bottoms = Array.from(
-    list.children,
-    (item) => item.getBoundingClientRect().bottom - contentTop,
-  );
-  resultsSnapHeight.value = wholeItemsHeight(list.clientHeight, bottoms);
+  if (list && list.scrollHeight > list.clientHeight) {
+    const contentTop = list.getBoundingClientRect().top - list.scrollTop;
+    const bottoms = Array.from(
+      list.children,
+      (item) => item.getBoundingClientRect().bottom - contentTop,
+    );
+    resultsSnapHeight.value = wholeItemsHeight(list.clientHeight, bottoms);
+    await nextTick();
+  }
+  const picker = pickerEl.value;
+  if (placed.bottom !== null || !picker) return;
+  const viewport = window.visualViewport;
+  const limit =
+    (viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - PHONE_GUTTER_PX;
+  const box = picker.getBoundingClientRect();
+  const rows = placed.rows.map((row) => row.getBoundingClientRect());
+  const bottom = coverRow(box.bottom, rows, limit);
+  rowCoverHeight.value = bottom > box.bottom ? bottom - box.top : null;
 }
 
 watch([open, phonePlacement, results], snapResults, { flush: 'post' });
@@ -632,11 +627,12 @@ onBeforeUnmount(() => {
           keyboard), flipping only when there is no room: it stays inside the list, covers the Project,
           Issue and Time columns whole and leaves the Task column and the row tiles (the running
           row's stop) in view. Otherwise it opens from the trigger. On a phone it opens 8px under
-          the top bar across the 16px gutters, ending 8px above its trigger's row (or 8px below the
-          trigger when that leaves it too short), a column whose results list alone scrolls, showing
-          only whole results.
+          the top bar across the 16px gutters, ending 8px above its trigger's row (or, when that
+          leaves it too short, covering that row whole), a column whose results list alone scrolls,
+          showing only whole results.
         -->
         <div
+          ref="pickerEl"
           role="group"
           :aria-labelledby="headingId"
           class="grid w-112 max-w-[calc(100vw-2rem)] gap-3 p-4 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
