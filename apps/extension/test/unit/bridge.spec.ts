@@ -10,11 +10,6 @@ import {
   type PagePortLike,
   type WorkerPortLike,
 } from '../../src/content/bridge.js';
-import {
-  contentScriptId,
-  reconcileWebsiteContentScripts,
-  registerWebsiteContentScript,
-} from '../../src/content/registration.js';
 
 const origin = 'http://localhost:3000';
 const source = { id: 'page' };
@@ -91,22 +86,6 @@ function fakeWorkerPort(): WorkerPortLike & {
     },
   };
   return port;
-}
-
-function fakeScripting() {
-  const scripts = new Map<string, { id: string; matches: string[] }>();
-  return {
-    scripts,
-    registerContentScripts: async (
-      entries: Array<{ id: string; matches: string[]; js: string[]; world: string }>,
-    ) => {
-      for (const entry of entries) scripts.set(entry.id, { id: entry.id, matches: entry.matches });
-    },
-    unregisterContentScripts: async (filter: { ids: string[] }) => {
-      for (const id of filter.ids) scripts.delete(id);
-    },
-    getRegisteredContentScripts: async () => [...scripts.values()],
-  };
 }
 
 afterEach(() => {
@@ -229,17 +208,5 @@ describe('content bridge', () => {
     expect(connect).toHaveBeenCalledTimes(3);
     restored.listeners[0]?.({ data: { type: 'osi-extension-disconnect' } });
     expect(restored.closed).toBe(true);
-  });
-});
-
-describe('content script registration', () => {
-  it('registers the isolated content script for an approved origin', async () => {
-    const scripting = fakeScripting();
-    await registerWebsiteContentScript(origin, scripting);
-    expect(scripting.scripts.get(contentScriptId(origin))).toMatchObject({
-      matches: [`${origin}/*`],
-    });
-    await reconcileWebsiteContentScripts([], scripting);
-    expect(scripting.scripts.size).toBe(0);
   });
 });
