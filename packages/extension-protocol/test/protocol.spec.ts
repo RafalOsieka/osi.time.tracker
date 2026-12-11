@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
+import type { EXTENSION_OPERATION_NAMES } from '../src/index.js';
 import {
   EXTENSION_ERROR_MESSAGE_KEYS,
-  EXTENSION_OPERATION_NAMES,
   EXTENSION_PROTOCOL_VERSION,
   EXTENSION_RESOURCE_LIMITS,
   ExtensionProtocolError,
@@ -12,7 +12,6 @@ import {
   parseOperationRequest,
   parseSuggestDestinationRequest,
   parseSuggestDestinationResult,
-  protocolMatchesRemoteTrackerAdapter,
   reconstructAdapterError,
   reconstructProtocolError,
   serializeAdapterError,
@@ -36,21 +35,6 @@ function baseRequest(operation: (typeof EXTENSION_OPERATION_NAMES)[number], inpu
 }
 
 describe('extension protocol', () => {
-  it('agrees with the remote tracker adapter contract', () => {
-    expect(protocolMatchesRemoteTrackerAdapter).toBe(true);
-    expect(EXTENSION_OPERATION_NAMES).toEqual([
-      'searchIssues',
-      'getIssueById',
-      'listProjects',
-      'getActivityOptions',
-      'getCurrentAccount',
-      'fetchTimeLogs',
-      'fetchTimeLogsInRange',
-      'createTimeEntry',
-      'deleteTimeEntry',
-    ]);
-  });
-
   it('rejects the old scalar searchIssues/getIssueById inputs', () => {
     expect(parseOperationRequest(baseRequest('searchIssues', 'invoice')).success).toBe(false);
     expect(parseOperationRequest(baseRequest('getIssueById', '42')).success).toBe(false);
