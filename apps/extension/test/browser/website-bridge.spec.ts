@@ -105,6 +105,12 @@ describeChromium('website/content/worker bridge', () => {
   });
 
   it('reaches no-CORS OpenProject and Redmine fixtures through the real content bridge', async () => {
+    // A fixture that sent CORS headers would let the page reach it directly, proving nothing about the bridge.
+    for (const url of [`${openProject.baseUrl}/api/v3`, `${redmine.baseUrl}/users/current.json`]) {
+      const response = await fetch(url);
+      expect(response.headers.get('access-control-allow-origin')).toBeNull();
+    }
+
     const page = await openFixture(harness!, website.url);
     const handshake = await runOnPage(page, {
       type: 'handshake',
