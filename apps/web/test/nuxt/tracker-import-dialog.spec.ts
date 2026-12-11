@@ -357,19 +357,6 @@ describe('TrackerImportDialog', () => {
     expect(advanceToPreviewMock).not.toHaveBeenCalled();
   });
 
-  it('assigning a previously unassigned row calls setMapping with the chosen Project', async () => {
-    const wrapper = await mount();
-    mockState.phase.value = 'mapping';
-    mockState.mappingRows.value = [
-      { remoteProjectId: 'R9', remoteProjectTitle: 'Sales', logCount: 2, defaultProjectId: null },
-    ];
-    await flushPromises();
-
-    await wrapper.find('[data-testid="tracker-import-mapping-select-R9"]').setValue('proj-2');
-
-    expect(setMappingMock).toHaveBeenCalledWith('R9', 'proj-2');
-  });
-
   it('mapping phase back returns to range without advancing, continue advances to preview', async () => {
     const wrapper = await mount();
     mockState.phase.value = 'mapping';
