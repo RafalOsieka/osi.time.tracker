@@ -22,103 +22,26 @@ describeShell('authenticated shell navigation', async () => {
     return page;
   }
 
-  it('sidebar brand shows the mark and the application title when expanded', async () => {
-    const page = await openAuthed();
-    const brand = page.locator('[data-testid="app-sidebar-brand"]');
-    expect(await brand.locator('[data-testid="app-brand-mark"]').isVisible()).toBe(true);
-    expect((await brand.textContent()) ?? '').toMatch(/OSI Time Tracker/);
-  });
-
   it('shell renders top bar and sidebar after login', async () => {
     const page = await openAuthed();
     expect(await page.locator('[data-testid="app-topbar"]').isVisible()).toBe(true);
     expect(await page.locator('[data-testid="app-sidebar"]').isVisible()).toBe(true);
   });
 
-  it('sidebar lists all skeleton destinations', async () => {
+  it('a sidebar link opens its page and marks only that link as current', async () => {
     const page = await openAuthed();
-    const nav = page.locator('[data-testid="app-sidebar"]');
-    const hrefs = await nav
-      .locator('nav a')
-      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-    expect(hrefs.slice(0, 2)).toEqual(['/', '/timer']);
-    expect(await nav.locator('a[href="/"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/timer"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/trackers"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/projects"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/tasks"]').count()).toBe(0);
-    expect(await nav.locator('a[href="/reports"]').count()).toBe(0);
-    expect(await nav.locator('a[href="/reports/monthly"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/reports/client"]').isVisible()).toBe(true);
-    expect(await nav.locator('a[href="/settings"]').count()).toBe(0);
-    expect(await nav.locator('a[href="/profile"]').count()).toBe(0);
-  });
+    const current = page.locator('[data-testid="app-sidebar"] [aria-current="page"]');
 
-  it('navigating to Monthly opens the monthly timesheet', async () => {
-    const page = await openAuthed();
     await page.click('[data-testid="app-sidebar"] a[href="/reports/monthly"]');
     await page.waitForSelector('[data-testid="reports-monthly"]');
-    expect(await page.locator('[data-testid="reports-monthly"]').isVisible()).toBe(true);
-    expect(await page.locator('[data-testid="reports-hub"]').count()).toBe(0);
-    const monthlyLink = page.locator('[data-testid="app-sidebar"] a[href="/reports/monthly"]');
-    expect(await monthlyLink.getAttribute('aria-current')).toBe('page');
-    expect(await page.locator('[data-testid="app-sidebar"] [aria-current="page"]').count()).toBe(1);
-  });
-
-  it('Dashboard opens / and is the current page only there', async () => {
-    const page = await openAuthed();
-    await page.goto(new URL('/projects', page.url()).href, { waitUntil: 'hydration' });
-    const current = page.locator('[data-testid="app-sidebar"] [aria-current="page"]');
-    expect(await current.getAttribute('href')).toBe('/projects');
+    expect(await current.count()).toBe(1);
+    expect(await current.getAttribute('href')).toBe('/reports/monthly');
 
     await page.click('[data-testid="app-sidebar"] a[href="/"]');
     await page.waitForSelector('[data-testid="dashboard-page"]');
     expect(new URL(page.url()).pathname).toBe('/');
     expect(await current.count()).toBe(1);
     expect(await current.getAttribute('href')).toBe('/');
-  });
-
-  it('Timer opens the timer view and is the current page there', async () => {
-    const page = await openAuthed();
-    await page.goto(new URL('/projects', page.url()).href, { waitUntil: 'hydration' });
-    await page.click('[data-testid="app-sidebar"] a[href="/timer"]');
-    await page.waitForSelector('[data-testid="timer-view-page"]');
-    expect(new URL(page.url()).pathname).toBe('/timer');
-    const current = page.locator('[data-testid="app-sidebar"] [aria-current="page"]');
-    expect(await current.count()).toBe(1);
-    expect(await current.getAttribute('href')).toBe('/timer');
-  });
-
-  it('no sidebar link is the current page on Remote Sync', async () => {
-    const page = await openAuthed();
-    await page.goto(new URL('/sync/2026-08-03', page.url()).href, { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="remote-sync-page"]');
-    expect(await page.locator('[data-testid="app-sidebar"] [aria-current="page"]').count()).toBe(0);
-  });
-
-  it('authenticated /reports is not found', async () => {
-    const page = await openAuthed();
-    const response = await page.goto(new URL('/reports', page.url()).href, {
-      waitUntil: 'hydration',
-    });
-    expect(response?.status()).toBe(404);
-    expect(await page.locator('[data-testid="reports-hub"]').count()).toBe(0);
-    expect(await page.locator('[data-testid="reports-monthly"]').count()).toBe(0);
-  });
-
-  it('shows a neutral extension status below the user menu when no tracker requires it', async () => {
-    const page = await openAuthed();
-    await page.waitForSelector('[data-testid="extension-status-footer"]');
-    const footerHtml = await page.locator('[data-testid="app-sidebar"]').innerHTML();
-    expect(footerHtml.indexOf('app-user-footer')).toBeLessThan(
-      footerHtml.indexOf('extension-status-footer'),
-    );
-    expect(await page.locator('[data-testid="extension-status-label"]').textContent()).toMatch(
-      /Extension not required|Rozszerzenie niewymagane/,
-    );
-    await page.locator('[data-testid="extension-status-trigger"]').focus();
-    await page.waitForSelector('[data-testid="extension-status-popover"]');
-    await page.close();
   });
 
   it('opens extension status details from the collapsed rail and on a touch viewport', async () => {

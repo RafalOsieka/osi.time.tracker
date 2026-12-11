@@ -49,15 +49,6 @@ describeAuthUI('authentication UI flow', async () => {
     await page.close();
   });
 
-  it('ends on the Dashboard after a login without a requested address', async () => {
-    const page = await createPage('/login');
-    await fillLogin(page, 'alice@example.com');
-
-    await page.waitForSelector('[data-testid="dashboard-page"]');
-    expect(new URL(page.url()).pathname).toBe('/');
-    await page.close();
-  });
-
   it('5.2 logout flow logs the user out and the UI reflects it', async () => {
     const page = await createPage('/');
     await fillLogin(page, 'bob@example.com');

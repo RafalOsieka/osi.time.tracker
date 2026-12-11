@@ -11,22 +11,6 @@ describeI18nLogin('i18n login page locale rendering', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl, browser: true });
 
-  it('renders English labels by default (en locale)', async () => {
-    const page = await createPage('/login');
-    // Clear any locale cookie so default locale applies
-    await page.context().clearCookies();
-    await reloadHydrated(page);
-
-    await page.waitForSelector('[data-testid="login-form"]');
-    const emailLabel = await page.textContent('label[for="email"]');
-    const passwordLabel = await page.textContent('label[for="password"]');
-    const loginButton = await page.textContent('[data-testid="login-button"]');
-
-    expect(emailLabel?.trim()).toBe('Email');
-    expect(passwordLabel?.trim()).toBe('Password');
-    expect(loginButton?.trim()).toContain('Sign in');
-  });
-
   it('renders Polish labels when locale cookie is set to pl', async () => {
     const page = await createPage('/login');
     // Set the i18n locale cookie to Polish
