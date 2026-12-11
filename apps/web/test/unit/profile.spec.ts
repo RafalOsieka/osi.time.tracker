@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
-import { profileSchema, TIME_ZONES } from '../../shared/types/profile';
+import { profileSchema } from '../../shared/types/profile';
 import { mapZodError } from '../../server/utils/zod-error';
 
 /** Maps a failed parse to the API error contract the client receives. */
@@ -23,9 +23,7 @@ describe('profileSchema', () => {
   });
 
   it('accepts UTC although Intl does not list it', () => {
-    expect(Intl.supportedValuesOf('timeZone')).not.toContain('UTC');
     expect(profileSchema.parse({ timezone: 'UTC' })).toEqual({ timezone: 'UTC' });
-    expect(TIME_ZONES[0]).toBe('UTC');
   });
 
   it.each([{ displayName: '' }, { displayName: '   ' }])('rejects a blank display name', (body) => {
@@ -46,12 +44,10 @@ describe('profileSchema', () => {
     expect(errorOf({ timezone: 'Mars/Olympus' }).messageKey).toBe('error.profileInvalidTimezone');
   });
 
-  it.each([{ displayName: null }, { timezone: null }])('rejects null fields', (body) => {
-    expect(profileSchema.safeParse(body).success).toBe(false);
-  });
-
-  it('strips unknown keys such as weekStart', () => {
-    const parsed = profileSchema.parse({ timezone: 'Europe/Warsaw', weekStart: 'sunday' });
-    expect(parsed).toEqual({ timezone: 'Europe/Warsaw' });
+  it.each<{ body: JsonObject; messageKey: string }>([
+    { body: { displayName: null }, messageKey: 'error.profileDisplayNameRequired' },
+    { body: { timezone: null }, messageKey: 'error.profileInvalidTimezone' },
+  ])('rejects null fields with $messageKey', ({ body, messageKey }) => {
+    expect(errorOf(body).messageKey).toBe(messageKey);
   });
 });

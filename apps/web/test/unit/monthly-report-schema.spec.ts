@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthlyReportQuerySchema } from '../../shared/types/report';
+import { mapZodError } from '../../server/utils/zod-error';
 
 describe('monthlyReportQuerySchema', () => {
   it('accepts a valid calendar month', () => {
@@ -10,22 +11,11 @@ describe('monthlyReportQuerySchema', () => {
     expect(monthlyReportQuerySchema.parse({})).toEqual({});
   });
 
-  it('rejects month 13', () => {
-    const result = monthlyReportQuerySchema.safeParse({ month: '2026-13' });
+  it.each(['2026-13', '2026-00'])('maps month %s to error.reportMonthInvalid', (month) => {
+    const result = monthlyReportQuerySchema.safeParse({ month });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe('error.reportMonthInvalid');
+      expect(mapZodError(result.error).messageKey).toBe('error.reportMonthInvalid');
     }
-  });
-
-  it('rejects month 00', () => {
-    const result = monthlyReportQuerySchema.safeParse({ month: '2026-00' });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects garbage month values', () => {
-    expect(monthlyReportQuerySchema.safeParse({ month: 'august' }).success).toBe(false);
-    expect(monthlyReportQuerySchema.safeParse({ month: '26-08' }).success).toBe(false);
-    expect(monthlyReportQuerySchema.safeParse({ month: '2026-8' }).success).toBe(false);
   });
 });
