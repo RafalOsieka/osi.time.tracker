@@ -49,6 +49,15 @@ describe('RedmineClient', () => {
     expect(url.searchParams.get('subject')).toBe('~Fix bug');
   });
 
+  it('sends no API-key header without a secret', async () => {
+    const transport = fakeTransport([{ status: 200, payload: { issues: [] } }]);
+    const client = new RedmineClient(transport, 'https://rm.example.com');
+
+    await client.searchByTitle('Fix bug', null);
+
+    expect(transport.requests[0]!.headers?.['X-Redmine-API-Key']).toBeUndefined();
+  });
+
   it('maps the issue project name when present and omits ids', async () => {
     const transport = fakeTransport([
       {

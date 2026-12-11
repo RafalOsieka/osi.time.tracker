@@ -1,35 +1,29 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  redmineAuthHeaders,
   redmineHoursToSeconds,
   secondsToRedmineHours,
 } from '@osi/time-tracker-remote-trackers/redmine';
 
 describe('secondsToRedmineHours', () => {
-  it('converts whole hours at 0.01 h precision', () => {
-    expect(secondsToRedmineHours(3600)).toBe(1);
-  });
-
-  it('converts 15 minutes to 0.25 h', () => {
-    expect(secondsToRedmineHours(900)).toBe(0.25);
-  });
-
-  it('converts 36 seconds to 0.01 h', () => {
-    expect(secondsToRedmineHours(36)).toBe(0.01);
-  });
-
-  it('rounds half-up at the 0.01 h boundary', () => {
-    // 18 s is exactly halfway to 0.01 h → rounds to 0.01
-    expect(secondsToRedmineHours(18)).toBe(0.01);
-    expect(secondsToRedmineHours(17)).toBe(0);
+  it.each<[number, number]>([
+    [3600, 1],
+    [900, 0.25],
+    [36, 0.01],
+    // 18 s is exactly halfway to 0.01 h and rounds half-up.
+    [18, 0.01],
+    [17, 0],
+  ])('converts %d seconds to %d h', (seconds, hours) => {
+    expect(secondsToRedmineHours(seconds)).toBe(hours);
   });
 });
 
 describe('redmineHoursToSeconds', () => {
-  it('converts decimal hours back to whole seconds', () => {
-    expect(redmineHoursToSeconds(1)).toBe(3600);
-    expect(redmineHoursToSeconds(0.25)).toBe(900);
-    expect(redmineHoursToSeconds(0.01)).toBe(36);
+  it.each<[number, number]>([
+    [1, 3600],
+    [0.25, 900],
+    [0.01, 36],
+  ])('converts %d h to %d seconds', (hours, seconds) => {
+    expect(redmineHoursToSeconds(hours)).toBe(seconds);
   });
 });
 
@@ -39,15 +33,5 @@ describe('Redmine hours round-trip', () => {
       const seconds = redmineHoursToSeconds(hours);
       expect(secondsToRedmineHours(seconds)).toBe(hours);
     }
-  });
-});
-
-describe('redmineAuthHeaders', () => {
-  it('returns the X-Redmine-API-Key header when a secret is provided', () => {
-    expect(redmineAuthHeaders('my-api-key')).toEqual({ 'X-Redmine-API-Key': 'my-api-key' });
-  });
-
-  it('returns undefined when no secret is provided', () => {
-    expect(redmineAuthHeaders(null)).toBeUndefined();
   });
 });
