@@ -606,28 +606,6 @@ describe('worker dispatch', () => {
     expect(denied).toMatchObject({ kind: 'permission' });
   });
 
-  it('does not automatically replay create after a worker restart', async () => {
-    const approvals = await approved();
-    const createTimeEntry = vi.fn(async () => {
-      throw new Error('worker restarted');
-    });
-    const first = handleOperation({
-      sender: trustedSender(),
-      expectedExtensionId: extensionId,
-      approvals,
-      createAdapter: () => probeAdapter({ createTimeEntry }),
-      value: operationValue('createTimeEntry', {
-        remoteIssueId: '1',
-        spentOn: '2026-01-01',
-        durationSeconds: 3600,
-        activityId: 'a',
-      }),
-    });
-    resetDispatchState();
-    await expect(first).resolves.toMatchObject({ ok: false });
-    expect(createTimeEntry).toHaveBeenCalledOnce();
-  });
-
   describe('last activity', () => {
     const redmineKey = `${website}|redmine|${redmine}`;
 

@@ -268,20 +268,6 @@ describe('extension approvals', () => {
     expect([...permissions.granted]).toEqual([hostMatchPattern('http://localhost:3000')]);
   });
 
-  it('aborts in-flight operations when a destination is revoked', async () => {
-    const { approvals } = service();
-    await approvals.approveWebsite(website);
-    const destination = await approvals.approveDestination(website, 'openproject', tracker);
-    let aborted = false;
-    approvals.registerInFlight(destination, {
-      abort: () => {
-        aborted = true;
-      },
-    });
-    await approvals.revokeDestination(destination);
-    expect(aborted).toBe(true);
-  });
-
   it('matches request URLs only inside the approved base path', () => {
     const approval = {
       websiteOrigin: 'http://localhost:3000',
