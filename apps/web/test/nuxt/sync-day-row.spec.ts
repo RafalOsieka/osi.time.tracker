@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import SyncDayRow from '../../app/components/sync/SyncDayRow.vue';
 import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
@@ -133,5 +134,29 @@ describe('SyncDayRow on a phone', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe('SyncDayRow state', () => {
+  it('opens the state’s explanation on a tap under a coarse pointer', async () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const list = matchMedia(query);
+      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+      return list;
+    });
+    const wrapper = await mountRow({ ...localRow, kindLabel: 'Excluded', reason: 'Local project' });
+    const text = (testid: string) =>
+      document.body.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
+    await flushPromises();
+    expect(text('remote-sync-state-reason-task')).toBeUndefined();
+
+    await wrapper.get('[data-testid="remote-sync-state-task"]').trigger('click');
+    await flushPromises();
+    // The state is the popover's title, the reason its own sentence under it.
+    expect(text('remote-sync-state-title-task')).toBe('Excluded');
+    expect(text('remote-sync-state-reason-task')).toBe('Local project');
+    wrapper.unmount();
+    vi.restoreAllMocks();
   });
 });
