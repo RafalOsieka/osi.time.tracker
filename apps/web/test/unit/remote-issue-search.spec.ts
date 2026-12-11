@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrackerDto } from '../../shared/types/tracker';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
+import { useRemoteIssueSearch } from '../../app/composables/use-remote-issue-search';
 
 const secretStore = new Map<string, string>();
 
@@ -12,9 +13,6 @@ vi.mock('../../app/composables/use-tracker-secret', () => ({
     clear: (trackerId: string) => secretStore.delete(trackerId),
   }),
 }));
-
-// oxlint-disable-next-line typescript/no-explicit-any -- imported after the mock is registered.
-let useRemoteIssueSearch: any;
 
 const config: TrackerDto = {
   id: 'config-1',
@@ -32,16 +30,14 @@ function jsonResponse(body: JsonValue, status = 200): Response {
 }
 
 describe('useRemoteIssueSearch', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     secretStore.clear();
     secretStore.set(config.id, 'secret-api-key');
     vi.stubGlobal('fetch', vi.fn());
-    ({ useRemoteIssueSearch } = await import('../../app/composables/use-remote-issue-search'));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    vi.resetModules();
   });
 
   it('does not call fetch for a too-short title', async () => {
@@ -243,21 +239,16 @@ describe('useRemoteIssueSearch', () => {
     expect(outOfScopeId.value).toBeNull();
   });
 
-  it('never sends the credential to an OSI server API path', async () => {
+  it('sends every request, and so the credential, only to the tracker origin', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ _embedded: { elements: [] } }));
     const { search } = useRemoteIssueSearch(config);
     await search({ mode: 'title', query: 'anything' });
 
-    for (const call of vi.mocked(fetch).mock.calls) {
-      const [url, init] = call;
-      if (String(url).startsWith('/api/')) {
-        const authorization = new Request('https://example.invalid', init ?? undefined).headers.get(
-          'Authorization',
-        );
-        expect(authorization).toBeUndefined();
-      } else {
-        expect(String(url)).toContain('op.example.com');
-      }
-    }
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(urls.length).toBeGreaterThan(0);
+    // A relative `/api/...` URL has no origin of its own, so `new URL` resolves it to a foreign one.
+    expect(urls.map((url) => new URL(url, 'https://osi.example.com').origin)).toEqual(
+      urls.map(() => 'https://op.example.com'),
+    );
   });
 });
