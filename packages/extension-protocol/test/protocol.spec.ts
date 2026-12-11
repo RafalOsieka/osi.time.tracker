@@ -312,30 +312,15 @@ describe('extension protocol', () => {
     });
   });
 
-  it('rejects handshake version mismatch without treating it as a generic malformed payload', () => {
-    const parsed = parseHandshakeRequest({
-      type: 'handshake',
-      protocolVersion: EXTENSION_PROTOCOL_VERSION + 1,
-    });
-    expect(parsed).toEqual({
-      success: false,
-      error: {
-        kind: 'incompatible',
-        messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible,
-      },
-    });
-  });
-
-  it('rejects a v1 handshake from an extension built before resolved issue titles', () => {
-    const parsed = parseHandshakeRequest({ type: 'handshake', protocolVersion: 1 });
-    expect(parsed).toEqual({
-      success: false,
-      error: {
-        kind: 'incompatible',
-        messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible,
-      },
-    });
-  });
+  it.each([1, 2, EXTENSION_PROTOCOL_VERSION + 1])(
+    'rejects a v%d handshake as incompatible, not as a malformed payload',
+    (protocolVersion) => {
+      expect(parseHandshakeRequest({ type: 'handshake', protocolVersion })).toEqual({
+        success: false,
+        error: { kind: 'incompatible', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible },
+      });
+    },
+  );
 
   it('rejects mismatched result discriminants', () => {
     const parsed = parseMatchedOperationResult('searchIssues', {
@@ -442,12 +427,5 @@ describe('destination suggestions', () => {
       error: { kind: 'limit', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.limit },
     };
     expect(parseSuggestDestinationResult(rejected)).toEqual({ success: true, data: rejected });
-  });
-
-  it('reports a v2 handshake as incompatible now that suggestions need v3', () => {
-    expect(parseHandshakeRequest({ type: 'handshake', protocolVersion: 2 })).toEqual({
-      success: false,
-      error: { kind: 'incompatible', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible },
-    });
   });
 });
