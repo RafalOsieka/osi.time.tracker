@@ -106,6 +106,8 @@ It builds the extension, loads it unpacked into a fresh Chromium profile per scr
 
 After a schema change in `apps/web/server/db/schema`, run `pnpm db:generate` and commit the new migration from `apps/migrator/migrations`. Applied migrations are never edited.
 
+Every migration keeps the snapshot in `meta/` that `db:generate` diffs against, and `test/unit/migration-snapshot.spec.ts` fails when the latest one drifts from the schema. To hand-write SQL for a schema change, edit the file `db:generate` wrote. Start a data-only migration with `pnpm --filter @osi/time-tracker-web exec drizzle-kit generate --custom --name <name>`, which copies the previous snapshot.
+
 ## Continuous integration
 
 The gates run in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). The ruleset that blocks merges on `main` lives in the GitHub repository settings, not in this repository; every CI job, including `db`, `api` and `ui` separately, is a required check. Codecov's own statuses stay informational.

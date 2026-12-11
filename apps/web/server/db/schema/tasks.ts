@@ -35,7 +35,9 @@ export const tasks = pgTable(
     unique('tasks_userId_projectId_name_remoteIssueId_unique')
       .on(table.userId, table.projectId, table.name, table.remoteIssueId)
       .nullsNotDistinct(),
-    // Project-less scope keeps a matching partial unique index.
+    // Project-less scope keeps a matching partial unique index, also NULLS NOT DISTINCT.
+    // drizzle's uniqueIndex builder cannot express that flag, so the migration SQL adds it
+    // by hand and drizzle-kit never sees it: keep it in any migration that recreates the index.
     uniqueIndex('tasks_userId_name_remoteIssueId_unique')
       .on(table.userId, table.name, table.remoteIssueId)
       .where(sql`${table.projectId} IS NULL`),

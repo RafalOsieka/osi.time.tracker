@@ -190,6 +190,13 @@
       "when": 1789660800000,
       "tag": "0026_add_report_preset_contractor_details",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797020926213,
+      "tag": "0027_rename_trackers_constraints",
+      "breakpoints": true
     }
   ]
 }
