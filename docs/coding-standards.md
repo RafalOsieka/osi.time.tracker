@@ -142,6 +142,16 @@ Rules:
 - A form or user flow has a UI e2e journey.
 - Anti-slop plugin tests live in `tools/oxlint/anti-slop/test/` (`*.test.ts`, Oxlint `RuleTester`). Do not edit plugin rules, shared helpers, or the plugin entry unless asked.
 
+### What not to test
+
+- A test asserts what the code under test decides. Never assert a mock's return value, a testid or attribute a stub hard-codes, a constant, a type, or a dependency's own behavior (zod, `Intl`, the hash library).
+- Removing a feature removes its tests. Do not add a test that a deleted route, field, or element stays gone.
+- A negative assertion needs a setup that holds the forbidden value: "the error never contains the API key" passes a real key in. Check that a new test fails when the code is broken.
+- Test a rule once, at the lowest layer that reaches it. Higher layers keep one case that proves the wiring, such as one `422` with its `messageKey` per route.
+- Assert results, not calls. `toHaveBeenCalledWith` fits only when the call or its absence is the contract (no second remote log).
+- A production export that only tests import is dead code: delete both.
+- Coding rules (no `title` attribute, no native date input) belong in lint, and spacing or color classes in screenshot review, not in a spec.
+
 ## 11. Commits & Reviews
 
 - One logical change per commit, with a short, clear summary line.
