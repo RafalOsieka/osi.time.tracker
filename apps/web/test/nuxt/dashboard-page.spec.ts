@@ -276,7 +276,7 @@ describe('Dashboard states', () => {
   it('shows the translated reason when the period in the URL is invalid', async () => {
     route.query = { period: 'decade' };
     const invalid = Object.assign(new Error('422'), {
-      statusCode: 422,
+      status: 422,
       data: { data: { messageKey: 'error.dashboardPeriodInvalid' } },
     });
     harness.fetch.mockRejectedValue(invalid);

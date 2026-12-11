@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROD_LOGIN_RATE_LIMIT, E2E_LOGIN_RATE_LIMIT } from './shared/config/rate-limit';
+import { PROD_LOGIN_RATE_LIMIT, E2E_LOGIN_RATE_LIMIT } from './shared/config/rate-limit.ts';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 config({ path: resolve(repoRoot, '.env') });
@@ -59,6 +59,10 @@ export default defineNuxtConfig({
   sourcemap: process.env.NUXT_BUILD_SOURCEMAP === '1',
   compatibilityDate: '2025-07-15',
   devtools: { enabled: process.env.IS_E2E !== 'true' },
+  experimental: {
+    // Server code imports its helpers from `nuxt/server` or by path, as Nuxt 5 requires.
+    nitroAutoImports: false,
+  },
   routeRules: {
     '/api/auth/login': {
       security: {

@@ -1,4 +1,5 @@
 import { consola } from 'consola';
+import { defineNitroPlugin } from 'nitropack/runtime';
 import type { H3Error } from 'h3';
 import { ensureFiniteLogLevel } from '../utils/log-level';
 import { describeRequestError } from '../utils/request-error-log';

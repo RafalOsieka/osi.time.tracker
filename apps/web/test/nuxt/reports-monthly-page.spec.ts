@@ -126,7 +126,7 @@ describe('monthly report page loading state', () => {
   });
 
   it('offers no retry when the month in the URL is invalid', async () => {
-    const invalid = Object.assign(new Error('422'), { statusCode: 422 });
+    const invalid = Object.assign(new Error('422'), { status: 422 });
     harness.report = { data: null, pending: false, error: invalid };
     const wrapper = await mountSuspended(MonthlyReportPage, { global: { stubs } });
     await flushPromises();
