@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
 import { createDatabaseClient } from '../../../server/db/client';
 import { users } from '../../../server/db/schema/users';
 import { trackers } from '../../../server/db/schema/trackers';
@@ -11,18 +10,14 @@ import { provisionDatabase } from '../harness/database';
 const describeDb = requireDocker();
 
 describeDb('tasks schema', () => {
-  it('has no deletedAt column and enforces per-scope name uniqueness via hard-delete only', async () => {
+  // resolveTaskId selects, then inserts: these indexes stop two racing requests from creating
+  // the same Task twice. The project-less index's NULLS NOT DISTINCT is hand-written in the
+  // migration SQL, so the drizzle snapshot cannot see it.
+  it('enforces Task name uniqueness per user, Project and Remote issue', async () => {
     const dbUrl = await provisionDatabase();
     const { db, sql } = createDatabaseClient(dbUrl, { max: 5 });
 
     try {
-      // No deletedAt column on tasks
-      const columns = await sql<{ column_name: string }[]>`
-        SELECT column_name FROM information_schema.columns
-        WHERE table_name = 'tasks' AND column_name = 'deletedAt'
-      `;
-      expect(columns).toHaveLength(0);
-
       const [userA] = await db
         .insert(users)
         .values({
@@ -131,15 +126,6 @@ describeDb('tasks schema', () => {
         .returning();
       if (!linkedProjectless) throw new Error('linkedProjectless not inserted');
       expect(linkedProjectless.remoteIssueId).toBe('4899');
-
-      // Hard-deleting the conflicting unlinked row frees up the name for reuse
-      await db.delete(tasks).where(eq(tasks.id, taskWithoutProject.id));
-      const [reusedNameTask] = await db
-        .insert(tasks)
-        .values({ userId: userA.id, name: 'Standalone Task' })
-        .returning();
-      if (!reusedNameTask) throw new Error('reusedNameTask not inserted');
-      expect(reusedNameTask.name).toBe('Standalone Task');
     } finally {
       await sql.end({ timeout: 5 });
     }

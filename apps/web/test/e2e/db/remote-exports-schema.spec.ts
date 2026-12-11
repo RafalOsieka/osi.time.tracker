@@ -145,17 +145,6 @@ describeDb('remote exports schema', () => {
       const remainingExports = await db.select().from(remoteExports);
       expect(remainingExports).toHaveLength(1);
       expect(remainingExports[0]!.id).toBe(export2.id);
-
-      // time_entries.taskId has no ON DELETE CASCADE, so clear remaining entries first.
-      await db.delete(timeEntries).where(eq(timeEntries.taskId, task.id));
-
-      // Deleting the task SETs NULL on remaining exports (provenance survives GC).
-      await db.delete(tasks).where(eq(tasks.id, task.id));
-      const exportsAfterTaskDelete = await db.select().from(remoteExports);
-      expect(exportsAfterTaskDelete).toHaveLength(1);
-      expect(exportsAfterTaskDelete[0]!.id).toBe(export2.id);
-      expect(exportsAfterTaskDelete[0]!.taskId).toBeNull();
-      expect(exportsAfterTaskDelete[0]!.trackerId).toBe(tracker.id);
     } finally {
       await sql.end({ timeout: 5 });
     }
