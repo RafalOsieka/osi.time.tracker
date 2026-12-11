@@ -84,7 +84,7 @@ The application SHALL expose the Dashboard (`tracking-dashboard`) at `/` within 
 
 ### Requirement: Private-by-default navigation guard
 
-A single global middleware SHALL protect every route. A page is private unless it declares `public: true`. The guard SHALL run during SSR using the session cookie and SHALL NOT use browser-only APIs.
+A single global middleware SHALL protect every page. A page is private unless it declares `public: true`. The guard SHALL run during SSR using the session cookie and SHALL NOT use browser-only APIs.
 
 #### Scenario: Unauthenticated access to a private route redirects to login
 
@@ -105,6 +105,25 @@ A single global middleware SHALL protect every route. A page is private unless i
 
 - **WHEN** the `?redirect` value is absolute or protocol-relative (e.g. `//evil.com`) rather than a same-origin path starting with a single `/`
 - **THEN** the guard SHALL ignore it and use `/` instead
+
+### Requirement: Unknown addresses answer 404
+
+A request for an address that no page matches SHALL be answered with HTTP 404, for every visitor: a browser gets the not-found page, a client that asks for JSON gets the error as JSON. A visitor without a session SHALL NOT be redirected to `/login` for such an address. An address that matches a page, including a page with a parameter such as `/sync/<date>`, SHALL go through the guard.
+
+#### Scenario: Unknown address without a session
+
+- **WHEN** an unauthenticated visitor requests an address no page matches, such as `/no-such-page`
+- **THEN** the response SHALL be HTTP 404 without a redirect to `/login`, as HTML for a browser and as JSON for a client that asks for JSON
+
+#### Scenario: Unknown address with a session
+
+- **WHEN** an authenticated user requests an address no page matches
+- **THEN** the response SHALL be HTTP 404 with the not-found page
+
+#### Scenario: Parameterized page still guarded
+
+- **WHEN** an unauthenticated visitor requests `/sync/2026-01-05`
+- **THEN** the guard SHALL redirect to `/login?redirect=/sync/2026-01-05`
 
 ### Requirement: No login flash and accessible routing
 

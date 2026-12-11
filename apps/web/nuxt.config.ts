@@ -62,6 +62,10 @@ export default defineNuxtConfig({
   experimental: {
     // Server code imports its helpers from `nuxt/server` or by path, as Nuxt 5 requires.
     nitroAutoImports: false,
+    // Pages never change after the build, so the server builds its route matcher once instead
+    // of per request. It also turns on `early404`: an address no page matches is answered with
+    // the error page straight away. Both are off in dev.
+    staticRoutes: true,
   },
   routeRules: {
     '/api/auth/login': {
