@@ -491,12 +491,6 @@ describe('timer view page', () => {
     expect(startMock).not.toHaveBeenCalled();
   });
 
-  it('exposes a page-level add entry control', async () => {
-    const wrapper = await mountSuspended(TimerPage, { global: { stubs: commonStubs } });
-    await flushPromises();
-    expect(wrapper.find('[data-testid="timer-view-add-entry"]').exists()).toBe(true);
-  });
-
   it('shows the add entry control pressed while its dialog is open', async () => {
     const wrapper = await mountSuspended(TimerPage, { global: { stubs: commonStubs } });
     await flushPromises();

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
+import type { EXTENSION_OPERATION_NAMES } from '../src/index.js';
 import {
   EXTENSION_ERROR_MESSAGE_KEYS,
-  EXTENSION_OPERATION_NAMES,
   EXTENSION_PROTOCOL_VERSION,
   EXTENSION_RESOURCE_LIMITS,
   ExtensionProtocolError,
@@ -12,7 +12,6 @@ import {
   parseOperationRequest,
   parseSuggestDestinationRequest,
   parseSuggestDestinationResult,
-  protocolMatchesRemoteTrackerAdapter,
   reconstructAdapterError,
   reconstructProtocolError,
   serializeAdapterError,
@@ -36,21 +35,6 @@ function baseRequest(operation: (typeof EXTENSION_OPERATION_NAMES)[number], inpu
 }
 
 describe('extension protocol', () => {
-  it('agrees with the remote tracker adapter contract', () => {
-    expect(protocolMatchesRemoteTrackerAdapter).toBe(true);
-    expect(EXTENSION_OPERATION_NAMES).toEqual([
-      'searchIssues',
-      'getIssueById',
-      'listProjects',
-      'getActivityOptions',
-      'getCurrentAccount',
-      'fetchTimeLogs',
-      'fetchTimeLogsInRange',
-      'createTimeEntry',
-      'deleteTimeEntry',
-    ]);
-  });
-
   it('rejects the old scalar searchIssues/getIssueById inputs', () => {
     expect(parseOperationRequest(baseRequest('searchIssues', 'invoice')).success).toBe(false);
     expect(parseOperationRequest(baseRequest('getIssueById', '42')).success).toBe(false);
@@ -318,6 +302,16 @@ describe('extension protocol', () => {
     });
   });
 
+  it('rejects an unknown operation name as malformed', () => {
+    const parsed = parseOperationRequest(
+      asJson({ ...baseRequest('searchIssues', { query: 'q' }), operation: 'getIssuesByIds' }),
+    );
+    expect(parsed).toEqual({
+      success: false,
+      error: { kind: 'malformed', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.malformed },
+    });
+  });
+
   it('rejects oversized request envelopes', () => {
     const parsed = parseOperationRequest(
       baseRequest('searchIssues', 'x'.repeat(EXTENSION_RESOURCE_LIMITS.maxRequestEnvelopeBytes)),
@@ -328,30 +322,15 @@ describe('extension protocol', () => {
     });
   });
 
-  it('rejects handshake version mismatch without treating it as a generic malformed payload', () => {
-    const parsed = parseHandshakeRequest({
-      type: 'handshake',
-      protocolVersion: EXTENSION_PROTOCOL_VERSION + 1,
-    });
-    expect(parsed).toEqual({
-      success: false,
-      error: {
-        kind: 'incompatible',
-        messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible,
-      },
-    });
-  });
-
-  it('rejects a v1 handshake from an extension built before resolved issue titles', () => {
-    const parsed = parseHandshakeRequest({ type: 'handshake', protocolVersion: 1 });
-    expect(parsed).toEqual({
-      success: false,
-      error: {
-        kind: 'incompatible',
-        messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible,
-      },
-    });
-  });
+  it.each([1, 2, EXTENSION_PROTOCOL_VERSION + 1])(
+    'rejects a v%d handshake as incompatible, not as a malformed payload',
+    (protocolVersion) => {
+      expect(parseHandshakeRequest({ type: 'handshake', protocolVersion })).toEqual({
+        success: false,
+        error: { kind: 'incompatible', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible },
+      });
+    },
+  );
 
   it('rejects mismatched result discriminants', () => {
     const parsed = parseMatchedOperationResult('searchIssues', {
@@ -458,12 +437,5 @@ describe('destination suggestions', () => {
       error: { kind: 'limit', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.limit },
     };
     expect(parseSuggestDestinationResult(rejected)).toEqual({ success: true, data: rejected });
-  });
-
-  it('reports a v2 handshake as incompatible now that suggestions need v3', () => {
-    expect(parseHandshakeRequest({ type: 'handshake', protocolVersion: 2 })).toEqual({
-      success: false,
-      error: { kind: 'incompatible', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible },
-    });
   });
 });

@@ -47,9 +47,10 @@ describe('useRoundedDurations', () => {
   it('applyOverride sets an override that reset clears', () => {
     const { applyOverride, hasOverride, computedSeconds, reset } = useRoundedDurations();
 
-    applyOverride('t', 60 * 60);
+    // The override (2:00) differs from the rounded value (1:03 to 1:00), so reset is observable.
+    applyOverride('t', 2 * 60 * 60);
     expect(hasOverride('t')).toBe(true);
-    expect(computedSeconds('t', 63 * 60, 'nearest_15m')).toBe(60 * 60);
+    expect(computedSeconds('t', 63 * 60, 'nearest_15m')).toBe(2 * 60 * 60);
 
     reset('t');
     expect(hasOverride('t')).toBe(false);

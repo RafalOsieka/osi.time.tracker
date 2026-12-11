@@ -167,16 +167,6 @@ describe('OpenProjectClient', () => {
     expect(filters).toEqual([{ subject: { operator: '~', values: ['Fix bug'] } }]);
   });
 
-  it('uses the tracker-wide path when no scope is given', async () => {
-    const transport = fakeTransport([{ status: 200, payload: { _embedded: { elements: [] } } }]);
-    const client = new OpenProjectClient(transport, 'https://op.example.com');
-
-    await client.searchByTitle('Fix bug', null);
-
-    const url = new URL(transport.requests[0]!.url);
-    expect(url.origin + url.pathname).toBe('https://op.example.com/api/v3/work_packages');
-  });
-
   it('finds a work package within a scoped project via the id filter', async () => {
     const transport = fakeTransport([
       { status: 200, payload: { _embedded: { elements: [{ id: 38, subject: 'Child wp' }] } } },

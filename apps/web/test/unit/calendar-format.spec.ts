@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  calendarFormat,
-  standaloneDate,
-  weekdayAxisKey,
-  weekdaysFrom,
-} from '../../app/utils/calendar-format';
+import { calendarFormat, standaloneDate, weekdaysFrom } from '../../app/utils/calendar-format';
 
 describe('calendarFormat', () => {
   afterEach(() => {
@@ -44,14 +39,5 @@ describe('standaloneDate', () => {
   it('leaves an English date as it is', () => {
     expect(standaloneDate('Saturday, December 5', 'en')).toBe('Saturday, December 5');
     expect(standaloneDate('Nov 30 – Dec 6, 2026', 'en')).toBe('Nov 30 – Dec 6, 2026');
-  });
-});
-
-describe('weekdayAxisKey', () => {
-  it('names each ISO weekday, Monday first', () => {
-    expect([1, 7].map(weekdayAxisKey)).toEqual([
-      'dashboard.heatmap.weekdayAxis.mon',
-      'dashboard.heatmap.weekdayAxis.sun',
-    ]);
   });
 });

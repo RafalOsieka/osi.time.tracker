@@ -24,18 +24,6 @@ export async function registerWebsiteContentScript(
   });
 }
 
-export async function unregisterWebsiteContentScript(
-  origin: string,
-  scripting: ChromeScripting = chrome.scripting,
-): Promise<void> {
-  const id = contentScriptId(origin);
-  try {
-    await scripting.unregisterContentScripts({ ids: [id] });
-  } catch {
-    // already unregistered
-  }
-}
-
 export async function reconcileWebsiteContentScripts(
   origins: readonly string[],
   scripting: ChromeScripting = chrome.scripting,

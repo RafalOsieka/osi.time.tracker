@@ -238,7 +238,8 @@ describeAuth('authentication integration', async () => {
 
   it('3.5 responses include baseline security headers (incl. CSP)', async () => {
     const res = await fetch(url('/'));
-    expect(res.headers.get('content-security-policy')).toBeTruthy();
+    // The browser calls trackers directly (ADR-0001), so connect-src must allow any tracker host.
+    expect(res.headers.get('content-security-policy')).toContain("connect-src 'self' https: http:");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });

@@ -1,6 +1,6 @@
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
-import { instantToZoned, wallClockToInstant, type DateTimeSettings } from './date-time';
+import { instantToZoned, type DateTimeSettings } from './date-time';
 
 export const UNTITLED_GROUP_KEY = 'untitled';
 
@@ -120,26 +120,4 @@ export function groupTimeEntriesByDay(
   }
 
   return days;
-}
-
-/**
- * Combines a browser-local date (`Date`, time-of-day ignored) with an
- * `HH:mm` wall-clock time into a UTC ISO instant string.
- */
-export function combineLocalDateAndTime(
-  date: Date,
-  time: string,
-  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-): string {
-  const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return wallClockToInstant(dateKey, time, timeZone);
-}
-
-/** Extracts the browser-local `HH:mm` wall-clock time from an ISO instant. */
-export function isoToLocalTime(
-  iso: string,
-  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-): string {
-  const zoned = instantToZoned(iso, timeZone);
-  return `${String(zoned.hour).padStart(2, '0')}:${String(zoned.minute).padStart(2, '0')}`;
 }

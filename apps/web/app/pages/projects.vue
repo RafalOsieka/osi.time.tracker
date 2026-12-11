@@ -47,8 +47,6 @@ watch(dialogOpen, (open) => {
   if (!open) pressedAction.value = null;
 });
 
-defineExpose({ openEdit });
-
 async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
   pressedAction.value = { id: project.id, action: 'delete' };
   const accepted = await confirm({

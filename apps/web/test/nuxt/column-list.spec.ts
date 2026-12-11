@@ -40,7 +40,6 @@ describe('ColumnList', () => {
 
     const table = wrapper.find('[role="table"]');
     expect(table.attributes('style')).toContain('1.5rem minmax(8rem,3fr) 1.5rem');
-    expect(wrapper.classes()).toContain('@container/list');
     const headers = wrapper.findAll('[role="columnheader"]');
     expect(headers).toHaveLength(3);
     expect(headers.map((header) => header.attributes('style'))).toEqual([
@@ -52,9 +51,6 @@ describe('ColumnList', () => {
     expect(headers[0]?.find('span').classes()).toContain('sr-only');
     expect(wrapper.findAll('[role="row"]')).toHaveLength(2);
     expect(wrapper.findAll('[role="cell"]')).toHaveLength(3);
-    expect(wrapper.find('[role="cell"]').element.parentElement?.className).toContain(
-      'grid-cols-subgrid',
-    );
     expect(wrapper.find('[data-testid="empty-action"]').exists()).toBe(true);
     const titleCell = wrapper.findAll('[role="cell"]')[1];
     expect(titleCell?.attributes('style')).toContain('--col: 2 / 4');
@@ -62,9 +58,6 @@ describe('ColumnList', () => {
     expect(titleCell?.attributes('style')).toContain('--narrow-row: 2');
     expect(table.attributes('style')).toContain('--narrow-cols: 1.5rem minmax(0,1fr) 1.5rem');
     expect(table.classes()).toContain('@max-[40rem]/list:block');
-    expect(wrapper.find('[role="row"]').classes()).toContain('sticky');
-    // Opaque, in the list card's colour, so rows scrolled under the sticky header never show.
-    expect(wrapper.find('[role="row"]').classes()).toContain('bg-default');
   });
 
   it('moves to its medium tracks, cells and captions below 52rem when it has them', async () => {

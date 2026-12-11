@@ -1,16 +1,7 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { Hash } from '@adonisjs/hash';
 import { Scrypt } from '@adonisjs/hash/drivers/scrypt';
 import { describe, expect, it } from 'vite-plus/test';
-import { MIGRATIONS_FOLDER, hashPassword, readBootstrapUser } from '../src/index.js';
-
-describe('MIGRATIONS_FOLDER', () => {
-  it('points at the committed migrations with their drizzle journal', () => {
-    expect(existsSync(join(MIGRATIONS_FOLDER, 'meta', '_journal.json'))).toBe(true);
-    expect(existsSync(join(MIGRATIONS_FOLDER, '0000_lyrical_justice.sql'))).toBe(true);
-  });
-});
+import { hashPassword, readBootstrapUser } from '../src/index.js';
 
 describe('readBootstrapUser', () => {
   it('trims and lowercases the email, keeps the password, and defaults the profile', () => {

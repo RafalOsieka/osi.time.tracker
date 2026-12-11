@@ -6,71 +6,34 @@ import {
 } from '@osi/time-tracker-remote-trackers/openproject';
 
 describe('formatOpenProjectDuration', () => {
-  it('formats hours, minutes, and seconds together', () => {
-    expect(formatOpenProjectDuration(5445)).toBe('PT1H30M45S');
-  });
-
-  it('formats whole hours without minutes or seconds', () => {
-    expect(formatOpenProjectDuration(3600)).toBe('PT1H');
-  });
-
-  it('formats whole minutes without hours or seconds', () => {
-    expect(formatOpenProjectDuration(1800)).toBe('PT30M');
-  });
-
-  it('formats sub-minute durations as seconds', () => {
-    expect(formatOpenProjectDuration(45)).toBe('PT45S');
-  });
-
-  it('rounds down fractional seconds', () => {
-    expect(formatOpenProjectDuration(90.9)).toBe('PT1M30S');
-  });
-
-  it('formats zero as PT0S', () => {
-    expect(formatOpenProjectDuration(0)).toBe('PT0S');
-  });
-
-  it('clamps negative durations to PT0S', () => {
-    expect(formatOpenProjectDuration(-100)).toBe('PT0S');
+  it.each<[number, string]>([
+    [5445, 'PT1H30M45S'],
+    [3600, 'PT1H'],
+    [1800, 'PT30M'],
+    [45, 'PT45S'],
+    [0, 'PT0S'],
+    // Fractional seconds round down; negative durations clamp to zero.
+    [90.9, 'PT1M30S'],
+    [-100, 'PT0S'],
+  ])('formats %d seconds as %s', (seconds, duration) => {
+    expect(formatOpenProjectDuration(seconds)).toBe(duration);
   });
 });
 
 describe('parseOpenProjectDuration', () => {
-  it('parses a duration with hours, minutes, and seconds', () => {
-    expect(parseOpenProjectDuration('PT1H30M45S')).toBe(5445);
-  });
-
-  it('parses an hours-only duration', () => {
-    expect(parseOpenProjectDuration('PT1H')).toBe(3600);
-  });
-
-  it('parses a minutes-only duration', () => {
-    expect(parseOpenProjectDuration('PT30M')).toBe(1800);
-  });
-
-  it('parses a seconds-only duration', () => {
-    expect(parseOpenProjectDuration('PT45S')).toBe(45);
-  });
-
-  it('is case-insensitive', () => {
-    expect(parseOpenProjectDuration('pt1h30m')).toBe(5400);
-  });
-
-  it('trims surrounding whitespace', () => {
-    expect(parseOpenProjectDuration('  PT1H  ')).toBe(3600);
-  });
-
-  it('returns null for a missing value', () => {
-    expect(parseOpenProjectDuration(null)).toBeNull();
-    expect(parseOpenProjectDuration(undefined)).toBeNull();
-  });
-
-  it('returns null for an unparseable string', () => {
-    expect(parseOpenProjectDuration('not-a-duration')).toBeNull();
-  });
-
-  it('parses a bare PT prefix as zero seconds', () => {
-    expect(parseOpenProjectDuration('PT')).toBe(0);
+  it.each<[string | null | undefined, number | null]>([
+    ['PT1H30M45S', 5445],
+    ['PT1H', 3600],
+    ['PT30M', 1800],
+    ['PT45S', 45],
+    ['pt1h30m', 5400],
+    ['  PT1H  ', 3600],
+    ['PT', 0],
+    ['not-a-duration', null],
+    [null, null],
+    [undefined, null],
+  ])('parses %j as %j', (duration, seconds) => {
+    expect(parseOpenProjectDuration(duration)).toBe(seconds);
   });
 
   it('round-trips through formatOpenProjectDuration', () => {
@@ -80,20 +43,13 @@ describe('parseOpenProjectDuration', () => {
 });
 
 describe('hrefId', () => {
-  it('extracts the trailing numeric id from a href', () => {
-    expect(hrefId('/api/v3/work_packages/42')).toBe('42');
-  });
-
-  it('extracts the id when the href has a query string', () => {
-    expect(hrefId('/api/v3/work_packages/42?foo=bar')).toBe('42');
-  });
-
-  it('returns null for a missing value', () => {
-    expect(hrefId(undefined)).toBeNull();
-    expect(hrefId(null)).toBeNull();
-  });
-
-  it('returns null when the href has no trailing numeric segment', () => {
-    expect(hrefId('/api/v3/work_packages/')).toBeNull();
+  it.each<[string | null | undefined, string | null]>([
+    ['/api/v3/work_packages/42', '42'],
+    ['/api/v3/work_packages/42?foo=bar', '42'],
+    ['/api/v3/work_packages/', null],
+    [null, null],
+    [undefined, null],
+  ])('reads the trailing id of %j as %j', (href, id) => {
+    expect(hrefId(href)).toBe(id);
   });
 });

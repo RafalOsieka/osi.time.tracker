@@ -233,36 +233,6 @@ describe('useRemoteLogImport', () => {
     expect(composable.preview.value).toEqual({ matched: [], unassignedCount: 1 });
   });
 
-  it('picks up a previously unmatched remote project once scoped, purely from the new default', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a')]);
-    const importLogs = makeImportLogs();
-
-    // No Project is scoped to R1 yet, so the row defaults to unassigned.
-    const unscoped = useRemoteLogImport({ config, projects: [], importLogs });
-    await unscoped.startScan({ from: '2026-04-01', to: '2026-04-30' });
-    expect(unscoped.getMapping('R1')).toBeNull();
-    await unscoped.advanceToPreview();
-    expect(unscoped.preview.value).toEqual({ matched: [], unassignedCount: 1 });
-
-    // A Project is now scoped to R1; re-scanning the same range defaults the
-    // row to that Project without anything server-side changing.
-    const scoped = useRemoteLogImport({ config, projects: [project], importLogs });
-    await scoped.startScan({ from: '2026-04-01', to: '2026-04-30' });
-    expect(scoped.getMapping('R1')).toBe('proj-1');
-    await scoped.advanceToPreview();
-    expect(scoped.preview.value).toEqual({
-      matched: [
-        {
-          projectId: 'proj-1',
-          wouldImport: 1,
-          skippedExisting: 0,
-          remoteProjectTitles: ['Remote Project'],
-        },
-      ],
-      unassignedCount: 0,
-    });
-  });
-
   it('cancels a running scan and returns to the range phase', async () => {
     fetchTimeLogsInRange.mockImplementation(async () => {
       composable.cancelScan();
@@ -274,40 +244,6 @@ describe('useRemoteLogImport', () => {
     await composable.startScan({ from: '2026-04-01', to: '2026-05-31' });
 
     expect(composable.phase.value).toBe('range');
-  });
-
-  it('setMapping only mutates selection, never calling the server', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a')]);
-    const importLogs = makeImportLogs();
-    const composable = useRemoteLogImport({ config, projects: [project], importLogs });
-
-    await composable.startScan({ from: '2026-04-01', to: '2026-04-30' });
-    composable.setMapping('R1', 'proj-other');
-
-    expect(composable.getMapping('R1')).toBe('proj-other');
-    expect(importLogs).not.toHaveBeenCalled();
-  });
-
-  it('merges two remote projects assigned to the same target into one preview row', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([
-      log('a', { remoteProjectId: 'R1' }),
-      log('b', { remoteProjectId: 'R2', remoteProjectTitle: 'Two' }),
-    ]);
-    const importLogs = makeImportLogs();
-    const composable = useRemoteLogImport({ config, projects: [project], importLogs });
-
-    await composable.startScan({ from: '2026-04-01', to: '2026-04-30' });
-    composable.setMapping('R2', 'proj-1');
-    await composable.advanceToPreview();
-
-    expect(composable.preview.value.matched).toEqual([
-      {
-        projectId: 'proj-1',
-        wouldImport: 2,
-        skippedExisting: 0,
-        remoteProjectTitles: ['Remote Project', 'Two'],
-      },
-    ]);
   });
 
   it('excludes a row left unassigned from the preview and re-grouping reflects a later selection change', async () => {

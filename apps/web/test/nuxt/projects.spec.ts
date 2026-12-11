@@ -188,6 +188,39 @@ const commonStubs = {
   RowActions: { template: '<div />' },
 };
 
+// Drives the page's `actions` column cell (a render function of `{ row: { original } }`)
+// with the real RowActions, so the edit and delete buttons reach the page's handlers.
+type ActionsCellRenderer = (context: { row: { original: Project } }) => VNode;
+const TableWithActionsStub = defineComponent({
+  props: {
+    // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
+    // prop; the runtime `type: Array` check is unaffected by the cast.
+    data: { type: Array as PropType<Project[]>, default: () => [] },
+    // SAFETY: same `PropType` cast pattern as `data` above.
+    columns: {
+      type: Array as PropType<{ id?: string; cell?: ActionsCellRenderer }[]>,
+      default: () => [],
+    },
+    loading: { type: Boolean, default: false },
+  },
+  setup(props) {
+    return () =>
+      h(
+        'div',
+        props.data.map((row) => {
+          const actions = props.columns.find((column) => column.id === 'actions');
+          return h('div', { key: row.id }, [actions?.cell?.({ row: { original: row } })]);
+        }),
+      );
+  },
+});
+const actionStubs = {
+  ...commonStubs,
+  UTable: TableWithActionsStub,
+  UTooltip: { template: '<span><slot /></span>' },
+  RowActions,
+};
+
 describe('projects page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -419,14 +452,10 @@ describe('projects page', () => {
     ];
     csrfFetchMock.mockResolvedValue({});
 
-    const wrapper = await mountSuspended(ProjectsPage, {
-      global: { stubs: commonStubs },
-    });
+    const wrapper = await mountSuspended(ProjectsPage, { global: { stubs: actionStubs } });
     await flushPromises();
 
-    const project = mockProjects[0];
-    if (!project) throw new Error('expected project fixture');
-    wrapper.vm.openEdit(project);
+    await wrapper.get('[data-testid="edit-project-1"]').trigger('click');
     await flushPromises();
 
     const select = wrapper.find<HTMLSelectElement>('[data-testid="project-tracker-select"]');
@@ -447,23 +476,6 @@ describe('projects page', () => {
     expect(wrapper.find('[data-testid="project-dialog"]').exists()).toBe(false);
     await wrapper.find('[data-testid="new-project-button"]').trigger('click');
     expect(wrapper.find('[data-testid="project-dialog"]').exists()).toBe(true);
-  });
-
-  it('blocks submission client-side and does not call the server when name is missing', async () => {
-    csrfFetchMock.mockResolvedValue({});
-
-    const wrapper = await mountSuspended(ProjectsPage, {
-      global: { stubs: commonStubs },
-    });
-
-    await wrapper.find('[data-testid="new-project-button"]').trigger('click');
-    const form = wrapper.find('form');
-    if (form.exists()) {
-      await form.trigger('submit');
-      await flushPromises();
-    }
-
-    expect(wrapper.find('[data-testid="projects-page"]').exists()).toBe(true);
   });
 
   it('4.7d inline error displays on save with empty name', async () => {
@@ -503,46 +515,12 @@ describe('projects page', () => {
       global: { stubs: commonStubs },
     });
 
-    expect(wrapper.find('label[for="project-tracker-filter"]').exists()).toBe(false);
-
     await wrapper.find('[data-testid="new-project-button"]').trigger('click');
     expect(wrapper.find('label[for="project-tracker"]').exists()).toBe(true);
   });
 });
 
 describe('projects page delete', () => {
-  // Drives the page's `actions` column cell (a render function of `{ row: { original } }`)
-  // with the real RowActions, so the delete button reaches the page's handler.
-  type ActionsCellRenderer = (context: { row: { original: Project } }) => VNode;
-  const TableWithActionsStub = defineComponent({
-    props: {
-      // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
-      // prop; the runtime `type: Array` check is unaffected by the cast.
-      data: { type: Array as PropType<Project[]>, default: () => [] },
-      // SAFETY: same `PropType` cast pattern as `data` above.
-      columns: {
-        type: Array as PropType<{ id?: string; cell?: ActionsCellRenderer }[]>,
-        default: () => [],
-      },
-      loading: { type: Boolean, default: false },
-    },
-    setup(props) {
-      return () =>
-        h(
-          'div',
-          props.data.map((row) => {
-            const actions = props.columns.find((column) => column.id === 'actions');
-            return h('div', { key: row.id }, [actions?.cell?.({ row: { original: row } })]);
-          }),
-        );
-    },
-  });
-  const stubs = {
-    ...commonStubs,
-    UTable: TableWithActionsStub,
-    UTooltip: { template: '<span><slot /></span>' },
-    RowActions,
-  };
   const project: Project = {
     id: 'project-1',
     name: 'Alpha',
@@ -567,7 +545,7 @@ describe('projects page delete', () => {
   });
 
   async function deleteProject() {
-    const wrapper = await mountSuspended(ProjectsPage, { global: { stubs } });
+    const wrapper = await mountSuspended(ProjectsPage, { global: { stubs: actionStubs } });
     await flushPromises();
     await wrapper.find(`[data-testid="delete-project-${project.id}"]`).trigger('click');
     await flushPromises();

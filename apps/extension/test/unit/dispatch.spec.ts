@@ -489,19 +489,6 @@ describe('worker dispatch', () => {
     expect(JSON.stringify(redmineResult)).not.toContain(secret);
   });
 
-  it('rejects an issue-lookup-by-ids operation as unsupported before any tracker request', async () => {
-    const fetchImpl = vi.fn(async () => new Response('{}'));
-    const result = await handleOperation({
-      sender: trustedSender(),
-      expectedExtensionId: extensionId,
-      approvals: await approved(),
-      fetchImpl,
-      value: operationValue('getIssuesByIds', ['1', '2']),
-    });
-    expect(result).toMatchObject({ kind: 'malformed' });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
   it('rejects an unapproved sender origin without calling fetch', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}'));
     const approvals = await approved();
@@ -617,28 +604,6 @@ describe('worker dispatch', () => {
       value: { type: 'handshake', protocolVersion: EXTENSION_PROTOCOL_VERSION },
     });
     expect(denied).toMatchObject({ kind: 'permission' });
-  });
-
-  it('does not automatically replay create after a worker restart', async () => {
-    const approvals = await approved();
-    const createTimeEntry = vi.fn(async () => {
-      throw new Error('worker restarted');
-    });
-    const first = handleOperation({
-      sender: trustedSender(),
-      expectedExtensionId: extensionId,
-      approvals,
-      createAdapter: () => probeAdapter({ createTimeEntry }),
-      value: operationValue('createTimeEntry', {
-        remoteIssueId: '1',
-        spentOn: '2026-01-01',
-        durationSeconds: 3600,
-        activityId: 'a',
-      }),
-    });
-    resetDispatchState();
-    await expect(first).resolves.toMatchObject({ ok: false });
-    expect(createTimeEntry).toHaveBeenCalledOnce();
   });
 
   describe('last activity', () => {

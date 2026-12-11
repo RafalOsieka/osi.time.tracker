@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeRollingDayRange,
   instantToZoned,
   instantToZonedDateTime,
   wallClockToInstant,
@@ -13,13 +12,6 @@ describe('timezone date utilities', () => {
     const instant = '2024-03-15T23:30:00.000Z';
     expect(localDayKey(instant, 'America/Los_Angeles')).toBe('2024-03-15');
     expect(localDayKey(instant, 'Asia/Tokyo')).toBe('2024-03-16');
-  });
-
-  it('computes a rolling N-day window without week alignment', () => {
-    const reference = new Date('2024-03-17T12:00:00.000Z');
-    const range = computeRollingDayRange(7, reference, 'UTC');
-    expect(range.from).toBe('2024-03-11T00:00:00Z');
-    expect(range.to).toBe('2024-03-18T00:00:00Z');
   });
 
   it('uses compatible DST disambiguation', () => {

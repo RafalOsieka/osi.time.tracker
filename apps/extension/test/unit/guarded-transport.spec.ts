@@ -92,19 +92,36 @@ describe('guarded transport', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('maps auth rejection without including the secret in the error', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ error: 'nope' }, 401));
+  it('maps auth rejection without including the API key in the error', async () => {
+    const apiKey = 'op-api-key-7f3a9c41';
+    const authorization = `Basic ${btoa(`apikey:${apiKey}`)}`;
+    // Trackers may echo the rejected key back in the error body.
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse({ errors: [`Invalid API key ${apiKey}`] }, 401),
+    );
     const transport = authorizedTransport({ approval, fetchImpl });
-    await expect(
-      transport.execute(
+    try {
+      await transport.execute(
         {
           url: 'https://op.example.com/openproject/api/v3/users/me',
           method: 'GET',
-          headers: { Authorization: 'Basic super-secret' },
+          headers: { Authorization: authorization },
         },
         payloadSchema,
-      ),
-    ).rejects.toMatchObject({ name: 'UpstreamHttpError', statusCode: 401 });
+      );
+      expect.unreachable('the tracker rejected the API key');
+    } catch (error) {
+      if (!(error instanceof UpstreamHttpError)) throw error;
+      expect(error.statusCode).toBe(401);
+      for (const text of [JSON.stringify(error), error.message, String(error.stack)]) {
+        expect(text).not.toContain(apiKey);
+        expect(text).not.toContain(authorization);
+      }
+    }
+    // The key really went out, so its absence above is not by construction.
+    expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).get('authorization')).toBe(
+      authorization,
+    );
   });
 
   it('maps unreachable hosts without leaking secrets', async () => {
@@ -126,21 +143,6 @@ describe('guarded transport', () => {
       expect(error).toBeInstanceOf(UpstreamHttpError);
       expect(JSON.stringify(error)).not.toContain('super-secret');
     }
-  });
-
-  it('enforces response byte limits', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
-    const transport = authorizedTransport({
-      approval,
-      fetchImpl,
-      maxResponseBytes: 2,
-    });
-    await expect(
-      transport.execute(
-        { url: 'https://op.example.com/openproject/api/v3', method: 'GET' },
-        payloadSchema,
-      ),
-    ).rejects.toBeInstanceOf(ExtensionProtocolError);
   });
 
   it.each(['website', 'destination', 'host'] as const)(

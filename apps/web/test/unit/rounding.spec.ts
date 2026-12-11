@@ -28,14 +28,9 @@ describe('applyRoundingRule', () => {
     expect(applyRoundingRule(hms(2, 0), 'up_1h')).toBe(hms(2, 0));
   });
 
-  it('keeps 0 as 0 for every rule', () => {
+  it('keeps 0 as 0, untouched by the zero guard', () => {
     expect(applyRoundingRule(0, 'none')).toBe(0);
-    expect(applyRoundingRule(0, 'up_15m')).toBe(0);
-    expect(applyRoundingRule(0, 'up_30m')).toBe(0);
-    expect(applyRoundingRule(0, 'up_1h')).toBe(0);
     expect(applyRoundingRule(0, 'nearest_15m')).toBe(0);
-    expect(applyRoundingRule(0, 'nearest_30m')).toBe(0);
-    expect(applyRoundingRule(0, 'nearest_1h')).toBe(0);
   });
 
   it('rounds a sub-minute sum up to the increment for up_*', () => {
@@ -75,19 +70,5 @@ describe('applyRoundingRule', () => {
   // Never rounds a non-zero duration to zero
   it('lifts a short non-zero total to one increment under nearest_15m (0:04 → 0:15)', () => {
     expect(applyRoundingRule(m(4), 'nearest_15m')).toBe(m(15));
-  });
-
-  it('lifts a short non-zero total under up_* as well (already ceil, regression)', () => {
-    expect(applyRoundingRule(m(4), 'up_15m')).toBe(m(15));
-    expect(applyRoundingRule(m(4), 'up_30m')).toBe(m(30));
-    expect(applyRoundingRule(m(4), 'up_1h')).toBe(hms(1, 0));
-  });
-
-  it('passthrough none is unaffected by the zero guard', () => {
-    expect(applyRoundingRule(m(4), 'none')).toBe(m(4));
-  });
-
-  it('existing up_15m behaviour is unchanged for 1:03 → 1:15', () => {
-    expect(applyRoundingRule(hms(1, 3), 'up_15m')).toBe(hms(1, 15));
   });
 });

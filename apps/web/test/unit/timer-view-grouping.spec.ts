@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  combineLocalDateAndTime,
   entryDurationSeconds,
   groupTimeEntriesByDay,
-  isoToLocalTime,
   liveSeconds,
   localDayKey,
   UNTITLED_GROUP_KEY,
@@ -82,7 +80,6 @@ describe('groupTimeEntriesByDay', () => {
     expect(day.groups.map((g) => g.key)).toEqual(['task-1', UNTITLED_GROUP_KEY]);
     expect(day.groups[0]!.totalSeconds).toBe(3600);
     expect(day.groups[0]!.projectName).toBe('Project One');
-    expect(day.groups[0]).not.toHaveProperty('trackerName');
     expect(day.groups[1]!.totalSeconds).toBe(1800);
     expect(day.totalSeconds).toBe(3600 + 1800);
   });
@@ -162,20 +159,5 @@ describe('liveSeconds', () => {
 
   it('never goes negative when the clock is behind the start', () => {
     expect(liveSeconds(startedAt, start - 5_000)).toBe(0);
-  });
-});
-
-describe('combineLocalDateAndTime', () => {
-  it('combines a local date with an HH:mm time into a UTC ISO instant', () => {
-    const date = new Date(2024, 2, 15);
-    const iso = combineLocalDateAndTime(date, '09:30');
-    expect(new Date(iso).getTime()).toBe(new Date(2024, 2, 15, 9, 30).getTime());
-  });
-});
-
-describe('isoToLocalTime', () => {
-  it('extracts the browser-local HH:mm time from an ISO instant', () => {
-    const iso = new Date(2024, 2, 15, 9, 30).toISOString();
-    expect(isoToLocalTime(iso)).toBe('09:30');
   });
 });

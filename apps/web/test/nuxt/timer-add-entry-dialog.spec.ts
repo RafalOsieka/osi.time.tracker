@@ -352,18 +352,6 @@ describe('TimerAddEntryDialog', () => {
     });
   });
 
-  it('issues one suggestion request carrying the final text after rapid typing', async () => {
-    const wrapper = await mount();
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'F');
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Fi');
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Fix');
-    await settleSuggestions();
-
-    const taskCalls = fetchMock.mock.calls.filter(([path]) => path === '/api/tasks');
-    expect(taskCalls).toEqual([['/api/tasks', { query: { search: 'Fix' } }]]);
-  });
-
   it('blocks an end time before the start with an inline error', async () => {
     const wrapper = await mount();
     await findTimesStub(wrapper).vm.$emit('update:modelValue', {

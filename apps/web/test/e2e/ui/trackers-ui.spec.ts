@@ -166,53 +166,6 @@ describeTrackersUI('trackers UI flow', async () => {
     await page.close();
   });
 
-  it('defaults the direct-browser checkbox on and exposes help without a pointer', async () => {
-    const user = await seedUser(dbUrl, { displayName: 'trackersmobileuser' });
-    const page = await createPage('/');
-    await loginAs(page, user.email, user.password, { width: 390, height: 844 });
-    await page.goto(new URL('/trackers', page.url()).href, { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="trackers-page"]');
-
-    const trackerName = 'Mobile Direct Tracker ' + Date.now();
-    await page.click('[data-testid="new-tracker-button"]');
-    await page.waitForSelector('[data-testid="tracker-dialog"]');
-    const checkbox = page.locator('[data-testid="tracker-direct-browser-access"]');
-    await checkbox.waitFor();
-    expect(await checkbox.getAttribute('aria-checked')).toBe('true');
-    expect(await page.locator('[data-testid="tracker-extension-status"]').count()).toBe(0);
-
-    // The explanation is a visible help line the checkbox references, not a hover tooltip.
-    const helpId = await checkbox.getAttribute('aria-describedby');
-    expect(helpId).toBeTruthy();
-    expect(await page.locator(`[id="${helpId}"]`).textContent()).toMatch(/browser extension/);
-
-    await page
-      .locator('[data-testid="tracker-name-input"] input, [data-testid="tracker-name-input"]')
-      .first()
-      .fill(trackerName);
-    await page
-      .locator(
-        '[data-testid="tracker-base-url-input"] input, [data-testid="tracker-base-url-input"]',
-      )
-      .first()
-      .fill('https://mobile-client.example.com');
-    await page.click('[data-testid="save-button"]');
-    await page.waitForSelector('[data-testid="tracker-dialog"]', { state: 'hidden' });
-    await page.waitForFunction((name) => document.body.textContent?.includes(name), trackerName);
-
-    const row = page.locator('tr, [data-testid="trackers-row"]', { hasText: trackerName });
-    // On a phone Edit sits on the row's last line, beside Import history.
-    await row.locator('[data-testid^="phone-edit-tracker-"]').click();
-    await page.waitForSelector('[data-testid="tracker-dialog"]');
-    expect(
-      await page
-        .locator('[data-testid="tracker-direct-browser-access"]')
-        .getAttribute('aria-checked'),
-    ).toBe('true');
-
-    await page.close();
-  });
-
   it('saves extension-required access without installation and keeps local timer entry working', async () => {
     const page = await openAuthed();
     await page.click('[data-testid="app-sidebar"] a[href="/trackers"]');

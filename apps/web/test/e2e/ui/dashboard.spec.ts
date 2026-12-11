@@ -57,11 +57,15 @@ describeDashboardUi('Dashboard journey', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl, browser: true });
 
-  it('goes from login through periods to the Timer view', async () => {
+  it('goes from login through periods to the Timer view and to Remote Sync', async () => {
     const user = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(user.email, user.password);
     await patchTimezone(jar, token, 'UTC');
     const project = await createProject(jar, token, 'Books');
+    const tracker = await createTracker(jar, token, 'Redmine');
+    const site = await createProject(jar, token, 'Site', tracker.id);
+    // Two days back stays in the Export backlog even if the day turns during the test.
+    const backlogDay = Temporal.Now.plainDateISO('UTC').subtract({ days: 2 }).toString();
     for (const entry of [
       {
         startedAt: '2026-03-31T10:00:00.000Z',
@@ -72,6 +76,11 @@ describeDashboardUi('Dashboard journey', async () => {
         startedAt: '2026-04-01T10:00:00.000Z',
         stoppedAt: '2026-04-01T13:30:00.000Z',
         projectId: project.id,
+      },
+      {
+        startedAt: `${backlogDay}T10:00:00.000Z`,
+        stoppedAt: `${backlogDay}T11:00:00.000Z`,
+        projectId: site.id,
       },
     ]) {
       const created = await startEntry(jar, token, { title: 'Work', ...entry });
@@ -137,10 +146,15 @@ describeDashboardUi('Dashboard journey', async () => {
     await page.click('[data-testid="app-sidebar"] a[href="/"]');
     await page.waitForSelector('[data-testid="dashboard-page"]');
     expect(new URL(page.url()).search).toBe('');
+
+    await page.click(`[data-testid="dashboard-export-backlog"] a[href="/sync/${backlogDay}"]`);
+    await page.waitForSelector('[data-testid="remote-sync-page"]');
+    expect(new URL(page.url()).pathname).toBe(`/sync/${backlogDay}`);
     await page.close();
   });
 
-  it('draws the chart on the server and reads it by keyboard and pointer', async () => {
+  // Reading the charts by keyboard and pointer is the page's nuxt test.
+  it('draws the charts on the server without a layout shift or a hydration warning', async () => {
     const user = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(user.email, user.password);
     await patchTimezone(jar, token, 'UTC');
@@ -172,6 +186,7 @@ describeDashboardUi('Dashboard journey', async () => {
     const html = (await response?.text()) ?? '';
     expect(html.match(/data-testid="dashboard-chart-column"/g)).toHaveLength(30);
     expect(html.match(/data-testid="dashboard-chart-segment"/g)).toHaveLength(3);
+    expect(html.match(/data-testid="dashboard-weekday-hours-cell"/g)).toHaveLength(7 * 24);
 
     const layoutShifts = await page.evaluate(
       () =>
@@ -185,45 +200,6 @@ describeDashboardUi('Dashboard journey', async () => {
     );
     expect(z.array(z.object({ value: z.number() })).parse(layoutShifts)).toEqual([]);
     expect(warnings).toEqual([]);
-
-    const cell = (day: number) =>
-      page.locator('[data-testid="dashboard-chart-column"]').nth(day - 1);
-    const tooltip = page.locator('[data-testid="dashboard-chart-tooltip"]');
-    await page.focus('[data-testid="dashboard-grouping-tracker"]');
-    await page.keyboard.press('Tab');
-    expect(await cell(1).evaluate((element) => element === document.activeElement)).toBe(true);
-    expect(await cell(1).getAttribute('aria-label')).toBe(
-      'Wed, Apr 1: 3:00, of which Books 2:00, No project 1:00',
-    );
-    await tooltip.waitFor();
-    await page.keyboard.press('ArrowRight');
-    expect(await cell(2).evaluate((element) => element === document.activeElement)).toBe(true);
-    await tooltip.filter({ hasText: 'Thu, Apr 2' }).waitFor();
-    await page.keyboard.press('Escape');
-    await tooltip.waitFor({ state: 'detached' });
-
-    // Leaving the chart and coming back lands on the column left last.
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    expect(await cell(2).evaluate((element) => element === document.activeElement)).toBe(true);
-    await page.keyboard.press('Shift+Tab');
-    await tooltip.waitFor({ state: 'detached' });
-
-    await cell(1).hover();
-    await tooltip.filter({ hasText: 'Wed, Apr 1' }).waitFor();
-    // Up the column onto the tooltip, which stays to be read.
-    const box = await cell(1).boundingBox();
-    const above = await tooltip.boundingBox();
-    if (!box || !above) throw new Error('The column and its tooltip are visible');
-    await page.mouse.move(box.x + box.width / 2, box.y + 2);
-    await page.mouse.move(box.x + box.width / 2, above.y + above.height / 2, { steps: 5 });
-    await tooltip.filter({ hasText: 'Wed, Apr 1' }).waitFor();
-    await page.keyboard.press('Escape');
-    await tooltip.waitFor({ state: 'detached' });
-    await cell(1).hover();
-    await tooltip.waitFor();
-    await page.mouse.move(0, 0);
-    await tooltip.waitFor({ state: 'detached' });
     await page.close();
   });
 
@@ -257,15 +233,8 @@ describeDashboardUi('Dashboard journey', async () => {
       year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
       timeZone: 'UTC',
     }).format(new Date(`${day}T00:00:00Z`));
-    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-    // From today a week back and three days up.
-    await page.focus('[data-testid="dashboard-past-year-cell"][tabindex="0"]');
-    for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowUp'])
-      await page.keyboard.press(key);
-    expect(await focused()).toBe(`${dayName}: 2:30`);
-    await page
-      .locator('[data-testid="dashboard-past-year-tooltip"]', { hasText: dayName })
-      .waitFor();
+    // Moving between cells by keyboard is the heatmap's nuxt test.
+    await page.focus(`[data-testid="dashboard-past-year-cell"][aria-label="${dayName}: 2:30"]`);
     const scrolled = () =>
       page.locator('[data-testid="dashboard-page"]').evaluate((page) => {
         let top = 0;
@@ -284,74 +253,6 @@ describeDashboardUi('Dashboard journey', async () => {
     expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe(
       'dashboard-kind-week',
     );
-    await page.close();
-  });
-
-  it('shows when the user works by weekday and hour, from the server', async () => {
-    const user = await seedUser(dbUrl);
-    const { jar, token } = await apiLogin(user.email, user.password);
-    const { timezone, offset, today } = zoneAwayFromMidnight();
-    await patchTimezone(jar, token, timezone);
-    const yesterday = Temporal.PlainDate.from(today).subtract({ days: 1 }).toString();
-    const created = await startEntry(jar, token, {
-      title: 'Work',
-      startedAt: `${yesterday}T01:00:00${offset}`,
-      stoppedAt: `${yesterday}T03:30:00${offset}`,
-    });
-    expect(created.status).toBe(200);
-
-    const page = await createPage('/login');
-    await loginAs(page, user.email, user.password);
-    await page.waitForSelector('[data-testid="dashboard-summary"]');
-    const response = await page.goto(url('/'), { waitUntil: 'hydration' });
-    expect(
-      ((await response?.text()) ?? '').match(/data-testid="dashboard-weekday-hours-cell"/g),
-    ).toHaveLength(7 * 24);
-
-    const weekday = new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' }).format(
-      new Date(`${yesterday}T00:00:00Z`),
-    );
-    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
-    // A twelfth of each hour: 60, 60 and 30 minutes.
-    await page.focus(
-      `[data-testid="dashboard-weekday-hours-cell"][aria-label="${weekday}, 1:00–2:00: 0:05"]`,
-    );
-    await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe(`${weekday}, 2:00–3:00: 0:05`);
-    await page.keyboard.press('ArrowRight');
-    expect(await focused()).toBe(`${weekday}, 3:00–4:00: 0:02`);
-    await page
-      .locator('[data-testid="dashboard-weekday-hours-tooltip"]', {
-        hasText: `${weekday}, 3:00–4:00`,
-      })
-      .waitFor();
-    await page.close();
-  });
-
-  it('leads from a day in the Export backlog to its Remote Sync page', async () => {
-    const user = await seedUser(dbUrl);
-    const { jar, token } = await apiLogin(user.email, user.password);
-    const { timezone, offset, today } = zoneAwayFromMidnight();
-    await patchTimezone(jar, token, timezone);
-    const tracker = await createTracker(jar, token, 'Redmine');
-    const project = await createProject(jar, token, 'Site', tracker.id);
-    const yesterday = Temporal.PlainDate.from(today).subtract({ days: 1 }).toString();
-    const created = await startEntry(jar, token, {
-      title: 'Work',
-      projectId: project.id,
-      startedAt: `${yesterday}T01:00:00${offset}`,
-      stoppedAt: `${yesterday}T02:00:00${offset}`,
-    });
-    expect(created.status).toBe(200);
-
-    const page = await createPage('/login');
-    await loginAs(page, user.email, user.password);
-    await page.waitForSelector('[data-testid="dashboard-summary"]');
-    const response = await page.goto(url('/'), { waitUntil: 'hydration' });
-    expect((await response?.text()) ?? '').toContain('data-testid="dashboard-export-backlog"');
-    await page.click(`[data-testid="dashboard-export-backlog"] a[href="/sync/${yesterday}"]`);
-    await page.waitForSelector('[data-testid="remote-sync-page"]');
-    expect(new URL(page.url()).pathname).toBe(`/sync/${yesterday}`);
     await page.close();
   });
 

@@ -1,21 +1,34 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import ExtensionStatusFooter from '../../app/components/ExtensionStatusFooter.vue';
+import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
+import {
+  suggestionKey,
+  type ExtensionSuggestionState,
+} from '../../app/composables/use-extension-suggestion';
 import type {
   ExtensionAggregateState,
   ExtensionReadinessSnapshot,
 } from '../../app/utils/remote/extension-readiness';
+import type { ExtensionSuggestionOutcome } from '../../app/utils/remote/extension-suggestion';
 
-const state = vi.hoisted(() => {
+interface FakeExtensionState {
+  snapshot: ExtensionReadinessSnapshot;
+  recheck: ReturnType<typeof vi.fn>;
+  outcome: ExtensionSuggestionOutcome;
+  suggested: DestinationSelector[];
+}
+
+const state = vi.hoisted((): FakeExtensionState => {
   const snapshot: ExtensionReadinessSnapshot = {
     connection: 'ready',
     messageKey: 'layout.extensionStatus.notRequired',
     aggregate: 'neutral',
     trackers: [],
   };
-  return { snapshot, recheck: vi.fn() };
+  return { snapshot, recheck: vi.fn(), outcome: { status: 'queued' }, suggested: [] };
 });
 
 mockNuxtImport('useExtensionReadiness', () => () => ({
@@ -23,6 +36,22 @@ mockNuxtImport('useExtensionReadiness', () => () => ({
   aggregate: computed(() => state.snapshot.aggregate),
   recheck: state.recheck,
 }));
+
+// The composable's own behavior is unit-tested; here it records requests and replays an outcome.
+mockNuxtImport('useExtensionSuggestion', () => (onAlreadyApproved: () => void) => {
+  const states = ref<Record<string, ExtensionSuggestionState>>({});
+  return {
+    states,
+    request: async (destination: DestinationSelector) => {
+      state.suggested.push(destination);
+      if (state.outcome.status === 'alreadyApproved') {
+        onAlreadyApproved();
+        return;
+      }
+      states.value = { ...states.value, [suggestionKey(destination)]: state.outcome };
+    },
+  };
+});
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
@@ -65,6 +94,7 @@ const stubs = {
   UPopover: PopoverStub,
   UButton: {
     props: ['label', 'icon', 'square', 'block', 'size', 'ui'],
+    emits: ['click', 'focus'],
     template:
       '<button type="button" v-bind="$attrs" @click="$emit(\'click\')" @focus="$emit(\'focus\')"><slot name="leading" />{{ label }}<slot /></button>',
   },
@@ -112,29 +142,25 @@ describe('ExtensionStatusFooter', () => {
   });
 
   it.each([
-    ['neutral', 'layout.extensionStatus.notRequired', 'neutral', 'text-muted'],
-    ['checking', 'layout.extensionStatus.checking', 'neutral', 'text-muted'],
-    ['red', 'layout.extensionStatus.invalid', 'error', 'text-error'],
-    ['orange', 'layout.extensionStatus.partial', 'warning', 'text-warning'],
-    ['green', 'layout.extensionStatus.ready', 'success', 'text-success'],
+    ['neutral', 'layout.extensionStatus.notRequired', 'neutral'],
+    ['checking', 'layout.extensionStatus.checking', 'neutral'],
+    ['red', 'layout.extensionStatus.invalid', 'error'],
+    ['orange', 'layout.extensionStatus.partial', 'warning'],
+    ['green', 'layout.extensionStatus.ready', 'success'],
   ] as const satisfies ReadonlyArray<
-    readonly [ExtensionAggregateState, string, 'neutral' | 'error' | 'warning' | 'success', string]
-  >)(
-    'renders %s aggregate status with matching icon color',
-    async (aggregateState, key, color, iconClass) => {
-      state.snapshot = { ...state.snapshot, aggregate: aggregateState };
-      const wrapper = await mountFooter();
-      expect(wrapper.get('[data-testid="extension-status-label"]').text()).toBe(key);
-      expect(wrapper.get('[data-testid="extension-status-semantics"]').text()).toBe(key);
-      expect(
-        wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-state'),
-      ).toBe(aggregateState);
-      expect(
-        wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-color'),
-      ).toBe(color);
-      expect(wrapper.get('[data-testid="extension-status-icon"]').classes()).toContain(iconClass);
-    },
-  );
+    readonly [ExtensionAggregateState, string, 'neutral' | 'error' | 'warning' | 'success']
+  >)('renders %s aggregate status with its matching color', async (aggregateState, key, color) => {
+    state.snapshot = { ...state.snapshot, aggregate: aggregateState };
+    const wrapper = await mountFooter();
+    expect(wrapper.get('[data-testid="extension-status-label"]').text()).toBe(key);
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').text()).toBe(key);
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-state')).toBe(
+      aggregateState,
+    );
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-color')).toBe(
+      color,
+    );
+  });
 
   it('keeps a collapsed icon trigger with an accessible status name', async () => {
     state.snapshot = { ...state.snapshot, aggregate: 'red' };
@@ -142,16 +168,6 @@ describe('ExtensionStatusFooter', () => {
     expect(wrapper.find('[data-testid="extension-status-label"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="extension-status-trigger"]').attributes('aria-label')).toBe(
       'layout.extensionStatus.invalid',
-    );
-    expect(wrapper.get('[data-testid="extension-status-trigger"]').classes()).toContain(
-      'justify-center',
-    );
-  });
-
-  it('aligns the expanded trigger with the account row', async () => {
-    const wrapper = await mountFooter();
-    expect(wrapper.get('[data-testid="extension-status-trigger"]').classes()).toContain(
-      'justify-start',
     );
   });
 
@@ -267,7 +283,7 @@ describe('ExtensionStatusFooter', () => {
     );
   });
 
-  it('opens on tap/click and shows status without approve or recheck actions', async () => {
+  it('opens on tap/click and shows the status details', async () => {
     state.snapshot = {
       connection: 'websiteUnapproved',
       messageKey: 'error.extensionOriginUnapproved',
@@ -286,7 +302,78 @@ describe('ExtensionStatusFooter', () => {
     expect(wrapper.get('[data-testid="extension-status-destination-req"]').text()).toContain(
       'Required Tracker',
     );
-    expect(wrapper.find('[data-testid="extension-status-approve-req"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="extension-status-recheck"]').exists()).toBe(false);
   });
+});
+
+describe('ExtensionStatusFooter approval request', () => {
+  const unapprovedTracker = {
+    id: 'req',
+    name: 'Required Tracker',
+    systemType: 'redmine' as const,
+    baseUrl: 'https://rm.example.com',
+    directBrowserAccess: false,
+    destinationApproved: false,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.suggested = [];
+    state.outcome = { status: 'queued' };
+    state.snapshot = {
+      connection: 'ready',
+      messageKey: 'layout.extensionStatus.partial',
+      aggregate: 'orange',
+      trackers: [unapprovedTracker],
+    };
+  });
+
+  /** Mounts the footer with its details open, where the request control lives. */
+  async function mountOpenFooter() {
+    const wrapper = await mountFooter();
+    await wrapper.get('[data-testid="extension-status-trigger"]').trigger('focus');
+    await flushPromises();
+    return wrapper;
+  }
+
+  it('asks the extension for an unapproved required tracker and says where to finish', async () => {
+    const wrapper = await mountOpenFooter();
+    await wrapper.get('[data-testid="extension-status-request-req"]').trigger('click');
+    await flushPromises();
+    expect(state.suggested).toEqual([{ provider: 'redmine', baseUrl: 'https://rm.example.com' }]);
+    expect(wrapper.get('[data-testid="extension-status-request-req-queued"]').text()).toBe(
+      'layout.extensionStatus.requestSent',
+    );
+  });
+
+  it('rechecks readiness when the extension already has the tracker approved', async () => {
+    state.outcome = { status: 'alreadyApproved' };
+    const wrapper = await mountOpenFooter();
+    await wrapper.get('[data-testid="extension-status-request-req"]').trigger('click');
+    await flushPromises();
+    expect(state.recheck).toHaveBeenCalledOnce();
+    expect(wrapper.find('[data-testid="extension-status-request-req-queued"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it('shows the translated rejection and keeps the tracker unapproved', async () => {
+    state.outcome = { status: 'failed', messageKey: 'error.extensionLimitExceeded' };
+    const wrapper = await mountOpenFooter();
+    await wrapper.get('[data-testid="extension-status-request-req"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="extension-status-request-req-error"]').text()).toBe(
+      'error.extensionLimitExceeded',
+    );
+    expect(wrapper.text()).toContain('layout.extensionStatus.destinationUnapproved');
+  });
+
+  it.each(['unavailable', 'incompatible', 'websiteUnapproved'] as const)(
+    'offers no request while the extension is %s',
+    async (connection) => {
+      state.snapshot = { ...state.snapshot, connection };
+      const wrapper = await mountOpenFooter();
+      expect(wrapper.find('[data-testid="extension-status-destination-req"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="extension-status-request-req"]').exists()).toBe(false);
+    },
+  );
 });

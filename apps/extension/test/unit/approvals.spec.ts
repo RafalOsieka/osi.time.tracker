@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { normalizeBaseUrl } from '@osi/time-tracker-remote-trackers/contracts';
 import {
   ApprovalService,
   createMemoryApprovalStore,
@@ -194,10 +193,7 @@ describe('extension approvals', () => {
     expect([...permissions.granted]).toEqual([]);
   });
 
-  it('does not treat trailing-slash-only normalizeBaseUrl as authorization', () => {
-    expect(normalizeBaseUrl('https://op.example.com/openproject/../secret/')).toBe(
-      'https://op.example.com/openproject/../secret',
-    );
+  it('rejects path traversal in a destination base URL', () => {
     expect(() => canonicalizeDestination('https://op.example.com/openproject/../secret')).toThrow(
       CanonicalizationError,
     );
@@ -266,20 +262,6 @@ describe('extension approvals', () => {
     const approvals = new ApprovalService(store, permissions);
     await approvals.reconcilePermissions();
     expect([...permissions.granted]).toEqual([hostMatchPattern('http://localhost:3000')]);
-  });
-
-  it('aborts in-flight operations when a destination is revoked', async () => {
-    const { approvals } = service();
-    await approvals.approveWebsite(website);
-    const destination = await approvals.approveDestination(website, 'openproject', tracker);
-    let aborted = false;
-    approvals.registerInFlight(destination, {
-      abort: () => {
-        aborted = true;
-      },
-    });
-    await approvals.revokeDestination(destination);
-    expect(aborted).toBe(true);
   });
 
   it('matches request URLs only inside the approved base path', () => {

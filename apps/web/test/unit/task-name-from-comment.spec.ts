@@ -6,15 +6,7 @@ describe('taskNameFromComment', () => {
     expect(taskNameFromComment('  Fix invoice rounding  ')).toBe('Fix invoice rounding');
   });
 
-  it('falls back to "empty" for a null comment', () => {
-    expect(taskNameFromComment(null)).toBe('empty');
-  });
-
-  it('falls back to "empty" for a whitespace-only comment', () => {
-    expect(taskNameFromComment('   ')).toBe('empty');
-  });
-
-  it('falls back to "empty" for an empty string', () => {
-    expect(taskNameFromComment('')).toBe('empty');
+  it.each([null, '   ', ''])('falls back to "empty" for the comment %j', (comment) => {
+    expect(taskNameFromComment(comment)).toBe('empty');
   });
 });

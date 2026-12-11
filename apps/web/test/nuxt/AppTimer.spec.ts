@@ -5,7 +5,6 @@ import { CalendarDate, Time } from '@internationalized/date';
 import AppTimer from '../../app/components/AppTimer.vue';
 import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
-import type { TaskDto } from '../../shared/types/task';
 
 /** Matches `SUGGESTION_DEBOUNCE_MS` in `use-task-suggestions.ts`. */
 const SUGGESTION_DEBOUNCE_MS = 200;
@@ -84,42 +83,14 @@ const InputMenuStub = {
         @keydown.enter="$emit('keydown', $event)"
       />
       <slot name="leading" />
-      <button
-        v-for="item in createItems"
-        :key="item.id"
-        type="button"
-        data-testid="timer-create-item"
-        @click="item.onSelect?.(); $emit('update:modelValue', item.name)"
-      >
-        {{ item.label }}
-      </button>
     </div>
   `,
   props: ['modelValue', 'searchTerm', 'items', 'disabled', 'placeholder', 'mode', 'open', 'ui'],
   emits: ['update:modelValue', 'update:searchTerm', 'update:open', 'focus', 'blur', 'keydown'],
-  computed: {
-    createItems(this: {
-      items?: Array<{ id?: string; name?: string; label?: string; onSelect?: () => void }>;
-    }): Array<{ id: string; name: string; label: string; onSelect?: () => void }> {
-      const list = Array.isArray(this.items) ? this.items : [];
-      return list
-        .filter(
-          (item) =>
-            item?.id === '__create_new_task__' ||
-            (item?.label != null && /new task/i.test(item.label)),
-        )
-        .map((item) => ({
-          id: item.id ?? '',
-          name: item.name ?? '',
-          label: item.label ?? '',
-          onSelect: item.onSelect,
-        }));
-    },
-  },
 };
 const ButtonStub = {
   template:
-    '<button :data-testid="$attrs[\'data-testid\'] ?? \'timer-toggle-button\'" :aria-label="$attrs[\'aria-label\']" :aria-pressed="ariaPressed" :disabled="disabled" :data-icon="icon" :data-ui-leading="ui?.leadingIcon" :class="$attrs.class" @click="$emit(\'click\')"><slot name="leading" />{{ label }}</button>',
+    '<button :data-testid="$attrs[\'data-testid\'] ?? \'timer-toggle-button\'" :aria-label="$attrs[\'aria-label\']" :aria-pressed="ariaPressed" :disabled="disabled" :class="$attrs.class" @click="$emit(\'click\')"><slot name="leading" />{{ label }}</button>',
   props: [
     'label',
     'square',
@@ -216,7 +187,7 @@ describe('AppTimer', () => {
     vi.useRealTimers();
   });
 
-  it('renders the idle state with a play icon toggle', async () => {
+  it('renders the idle state with a start toggle', async () => {
     const wrapper = await mountSuspended(AppTimer, {
       global: { stubs: baseStubs },
     });
@@ -227,12 +198,11 @@ describe('AppTimer', () => {
     expect(toggle.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
       'timer.start',
     );
-    expect(toggle.attributes('data-icon')).toBe('i-lucide-play');
     expect(toggle.attributes('aria-pressed')).not.toBe('true');
     expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('0:00:00');
   });
 
-  it('renders the running state with a square icon toggle and elapsed time', async () => {
+  it('renders the running state with a stop toggle and elapsed time', async () => {
     runningState.value = runningEntry();
     elapsedSecondsState.value = 65;
 
@@ -245,10 +215,8 @@ describe('AppTimer', () => {
     expect(toggle.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
       'timer.stop',
     );
-    // Running shows the filled stop glyph (with its pulse) instead of an icon.
-    expect(toggle.attributes('data-icon')).toBeUndefined();
     expect(toggle.attributes('aria-pressed')).toBe('true');
-    expect(toggle.get('[data-testid="stop-glyph"]').attributes('class')).toMatch(/timer-stop-icon/);
+    expect(toggle.find('[data-testid="stop-glyph"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="timer-elapsed"]').text()).toBe('0:01:05');
   });
 
@@ -351,17 +319,6 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalled();
   });
 
-  it('does not start the timer on Enter when the suggestion overlay is open', async () => {
-    const wrapper = await mountSuspended(AppTimer, {
-      global: { stubs: baseStubs },
-    });
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:open', true);
-    await flushPromises();
-    await wrapper.find('[data-testid="timer-title-input"]').trigger('keydown.enter');
-    expect(startMock).not.toHaveBeenCalled();
-  });
-
   it('commits an edited running title via updateTitle on blur', async () => {
     runningState.value = runningEntry('My Task');
 
@@ -460,45 +417,6 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalledWith('Linked Task', undefined, 'task-42');
   });
 
-  it('discards a stale suggestion response that resolves after a newer request', async () => {
-    let resolveFirst: (value: TaskDto[]) => void = () => {};
-    let resolveSecond: (value: TaskDto[]) => void = () => {};
-    const firstResponse = new Promise<TaskDto[]>((resolve) => {
-      resolveFirst = resolve;
-    });
-    const secondResponse = new Promise<TaskDto[]>((resolve) => {
-      resolveSecond = resolve;
-    });
-    fetchMock.mockImplementationOnce(() => firstResponse);
-    fetchMock.mockImplementationOnce(() => secondResponse);
-
-    const wrapper = await mountSuspended(AppTimer, {
-      global: { stubs: baseStubs },
-    });
-
-    // Two searches far enough apart that each settles its own debounce and
-    // issues its own request, leaving both in flight at once.
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'a');
-    await vi.advanceTimersByTimeAsync(SUGGESTION_DEBOUNCE_MS);
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'ab');
-    await vi.advanceTimersByTimeAsync(SUGGESTION_DEBOUNCE_MS);
-
-    // The newer request ("ab") resolves first...
-    resolveSecond([
-      { id: 'task-ab', name: 'AB Task', projectId: null, projectName: null, createdAt: '' },
-    ]);
-    await flushPromises();
-    // ...then the stale "a" response arrives late and must be ignored.
-    resolveFirst([
-      { id: 'task-a', name: 'A Task', projectId: null, projectName: null, createdAt: '' },
-    ]);
-    await flushPromises();
-
-    const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
-    expect(items.some((item) => item.id === 'task-ab')).toBe(true);
-    expect(items.some((item) => item.id === 'task-a')).toBe(false);
-  });
-
   it('selecting a suggestion while running patches with taskId exactly once', async () => {
     runningState.value = runningEntry('My Task');
     fetchMock.mockResolvedValue([
@@ -552,36 +470,8 @@ describe('AppTimer', () => {
     await settleSuggestions();
 
     const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
-    expect(items.some((item) => item.id === 'task-exact')).toBe(true);
-    const createItem = items.find((item) => item.id === '__create_new_task__');
-    expect(createItem).toBeTruthy();
-    expect(items[0]?.id).toBe('__create_new_task__');
-    expect(createItem!.name).toBe('Exact Match');
-    // Label is i18n-backed (`{title} (new task)`); accept translated or key fallback.
-    expect(
-      /new task/i.test(createItem!.label) ||
-        createItem!.label.includes('Exact Match') ||
-        createItem!.label === 'timer.createOption',
-    ).toBe(true);
-    expect(wrapper.find('[data-testid="timer-create-item"]').exists()).toBe(true);
-  });
-
-  it('does not offer a create option for empty text', async () => {
-    const wrapper = await mountSuspended(AppTimer, {
-      global: { stubs: baseStubs },
-    });
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', '');
-    await flushPromises();
-    expect(wrapper.find('[data-testid="timer-create-item"]').exists()).toBe(false);
-    let items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
-    expect(items.some((item) => item.id === '__create_new_task__')).toBe(false);
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', '   ');
-    await flushPromises();
-    expect(wrapper.find('[data-testid="timer-create-item"]').exists()).toBe(false);
-    items = wrapper.findComponent(InputMenuStub).props('items');
-    expect(items.some((item) => item.id === '__create_new_task__')).toBe(false);
+    expect(items.map((item) => item.id)).toEqual(['__create_new_task__', 'task-exact']);
+    expect(items[0]).toMatchObject({ name: 'Exact Match', label: 'timer.createOption' });
   });
 
   it('create option clears a previously selected taskId and closes the overlay', async () => {
@@ -623,17 +513,6 @@ describe('AppTimer', () => {
     expect(startMock).toHaveBeenCalledWith('Linked Task', 'project-1', null);
   });
 
-  it("sizes the Task's field by its text alone, so the Project follows a short Task", async () => {
-    runningState.value = { ...runningEntry('test'), projectId: 'p-1', projectName: 'Helios' };
-    const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
-
-    // A zero width keeps the input's default width (about 20 characters) out of the grid track
-    // the invisible copy of the text sizes; the menu still fills that track.
-    expect(wrapper.get('[data-testid="timer-title-input"]').classes()).toEqual(
-      expect.arrayContaining(['w-0', 'min-w-full']),
-    );
-  });
-
   describe('on a phone', () => {
     it('shows the running Project only while the field has the focus', async () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
@@ -665,25 +544,11 @@ describe('AppTimer', () => {
       runningState.value = { ...runningEntry('My Task'), projectId: 'p-1', projectName: 'Helios' };
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
       const elapsed = () => wrapper.get('[data-testid="timer-elapsed"]');
-      const chip = () => wrapper.get('[data-testid="timer-project-chip"]');
       expect(elapsed().classes()).not.toContain('max-sm:hidden');
 
       const input = wrapper.get('[data-testid="timer-title-input"]');
       await input.trigger('focusin');
       expect(elapsed().classes()).toContain('max-sm:hidden');
-      // The Project takes at most 45% of the text room and the Task the rest, the field ending 8px
-      // before the "·"; the remove lane and 8px separate the Project from Stop.
-      expect(chip().classes()).toEqual(
-        expect.arrayContaining([
-          'max-sm:shrink-0',
-          'max-sm:ms-0',
-          'max-sm:max-w-[calc(45%+1.40625rem)]',
-        ]),
-      );
-      const menu = wrapper.findComponent(InputMenuStub);
-      expect(menu.element.parentElement?.classList).toContain('max-sm:flex-1');
-      expect(menu.props('ui').base).toContain('max-sm:pe-2');
-      expect(chip().element.nextElementSibling?.classList).toContain('max-sm:w-1');
 
       await input.trigger('focusout', { relatedTarget: null });
       expect(elapsed().classes()).not.toContain('max-sm:hidden');

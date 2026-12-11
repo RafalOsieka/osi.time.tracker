@@ -256,19 +256,15 @@ describe('ProjectFormDialog remote project scope', () => {
     const wrapper = await mount(scopedProject());
     await flushPromises();
     expect(listProjectsMock).toHaveBeenCalledTimes(1);
+    const scopeSelect = () =>
+      wrapper.get<HTMLSelectElement>('[data-testid="project-remote-project-select"]');
+    expect(scopeSelect().element.value).toBe('3');
 
-    const trackerSelect = wrapper.find('[data-testid="project-tracker-select"]');
-    await trackerSelect.setValue(extensionTracker.id);
+    await wrapper.find('[data-testid="project-tracker-select"]').setValue(extensionTracker.id);
     await flushPromises();
 
-    // Switching tracker triggers a fresh (extension-mode) capability check rather
-    // than reusing the previous tracker's catalog/selection.
-    expect(probeExtensionAvailabilityMock).toHaveBeenCalled();
-    const select = wrapper.find('[data-testid="project-remote-project-select"]');
-    if (select.exists()) {
-      // SAFETY: the SelectStub template always renders a native `<select>` for this testid.
-      expect((select.element as HTMLSelectElement).value).toBe('__whole-tracker__');
-    }
+    expect(listProjectsMock).toHaveBeenCalledTimes(2);
+    expect(scopeSelect().element.value).toBe('__whole-tracker__');
   });
 
   it('disables the control with an incompatibility hint when the extension lacks the catalog operation', async () => {

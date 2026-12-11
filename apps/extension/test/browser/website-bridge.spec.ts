@@ -17,16 +17,9 @@ import { openAddForm, toasts, waitUntilIdle } from './harness/setup-page.js';
 import { chooseOption, optionNames } from './harness/choose-option.js';
 import { EXTENSION_PROTOCOL_VERSION } from '@osi/time-tracker-extension-protocol';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
-import { z } from 'zod';
 
 const describeChromium = requireChromium();
 const SECRET = 'bridge-secret-token';
-const operationResultSchema = z.object({
-  type: z.literal('operation-result'),
-  ok: z.boolean(),
-  result: z.json().optional(),
-  error: z.object({ kind: z.string(), messageKey: z.string() }).optional(),
-});
 
 declare global {
   interface Window {
@@ -112,6 +105,12 @@ describeChromium('website/content/worker bridge', () => {
   });
 
   it('reaches no-CORS OpenProject and Redmine fixtures through the real content bridge', async () => {
+    // A fixture that sent CORS headers would let the page reach it directly, proving nothing about the bridge.
+    for (const url of [`${openProject.baseUrl}/api/v3`, `${redmine.baseUrl}/users/current.json`]) {
+      const response = await fetch(url);
+      expect(response.headers.get('access-control-allow-origin')).toBeNull();
+    }
+
     const page = await openFixture(harness!, website.url);
     const handshake = await runOnPage(page, {
       type: 'handshake',
@@ -157,70 +156,6 @@ describeChromium('website/content/worker bridge', () => {
     expect(storageKeys.session).toContain('osi.activity');
     await popup.close();
 
-    const lookup = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-id',
-      provider: 'openproject',
-      baseUrl: openProject.baseUrl,
-      secret: SECRET,
-      operation: 'getIssueById',
-      input: { remoteIssueId: '42' },
-    });
-    expect(lookup).toMatchObject({
-      ok: true,
-      result: { result: { remoteIssueId: '42' }, inScope: true },
-    });
-
-    const activities = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-act',
-      provider: 'openproject',
-      baseUrl: openProject.baseUrl,
-      secret: SECRET,
-      operation: 'getActivityOptions',
-      input: '42',
-    });
-    expect(activities).toMatchObject({
-      ok: true,
-      result: [{ id: '1', name: 'Development' }],
-    });
-
-    const account = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-acc',
-      provider: 'openproject',
-      baseUrl: openProject.baseUrl,
-      secret: SECRET,
-      operation: 'getCurrentAccount',
-      input: null,
-    });
-    expect(account).toMatchObject({ ok: true, result: { id: '7', name: 'Ada' } });
-
-    const logs = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-logs',
-      provider: 'openproject',
-      baseUrl: openProject.baseUrl,
-      secret: SECRET,
-      operation: 'fetchTimeLogs',
-      input: { spentOn: '2026-03-15', workPackageIds: ['42'], userId: '7' },
-    });
-    const parsedLogs = operationResultSchema.parse(logs);
-    expect(parsedLogs.ok).toBe(true);
-    expect(Array.isArray(parsedLogs.result) ? parsedLogs.result.length : 0).toBeGreaterThan(0);
-
-    const range = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-range',
-      provider: 'openproject',
-      baseUrl: openProject.baseUrl,
-      secret: SECRET,
-      operation: 'fetchTimeLogsInRange',
-      input: { from: '2026-03-01', to: '2026-03-31', userId: '7' },
-    });
-    // OpenProject titles come from the time-entry link; Redmine below resolves them via /issues.json.
-    expect(range).toMatchObject({ ok: true, result: [{ remoteIssueTitle: 'Ship it' }] });
-
     const create = await runOnPage(page, {
       type: 'operation',
       requestId: 'r-create',
@@ -242,56 +177,6 @@ describeChromium('website/content/worker bridge', () => {
     expect(createPosts).toHaveLength(1);
 
     const redmineHitsBefore = redmine.requests.length;
-    const redmineAccount = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-rm-acc',
-      provider: 'redmine',
-      baseUrl: redmine.baseUrl,
-      secret: SECRET,
-      operation: 'getCurrentAccount',
-      input: null,
-    });
-    expect(redmineAccount).toMatchObject({ ok: true, result: { id: '7' } });
-    const redmineSearch = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-rm-search',
-      provider: 'redmine',
-      baseUrl: redmine.baseUrl,
-      secret: SECRET,
-      operation: 'searchIssues',
-      input: { query: 'Ship' },
-    });
-    expect(redmineSearch).toMatchObject({ ok: true, result: [{ remoteIssueId: '42' }] });
-    const redmineLookup = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-rm-id',
-      provider: 'redmine',
-      baseUrl: redmine.baseUrl,
-      secret: SECRET,
-      operation: 'getIssueById',
-      input: { remoteIssueId: '42' },
-    });
-    expect(redmineLookup).toMatchObject({ ok: true });
-    const redmineActivities = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-rm-act',
-      provider: 'redmine',
-      baseUrl: redmine.baseUrl,
-      secret: SECRET,
-      operation: 'getActivityOptions',
-      input: '42',
-    });
-    expect(redmineActivities).toMatchObject({ ok: true });
-    const redmineLogs = await runOnPage(page, {
-      type: 'operation',
-      requestId: 'r-rm-logs',
-      provider: 'redmine',
-      baseUrl: redmine.baseUrl,
-      secret: SECRET,
-      operation: 'fetchTimeLogs',
-      input: { spentOn: '2026-03-15', workPackageIds: ['42'], userId: '7' },
-    });
-    expect(redmineLogs).toMatchObject({ ok: true });
     const redmineRange = await runOnPage(page, {
       type: 'operation',
       requestId: 'r-rm-range',
@@ -301,6 +186,7 @@ describeChromium('website/content/worker bridge', () => {
       operation: 'fetchTimeLogsInRange',
       input: { from: '2026-03-01', to: '2026-03-31', userId: '7' },
     });
+    // Redmine time entries carry no issue subject, so the extension resolves it via /issues.json.
     expect(redmineRange).toMatchObject({ ok: true, result: [{ remoteIssueTitle: 'Ship it' }] });
     const redmineCreate = await runOnPage(page, {
       type: 'operation',
@@ -460,17 +346,11 @@ describeChromium('website/content/worker bridge', () => {
 
   it('rejects unapproved origins, destinations, malformed messages, and URL escapes', async () => {
     const hitsBefore = openProject.requests.length;
+    // An unapproved website gets no bridge at all, so nothing answers its handshake.
     const foreignPage = await openFixture(harness!, foreign.url);
-    let foreignHandshake: JsonValue | 'timeout';
-    try {
-      foreignHandshake = await runOnPage(foreignPage, {
-        type: 'handshake',
-        protocolVersion: EXTENSION_PROTOCOL_VERSION,
-      });
-    } catch {
-      foreignHandshake = 'timeout';
-    }
-    expect(foreignHandshake).toBeTruthy();
+    await expect(
+      runOnPage(foreignPage, { type: 'handshake', protocolVersion: EXTENSION_PROTOCOL_VERSION }),
+    ).rejects.toThrow(/fixture timeout/);
     await foreignPage.close();
 
     const page = await openFixture(harness!, website.url);

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { extractCaughtMessageKey, extractMessageKey } from '../../app/utils/extract-message-key';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
 import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
-import type { MessageParams } from '../../shared/types/message-params';
 
 type NitroFetchError = Error & { data?: { data?: { messageKey?: string | number | null } } };
 
@@ -65,14 +64,5 @@ describe('extractCaughtMessageKey', () => {
     expect(extractCaughtMessageKey('boom', 'fallback')).toBe('fallback');
     expect(extractCaughtMessageKey(null, 'fallback')).toBe('fallback');
     expect(extractCaughtMessageKey(new Error('nope'), 'fallback')).toBe('fallback');
-  });
-});
-
-describe('MessageParams', () => {
-  it('accepts only primitive interpolation values', () => {
-    const params: MessageParams = { min: 1, expected: 'string', flag: true };
-    expect(params.min).toBe(1);
-    expect(params.expected).toBe('string');
-    expect(params.flag).toBe(true);
   });
 });

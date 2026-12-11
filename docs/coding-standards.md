@@ -111,10 +111,10 @@ Rules:
 
 - All timezone-sensitive date arithmetic (day keys, day/week boundaries, combining a wall-clock date and time into an instant) MUST use the `Temporal` API (`temporal-polyfill`), never browser-local `Date` getters (`getFullYear()`, `getDay()`, etc.) or server-local `Date` math.
 - The effective timezone is the authenticated user's required `timezone` profile field (`useProfile().effective.timeZone` on the client, the `users.timezone` column on the server) — never assume `UTC` or the host machine's timezone.
-- Every human-readable date/time format call (`Intl.DateTimeFormat`, `Date#toLocaleDateString`/`toLocaleTimeString`, and any wrapper such as `formatDate`) MUST pass an explicit `timeZone` option derived from the effective setting. Omitting `timeZone` silently falls back to the runtime's local timezone and will render the wrong day/time for users whose saved timezone differs.
-- Utilities that accept a `timeZone` parameter (e.g. `app/utils/date-time.ts`, `app/utils/timer-view-grouping.ts`) may default it to the browser-detected timezone for convenience, but every call site with access to a signed-in user's settings MUST pass the effective timezone explicitly rather than relying on the default.
+- Every human-readable date/time format call (`Intl.DateTimeFormat`, `Date#toLocaleDateString`/`toLocaleTimeString`, and any wrapper such as `formatTime`) MUST pass an explicit `timeZone` option derived from the effective setting. Omitting `timeZone` silently falls back to the runtime's local timezone and will render the wrong day/time for users whose saved timezone differs.
+- Utilities that accept a `timeZone` parameter (e.g. `app/utils/format-duration.ts`, `app/utils/timer-view-grouping.ts`) may default it to the browser-detected timezone for convenience, but every call site with access to a signed-in user's settings MUST pass the effective timezone explicitly rather than relying on the default.
 - UTC ISO 8601 instants remain the only on-the-wire representation; the server performs no timezone-aware rendering, only timezone-aware bucketing/boundary math when explicitly given the user's timezone (see `server/utils/day-boundary.ts`).
-- Interop with picker values is confined to dedicated adapters: `instantToZonedDateTime` / `zonedDateTimeToInstant` in `app/utils/date-time.ts` for the segmented time field, and `combineLocalDateAndTime` in `app/utils/timer-view-grouping.ts` for browser-local `Date` values; no other code should construct dates from browser-local getters.
+- Interop with picker values is confined to dedicated adapters: `instantToZonedDateTime` / `zonedDateTimeToInstant` in `app/utils/date-time.ts` for the segmented time field; no other code should construct dates from browser-local getters.
 
 ## 8. Comments & Documentation
 
@@ -141,6 +141,16 @@ Rules:
 - Every API endpoint has an API e2e test covering its happy path and at least one error response.
 - A form or user flow has a UI e2e journey.
 - Anti-slop plugin tests live in `tools/oxlint/anti-slop/test/` (`*.test.ts`, Oxlint `RuleTester`). Do not edit plugin rules, shared helpers, or the plugin entry unless asked.
+
+### What not to test
+
+- A test asserts what the code under test decides. Never assert a mock's return value, a testid or attribute a stub hard-codes, a constant, a type, or a dependency's own behavior (zod, `Intl`, the hash library).
+- Removing a feature removes its tests. Do not add a test that a deleted route, field, or element stays gone.
+- A negative assertion needs a setup that holds the forbidden value: "the error never contains the API key" passes a real key in. Check that a new test fails when the code is broken.
+- Test a rule once, at the lowest layer that reaches it. Higher layers keep one case that proves the wiring, such as one `422` with its `messageKey` per route.
+- Assert results, not calls. `toHaveBeenCalledWith` fits only when the call or its absence is the contract (no second remote log).
+- A production export that only tests import is dead code: delete both.
+- Coding rules (no `title` attribute, no native date input) belong in lint, and spacing or color classes in screenshot review, not in a spec.
 
 ## 11. Commits & Reviews
 

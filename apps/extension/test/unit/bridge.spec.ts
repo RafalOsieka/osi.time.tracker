@@ -10,12 +10,6 @@ import {
   type PagePortLike,
   type WorkerPortLike,
 } from '../../src/content/bridge.js';
-import { PendingRequestTable } from '../../src/content/pending-requests.js';
-import {
-  contentScriptId,
-  reconcileWebsiteContentScripts,
-  registerWebsiteContentScript,
-} from '../../src/content/registration.js';
 
 const origin = 'http://localhost:3000';
 const source = { id: 'page' };
@@ -94,24 +88,7 @@ function fakeWorkerPort(): WorkerPortLike & {
   return port;
 }
 
-function fakeScripting() {
-  const scripts = new Map<string, { id: string; matches: string[] }>();
-  return {
-    scripts,
-    registerContentScripts: async (
-      entries: Array<{ id: string; matches: string[]; js: string[]; world: string }>,
-    ) => {
-      for (const entry of entries) scripts.set(entry.id, { id: entry.id, matches: entry.matches });
-    },
-    unregisterContentScripts: async (filter: { ids: string[] }) => {
-      for (const id of filter.ids) scripts.delete(id);
-    },
-    getRegisteredContentScripts: async () => [...scripts.values()],
-  };
-}
-
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -231,54 +208,5 @@ describe('content bridge', () => {
     expect(connect).toHaveBeenCalledTimes(3);
     restored.listeners[0]?.({ data: { type: 'osi-extension-disconnect' } });
     expect(restored.closed).toBe(true);
-  });
-});
-
-describe('pending request correlation', () => {
-  it('matches replies by request id and operation', () => {
-    const table = new PendingRequestTable(() => {});
-    expect(table.add('req-1', 'searchIssues')).toBe(true);
-    expect(table.take('req-1', 'searchIssues')).toBe('matched');
-    expect(table.take('req-1', 'searchIssues')).toBe('late');
-  });
-
-  it('does not settle a request from a mismatched operation reply', () => {
-    const table = new PendingRequestTable(() => {});
-    table.add('req-1', 'searchIssues');
-    expect(table.take('req-1', 'getIssueById')).toBe('mismatch');
-    expect(table.take('req-1', 'searchIssues')).toBe('matched');
-  });
-
-  it('times out unmatched requests', () => {
-    vi.useFakeTimers();
-    const timeouts: string[] = [];
-    const table = new PendingRequestTable((error) => timeouts.push(error.requestId), 50);
-    table.add('req-2', 'createTimeEntry');
-    vi.advanceTimersByTime(50);
-    expect(timeouts).toEqual(['req-2']);
-    expect(table.take('req-2', 'createTimeEntry')).toBe('late');
-  });
-
-  it('clears pending work on disconnect without firing timeouts', () => {
-    vi.useFakeTimers();
-    const timeouts: string[] = [];
-    const table = new PendingRequestTable((error) => timeouts.push(error.requestId), 50);
-    table.add('req-1', 'getCurrentAccount');
-    table.disconnect();
-    vi.advanceTimersByTime(50);
-    expect(timeouts).toEqual([]);
-    expect(table.take('req-1', 'getCurrentAccount')).toBe('late');
-  });
-});
-
-describe('content script registration', () => {
-  it('registers the isolated content script for an approved origin', async () => {
-    const scripting = fakeScripting();
-    await registerWebsiteContentScript(origin, scripting);
-    expect(scripting.scripts.get(contentScriptId(origin))).toMatchObject({
-      matches: [`${origin}/*`],
-    });
-    await reconcileWebsiteContentScripts([], scripting);
-    expect(scripting.scripts.size).toBe(0);
   });
 });

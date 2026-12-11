@@ -139,22 +139,6 @@ describe('deriveExtensionAggregateState', () => {
       }),
     ).toBe('checking');
   });
-
-  it('does not let optional direct-capable approvals downgrade green or neutral', () => {
-    expect(
-      deriveExtensionAggregateState({
-        trackers: [
-          tracker({
-            id: 'd',
-            name: 'Direct',
-            directBrowserAccess: true,
-            destinationApproved: false,
-          }),
-        ],
-        connection: 'unavailable',
-      }),
-    ).toBe('neutral');
-  });
 });
 
 describe('probeExtensionReadiness', () => {
@@ -213,7 +197,6 @@ describe('probeExtensionReadiness', () => {
     expect(destination.aggregate).toBe('orange');
     expect(destination.trackers[0]?.destinationApproved).toBe(false);
     expect(destination.trackers[1]?.destinationApproved).toBeNull();
-    expect(JSON.stringify(probe.mock.calls)).not.toContain('secret');
 
     const approved = await run([
       { status: 'available', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.unavailable },

@@ -294,25 +294,6 @@ describe('trackers page', () => {
     expect(wrapper.find('[data-testid="tracker-base-url-input"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="tracker-secret-input"]').exists()).toBe(true);
   });
-
-  it('blocks submission client-side and does not call the server when name is empty', async () => {
-    fetchMock.mockResolvedValue([]);
-    csrfFetchMock.mockResolvedValue({});
-
-    const wrapper = await mountSuspended(TrackersPage, {
-      global: { stubs: commonStubs },
-    });
-
-    await wrapper.find('[data-testid="new-tracker-button"]').trigger('click');
-    await flushPromises();
-    const form = wrapper.find('form');
-    if (form.exists()) {
-      await form.trigger('submit');
-      await flushPromises();
-    }
-
-    expect(wrapper.find('[data-testid="trackers-page"]').exists()).toBe(true);
-  });
 });
 
 describe('trackers page import action', () => {

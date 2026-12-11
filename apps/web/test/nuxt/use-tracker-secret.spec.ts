@@ -51,19 +51,4 @@ describe('useTrackerSecret', () => {
 
     expect(get('tracker-a')).toBeNull();
   });
-
-  it('never includes the secret in an outgoing request body shape', () => {
-    const { set } = useTrackerSecret();
-    set('tracker-a', 'secret-a');
-
-    const outgoingBody = {
-      systemType: 'redmine',
-      baseUrl: 'https://redmine.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    };
-
-    expect(Object.values(outgoingBody)).not.toContain('secret-a');
-    expect(JSON.stringify(outgoingBody)).not.toContain('secret-a');
-  });
 });

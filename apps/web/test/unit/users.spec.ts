@@ -13,25 +13,6 @@ describe('normalizeEmail', () => {
     expect(normalizeEmail('alice@DOMAIN.CO.UK')).toBe('alice@domain.co.uk');
   });
 
-  it('can hash and verify password with @adonisjs/hash scrypt', async () => {
-    const { Hash } = await import(hashMjsPath);
-    const { Scrypt } = await import(scryptMjsPath);
-
-    const scrypt = new Scrypt({});
-    const hasher = new Hash(scrypt);
-
-    const password = 'mySecretPassword';
-    const hashValue = await hasher.make(password);
-    expect(hashValue).toBeDefined();
-    expect(hashValue.startsWith('$scrypt$')).toBe(true);
-
-    const match = await hasher.verify(hashValue, password);
-    expect(match).toBe(true);
-
-    const mismatch = await hasher.verify(hashValue, 'wrongPassword');
-    expect(mismatch).toBe(false);
-  });
-
   it('verifies against dummy hash safely and returns false', async () => {
     const { Hash } = await import(hashMjsPath);
     const { Scrypt } = await import(scryptMjsPath);

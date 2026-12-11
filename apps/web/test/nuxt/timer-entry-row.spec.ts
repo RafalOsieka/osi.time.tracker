@@ -294,7 +294,6 @@ describe('TimerEntryRow', () => {
     await flushPromises();
     const input = wrapper.find<HTMLInputElement>('[data-testid="timer-entry-title-input-entry-1"]');
     expect(input.element.value).toBe(longName);
-    expect(input.attributes('style') ?? '').not.toMatch(/\d+ch/);
   });
 
   it('shows a stopped entry as H:MM and the running one with its seconds', async () => {
@@ -353,18 +352,17 @@ describe('TimerEntryRow', () => {
     );
   });
 
-  it('leads a stopped entry with its times in the title column', async () => {
-    const wrapper = await mountSuspended(TimerEntryRow, {
+  it('leads an entry with its times in the title column, ending a running one with "now"', async () => {
+    const stopped = await mountSuspended(TimerEntryRow, {
       props: { columns, entry: makeEntry(), now: Date.now(), timeZone: 'UTC' },
       global: { stubs: commonStubs },
     });
+    expect(
+      findTimesField(stopped).element.closest('[role="cell"]')?.getAttribute('style'),
+    ).toContain('--col: 3 / 5');
+    expect(stopped.text()).not.toContain('timerView.entryRow.nowLabel');
 
-    const field = findTimesField(wrapper);
-    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 3 / 5');
-  });
-
-  it('leads a running entry with its times and "now" in the title column', async () => {
-    const wrapper = await mountSuspended(TimerEntryRow, {
+    const running = await mountSuspended(TimerEntryRow, {
       props: {
         columns,
         entry: makeEntry({ stoppedAt: null }),
@@ -373,9 +371,9 @@ describe('TimerEntryRow', () => {
       },
       global: { stubs: commonStubs },
     });
-
-    const field = findTimesField(wrapper);
-    expect(field.element.closest('[role="cell"]')?.getAttribute('style')).toContain('--col: 3 / 5');
-    expect(wrapper.text()).toContain('timerView.entryRow.nowLabel');
+    expect(
+      findTimesField(running).element.closest('[role="cell"]')?.getAttribute('style'),
+    ).toContain('--col: 3 / 5');
+    expect(running.text()).toContain('timerView.entryRow.nowLabel');
   });
 });

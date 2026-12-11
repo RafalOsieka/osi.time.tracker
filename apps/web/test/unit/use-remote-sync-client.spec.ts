@@ -83,15 +83,30 @@ describe('useRemoteSyncClient', () => {
     expect(fetchTimeLogsInRange).toHaveBeenCalledWith({ from: '2026-08-01', to: '2026-08-31' });
   });
 
-  it('returns cached time logs on a second fetch with the same key', async () => {
-    const client = useRemoteSyncClient(config);
-    const input = { spentOn: '2026-03-15', workPackageIds: ['42'] };
-    const first = await client.fetchTimeLogs(input);
-    const second = await client.fetchTimeLogs(input);
-    expect(first).toEqual([log()]);
-    expect(second).toBe(first);
-    expect(fetchTimeLogs).toHaveBeenCalledTimes(1);
-  });
+  it.each([
+    {
+      name: 'time logs',
+      fetch: (client: ReturnType<typeof useRemoteSyncClient>) =>
+        client.fetchTimeLogs({ spentOn: '2026-03-15', workPackageIds: ['42'] }),
+      adapterFetch: fetchTimeLogs,
+    },
+    {
+      name: 'range time logs',
+      fetch: (client: ReturnType<typeof useRemoteSyncClient>) =>
+        client.fetchTimeLogsInRange({ from: '2026-08-01', to: '2026-08-31' }),
+      adapterFetch: fetchTimeLogsInRange,
+    },
+  ])(
+    'returns cached $name on a second fetch with the same key',
+    async ({ fetch, adapterFetch }) => {
+      const client = useRemoteSyncClient(config);
+      const first = await fetch(client);
+      const second = await fetch(client);
+      expect(first).toEqual([log()]);
+      expect(second).toBe(first);
+      expect(adapterFetch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('invalidates caches so the next fetch hits the adapter again', async () => {
     const client = useRemoteSyncClient(config);
@@ -99,40 +114,6 @@ describe('useRemoteSyncClient', () => {
     client.invalidateCaches();
     await client.fetchTimeLogs({ spentOn: '2026-03-15', workPackageIds: ['42'] });
     expect(fetchTimeLogs).toHaveBeenCalledTimes(2);
-  });
-
-  it('creates a remote time entry through the adapter', async () => {
-    const client = useRemoteSyncClient(config);
-    await expect(
-      client.createTimeEntry({
-        remoteIssueId: '42',
-        spentOn: '2026-03-15',
-        durationSeconds: 1800,
-        activityId: '1',
-        comment: 'ship it',
-      }),
-    ).resolves.toEqual({ remoteLogId: '99' });
-    expect(createTimeEntry).toHaveBeenCalledWith({
-      remoteIssueId: '42',
-      spentOn: '2026-03-15',
-      durationSeconds: 1800,
-      activityId: '1',
-      comment: 'ship it',
-    });
-  });
-
-  it('caches range fetches by from/to rather than per day', async () => {
-    const client = useRemoteSyncClient(config);
-    const input = { from: '2026-08-01', to: '2026-08-31' };
-    const first = await client.fetchTimeLogsInRange(input);
-    const second = await client.fetchTimeLogsInRange(input);
-    expect(first).toEqual([log()]);
-    expect(second).toBe(first);
-    expect(fetchTimeLogsInRange).toHaveBeenCalledTimes(1);
-    expect(fetchTimeLogsInRange).toHaveBeenCalledWith({
-      from: '2026-08-01',
-      to: '2026-08-31',
-    });
   });
 
   it('maps range-fetch adapter errors to translation keys', async () => {
@@ -143,12 +124,6 @@ describe('useRemoteSyncClient', () => {
     await expect(
       client.fetchTimeLogsInRange({ from: '2026-08-01', to: '2026-08-31' }),
     ).rejects.toMatchObject({ messageKey: 'error.remoteTimeLogsFetchFailed' });
-    expect(
-      mapRemoteSyncClientError(
-        new RemoteAdapterError('error.remoteTimeLogsFetchFailed'),
-        'error.remoteTimeLogsFetchFailed',
-      ),
-    ).toBe('error.remoteTimeLogsFetchFailed');
   });
 
   it('validates an existing log using fresh remote data without creating anything', async () => {

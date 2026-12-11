@@ -47,13 +47,13 @@ The api/ui global setup (`harness/global-setup.ts`) decides how to get a server:
 
 ## Conventions
 
-- Spec files are `*.spec.ts`; e2e TypeScript files use kebab-case names (`setup-server.ts`, `helper-isolation.spec.ts`), functions stay `camelCase` (`setupServer()`).
+- Spec files are `*.spec.ts`; e2e TypeScript files use kebab-case names (`setup-server.ts`, `tasks-remote-issue-ref.spec.ts`), functions stay `camelCase` (`setupServer()`).
 - Wait on and assert against `data-testid` selectors, not markup.
 - Before writing a new spec, copy the shape of a passing sibling of the same kind (login helper, seeding order, waits), e.g. `ui/timer-view-ui.spec.ts`.
 - Trackers are never real: api specs assert server contracts, ui specs stub tracker HTTP with `page.route`.
 - Wait for hydration after every full page load. Pages are server-rendered, so markup is visible before Vue attaches handlers: a click on it is silently lost, and a form submits natively. `createPage('/…')` already waits; pass `{ waitUntil: 'hydration' }` to `page.goto()` and use `reloadHydrated(page)` from `helpers/ui` instead of `page.reload()`. ESLint enforces both in `ui/`; disable the rule on a line only when the test asserts the pre-hydration (SSR) state, and say so.
 - Keep specs independent of the time of day the suite runs at. When a test types clock times, seed the entry at fixed UTC times (e.g. yesterday 10:00) instead of "now".
-- A historical spec for migration `NNNN` applies only the files whose numeric prefix is lower than `NNNN` (never an exclude-by-name list), seeds the old shape, then applies that one migration. Purely additive migrations need no historical spec.
+- A historical spec for migration `NNNN` applies only the files whose numeric prefix is lower than `NNNN` (never an exclude-by-name list), seeds the old shape, then applies that one migration. Purely additive migrations need no historical spec. Once the migration is deployed it can no longer change, so delete its historical spec.
 
 ## Coverage
 
@@ -111,7 +111,7 @@ No suite talks to a real OpenProject or Redmine:
 | Layer | What exists |
 | --- | --- |
 | Unit | Adapter and client tests in `packages/remote-trackers` with mocked `fetch` |
-| API e2e | Tracker, sync and export contracts; removed `/api/remote/*` routes assert 404 |
+| API e2e | Tracker, sync and export contracts |
 | UI e2e | Playwright `page.route` stubs of the tracker APIs |
 | Manual | Local trackers from [`development.md`](./development.md#local-trackers-openproject-and-redmine) |
 

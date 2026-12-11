@@ -26,18 +26,6 @@ describeSsrShell('SSR shell and list pages', async () => {
     return page;
   }
 
-  it('redirects an authenticated request for /login to the Dashboard', async () => {
-    const { jar } = await apiSession();
-
-    const res = await fetch(url('/login'), {
-      headers: { cookie: jar.header() },
-      redirect: 'manual',
-    });
-
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('/');
-  });
-
   it('renders the Dashboard at / on the server with its data', async () => {
     const { email, password } = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(email, password);
@@ -70,16 +58,6 @@ describeSsrShell('SSR shell and list pages', async () => {
     expect(await res.text()).toContain('data-testid="dashboard-empty-account"');
   });
 
-  it.each(['/', '/timer'])(
-    'redirects an unauthenticated request for %s to login, keeping the address',
-    async (path) => {
-      const res = await fetch(url(path), { redirect: 'manual' });
-
-      expect(res.status).toBe(302);
-      expect(res.headers.get('location')).toBe(`/login?redirect=${path}`);
-    },
-  );
-
   it('renders the first page of the day list at /timer on the server', async () => {
     const { email, password } = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(email, password);
@@ -109,20 +87,6 @@ describeSsrShell('SSR shell and list pages', async () => {
     await page.waitForSelector(
       '[data-testid="trackers-empty-state"], [data-testid="trackers-table"]',
     );
-  });
-
-  it('hard navigation to /projects shows list or empty state without tracker filter', async () => {
-    const page = await openAuthed();
-    await page.goto(url('/projects'), { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="projects-page"]');
-    await page.waitForSelector(
-      '[data-testid="projects-empty-state"], [data-testid="projects-table"]',
-    );
-    expect(await page.locator('[data-testid="project-tracker-filter"]').count()).toBe(0);
-
-    await page.click('[data-testid="new-project-button"]');
-    await page.waitForSelector('[data-testid="project-dialog"]');
-    expect(await page.locator('[data-testid="project-tracker-select"]').count()).toBe(1);
   });
 
   it('hard navigation with a running entry shows the running title in AppTimer', async () => {

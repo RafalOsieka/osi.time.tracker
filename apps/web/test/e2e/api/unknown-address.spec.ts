@@ -41,7 +41,7 @@ describeUnknownAddress('addresses that match no page', async () => {
     expect(response.status).toBe(404);
   });
 
-  it.each(['/timer', '/sync/2026-01-05'])(
+  it.each(['/', '/timer', '/sync/2026-01-05'])(
     'a private page at %s still redirects a visitor without a session to login',
     async (path) => {
       const response = await fetch(url(path), {
@@ -53,4 +53,17 @@ describeUnknownAddress('addresses that match no page', async () => {
       expect(response.headers.get('location')).toBe(`/login?redirect=${path}`);
     },
   );
+
+  it('the login page sends a signed-in user to the Dashboard', async () => {
+    const user = await seedUser(databaseUrl);
+    const { jar } = await apiLogin(user.email, user.password);
+
+    const response = await fetch(url('/login'), {
+      headers: { accept: 'text/html', cookie: jar.header() },
+      redirect: 'manual',
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/');
+  });
 });

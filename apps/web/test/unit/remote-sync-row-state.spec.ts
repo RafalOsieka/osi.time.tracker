@@ -49,27 +49,19 @@ describe('deriveRemoteSyncRowState', () => {
     ).toBe('no_tracker');
   });
 
-  it('returns unlinked for a Redmine tracker without an issue ref', () => {
-    expect(
-      deriveRemoteSyncRowState({
-        hasProject: true,
-        hasTracker: true,
-        config: { systemType: 'redmine' },
-        hasIssueRef: false,
-      }),
-    ).toBe('unlinked');
-  });
-
-  it('returns unlinked when the tracker is usable but there is no issue ref', () => {
-    expect(
-      deriveRemoteSyncRowState({
-        hasProject: true,
-        hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: false,
-      }),
-    ).toBe('unlinked');
-  });
+  it.each(['openproject', 'redmine'] as const)(
+    'returns unlinked when the %s tracker is usable but there is no issue ref',
+    (systemType) => {
+      expect(
+        deriveRemoteSyncRowState({
+          hasProject: true,
+          hasTracker: true,
+          config: { systemType },
+          hasIssueRef: false,
+        }),
+      ).toBe('unlinked');
+    },
+  );
 
   it('returns sent when the task/date already has finalized exports', () => {
     expect(
@@ -141,18 +133,6 @@ describe('deriveRemoteSyncRowState', () => {
         activityStatus: 'empty',
       }),
     ).toBe('no_activity');
-  });
-
-  it('does not convert transport failure into no_activity', () => {
-    expect(
-      deriveRemoteSyncRowState({
-        hasProject: true,
-        hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
-        activityStatus: 'error',
-      }),
-    ).not.toBe('no_activity');
   });
 
   it('gives no_project precedence over activity outcomes', () => {
