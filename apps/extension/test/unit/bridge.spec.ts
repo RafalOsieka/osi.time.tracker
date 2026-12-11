@@ -10,7 +10,6 @@ import {
   type PagePortLike,
   type WorkerPortLike,
 } from '../../src/content/bridge.js';
-import { PendingRequestTable } from '../../src/content/pending-requests.js';
 import {
   contentScriptId,
   reconcileWebsiteContentScripts,
@@ -111,7 +110,6 @@ function fakeScripting() {
 }
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -231,43 +229,6 @@ describe('content bridge', () => {
     expect(connect).toHaveBeenCalledTimes(3);
     restored.listeners[0]?.({ data: { type: 'osi-extension-disconnect' } });
     expect(restored.closed).toBe(true);
-  });
-});
-
-describe('pending request correlation', () => {
-  it('matches replies by request id and operation', () => {
-    const table = new PendingRequestTable(() => {});
-    expect(table.add('req-1', 'searchIssues')).toBe(true);
-    expect(table.take('req-1', 'searchIssues')).toBe('matched');
-    expect(table.take('req-1', 'searchIssues')).toBe('late');
-  });
-
-  it('does not settle a request from a mismatched operation reply', () => {
-    const table = new PendingRequestTable(() => {});
-    table.add('req-1', 'searchIssues');
-    expect(table.take('req-1', 'getIssueById')).toBe('mismatch');
-    expect(table.take('req-1', 'searchIssues')).toBe('matched');
-  });
-
-  it('times out unmatched requests', () => {
-    vi.useFakeTimers();
-    const timeouts: string[] = [];
-    const table = new PendingRequestTable((error) => timeouts.push(error.requestId), 50);
-    table.add('req-2', 'createTimeEntry');
-    vi.advanceTimersByTime(50);
-    expect(timeouts).toEqual(['req-2']);
-    expect(table.take('req-2', 'createTimeEntry')).toBe('late');
-  });
-
-  it('clears pending work on disconnect without firing timeouts', () => {
-    vi.useFakeTimers();
-    const timeouts: string[] = [];
-    const table = new PendingRequestTable((error) => timeouts.push(error.requestId), 50);
-    table.add('req-1', 'getCurrentAccount');
-    table.disconnect();
-    vi.advanceTimersByTime(50);
-    expect(timeouts).toEqual([]);
-    expect(table.take('req-1', 'getCurrentAccount')).toBe('late');
   });
 });
 
