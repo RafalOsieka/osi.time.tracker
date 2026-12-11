@@ -188,7 +188,7 @@ function selectKind(kind: DashboardPeriodKind): void {
     <LoadError
       v-if="errorKey"
       :message="t(errorKey)"
-      :retryable="error?.statusCode !== 422"
+      :retryable="error?.status !== 422"
       testid="dashboard-error"
       @retry="refresh()"
     />
