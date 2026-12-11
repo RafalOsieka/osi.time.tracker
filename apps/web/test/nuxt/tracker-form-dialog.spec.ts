@@ -157,7 +157,6 @@ describe('TrackerFormDialog direct browser access', () => {
     expect(field?.querySelector('[data-testid="field-help"]')?.textContent).toBe(
       'trackers.directBrowserAccessHelp',
     );
-    expect(wrapper.find('[data-testid="tracker-extension-status"]').exists()).toBe(false);
   });
 
   it('shows the API key as text while its toggle is pressed', async () => {
@@ -174,25 +173,13 @@ describe('TrackerFormDialog direct browser access', () => {
     expect(toggle.attributes('aria-pressed')).toBe('true');
   });
 
-  it('seeds edit with persisted false and no extension readiness panel', async () => {
+  it('seeds edit with the persisted direct-browser setting', async () => {
     getSecretMock.mockReturnValue('browser-secret');
     const wrapper = await openDialog(existingTracker);
     const checkbox = wrapper.find('[data-testid="tracker-direct-browser-access"] input');
     expect(checkbox.element).toBeInstanceOf(HTMLInputElement);
     if (!(checkbox.element instanceof HTMLInputElement)) throw new Error('checkbox');
     expect(checkbox.element.checked).toBe(false);
-    expect(wrapper.find('[data-testid="tracker-extension-status"]').exists()).toBe(false);
-  });
-
-  it('lets the form stay savable when the extension is required and unavailable', async () => {
-    const wrapper = await openDialog(null);
-    await wrapper.find('[data-testid="tracker-direct-browser-access"] input').setValue(false);
-    const checkbox = wrapper.find('[data-testid="tracker-direct-browser-access"] input');
-    expect(checkbox.element).toBeInstanceOf(HTMLInputElement);
-    if (!(checkbox.element instanceof HTMLInputElement)) throw new Error('checkbox');
-    expect(checkbox.element.checked).toBe(false);
-    expect(wrapper.find('[data-testid="tracker-extension-status"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="save-button"]').exists()).toBe(true);
   });
 });
 

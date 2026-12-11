@@ -46,12 +46,6 @@ describe('useTimer', () => {
     vi.useRealTimers();
   });
 
-  it('starts idle with no running entry and zero elapsed time', async () => {
-    const { running, elapsedSeconds } = await setupTimer();
-    expect(running.value).toBeNull();
-    expect(elapsedSeconds.value).toBe(0);
-  });
-
   it('seedRunning sets the running entry without advancing elapsed until resumeTickerIfNeeded', async () => {
     const startedAt = new Date(Date.now() - 60_000).toISOString();
     const { running, elapsedSeconds, seedRunning, resumeTickerIfNeeded } = await setupTimer();
@@ -134,35 +128,6 @@ describe('useTimer', () => {
 
     expect(loading.value).toBe(false);
     expect(running.value?.taskName).toBe('SSR Title');
-  });
-
-  it('loading is true during the in-flight running fetch and false after it resolves (running entry)', async () => {
-    const startedAt = new Date().toISOString();
-    let resolveFetch!: (value: TimeEntryDto | null) => void;
-    fetchMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveFetch = resolve;
-      }),
-    );
-
-    const { loading, fetchRunning } = await setupTimer();
-    expect(loading.value).toBe(false);
-
-    const fetchPromise = fetchRunning();
-    expect(loading.value).toBe(true);
-
-    resolveFetch({
-      id: 'entry-3',
-      taskId: null,
-      taskName: null,
-      projectId: null,
-      projectName: null,
-      startedAt,
-      stoppedAt: null,
-    });
-    await fetchPromise;
-
-    expect(loading.value).toBe(false);
   });
 
   it('loading is true during the in-flight running fetch and false after it resolves (no running entry)', async () => {

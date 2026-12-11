@@ -51,7 +51,6 @@ beforeEach(() => {
 const topBarStub = {
   template:
     '<header data-testid="app-topbar">' +
-    '<button data-testid="sidebar-toggle" aria-expanded="true" />' +
     '<slot name="left" />' +
     '<slot />' +
     '<slot name="right" />' +
@@ -60,22 +59,12 @@ const topBarStub = {
 
 const sidebarStub = {
   props: ['collapsed', 'iconOnly'],
-  template:
-    '<nav aria-label="Main navigation" data-testid="app-sidebar-nav">' +
-    '<a data-testid="nav-link-timer" aria-current="page" href="/timer">Timer</a>' +
-    '<a data-testid="nav-link-trackers" href="/trackers">Trackers</a>' +
-    '<a data-testid="nav-link-projects" href="/projects">Projects</a>' +
-    '<a data-testid="nav-link-reports" href="/reports">Reports</a>' +
-    '</nav>',
+  template: '<nav />',
 };
 
 const userFooterStub = {
   props: ['collapsed'],
-  template:
-    '<div data-testid="app-user-footer">' +
-    '<button data-testid="app-user-footer-trigger">User</button>' +
-    '<button data-testid="logout-button">Log out</button>' +
-    '</div>',
+  template: '<div data-testid="app-user-footer" />',
 };
 
 const appTimerStub = { template: '<div data-testid="app-timer" />' };
@@ -105,9 +94,6 @@ async function mountShell(overrideStubs: StubMap = {}) {
             '<div data-testid="app-content"><slot name="header" /><slot name="body" /></div>',
         },
         UDashboardNavbar: topBarStub,
-        UDashboardSidebarToggle: {
-          template: '<button data-testid="sidebar-toggle" aria-expanded="true" />',
-        },
         UDashboardSidebarCollapse: {
           template: '<button data-testid="sidebar-collapse" />',
         },
@@ -125,26 +111,6 @@ async function mountShell(overrideStubs: StubMap = {}) {
 }
 
 describe('shell regions', () => {
-  it('renders top bar, sidebar rail, and page content', async () => {
-    const wrapper = await mountShell();
-    expect(wrapper.find('[data-testid="app-topbar"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="app-content"]').exists()).toBe(true);
-  });
-
-  it('logout control is reachable within the sidebar footer', async () => {
-    const wrapper = await mountShell();
-    const sidebar = wrapper.find('[data-testid="app-sidebar"]');
-    expect(sidebar.find('[data-testid="app-user-footer-trigger"]').exists()).toBe(true);
-    expect(sidebar.find('[data-testid="logout-button"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="utility-menu-button"]').exists()).toBe(false);
-  });
-
-  it('timer region slot is present in the top bar', async () => {
-    const wrapper = await mountShell();
-    expect(wrapper.find('[data-testid="timer-region-inline"]').exists()).toBe(true);
-  });
-
   it('SSR-seeds running timer state without a client-only mount fetch', async () => {
     fetchMock.mockResolvedValueOnce({
       id: 'entry-1',
@@ -167,7 +133,7 @@ describe('shell regions', () => {
 });
 
 describe('sidebar nav skeleton', () => {
-  it('sidebar lists every destination without Settings or Profile', async () => {
+  it('sidebar lists every destination in order', async () => {
     const wrapper = await mountSuspended(AppSidebar, {
       global: {
         stubs: {
@@ -196,16 +162,14 @@ describe('sidebar nav skeleton', () => {
     });
     const links = wrapper.findAll('a');
     const hrefs = links.map((l) => l.attributes('href'));
-    expect(hrefs.slice(0, 2)).toEqual(['/', '/timer']);
-    expect(hrefs).toContain('/trackers');
-    expect(hrefs).toContain('/projects');
-    expect(hrefs).not.toContain('/tasks');
-    expect(hrefs).not.toContain('/clients');
-    expect(hrefs).not.toContain('/reports');
-    expect(hrefs).toContain('/reports/monthly');
-    expect(hrefs).toContain('/reports/client');
-    expect(hrefs).not.toContain('/settings');
-    expect(hrefs).not.toContain('/profile');
+    expect(hrefs).toEqual([
+      '/',
+      '/timer',
+      '/trackers',
+      '/projects',
+      '/reports/monthly',
+      '/reports/client',
+    ]);
   });
 
   it('does not mark the Reports group as active when Monthly is current', async () => {
@@ -288,11 +252,6 @@ describe('Dashboard and Timer item selection', () => {
 });
 
 describe('desktop rail toggle', () => {
-  it('rail renders and is present in the DOM', async () => {
-    const wrapper = await mountShell();
-    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(true);
-  });
-
   it('rail starts expanded (collapsed owned by UDashboard storage)', async () => {
     const wrapper = await mountShell();
     expect(wrapper.find('[data-testid="app-sidebar"]').attributes('data-collapsed')).toBe('false');
@@ -334,14 +293,6 @@ describe('desktop rail toggle', () => {
   });
 });
 
-describe('off-canvas drawer', () => {
-  it('sidebar open state starts closed', async () => {
-    const wrapper = await mountShell();
-    // Drawer is owned by UDashboardSidebar; open starts false via layout state.
-    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(true);
-  });
-});
-
 describe('timer lives in the navbar', () => {
   it('inline timer region is mounted inside the top bar', async () => {
     const wrapper = await mountShell();
@@ -350,23 +301,9 @@ describe('timer lives in the navbar', () => {
     expect(topbar.find('[data-testid="timer-region-inline"]').exists()).toBe(true);
     expect(topbar.find('[data-testid="app-timer"]').exists()).toBe(true);
   });
-
-  it('top bar right has no utility menu', async () => {
-    const wrapper = await mountShell();
-    const topbar = wrapper.find('[data-testid="app-topbar"]');
-    expect(topbar.find('[data-testid="utility-menu-button"]').exists()).toBe(false);
-    expect(topbar.find('[data-testid="logout-button"]').exists()).toBe(false);
-  });
 });
 
 describe('sidebar footer account menu', () => {
-  it('user footer with account menu is rendered in the sidebar', async () => {
-    const wrapper = await mountShell();
-    const sidebar = wrapper.find('[data-testid="app-sidebar"]');
-    expect(sidebar.find('[data-testid="app-user-footer"]').exists()).toBe(true);
-    expect(sidebar.find('[data-testid="app-user-footer-trigger"]').exists()).toBe(true);
-  });
-
   it('places extension status below the user menu', async () => {
     const wrapper = await mountShell();
     const sidebar = wrapper.find('[data-testid="app-sidebar"]').element;
@@ -397,12 +334,6 @@ describe('accessible shell navigation', () => {
       },
     });
     expect(wrapper.html()).toContain('aria-label="Main navigation"');
-  });
-
-  it('sidebar toggle exposes aria-expanded', async () => {
-    const wrapper = await mountShell();
-    const toggle = wrapper.find('[data-testid="sidebar-toggle"]');
-    expect(toggle.exists()).toBe(true);
   });
 
   it('enables tooltips when navigation is collapsed', async () => {

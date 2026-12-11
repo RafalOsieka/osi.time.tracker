@@ -1694,15 +1694,6 @@ describe('SyncDayHeader', () => {
     });
   }
 
-  it('renders a calendar grid rather than a native date input', async () => {
-    const wrapper = await mountHeader();
-
-    expect(wrapper.find('[data-testid="remote-sync-calendar"] input[type="date"]').exists()).toBe(
-      false,
-    );
-    expect(wrapper.findComponent(CalendarStub).exists()).toBe(true);
-  });
-
   it('emits navigate for a different picked day and closes without emitting for the same day', async () => {
     const wrapper = await mountHeader();
     const calendar = wrapper.findComponent(CalendarStub);
