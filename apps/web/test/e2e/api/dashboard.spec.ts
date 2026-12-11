@@ -107,20 +107,12 @@ describeDashboard('dashboard API', async () => {
     expect(res.status).toBe(401);
   });
 
-  it.each([
-    ['?period=day', 'error.dashboardPeriodInvalid'],
-    ['?period=', 'error.dashboardPeriodInvalid'],
-    ['?period=week&period=month', 'error.dashboardPeriodInvalid'],
-    ['?date=2026-02-30', 'error.dashboardDateInvalid'],
-    ['?date=2026-02', 'error.dashboardDateInvalid'],
-    ['?date=', 'error.dashboardDateInvalid'],
-    ['?period=year&date=0000-01-01', 'error.dashboardDateInvalid'],
-    ['?period=week&date=9999-12-31', 'error.dashboardDateInvalid'],
-  ])('returns 422 for %s', async (query, messageKey) => {
+  // Each invalid query is unit-tested against dashboardQuerySchema; this pins the 422 wiring.
+  it('returns 422 with the message key for an invalid date', async () => {
     const { jar } = await seedAndLogin(dbUrl);
-    const res = await requestDashboard(jar, query);
+    const res = await requestDashboard(jar, '?date=2026-02-30');
     expect(res.status).toBe(422);
-    expect((await res.json()).data).toEqual({ messageKey });
+    expect((await res.json()).data).toEqual({ messageKey: 'error.dashboardDateInvalid' });
   });
 
   it.each(['0002-01-01', '9998-12-31'])('answers for the outermost date %s', async (date) => {
