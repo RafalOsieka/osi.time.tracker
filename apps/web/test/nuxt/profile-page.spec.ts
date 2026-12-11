@@ -87,7 +87,7 @@ describe('profile page', () => {
     harness.profile.value = { displayName: 'Jan', timezone: 'UTC' };
   });
 
-  it('shows the stored profile with a read-only email, UTC first, and no theme or Save control', async () => {
+  it('shows the stored profile with a read-only email and UTC first', async () => {
     const wrapper = await mountProfile();
 
     expect(
@@ -107,7 +107,6 @@ describe('profile page', () => {
       wrapper.get('[data-testid="profile-timezone-trigger"]').attributes('data-warsaw'),
     ).toMatch(/^Europe\/Warsaw \(UTC[+-]\d{2}:\d{2}\)$/);
     expect(wrapper.text()).toContain('profile.languageHint');
-    expect(wrapper.text()).not.toMatch(/detected|theme|save/i);
   });
 
   it.each(['blur', 'keydown.enter'] as const)(

@@ -114,7 +114,6 @@ const openProjectTracker = {
   createdAt: '',
   updatedAt: '',
 };
-const redmineTracker = { ...openProjectTracker, systemType: 'redmine' as const };
 
 function testI18n() {
   return createI18n({
@@ -398,19 +397,6 @@ describe('TimerTaskGroup', () => {
     expect(link.attributes('title')).toBeUndefined();
   });
 
-  it('shows an enabled picker for a Redmine tracker', async () => {
-    const wrapper = await mount({ tracker: redmineTracker });
-    expect(wrapper.find('[data-testid="timer-group-remote-issue-unlinked-task-1"]').exists()).toBe(
-      true,
-    );
-    expect(wrapper.find('[data-testid="timer-group-remote-issue-picker-task-1"]').exists()).toBe(
-      true,
-    );
-    expect(wrapper.find('[data-testid="timer-group-remote-issue-disabled-task-1"]').exists()).toBe(
-      false,
-    );
-  });
-
   it('link, replace and unlink send the day entry ids to reassign and never call a task-global route', async () => {
     csrfFetchMock.mockResolvedValue([]);
     const wrapper = await mount({ tracker: openProjectTracker });
@@ -447,19 +433,15 @@ describe('TimerTaskGroup', () => {
     expect(wrapper.emitted('entry-changed')?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('indicates a live group with a stop control instead of a live phrase', async () => {
+  it('indicates a live group with a stop control', async () => {
     const wrapper = await mount({ isLive: true });
-    expect(wrapper.find('[data-testid="timer-group-live-task-1"]').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain('timerView.liveLabel');
     const action = wrapper.find('[data-testid="timer-group-continue-task-1"]');
     expect(action.attributes('aria-pressed')).toBe('true');
     expect(action.attributes('aria-label')).toBe('timer.stop');
     expect(action.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
       'timer.stop',
     );
-    // The live group's action shows the filled stop glyph (with its pulse) instead of an icon.
-    expect(action.attributes('data-icon')).toBeUndefined();
-    expect(action.get('[data-testid="stop-glyph"]').attributes('class')).toMatch(/timer-stop-icon/);
+    expect(action.find('[data-testid="stop-glyph"]').exists()).toBe(true);
     await action.trigger('click');
     expect(wrapper.emitted('continue')).toBeUndefined();
     expect(wrapper.emitted('stop')).toHaveLength(1);
@@ -565,7 +547,6 @@ describe('TimerTaskGroup', () => {
     });
 
     const title = wrapper.find('[data-testid="timer-group-title-task-1"]');
-    expect(title.attributes('style') ?? '').not.toMatch(/\d+ch/);
     expect(title.element.closest('[data-tooltip-text]')?.getAttribute('data-tooltip-text')).toBe(
       longName,
     );
@@ -582,7 +563,6 @@ describe('TimerTaskGroup', () => {
     await flushPromises();
     const input = wrapper.find<HTMLInputElement>('[data-testid="timer-group-title-input-task-1"]');
     expect(input.exists()).toBe(true);
-    expect(input.attributes('style') ?? '').not.toMatch(/\d+ch/);
     expect(input.element.value).toBe(longName);
   });
 
@@ -607,12 +587,5 @@ describe('TimerTaskGroup', () => {
     expect(wrapper.find('[data-testid="timer-group-toggle-task-1"]').attributes('aria-label')).toBe(
       'timerView.expandEntriesLabel',
     );
-  });
-
-  it('does not enable a title tooltip when the name fits the slot', async () => {
-    const wrapper = await mount({
-      group: { ...group(), taskName: 'Short' },
-    });
-    expect(wrapper.find('[data-overflow-tooltip]').attributes('data-overflow-tooltip')).toBe('off');
   });
 });

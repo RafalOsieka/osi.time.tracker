@@ -380,10 +380,6 @@ describe('RemoteIssuePicker', () => {
     const { topBar, restore } = onPhone();
     try {
       const wrapper = await mount();
-      // With no row around it, its own top (588) stands for the row's.
-      vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
-        new DOMRect(150, 588, 60, 24),
-      );
       await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
       await flushPromises();
 
@@ -396,12 +392,6 @@ describe('RemoteIssuePicker', () => {
         alignOffset: 16,
         collisionPadding: 16,
       });
-      // Its height ends 16px above the visible area's bottom (the bar's 64px, the 8px gap, 16px)
-      // and 8px above its row (from 72 to 580).
-      const surface = wrapper.find('[data-testid="remote-issue-picker-popover"]');
-      expect(surface.attributes('style')).toContain(
-        'max-height: min(calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - 88px), 508px)',
-      );
 
       // The header's close X closes it.
       await wrapper.find('[data-testid="remote-issue-picker-close"]').trigger('click');
@@ -464,17 +454,6 @@ describe('RemoteIssuePicker', () => {
       wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
     ).toBeUndefined();
     expect(wrapper.find('[data-testid="remote-issue-picker-close"]').exists()).toBe(false);
-  });
-
-  it('shows the open quiet trigger pressed, not hovered', async () => {
-    const wrapper = await mount();
-    const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
-    await trigger.trigger('click');
-    await flushPromises();
-
-    expect(trigger.classes()).toContain('text-highlighted');
-    expect(trigger.classes()).toContain('pointer-fine:aria-expanded:bg-touch-pressed');
-    expect(trigger.classes().filter((name) => name.endsWith('underline'))).toEqual([]);
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {

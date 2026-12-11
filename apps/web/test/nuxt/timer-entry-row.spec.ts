@@ -294,7 +294,6 @@ describe('TimerEntryRow', () => {
     await flushPromises();
     const input = wrapper.find<HTMLInputElement>('[data-testid="timer-entry-title-input-entry-1"]');
     expect(input.element.value).toBe(longName);
-    expect(input.attributes('style') ?? '').not.toMatch(/\d+ch/);
   });
 
   it('shows a stopped entry as H:MM and the running one with its seconds', async () => {

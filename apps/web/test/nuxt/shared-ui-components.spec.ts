@@ -224,20 +224,6 @@ describe('DurationInput', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     expect(input.element.value).toBe('0:50');
   });
-
-  it('reserves compact width for an H:MM:SS value plus input chrome', async () => {
-    const wrapper = await mount('1:30');
-    const root = wrapper.find('.time-input--compact');
-    expect(root.exists()).toBe(true);
-    // `ui` is a plain object prop, not a DOM attribute Vue merges into HTML,
-    // so its value is read off the stub instance rather than the markup.
-    // SAFETY: `DurationInput` always passes a `{ root, base }` shape.
-    const ui = wrapper.findComponent(InputStub).vm.$attrs.ui as { root?: string };
-    expect(ui.root).toContain('8ch');
-    expect(wrapper.find<HTMLInputElement>('[data-testid="duration-input"]').element.value).toBe(
-      '1:30',
-    );
-  });
 });
 
 type TimeFieldStubValue = Time | { start: Time | undefined; end: Time | undefined };

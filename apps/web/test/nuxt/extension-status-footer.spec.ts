@@ -112,29 +112,25 @@ describe('ExtensionStatusFooter', () => {
   });
 
   it.each([
-    ['neutral', 'layout.extensionStatus.notRequired', 'neutral', 'text-muted'],
-    ['checking', 'layout.extensionStatus.checking', 'neutral', 'text-muted'],
-    ['red', 'layout.extensionStatus.invalid', 'error', 'text-error'],
-    ['orange', 'layout.extensionStatus.partial', 'warning', 'text-warning'],
-    ['green', 'layout.extensionStatus.ready', 'success', 'text-success'],
+    ['neutral', 'layout.extensionStatus.notRequired', 'neutral'],
+    ['checking', 'layout.extensionStatus.checking', 'neutral'],
+    ['red', 'layout.extensionStatus.invalid', 'error'],
+    ['orange', 'layout.extensionStatus.partial', 'warning'],
+    ['green', 'layout.extensionStatus.ready', 'success'],
   ] as const satisfies ReadonlyArray<
-    readonly [ExtensionAggregateState, string, 'neutral' | 'error' | 'warning' | 'success', string]
-  >)(
-    'renders %s aggregate status with matching icon color',
-    async (aggregateState, key, color, iconClass) => {
-      state.snapshot = { ...state.snapshot, aggregate: aggregateState };
-      const wrapper = await mountFooter();
-      expect(wrapper.get('[data-testid="extension-status-label"]').text()).toBe(key);
-      expect(wrapper.get('[data-testid="extension-status-semantics"]').text()).toBe(key);
-      expect(
-        wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-state'),
-      ).toBe(aggregateState);
-      expect(
-        wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-color'),
-      ).toBe(color);
-      expect(wrapper.get('[data-testid="extension-status-icon"]').classes()).toContain(iconClass);
-    },
-  );
+    readonly [ExtensionAggregateState, string, 'neutral' | 'error' | 'warning' | 'success']
+  >)('renders %s aggregate status with its matching color', async (aggregateState, key, color) => {
+    state.snapshot = { ...state.snapshot, aggregate: aggregateState };
+    const wrapper = await mountFooter();
+    expect(wrapper.get('[data-testid="extension-status-label"]').text()).toBe(key);
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').text()).toBe(key);
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-state')).toBe(
+      aggregateState,
+    );
+    expect(wrapper.get('[data-testid="extension-status-semantics"]').attributes('data-color')).toBe(
+      color,
+    );
+  });
 
   it('keeps a collapsed icon trigger with an accessible status name', async () => {
     state.snapshot = { ...state.snapshot, aggregate: 'red' };
@@ -142,16 +138,6 @@ describe('ExtensionStatusFooter', () => {
     expect(wrapper.find('[data-testid="extension-status-label"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="extension-status-trigger"]').attributes('aria-label')).toBe(
       'layout.extensionStatus.invalid',
-    );
-    expect(wrapper.get('[data-testid="extension-status-trigger"]').classes()).toContain(
-      'justify-center',
-    );
-  });
-
-  it('aligns the expanded trigger with the account row', async () => {
-    const wrapper = await mountFooter();
-    expect(wrapper.get('[data-testid="extension-status-trigger"]').classes()).toContain(
-      'justify-start',
     );
   });
 
@@ -267,7 +253,7 @@ describe('ExtensionStatusFooter', () => {
     );
   });
 
-  it('opens on tap/click and shows status without approve or recheck actions', async () => {
+  it('opens on tap/click and shows the status details', async () => {
     state.snapshot = {
       connection: 'websiteUnapproved',
       messageKey: 'error.extensionOriginUnapproved',

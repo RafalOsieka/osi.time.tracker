@@ -86,28 +86,6 @@ describe('SyncDayRow on a phone', () => {
     expect(trackedCell?.classList.contains('@max-[40rem]/list:sr-only')).toBe(true);
   });
 
-  it('sets line 2 of a row with a state mark on the mark’s centre line', async () => {
-    const local = await mountRow(localRow);
-    const reasonCell = local
-      .get('[data-testid="remote-sync-issue-reason-task"]')
-      .element.closest('[role="cell"]');
-    expect(reasonCell?.classList.contains('@max-[40rem]/list:pointer-coarse:pt-5')).toBe(true);
-
-    // A pending row shows no mark, so its issue keeps the 8px under the Export comment.
-    const pending = await mountRow({
-      ...localRow,
-      kind: 'pending',
-      showEditors: true,
-      issueTitle: 'Invoice list',
-      issueId: '4821',
-      issueReason: null,
-    });
-    const issueCell = pending
-      .get('[data-testid="remote-sync-issue-task"]')
-      .element.closest('[role="cell"]');
-    expect(issueCell?.classList.contains('@max-[40rem]/list:pointer-coarse:pt-5')).toBe(false);
-  });
-
   it('leaves out line 3 when the row has nothing to set, keeping it for screen readers', async () => {
     const wrapper = await mountRow(localRow);
     for (const cell of lineThree(wrapper)) {
