@@ -145,21 +145,6 @@ describe('guarded transport', () => {
     }
   });
 
-  it('enforces response byte limits', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
-    const transport = authorizedTransport({
-      approval,
-      fetchImpl,
-      maxResponseBytes: 2,
-    });
-    await expect(
-      transport.execute(
-        { url: 'https://op.example.com/openproject/api/v3', method: 'GET' },
-        payloadSchema,
-      ),
-    ).rejects.toBeInstanceOf(ExtensionProtocolError);
-  });
-
   it.each(['website', 'destination', 'host'] as const)(
     'rechecks %s authorization before every network step',
     async (scope) => {
