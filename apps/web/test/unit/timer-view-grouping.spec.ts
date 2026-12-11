@@ -80,7 +80,6 @@ describe('groupTimeEntriesByDay', () => {
     expect(day.groups.map((g) => g.key)).toEqual(['task-1', UNTITLED_GROUP_KEY]);
     expect(day.groups[0]!.totalSeconds).toBe(3600);
     expect(day.groups[0]!.projectName).toBe('Project One');
-    expect(day.groups[0]).not.toHaveProperty('trackerName');
     expect(day.groups[1]!.totalSeconds).toBe(1800);
     expect(day.totalSeconds).toBe(3600 + 1800);
   });

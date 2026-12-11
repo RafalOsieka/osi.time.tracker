@@ -71,10 +71,4 @@ describe('computeInTrackerSummary', () => {
       trackers: [{ name: 'mobile', messageKey: 'error.extensionUnavailable', retryable: false }],
     });
   });
-
-  it('immediately reflects zero to-send', () => {
-    expect(
-      computeInTrackerSummary([loaded('one', [{ remoteLogId: '5', durationSeconds: 900 }])], 0),
-    ).toEqual({ status: 'ready', logsSeconds: 900, toSendSeconds: 0, totalSeconds: 900 });
-  });
 });

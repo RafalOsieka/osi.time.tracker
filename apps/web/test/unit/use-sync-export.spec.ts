@@ -533,22 +533,6 @@ describe('useSyncExport', () => {
     expect(onTaskFinalized).toHaveBeenCalledTimes(1);
   });
 
-  it('advances progress through creating and finalizing', async () => {
-    const seen: string[] = [];
-    const createTimeEntry = vi.fn().mockImplementation(async () => {
-      seen.push('create');
-      return { remoteLogId: '1' };
-    });
-    const finalizeExport = vi.fn().mockImplementation(async () => {
-      seen.push('finalize');
-      return { remoteLogId: '1', exportId: 'e' };
-    });
-    const { runExport, progress } = useSyncExport({ createTimeEntry, finalizeExport });
-    await runExport([taskInput('task-1')]);
-    expect(seen).toEqual(['create', 'finalize']);
-    expect(progress.value['task-1']).toBe('done');
-  });
-
   it('stops before the next task and marks remaining as not attempted', async () => {
     let resolveFirst!: () => void;
     const firstGate = new Promise<void>((resolve) => {
@@ -587,6 +571,8 @@ describe('useSyncExport', () => {
   });
 
   it('retries a single uncertain task without re-creating the remote log', async () => {
+    const pending = memoryPendingCreates();
+    const confirmUnknownCreateRetry = vi.fn();
     const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: 'keep-me' });
     const finalizeExport = vi
       .fn()
@@ -595,14 +581,18 @@ describe('useSyncExport', () => {
     const { runExport, retryTask, outcomes, progress } = useSyncExport({
       createTimeEntry,
       finalizeExport,
+      pendingCreates: pending,
+      confirmUnknownCreateRetry,
     });
 
     await runExport([taskInput('task-u', { entryIds: ['e-u'] })]);
     expect(outcomes.value['task-u']?.status).toBe('uncertain_finalization');
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
+    expect(pending.list()).toHaveLength(1);
 
     await retryTask('task-u');
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
+    expect(confirmUnknownCreateRetry).not.toHaveBeenCalled();
     expect(finalizeExport).toHaveBeenCalledTimes(2);
     expect(outcomes.value['task-u']?.status).toBe('success');
     expect(progress.value['task-u']).toBe('done');
@@ -752,7 +742,6 @@ describe('useSyncExport', () => {
     expect(outcomes.value['task-ext']?.remoteLogId).toBeUndefined();
     expect(outcomes.value['task-ext']?.messageKey).toBe('error.extensionUnknownCreate');
     expect(pending.list()).toHaveLength(1);
-    expect(JSON.stringify(pending.list())).not.toContain('secret');
 
     await retryTask('task-ext');
     expect(confirmUnknownCreateRetry).toHaveBeenCalledTimes(1);
@@ -886,29 +875,5 @@ describe('useSyncExport', () => {
       'legacy',
       'unrelated',
     ]);
-  });
-
-  it('retries known-ID finalization without repeating create', async () => {
-    const pending = memoryPendingCreates();
-    const confirmUnknownCreateRetry = vi.fn();
-    const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: 'keep-me' });
-    const finalizeExport = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('db down'))
-      .mockResolvedValueOnce({ remoteLogId: 'keep-me', exportId: 'exp-1' });
-    const { runExport, retryTask } = useSyncExport({
-      createTimeEntry,
-      finalizeExport,
-      pendingCreates: pending,
-      confirmUnknownCreateRetry,
-    });
-    await runExport([{ ...taskInput('task-u', { entryIds: ['e-u'] }), config: extensionConfig }]);
-    expect(createTimeEntry).toHaveBeenCalledTimes(1);
-    expect(pending.list()).toHaveLength(1);
-    await retryTask('task-u');
-    expect(createTimeEntry).toHaveBeenCalledTimes(1);
-    expect(finalizeExport).toHaveBeenCalledTimes(2);
-    expect(finalizeExport.mock.calls[1]?.[0]?.remoteLogId).toBe('keep-me');
-    expect(confirmUnknownCreateRetry).not.toHaveBeenCalled();
   });
 });

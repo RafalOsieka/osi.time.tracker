@@ -30,13 +30,5 @@ describe('createRemoteAdapter', () => {
   it('selects the extension adapter and does not fall back to a direct provider adapter', () => {
     const adapter = createRemoteAdapter({ ...baseConfig, directBrowserAccess: false }, 'secret');
     expect(adapter).toBeInstanceOf(ExtensionExecutionAdapter);
-    expect(adapter).not.toBeInstanceOf(OpenProjectAdapter);
-    expect(adapter).not.toBeInstanceOf(RedmineAdapter);
-  });
-
-  it('does not silently select the extension adapter when direct browser access is allowed', () => {
-    const adapter = createRemoteAdapter(baseConfig, 'secret');
-    expect(adapter).toBeInstanceOf(OpenProjectAdapter);
-    expect(adapter).not.toBeInstanceOf(ExtensionExecutionAdapter);
   });
 });

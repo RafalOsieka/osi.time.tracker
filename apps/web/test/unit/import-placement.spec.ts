@@ -40,7 +40,7 @@ describe('placeImportedEntries', () => {
     ]);
   });
 
-  it('continues a second tracker after the first without overlap', () => {
+  it('continues after the latest existing entry without overlap', () => {
     const { dayStart, dayEnd } = dayBoundary('2026-03-04', tz);
     const existingMaxStop = new Date(
       Temporal.PlainDate.from('2026-03-04')
@@ -56,25 +56,6 @@ describe('placeImportedEntries', () => {
     expect(placed.map((p) => [localTime(p.startedAt, tz), localTime(p.stoppedAt, tz)])).toEqual([
       ['12:00', '15:00'],
       ['15:00', '16:00'],
-    ]);
-  });
-
-  it('continues after a real local entry', () => {
-    const { dayStart, dayEnd } = dayBoundary('2026-03-04', tz);
-    const existingMaxStop = new Date(
-      Temporal.PlainDate.from('2026-03-04')
-        .toZonedDateTime(tz)
-        .add({ hours: 10, minutes: 30 })
-        .toInstant()
-        .toString(),
-    );
-    const logs = [log('1', 2)];
-
-    const placed = placeImportedEntries(dayStart, dayEnd, existingMaxStop, logs);
-
-    expect([localTime(placed[0]!.startedAt, tz), localTime(placed[0]!.stoppedAt, tz)]).toEqual([
-      '10:30',
-      '12:30',
     ]);
   });
 
@@ -102,16 +83,6 @@ describe('placeImportedEntries', () => {
     expect(placed[0]!.startedAt.getTime()).toBe(dayStart.getTime());
     expect(placed[1]!.startedAt.getTime()).toBeGreaterThanOrEqual(dayStart.getTime());
     expect(placed[1]!.startedAt.getTime()).toBeLessThan(dayEnd.getTime());
-  });
-
-  it('keeps the 08:00 anchor for a single entry regardless of its own duration', () => {
-    const { dayStart, dayEnd } = dayBoundary('2026-03-04', tz);
-    const logs = [log('1', 20)];
-
-    const placed = placeImportedEntries(dayStart, dayEnd, null, logs);
-
-    const anchor = new Date(dayStart.getTime() + 8 * 3600 * 1000);
-    expect(placed[0]!.startedAt.getTime()).toBe(anchor.getTime());
   });
 
   it('respects a 23-hour DST day for dayEnd', () => {

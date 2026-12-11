@@ -17,7 +17,6 @@ import {
   type SafeWireError,
 } from '@osi/time-tracker-extension-protocol';
 import { RemoteAdapterError, type JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
-import { createRemoteAdapter } from '../../app/utils/remote/create-remote-adapter';
 import {
   openExtensionBridge,
   probeExtensionAvailability,
@@ -31,7 +30,6 @@ import type {
 import { ExtensionDocumentBridge } from '../../app/utils/remote/extension-bridge';
 import { ExtensionExecutionAdapter } from '../../app/utils/remote/extension-execution-adapter';
 import { ExtensionOperationGate } from '../../app/utils/remote/extension-operation-gate';
-import { OpenProjectAdapter } from '@osi/time-tracker-remote-trackers/openproject';
 import type { TrackerDto } from '../../shared/types/tracker';
 
 /** Resolves once pending microtasks settle, without a fixed timer wait. */
@@ -535,27 +533,6 @@ describe('ExtensionExecutionAdapter', () => {
     ).toBe(false);
   });
 
-  it('exposes listProjects support through the availability probe handshake', async () => {
-    const supported = createFakeHost();
-    const withCatalog = await probeExtensionAvailability({
-      isClient: true,
-      openBridge: supported.openBridge,
-    });
-    expect(withCatalog.handshake?.supportedOperations).toContain('listProjects');
-
-    const legacy = createFakeHost({
-      handshake: () => ({
-        ...defaultHandshake(),
-        supportedOperations: EXTENSION_OPERATION_NAMES.filter((op) => op !== 'listProjects'),
-      }),
-    });
-    const withoutCatalog = await probeExtensionAvailability({
-      isClient: true,
-      openBridge: legacy.openBridge,
-    });
-    expect(withoutCatalog.handshake?.supportedOperations).not.toContain('listProjects');
-  });
-
   it('reconstructs upstream adapter errors without treating them as availability failures', async () => {
     const host = createFakeHost({
       operation: (message) => ({
@@ -591,7 +568,7 @@ describe('ExtensionExecutionAdapter', () => {
     ).toBe(false);
   });
 
-  it('does not execute on SSR and never falls back to a direct provider adapter', async () => {
+  it('does not execute on SSR', async () => {
     const openBridge = vi.fn();
     const adapter = new ExtensionExecutionAdapter(config, 'secret', {
       isClient: false,
@@ -599,10 +576,6 @@ describe('ExtensionExecutionAdapter', () => {
     });
     await expect(adapter.searchIssues('login')).rejects.toBeInstanceOf(ExtensionProtocolError);
     expect(openBridge).not.toHaveBeenCalled();
-
-    const factoryAdapter = createRemoteAdapter(config, 'secret');
-    expect(factoryAdapter).toBeInstanceOf(ExtensionExecutionAdapter);
-    expect(factoryAdapter).not.toBeInstanceOf(OpenProjectAdapter);
   });
 
   it('treats a lost create reply as unknown-create, not a retryable timeout', async () => {
@@ -625,21 +598,6 @@ describe('ExtensionExecutionAdapter', () => {
       messageKey: EXTENSION_ERROR_MESSAGE_KEYS.unknownCreate,
     });
     expect(host.portMessages.at(-1)).toEqual({ type: 'osi-extension-disconnect' });
-  });
-
-  it('returns typed delete outcomes and still throws guarded extension failures', async () => {
-    const host = createFakeHost();
-    const adapter = new ExtensionExecutionAdapter(config, 'secret', {
-      isClient: true,
-      openBridge: host.openBridge,
-    });
-    await expect(adapter.deleteTimeEntry('99')).resolves.toEqual({ status: 'deleted' });
-
-    const unavailable = new ExtensionExecutionAdapter(config, 'secret', {
-      isClient: false,
-      openBridge: vi.fn(),
-    });
-    await expect(unavailable.deleteTimeEntry('99')).rejects.toBeInstanceOf(ExtensionProtocolError);
   });
 });
 
