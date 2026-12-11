@@ -302,6 +302,16 @@ describe('extension protocol', () => {
     });
   });
 
+  it('rejects an unknown operation name as malformed', () => {
+    const parsed = parseOperationRequest(
+      asJson({ ...baseRequest('searchIssues', { query: 'q' }), operation: 'getIssuesByIds' }),
+    );
+    expect(parsed).toEqual({
+      success: false,
+      error: { kind: 'malformed', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.malformed },
+    });
+  });
+
   it('rejects oversized request envelopes', () => {
     const parsed = parseOperationRequest(
       baseRequest('searchIssues', 'x'.repeat(EXTENSION_RESOURCE_LIMITS.maxRequestEnvelopeBytes)),
