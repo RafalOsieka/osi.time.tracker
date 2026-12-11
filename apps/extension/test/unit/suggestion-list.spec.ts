@@ -1,9 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vite-plus/test';
 import SuggestionList from '../../src/ui/SuggestionList.vue';
 import { useExtensionI18n } from '../../src/composables/use-extension-i18n.js';
 import { suggestionId, type DestinationSuggestion } from '../../src/suggestions/suggestions.js';
 import { currentWebsiteOffer, readSetupFocus } from '../../src/ui/open-setup.js';
-import { renderWithUi } from './render-with-ui.js';
+import { byTestId, renderElementWithUi, renderWithUi, textOf } from './render-with-ui.js';
 
 vi.hoisted(() => {
   const storage = new Map<string, string>();
@@ -27,26 +28,35 @@ describe('suggestion list', () => {
   it('lets the setup page approve in place and warns about plain HTTP trackers', async () => {
     useExtensionI18n().setLocale('en');
     const plain = suggestion('http://rm.internal');
-    const html = await renderWithUi(SuggestionList, {
-      suggestions: [plain, suggestion('https://rm.example.com')],
+    const secure = suggestion('https://rm.example.com');
+    const root = await renderElementWithUi(SuggestionList, {
+      suggestions: [plain, secure],
       disabled: false,
       mode: 'setup',
       highlightId: suggestionId(plain),
     });
-    expect(html).toContain(`data-testid="approve-suggestion-${suggestionId(plain)}"`);
-    // Both come from one website, so the section names it once instead of every row.
-    expect(html).toContain('data-testid="suggestions-website"');
-    expect(html).toMatch(/time\.example\.com<\/span>\s*asks for access to these trackers/);
-    expect(html.match(/API key travels unencrypted/g)).toHaveLength(1);
-    expect(html).toContain('Approve despite HTTP');
-    // A plain-HTTP suggestion keeps its scheme in sight; an HTTPS one shows the bare host.
-    expect(html).toMatch(/>\s*http:\/\/rm\.internal\/team\s*<span class="sr-only"/);
-    expect(html).toMatch(/>\s*rm\.example\.com\/team\s*<span class="sr-only"/);
-    expect(html).toContain('data-testid="suggestion-reviewed"');
-    expect(html).toContain(
-      `data-highlighted="true" data-testid="suggestion-${suggestionId(plain)}"`,
+    const plainRow = byTestId(root, `suggestion-${suggestionId(plain)}`);
+    const secureRow = byTestId(root, `suggestion-${suggestionId(secure)}`);
+    expect(textOf(byTestId(root, `approve-suggestion-${suggestionId(plain)}`))).toBe(
+      'Approve despite HTTP',
     );
-    expect(html).toMatch(/data-testid="suggestions-count".*?class="truncate">2<\/span>/);
+    // Both come from one website, so the section names it once instead of every row.
+    expect(textOf(byTestId(root, 'suggestions-website'))).toMatch(
+      /^time\.example\.com asks for access to these trackers/,
+    );
+    expect(root.querySelectorAll('[data-testid^="http-suggestion-"]')).toHaveLength(1);
+    expect(textOf(byTestId(root, `http-suggestion-${suggestionId(plain)}`))).toContain(
+      'API key travels unencrypted',
+    );
+    // A plain-HTTP suggestion keeps its scheme in sight; an HTTPS one shows the bare host.
+    expect(textOf(plainRow)).toMatch(/http:\/\/rm\.internal\/team ?\(Redmine\)/);
+    expect(textOf(secureRow)).toMatch(/rm\.example\.com\/team ?\(Redmine\)/);
+    expect(textOf(secureRow)).not.toContain('https://');
+    // The row the popup sent the user to review is marked, also for a screen reader.
+    expect(plainRow?.dataset.highlighted).toBe('true');
+    expect(secureRow?.dataset.highlighted).toBeUndefined();
+    expect(plainRow && byTestId(plainRow, 'suggestion-reviewed')).not.toBeNull();
+    expect(textOf(byTestId(root, 'suggestions-count'))).toBe('2');
   });
 
   it('leaves out the count while one tracker waits', async () => {
@@ -63,16 +73,13 @@ describe('suggestion list', () => {
     useExtensionI18n().setLocale('en');
     const plain = suggestion('http://rm.internal');
     const secure = suggestion('https://rm.example.com');
-    const html = await renderWithUi(SuggestionList, {
+    const root = await renderElementWithUi(SuggestionList, {
       suggestions: [plain, secure],
       disabled: false,
       mode: 'setup',
     });
-    const ariaLabelOf = (item: DestinationSuggestion) => {
-      const testid = `data-testid="approve-suggestion-${suggestionId(item)}"`;
-      const tag = html.split('<').find((part) => part.includes(testid)) ?? '';
-      return /aria-label="([^"]*)"/.exec(tag)?.[1];
-    };
+    const ariaLabelOf = (item: DestinationSuggestion) =>
+      byTestId(root, `approve-suggestion-${suggestionId(item)}`)?.getAttribute('aria-label');
     expect(ariaLabelOf(plain)).toMatch(/^Approve despite HTTP .*rm\.internal/);
     expect(ariaLabelOf(secure)).toMatch(/^Approve .*rm\.example\.com/);
   });

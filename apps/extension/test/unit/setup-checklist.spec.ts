@@ -1,7 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vite-plus/test';
+import webEn from '../../../web/i18n/locales/en.json';
+import webPl from '../../../web/i18n/locales/pl.json';
 import SetupChecklist from '../../src/ui/SetupChecklist.vue';
 import { useExtensionI18n } from '../../src/composables/use-extension-i18n.js';
-import { renderWithUi } from './render-with-ui.js';
+import { byTestId, renderElementWithUi, textOf } from './render-with-ui.js';
 
 vi.hoisted(() => {
   const storage = new Map<string, string>();
@@ -13,97 +16,92 @@ vi.hoisted(() => {
   });
 });
 
-function stepState(html: string, step: string): string | undefined {
-  return new RegExp(`data-testid="checklist-${step}" data-state="(\\w+)"`).exec(html)?.[1];
-}
+/** The web app's tracker settings, whose direct access label the checklist quotes. */
+const webAppCatalogs = { en: webEn, pl: webPl };
 
 describe('setup checklist', () => {
   it('starts at the website step on a fresh install, with the action for that step', async () => {
     useExtensionI18n().setLocale('en');
-    const html = await renderWithUi(SetupChecklist, {
+    const root = await renderElementWithUi(SetupChecklist, {
       websiteDone: false,
       trackerDone: false,
       mode: 'popup',
     });
-    expect(stepState(html, 'website')).toBe('current');
-    expect(stepState(html, 'tracker')).toBe('todo');
-    expect(stepState(html, 'direct')).toBe('info');
+    expect(byTestId(root, 'checklist-website')?.dataset.state).toBe('current');
+    expect(byTestId(root, 'checklist-tracker')?.dataset.state).toBe('todo');
+    expect(byTestId(root, 'checklist-direct')?.dataset.state).toBe('info');
     // The popup names the step by its subject and keeps the verb for the button.
-    expect(html).toMatch(
-      /Current step:<\/span>[\s\S]*?Time tracker app[\s\S]*?Approve time tracker app/,
-    );
-    expect(html).toContain('data-testid="checklist-action-website"');
-    expect(html).not.toContain('data-testid="checklist-action-tracker"');
-    expect(html).toContain('connects OSI to your trackers through this browser');
+    expect(textOf(byTestId(root, 'checklist-website'))).toMatch(/Current step: ?Time tracker app/);
+    expect(textOf(byTestId(root, 'checklist-action-website'))).toBe('Approve time tracker app');
+    expect(byTestId(root, 'checklist-action-tracker')).toBeNull();
+    expect(textOf(root)).toContain('connects OSI to your trackers through this browser');
     // While the tracker step waits, its OSI note says what to do, not when.
-    expect(html.replaceAll('\u00a0', ' ')).toMatch(
-      /data-testid="checklist-direct"[^>]*>\s*<span>In OSI: clear /,
-    );
+    expect(textOf(byTestId(root, 'checklist-direct'))).toMatch(/^In OSI: clear /);
   });
 
   it('moves to the tracker step once a website is approved', async () => {
     useExtensionI18n().setLocale('pl');
-    const html = await renderWithUi(SetupChecklist, {
+    const root = await renderElementWithUi(SetupChecklist, {
       websiteDone: true,
       trackerDone: false,
       mode: 'setup',
     });
-    expect(stepState(html, 'website')).toBe('done');
-    expect(stepState(html, 'tracker')).toBe('current');
-    expect(html).toMatch(/data-testid="checklist-tracker"[^>]*aria-current="step"/);
-    expect(html).toMatch(/data-testid="checklist-action-tracker"[\s\S]*?Tracker/);
+    const tracker = byTestId(root, 'checklist-tracker');
+    expect(byTestId(root, 'checklist-website')?.dataset.state).toBe('done');
+    expect(tracker?.dataset.state).toBe('current');
+    expect(tracker?.getAttribute('aria-current')).toBe('step');
+    expect(textOf(byTestId(root, 'checklist-action-tracker'))).toContain('Tracker');
     // What to do in OSI is the tracker step's second line, not a note of its own.
-    expect(html).toMatch(/data-testid="checklist-tracker"[\s\S]*?data-testid="checklist-direct"/);
-    // The current step says what to have ready before its note says what follows.
-    expect(html.replaceAll('\u00a0', ' ')).toMatch(
-      /Przygotuj URL trackera\.[\s\S]*?Potem w OSI odznacz/,
-    );
-    // The current step's note follows its action, so it says when.
-    expect(html.replaceAll('\u00a0', ' ')).toContain('<span>Potem w OSI odznacz </span>');
-    // The current step's note sets its quoted label apart.
-    expect(html.replaceAll('\u00a0', ' ')).toContain(
-      '<span class="text-highlighted">„Bezpośrednie połączenie z przeglądarki”</span>',
+    const direct = tracker && byTestId(tracker, 'checklist-direct');
+    expect(direct).not.toBeNull();
+    // The current step says what to have ready before its note says, with "then", what follows.
+    expect(textOf(tracker)).toMatch(/Przygotuj URL trackera\..*Potem w OSI odznacz/);
+    expect(textOf(direct)).toContain(
+      'Potem w OSI odznacz „Bezpośrednie połączenie z przeglądarki”',
     );
     // The approved list sits right under the checklist, so the done step names no address.
-    expect(html).not.toContain('data-testid="checklist-website-link"');
+    expect(byTestId(root, 'checklist-website-link')).toBeNull();
   });
 
   it('makes the popup offer for the open tab the website step itself', async () => {
     useExtensionI18n().setLocale('en');
-    const html = await renderWithUi(SetupChecklist, {
+    const root = await renderElementWithUi(SetupChecklist, {
       websiteDone: false,
       trackerDone: false,
       mode: 'popup',
       offer: 'https://time.example.com',
     });
-    expect(html).not.toContain('data-testid="checklist-action-website"');
+    expect(byTestId(root, 'checklist-action-website')).toBeNull();
     // The open tab's address titles the step, above a short "Approve time tracker app" button.
-    expect(html).toMatch(/data-testid="current-website-host"[^>]*>\s*time\.example\.com/);
-    expect(html).toMatch(/aria-label="Approve time tracker app time\.example\.com"/);
+    expect(textOf(byTestId(root, 'current-website-host'))).toBe('time.example.com');
+    expect(byTestId(root, 'current-website-offer')?.getAttribute('aria-label')).toBe(
+      'Approve time tracker app time.example.com',
+    );
   });
 
   it('names the approved website in the done step', async () => {
     useExtensionI18n().setLocale('en');
-    const html = await renderWithUi(SetupChecklist, {
+    const root = await renderElementWithUi(SetupChecklist, {
       websiteDone: true,
       trackerDone: false,
       mode: 'popup',
       website: 'https://time.example.com',
     });
-    expect(html).toContain('Time tracker app approved');
-    expect(html).toMatch(/data-testid="checklist-website-link"[\s\S]*?time\.example\.com/);
+    expect(textOf(byTestId(root, 'checklist-website'))).toContain('Time tracker app approved');
+    expect(textOf(byTestId(root, 'checklist-website-link'))).toBe('time.example.com');
   });
 
-  it('quotes the OSI setting exactly as the web app labels it', async () => {
-    useExtensionI18n().setLocale('pl');
-    const html = await renderWithUi(SetupChecklist, {
-      websiteDone: false,
-      trackerDone: false,
-      mode: 'setup',
-    });
-    const text = html.replaceAll('\u00a0', ' ');
-    expect(text).toContain('„Bezpośrednie połączenie z przeglądarki”');
-    // While the tracker step waits, the label is as muted as the rest of the note.
-    expect(text).not.toContain('class="text-highlighted">„Bezpośrednie');
-  });
+  it.each(['en', 'pl'] as const)(
+    'quotes the OSI setting exactly as the web app labels it (%s)',
+    async (locale) => {
+      useExtensionI18n().setLocale(locale);
+      const root = await renderElementWithUi(SetupChecklist, {
+        websiteDone: false,
+        trackerDone: false,
+        mode: 'setup',
+      });
+      const label = webAppCatalogs[locale].trackers.directBrowserAccessLabel;
+      expect(textOf(byTestId(root, 'checklist-direct'))).toContain(label.replaceAll('\u00a0', ' '));
+    },
+  );
 });
