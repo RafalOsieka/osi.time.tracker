@@ -49,21 +49,3 @@ export function localDayBounds(dayKey: string, timeZone: string): InstantRange {
     to: start.add({ days: 1 }).toInstant().toString(),
   };
 }
-
-/**
- * Rolling window of the most recent `days` local calendar days ending on the
- * local day of `anchor` (inclusive of that day). Returns `[from, to)` instants.
- */
-export function computeRollingDayRange(
-  days: number,
-  anchor: Date = new Date(),
-  timeZone = 'UTC',
-): InstantRange {
-  const anchorDay = Temporal.Instant.from(anchor.toISOString())
-    .toZonedDateTimeISO(timeZone)
-    .toPlainDate();
-  const windowStart = anchorDay.subtract({ days: days - 1 });
-  const start = windowStart.toZonedDateTime(timeZone);
-  const end = windowStart.add({ days }).toZonedDateTime(timeZone);
-  return { from: start.toInstant().toString(), to: end.toInstant().toString() };
-}

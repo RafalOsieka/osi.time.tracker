@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  combineLocalDateAndTime,
   entryDurationSeconds,
   groupTimeEntriesByDay,
-  isoToLocalTime,
   liveSeconds,
   localDayKey,
   UNTITLED_GROUP_KEY,
@@ -162,20 +160,5 @@ describe('liveSeconds', () => {
 
   it('never goes negative when the clock is behind the start', () => {
     expect(liveSeconds(startedAt, start - 5_000)).toBe(0);
-  });
-});
-
-describe('combineLocalDateAndTime', () => {
-  it('combines a local date with an HH:mm time into a UTC ISO instant', () => {
-    const date = new Date(2024, 2, 15);
-    const iso = combineLocalDateAndTime(date, '09:30');
-    expect(new Date(iso).getTime()).toBe(new Date(2024, 2, 15, 9, 30).getTime());
-  });
-});
-
-describe('isoToLocalTime', () => {
-  it('extracts the browser-local HH:mm time from an ISO instant', () => {
-    const iso = new Date(2024, 2, 15, 9, 30).toISOString();
-    expect(isoToLocalTime(iso)).toBe('09:30');
   });
 });
