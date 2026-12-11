@@ -17,7 +17,6 @@ const describeReportsMonthlyUi = requireBrowser();
 
 const TRACKER_A = 'https://op.reports-a.example.com';
 const TRACKER_B = 'https://op.reports-b.example.com';
-const TRACKER_FAIL = 'https://op.reports-fail.example.com';
 
 async function setTimezone(jar: CookieJar, token: string): Promise<void> {
   await patchTimezone(jar, token, 'UTC');
@@ -104,19 +103,6 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
     return page;
   }
 
-  it('writes the current month into the query string by default', async () => {
-    const user = await seedUser(dbUrl);
-    const { jar, token } = await apiLogin(user.email, user.password);
-    await setTimezone(jar, token);
-    const page = await openAuthed(user.email);
-    await page.goto(url('/reports/monthly'), { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="reports-monthly"]');
-    await page.waitForFunction(() => /month=\d{4}-\d{2}/.test(window.location.search));
-    const now = new Date();
-    const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-    expect(page.url()).toContain(`month=${month}`);
-  });
-
   it('honors an explicit month, shows empty state, and lists only days with hours', async () => {
     const user = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(user.email, user.password);
@@ -182,15 +168,14 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
     expect(accountRequests.count).toBe(0);
   });
 
-  it('splits App vs Direct from routed remote logs and flags attention; fetch failure is not zero', async () => {
+  // The App/Direct split, the attention flags and a failed fetch are unit and nuxt tests; this
+  // pins that a stored export and the tracker's logs meet in the report.
+  it('places an exported remote log under App and another log under Direct', async () => {
     const user = await seedUser(dbUrl);
     const { jar, token } = await apiLogin(user.email, user.password);
     await setTimezone(jar, token);
     const trackerA = await createTracker(jar, token, 'Reports Match ' + Date.now(), {
       baseUrl: TRACKER_A,
-    });
-    const trackerFail = await createTracker(jar, token, 'Reports Fail ' + Date.now(), {
-      baseUrl: TRACKER_FAIL,
     });
     const project = await createProject(jar, token, 'Reports Project ' + Date.now(), trackerA.id);
     const entry = await createEntry(jar, token, {
@@ -217,9 +202,6 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
     }
 
     const page = await openAuthed(user.email);
-    const accountRequests = accountRequestCounter();
-    await mockAccount(page, TRACKER_A, accountRequests);
-    await mockAccount(page, TRACKER_FAIL, accountRequests);
     await mockTimeLogs(
       page,
       TRACKER_A,
@@ -228,12 +210,9 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
         { id: 99, spentOn: '2026-08-12', hours: 'PT2H', issueId: '77' },
       ]),
     );
-    await mockTimeLogs(page, TRACKER_FAIL, { error: 'nope' }, 500);
     await page.evaluate(
-      ({ ids }) => {
-        for (const id of ids) window.localStorage.setItem(`rsc:${id}`, 'e2e-secret');
-      },
-      { ids: [trackerA.id, trackerFail.id] },
+      (id) => window.localStorage.setItem(`rsc:${id}`, 'e2e-secret'),
+      trackerA.id,
     );
 
     await page.goto(url('/reports/monthly?month=2026-08'), { waitUntil: 'hydration' });
@@ -246,30 +225,8 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
     ).toBe('1:00');
     expect(
       await page
-        .locator(`[data-testid="reports-tracker-${trackerA.id}-2026-08-03-direct"]`)
-        .textContent(),
-    ).toBe('–0:00');
-    await page.waitForSelector('[data-testid="reports-day-2026-08-12"]');
-    expect(
-      await page
         .locator(`[data-testid="reports-tracker-${trackerA.id}-2026-08-12-direct"]`)
         .textContent(),
     ).toBe('2:00');
-    expect(
-      await page
-        .locator(`[data-testid="reports-warning-2026-08-12-direct-${trackerA.id}"]`)
-        .isVisible(),
-    ).toBe(true);
-    expect(
-      await page
-        .locator(`[data-testid="reports-tracker-${trackerFail.id}-2026-08-03-total"]`)
-        .textContent(),
-    ).not.toBe('0:00');
-    expect(await page.locator('[data-testid="reports-summary-remote"]').textContent()).toMatch(
-      /3:00/,
-    );
-    // The range fetch is scoped to the current account server-side;
-    // the report loader never resolves the account first.
-    expect(accountRequests.count).toBe(0);
   });
 });

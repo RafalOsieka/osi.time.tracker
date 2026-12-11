@@ -41,45 +41,40 @@ describeNavigationLoading('client navigation with slow page data', async () => {
     return release;
   }
 
-  it('shows the timer view skeleton before the feed answers', async () => {
-    const page = await openProjects();
-    const release = await holdRequests(page, '**/api/time-entries/feed**');
+  // Each page's loading state itself is a nuxt test; this pins that client navigation shows it.
+  it.each([
+    {
+      href: '/timer',
+      request: '**/api/time-entries/feed**',
+      loading: 'timer-view-loading',
+      loaded: 'timer-view-never-tracked',
+    },
+    {
+      href: '/',
+      request: '**/api/dashboard**',
+      loading: 'dashboard-loading',
+      loaded: 'dashboard-empty-account',
+    },
+    {
+      href: '/reports/monthly',
+      request: '**/api/reports/monthly**',
+      loading: 'reports-monthly-table',
+      loaded: 'reports-monthly-empty',
+    },
+  ])(
+    'opens $href with its loading state before its data answers',
+    async ({ href, request, loading, loaded }) => {
+      const page = await openProjects();
+      const release = await holdRequests(page, request);
 
-    await page.click('[data-testid="app-sidebar"] a[href="/timer"]');
-    await page.waitForSelector('[data-testid="timer-view-loading"]');
-    expect(await page.locator('[data-testid="timer-view-never-tracked"]').count()).toBe(0);
+      await page.click(`[data-testid="app-sidebar"] a[href="${href}"]`);
+      await page.waitForSelector(`[data-testid="${loading}"]`);
+      expect(await page.locator(`[data-testid="${loaded}"]`).count()).toBe(0);
 
-    release();
-    await page.waitForSelector('[data-testid="timer-view-never-tracked"]');
-    expect(await page.locator('[data-testid="timer-view-loading"]').count()).toBe(0);
-    await page.close();
-  });
-
-  it('shows the Dashboard loading state before its data answers', async () => {
-    const page = await openProjects();
-    const release = await holdRequests(page, '**/api/dashboard**');
-
-    await page.click('[data-testid="app-sidebar"] a[href="/"]');
-    await page.waitForSelector('[data-testid="dashboard-loading"]');
-    expect(await page.locator('[data-testid="dashboard-empty-account"]').count()).toBe(0);
-
-    release();
-    await page.waitForSelector('[data-testid="dashboard-empty-account"]');
-    expect(await page.locator('[data-testid="dashboard-loading"]').count()).toBe(0);
-    await page.close();
-  });
-
-  it('shows the monthly report page before the report answers', async () => {
-    const page = await openProjects();
-    const release = await holdRequests(page, '**/api/reports/monthly**');
-
-    await page.click('[data-testid="app-sidebar"] a[href="/reports/monthly"]');
-    await page.waitForSelector('[data-testid="reports-monthly"]');
-    await page.waitForSelector('[data-testid="reports-monthly-table"]');
-    expect(await page.locator('[data-testid="reports-monthly-empty"]').count()).toBe(0);
-
-    release();
-    await page.waitForSelector('[data-testid="reports-monthly-empty"]');
-    await page.close();
-  });
+      release();
+      await page.waitForSelector(`[data-testid="${loaded}"]`);
+      expect(await page.locator(`[data-testid="${loading}"]`).count()).toBe(0);
+      await page.close();
+    },
+  );
 });
