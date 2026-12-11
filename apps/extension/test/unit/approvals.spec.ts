@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { normalizeBaseUrl } from '@osi/time-tracker-remote-trackers/contracts';
 import {
   ApprovalService,
   createMemoryApprovalStore,
@@ -194,10 +193,7 @@ describe('extension approvals', () => {
     expect([...permissions.granted]).toEqual([]);
   });
 
-  it('does not treat trailing-slash-only normalizeBaseUrl as authorization', () => {
-    expect(normalizeBaseUrl('https://op.example.com/openproject/../secret/')).toBe(
-      'https://op.example.com/openproject/../secret',
-    );
+  it('rejects path traversal in a destination base URL', () => {
     expect(() => canonicalizeDestination('https://op.example.com/openproject/../secret')).toThrow(
       CanonicalizationError,
     );

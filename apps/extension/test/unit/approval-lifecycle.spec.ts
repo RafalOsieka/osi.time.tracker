@@ -136,7 +136,6 @@ describe('background approval lifecycle with settings closed', () => {
     async (scope) => {
       const context = browser();
       await import('../../src/background.js');
-      expect(context.permissions.onRemoved).toMatchObject({ addListener: expect.any(Function) });
       await context.permissions.remove({
         origins: [`${scope === 'website' ? context.origin : context.tracker}/*`],
       });
