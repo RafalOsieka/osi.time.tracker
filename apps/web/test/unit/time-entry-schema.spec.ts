@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import {
+  TIME_ENTRY_TITLE_MAX_LENGTH,
   startTimeEntrySchema,
+  updateTimeEntrySchema,
   listTimeEntriesQuerySchema,
   timerViewFeedQuerySchema,
   bulkAssignSchema,
@@ -12,6 +14,7 @@ import { mapZodError } from '../../server/utils/zod-error';
 
 const validId = '018f2f8a-1234-7abc-8def-123456789abc';
 const HOUR_MS = 60 * 60 * 1000;
+const tooLongTitle = 'a'.repeat(TIME_ENTRY_TITLE_MAX_LENGTH + 1);
 
 /** The `messageKey` a client receives for a body the schema rejects. */
 function messageKeyOf(schema: ZodType, body: JsonObject): string {
@@ -36,9 +39,19 @@ describe('startTimeEntrySchema', () => {
 
   it.each([
     {
+      name: 'a title over the limit',
+      body: () => ({ title: tooLongTitle }),
+      messageKey: 'error.timeEntryTitleTooLong',
+    },
+    {
       name: 'an invalid projectId',
       body: () => ({ projectId: 'not-a-uuid' }),
       messageKey: 'error.timeEntryProjectInvalid',
+    },
+    {
+      name: 'an invalid taskId',
+      body: () => ({ taskId: 'not-a-uuid' }),
+      messageKey: 'error.timeEntryTaskInvalid',
     },
     {
       name: 'only startedAt',
@@ -68,6 +81,33 @@ describe('startTimeEntrySchema', () => {
     },
   ])('maps $name to $messageKey', ({ body, messageKey }) => {
     expect(messageKeyOf(startTimeEntrySchema, body())).toBe(messageKey);
+  });
+});
+
+describe('updateTimeEntrySchema', () => {
+  it.each<{ name: string; body: JsonObject; messageKey: string }>([
+    {
+      name: 'a non-ISO startedAt',
+      body: { startedAt: 'not-a-date' },
+      messageKey: 'error.timeEntryStartedAtInvalid',
+    },
+    {
+      name: 'a non-ISO stoppedAt',
+      body: { stoppedAt: 'not-a-date' },
+      messageKey: 'error.timeEntryStoppedAtInvalid',
+    },
+    {
+      name: 'a title over the limit',
+      body: { title: tooLongTitle },
+      messageKey: 'error.timeEntryTitleTooLong',
+    },
+    {
+      name: 'an invalid taskId',
+      body: { taskId: 'not-a-uuid' },
+      messageKey: 'error.timeEntryTaskInvalid',
+    },
+  ])('maps $name to $messageKey', ({ body, messageKey }) => {
+    expect(messageKeyOf(updateTimeEntrySchema, body)).toBe(messageKey);
   });
 });
 
@@ -125,6 +165,16 @@ describe('bulkAssignSchema', () => {
       messageKey: 'error.timeEntryIdsInvalid',
     },
     {
+      name: 'a non-uuid id',
+      body: { ids: ['not-a-uuid'], title: 'Title' },
+      messageKey: 'error.timeEntryIdsInvalid',
+    },
+    {
+      name: 'a title over the limit',
+      body: { ids: [validId], title: tooLongTitle },
+      messageKey: 'error.timeEntryTitleTooLong',
+    },
+    {
       name: 'an empty title',
       body: { ids: [validId], title: '' },
       messageKey: 'error.timeEntryTitleInvalid',
@@ -148,6 +198,26 @@ describe('reassignTimeEntriesSchema', () => {
   it('trims the name', () => {
     const result = reassignTimeEntriesSchema.parse({ ids: [validId], name: '  Renamed  ' });
     expect(result.name).toBe('Renamed');
+  });
+
+  it.each<{ name: string; body: JsonObject; messageKey: string }>([
+    {
+      name: 'a non-uuid id',
+      body: { ids: ['not-a-uuid'], name: 'Renamed' },
+      messageKey: 'error.timeEntryIdsInvalid',
+    },
+    {
+      name: 'a blank name',
+      body: { ids: [validId], name: '   ' },
+      messageKey: 'error.timeEntryTitleInvalid',
+    },
+    {
+      name: 'a name over the limit',
+      body: { ids: [validId], name: tooLongTitle },
+      messageKey: 'error.timeEntryTitleTooLong',
+    },
+  ])('maps $name to $messageKey', ({ body, messageKey }) => {
+    expect(messageKeyOf(reassignTimeEntriesSchema, body)).toBe(messageKey);
   });
 
   it('requires a cached title when linking a remote issue', () => {

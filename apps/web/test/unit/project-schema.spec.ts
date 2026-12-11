@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createProjectSchema, PROJECT_NAME_MAX_LENGTH } from '../../shared/types/project';
+import {
+  createProjectSchema,
+  PROJECT_NAME_MAX_LENGTH,
+  PROJECT_REMOTE_PROJECT_ID_MAX_LENGTH,
+  PROJECT_REMOTE_PROJECT_TITLE_MAX_LENGTH,
+} from '../../shared/types/project';
 import { mapZodError } from '../../server/utils/zod-error';
 
 const validTrackerId = '018f2f8a-1234-7abc-8def-123456789abc';
@@ -72,15 +77,26 @@ describe('createProjectSchema', () => {
     { remoteProjectId: '3' },
     { remoteProjectTitle: 'Spike Root' },
     { remoteProjectId: '   ', remoteProjectTitle: 'Spike Root' },
-  ])('rejects a half-set scope %o with error.projectRemoteScopeIncomplete', (scope) => {
-    const result = createProjectSchema.safeParse({
-      name: 'Half',
-      trackerId: validTrackerId,
-      ...scope,
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(mapZodError(result.error).messageKey).toBe('error.projectRemoteScopeIncomplete');
-    }
-  });
+    {
+      remoteProjectId: '3'.repeat(PROJECT_REMOTE_PROJECT_ID_MAX_LENGTH + 1),
+      remoteProjectTitle: 'Spike Root',
+    },
+    {
+      remoteProjectId: '3',
+      remoteProjectTitle: 'a'.repeat(PROJECT_REMOTE_PROJECT_TITLE_MAX_LENGTH + 1),
+    },
+  ])(
+    'rejects a half-set or over-long scope %o with error.projectRemoteScopeIncomplete',
+    (scope) => {
+      const result = createProjectSchema.safeParse({
+        name: 'Half',
+        trackerId: validTrackerId,
+        ...scope,
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(mapZodError(result.error).messageKey).toBe('error.projectRemoteScopeIncomplete');
+      }
+    },
+  );
 });
