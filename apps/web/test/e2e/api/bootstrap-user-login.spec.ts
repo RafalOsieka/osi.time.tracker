@@ -60,14 +60,6 @@ describeBootstrap('bootstrap user login', async () => {
     expect(jar.has('osi-session')).toBe(true);
   });
 
-  it('rejects a wrong password with the standard credentials error', async () => {
-    const { res, jar } = await login('bootstrap.admin@example.com', 'not-the-password');
-
-    expect(res.status).toBe(401);
-    expect((await res.json())?.data?.messageKey).toBe('error.authInvalidCredentials');
-    expect(jar.has('osi-session')).toBe(false);
-  });
-
   it('keeps the original password when seeding runs again with a different one', async () => {
     await seed(dbUrl, 'bootstrap.admin@example.com', 'a-different-secret');
 

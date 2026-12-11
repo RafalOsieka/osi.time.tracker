@@ -48,11 +48,6 @@ function timeByBucket({ buckets }: DashboardDto, group: DashboardGroupDto | unde
   return Object.fromEntries(seconds.filter(([, value]) => value !== 0));
 }
 
-/** Today in `timeZone`, from a source independent of the server's date math. */
-function todayIn(timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(new Date());
-}
-
 describeDashboard('dashboard API', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
@@ -123,37 +118,13 @@ describeDashboard('dashboard API', async () => {
     }
   });
 
-  // Between them these two are never on the same day, so one differs from the server's own.
-  it.each(['Pacific/Pago_Pago', 'Pacific/Kiritimati'])(
-    'defaults to the month containing today in %s',
-    async (timezone) => {
-      const { jar } = await userIn(timezone);
-      const before = todayIn(timezone);
-      const body = await getDashboard(jar);
-      expect([before, todayIn(timezone)]).toContain(body.today);
-      expect(body.timezone).toBe(timezone);
-      expect(body.period.kind).toBe('month');
-      expect(body.period.firstDay).toBe(`${body.today.slice(0, 7)}-01`);
-    },
-  );
-
-  it.each([
-    ['Europe/Warsaw', 1, '2026-08-03', '2026-08-09'],
-    ['America/New_York', 7, '2026-08-02', '2026-08-08'],
-    ['UTC', 1, '2026-08-03', '2026-08-09'],
-  ])('starts a week in %s on day %i', async (timezone, firstDayOfWeek, firstDay, lastDay) => {
-    const { jar } = await userIn(timezone);
+  // The period rules are unit-tested; this pins that the user's timezone reaches them.
+  it("cuts the week by the user's timezone", async () => {
+    const { jar } = await userIn('America/New_York');
     const body = await getDashboard(jar, '?period=week&date=2026-08-05');
-    expect(body.firstDayOfWeek).toBe(firstDayOfWeek);
-    expect(body.period).toEqual({ kind: 'week', firstDay, lastDay });
-  });
-
-  it('resolves the month and the year containing the date', async () => {
-    const { jar } = await userIn('UTC');
-    const month = await getDashboard(jar, '?date=2024-02-10');
-    expect(month.period).toEqual({ kind: 'month', firstDay: '2024-02-01', lastDay: '2024-02-29' });
-    const year = await getDashboard(jar, '?period=year&date=2024-02-10');
-    expect(year.period).toEqual({ kind: 'year', firstDay: '2024-01-01', lastDay: '2024-12-31' });
+    expect(body.timezone).toBe('America/New_York');
+    expect(body.firstDayOfWeek).toBe(7);
+    expect(body.period).toEqual({ kind: 'week', firstDay: '2026-08-02', lastDay: '2026-08-08' });
   });
 
   it('sums completed entries on the local day of their start', async () => {

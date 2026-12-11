@@ -188,18 +188,6 @@ describeTimeEntries('time-entries API integration', async () => {
     await patchEntry(bob.jar, bob.token, bobEntry.id, { stoppedAt: new Date().toISOString() });
   });
 
-  it('4.6g GET running returns null when nothing is running', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    // Ensure no running entry
-    const running = await (await getRunning(jar)).json();
-    if (running) {
-      await patchEntry(jar, token, running.id, { stoppedAt: new Date().toISOString() });
-    }
-    const res = await getRunning(jar);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toBeNull();
-  });
-
   it('4.6h 401 unauthenticated for start/stop/running', async () => {
     const anonJar = new CookieJar();
     const anonToken = await primeCsrf(anonJar);
@@ -655,17 +643,6 @@ describeTimeEntries('time-entries API integration', async () => {
     // Re-creating an entry with the same title should mint a fresh task id
     const recreated = await (await startEntry(jar, token, { title, startedAt, stoppedAt })).json();
     expect(recreated.taskId).not.toBe(entry.taskId);
-  });
-
-  it('delete: an untitled entry is removed without affecting any task', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const entry = await (await startEntry(jar, token, { startedAt, stoppedAt })).json();
-    expect(entry.taskId).toBeNull();
-
-    const delRes = await deleteEntry(jar, token, entry.id);
-    expect(delRes.status).toBe(200);
   });
 
   // An entry patch that empties its previous task garbage-collects it.

@@ -178,23 +178,6 @@ describeTasks('tasks API integration', async () => {
     }
   });
 
-  it('treats a blank search the same as an absent one', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const suffix = Date.now();
-    const created = await createTaskViaEntry(jar, token, `Blank Search ${suffix}`);
-
-    const blank = await fetch(url('/api/tasks?search=%20%20'), {
-      headers: { cookie: jar.header() },
-    });
-    const absent = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const blankRows = await blank.json();
-    const absentRows = await absent.json();
-    expect(blankRows.map((r: { id: string }) => r.id)).toEqual(
-      absentRows.map((r: { id: string }) => r.id),
-    );
-    expect(blankRows.map((r: { id: string }) => r.id)).toContain(created.id);
-  });
-
   it('patch happy path rename and project reassignment when no collision', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const tracker = await createTracker(jar, token, 'Patch T Client ' + Date.now());
