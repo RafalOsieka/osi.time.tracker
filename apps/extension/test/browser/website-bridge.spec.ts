@@ -340,17 +340,11 @@ describeChromium('website/content/worker bridge', () => {
 
   it('rejects unapproved origins, destinations, malformed messages, and URL escapes', async () => {
     const hitsBefore = openProject.requests.length;
+    // An unapproved website gets no bridge at all, so nothing answers its handshake.
     const foreignPage = await openFixture(harness!, foreign.url);
-    let foreignHandshake: JsonValue | 'timeout';
-    try {
-      foreignHandshake = await runOnPage(foreignPage, {
-        type: 'handshake',
-        protocolVersion: EXTENSION_PROTOCOL_VERSION,
-      });
-    } catch {
-      foreignHandshake = 'timeout';
-    }
-    expect(foreignHandshake).toBeTruthy();
+    await expect(
+      runOnPage(foreignPage, { type: 'handshake', protocolVersion: EXTENSION_PROTOCOL_VERSION }),
+    ).rejects.toThrow(/fixture timeout/);
     await foreignPage.close();
 
     const page = await openFixture(harness!, website.url);
