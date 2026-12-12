@@ -15,7 +15,7 @@ import {
 export interface TitleDraft {
   /** The text as typed, a picked mention token already removed. */
   readonly text: string;
-  /** The Project chip. */
+  /** From a picked Task, a picked or typed Project mention, or the edited entry. */
   readonly project: TitleProject | null;
   /** A picked Task, bound to the text while the text still reads its name. */
   readonly task: TitleTask | null;
