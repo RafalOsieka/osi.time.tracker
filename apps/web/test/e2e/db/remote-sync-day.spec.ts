@@ -163,7 +163,7 @@ describeRemoteSyncDay('Remote Sync day read module', async () => {
             directBrowserAccess: true,
             roundingRule: 'none',
           },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Issue 42' },
+          issueRef: { trackerId: tracker.id, remoteIssueId: '42', cachedTitle: 'Issue 42' },
           entries: [
             {
               id: entry.id,
@@ -237,6 +237,27 @@ describeRemoteSyncDay('Remote Sync day read module', async () => {
       ['Local', null, null],
       ['Orphaned', 'Former client', null],
     ]);
+  });
+
+  it('names the Tracker a linked Task points at, so a Task linked in another Tracker than its Project’s shows', async () => {
+    const user = await seedUser();
+    const previous = await seedTracker(user.id, 'Previous');
+    const current = await seedTracker(user.id, 'Current');
+    const project = await seedProject(user.id, current.id);
+    const task = await seedTask(user.id, 'Moved', project.id, {
+      trackerId: previous.id,
+      remoteIssueId: '42',
+    });
+    await seedEntry(user.id, task.id, '2026-03-15T08:00:00.000Z', '2026-03-15T09:00:00.000Z');
+
+    const [row] = (await readRemoteSyncDay(db, user, { date }, now)).rows;
+
+    expect(row!.config?.id).toBe(current.id);
+    expect(row!.issueRef).toEqual({
+      trackerId: previous.id,
+      remoteIssueId: '42',
+      cachedTitle: 'Issue 42',
+    });
   });
 
   it('lists the day’s Export records newest first and marks entries exported on any day', async () => {

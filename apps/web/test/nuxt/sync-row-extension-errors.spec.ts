@@ -22,7 +22,7 @@ describe('sync row extension errors', () => {
           remoteProjectTitle: null,
           totalSeconds: 60,
           config: null,
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Linked' },
+          issueRef: { trackerId: 'tracker-1', remoteIssueId: '42', cachedTitle: 'Linked' },
           entries: [],
           exports: [],
         },

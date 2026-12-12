@@ -16,7 +16,7 @@ import type {
   ExportDialogExcluded,
   ExportDialogIncludedRow,
 } from '~/components/sync/SyncExportDialog.vue';
-import type { ActivityByTask, ExportCommentsByTask, IssueRefByTask } from '~/types/sync-ui-maps';
+import type { ActivityByTask, ExportCommentsByTask } from '~/types/sync-ui-maps';
 
 const route = useRoute();
 const router = useRouter();
@@ -122,7 +122,6 @@ function toPickerConfig(config: RemoteSyncConfigSurfaceDto): TrackerDto {
 
 // --- Local page orchestration state (parallel named task-keyed maps) ---
 const activitySelections = ref<ActivityByTask>({});
-const localIssueRefs = ref<IssueRefByTask>({});
 const expanded = ref<Record<string, boolean>>({});
 const exportComments = ref<ExportCommentsByTask>({});
 const editingTitleTaskId = ref<string | null>(null);
@@ -253,7 +252,6 @@ const {
 
 function resetUiState() {
   activitySelections.value = {};
-  localIssueRefs.value = {};
   expanded.value = {};
   exportComments.value = {};
   editingTitleTaskId.value = null;
@@ -268,8 +266,13 @@ watch(date, () => {
   resetUiState();
 });
 
+/**
+ * The Task's Remote issue as this page uses it. A link kept from another Tracker than the
+ * Project's is history: nothing is shown, read or exported for it.
+ */
 function issueRefFor(row: RemoteSyncDayRowDto) {
-  return localIssueRefs.value[row.taskId] ?? row.issueRef ?? null;
+  const ref = row.issueRef;
+  return ref && row.config && ref.trackerId !== row.config.id ? null : ref;
 }
 
 function selectedIdsFor(row: RemoteSyncDayRowDto): string[] {
@@ -295,8 +298,8 @@ function stateFor(row: RemoteSyncDayRowDto): RemoteSyncRowState {
   return deriveRemoteSyncRowState({
     hasProject: !!row.projectName,
     hasTracker: !!row.config || !!row.trackerName,
-    config: row.config ? { systemType: row.config.systemType } : null,
-    hasIssueRef: !!issueRefFor(row),
+    config: row.config,
+    issueTrackerId: row.issueRef?.trackerId ?? null,
     hasExports: row.exports.length > 0,
     activityStatus: activityStatusFor(row),
   });
@@ -313,6 +316,8 @@ function reasonKeyFor(row: RemoteSyncDayRowDto): string {
       return t('remoteSync.state.systemNotImplemented', { systemType: row.config?.systemType });
     case 'unlinked':
       return t('remoteSync.state.unlinked');
+    case 'issue_in_other_tracker':
+      return t('remoteSync.state.issueInOtherTracker');
     case 'activity_loading':
       return t('remoteSync.state.activityLoading');
     case 'activity_error':
@@ -329,7 +334,7 @@ function reasonKeyFor(row: RemoteSyncDayRowDto): string {
 }
 
 /**
- * A short read-only reason for a row that has no issue and cannot be linked, shown quietly in
+ * A short read-only reason for a row that shows no issue and cannot be linked, shown quietly in
  * its issue cell; the full reason stays on the state indicator.
  */
 function issueReasonFor(row: RemoteSyncDayRowDto): string | null {
@@ -344,6 +349,8 @@ function issueReasonFor(row: RemoteSyncDayRowDto): string | null {
       );
     case 'system_not_implemented':
       return t('remoteSync.shortReason.systemNotImplemented');
+    case 'issue_in_other_tracker':
+      return t('remoteSync.shortReason.issueInOtherTracker');
     default:
       return null;
   }
@@ -468,13 +475,14 @@ watch(
   rows,
   (list) => {
     for (const row of list) {
-      const remoteIssueId = issueRefFor(row)?.remoteIssueId;
-      if (row.config && remoteIssueId) {
+      const issueRef = issueRefFor(row);
+      if (row.config && issueRef) {
+        const remoteIssueId = issueRef.remoteIssueId;
         const staticState = deriveRemoteSyncRowState({
           hasProject: !!row.projectName,
           hasTracker: true,
-          config: { systemType: row.config.systemType },
-          hasIssueRef: true,
+          config: row.config,
+          issueTrackerId: issueRef.trackerId,
         });
         if (staticState === 'manageable') {
           void ensureActivitiesLoaded(toPickerConfig(row.config), remoteIssueId);
@@ -888,6 +896,7 @@ const EXCLUSION_I18N = {
   noActivityChosen: 'remoteSync.exportDialog.excluded.noActivityChosen',
   zeroDuration: 'remoteSync.exportDialog.excluded.zeroDuration',
   unlinked: 'remoteSync.exportDialog.excluded.unlinked',
+  issueInOtherTracker: 'remoteSync.exportDialog.excluded.issueInOtherTracker',
   activityUnavailable: 'remoteSync.exportDialog.excluded.activityUnavailable',
   noProject: 'remoteSync.exportDialog.excluded.noProject',
   noTracker: 'remoteSync.exportDialog.excluded.noTracker',
@@ -913,6 +922,8 @@ function exclusionReasonFor(row: RemoteSyncDayRowDto): ExclusionReason | null {
       return 'unsupported';
     case 'unlinked':
       return 'unlinked';
+    case 'issue_in_other_tracker':
+      return 'issueInOtherTracker';
     case 'no_activity':
       return 'noActivityAvailable';
     default:

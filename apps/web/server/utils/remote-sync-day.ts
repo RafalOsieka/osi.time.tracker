@@ -116,6 +116,7 @@ export async function readRemoteSyncDay(
               }
             : null,
         issueRef: issueRef && {
+          trackerId: issueRef.trackerId,
           remoteIssueId: issueRef.remoteIssueId,
           cachedTitle: issueRef.cachedTitle,
         },
