@@ -5,7 +5,7 @@ import { deriveIssueUrl } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import { isImplementedTrackerSystemType } from '../../shared/utils/remote-sync-row-state';
 
-type TaskRefRow = {
+export type TaskRefRow = {
   id: string;
   userId: string;
   trackerId: string | null;

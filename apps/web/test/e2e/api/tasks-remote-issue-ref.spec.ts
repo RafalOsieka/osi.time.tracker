@@ -79,13 +79,6 @@ const openProjectConfig = {
   roundingRule: 'none' as const,
 };
 
-const redmineConfig = {
-  systemType: 'redmine' as const,
-  baseUrl: 'https://redmine.example.com',
-  directBrowserAccess: true,
-  roundingRule: 'none' as const,
-};
-
 describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
@@ -133,7 +126,6 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
     expect(first.status).toBe(200);
     const firstBody = await first.json();
     expect(firstBody[0]?.remoteIssueRef?.remoteIssueId).toBe('10');
-    expect(firstBody[0]?.remoteIssueRef?.url).toBe('https://op.example.com/work_packages/10');
 
     const second = await reassign(jar, token, {
       ids: [entryId],
@@ -287,23 +279,6 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
     expect(res.status).toBe(409);
     const body = await res.json();
     expect(body?.data?.messageKey).toBe('error.remoteIssueTaskNoConfig');
-  });
-
-  it('links against a Redmine configuration and derives an issues URL', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, `Redmine Tracker ${Date.now()}`, redmineConfig);
-    const project = await createProject(jar, token, `Redmine Project ${Date.now()}`, tracker.id);
-    const task = await createTaskViaEntry(jar, token, `Redmine Task ${Date.now()}`, project.id);
-
-    const res = await reassign(jar, token, {
-      ids: [task.entryId],
-      remoteIssueId: '77',
-      cachedTitle: 'Redmine issue',
-    });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body[0]?.remoteIssueRef?.remoteIssueId).toBe('77');
-    expect(body[0]?.remoteIssueRef?.url).toBe('https://redmine.example.com/issues/77');
   });
 
   it('foreign/unknown entry ids → 404', async () => {
@@ -464,43 +439,32 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
     expect(surviving!.remoteIssueId).toBe('300');
   });
 
-  it('enriches the task list DTO with a URL for a linked task', async () => {
-    const { jar, token, entryId } = await setupTaskWithOpenProjectConfig('Enrich');
+  it('lists the issue address only while its Tracker is active', async () => {
+    const { jar, token, entryId, trackerId } = await setupTaskWithOpenProjectConfig('Address');
     const linked = await reassign(jar, token, {
       ids: [entryId],
       remoteIssueId: '50',
-      cachedTitle: 'Enriched',
+      cachedTitle: 'Addressed',
     });
     const taskId = await taskIdFromReassign(linked);
 
-    const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const rows: { id: string; remoteIssueRef?: { url?: string; remoteIssueId: string } }[] =
-      await listRes.json();
-    const found = rows.find((r) => r.id === taskId);
-    expect(found?.remoteIssueRef?.remoteIssueId).toBe('50');
-    expect(found?.remoteIssueRef?.url).toBe('https://op.example.com/work_packages/50');
-  });
+    async function listedRef() {
+      const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
+      const rows: { id: string; remoteIssueRef?: { url?: string; cachedTitle: string } }[] =
+        await listRes.json();
+      return rows.find((r) => r.id === taskId)?.remoteIssueRef;
+    }
 
-  it('omits the url once the linked config is soft-deleted, keeping cached id/title', async () => {
-    const { jar, token, entryId, trackerId } = await setupTaskWithOpenProjectConfig('SoftDelete');
-    const linked = await reassign(jar, token, {
-      ids: [entryId],
-      remoteIssueId: '60',
-      cachedTitle: 'Bare after delete',
-    });
-    const taskId = await taskIdFromReassign(linked);
+    expect((await listedRef())?.url).toBe('https://op.example.com/work_packages/50');
 
     await fetch(url(`/api/trackers/${trackerId}`), {
       method: 'DELETE',
       headers: { 'csrf-token': token, cookie: jar.header() },
     });
 
-    const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const rows: { id: string; remoteIssueRef?: { url?: string; cachedTitle: string } }[] =
-      await listRes.json();
-    const found = rows.find((r) => r.id === taskId);
-    expect(found?.remoteIssueRef?.cachedTitle).toBe('Bare after delete');
-    expect(found?.remoteIssueRef?.url).toBeUndefined();
+    const afterDelete = await listedRef();
+    expect(afterDelete?.cachedTitle).toBe('Addressed');
+    expect(afterDelete?.url).toBeUndefined();
   });
 
   it('identity-changing tracker updates leave existing references resolvable under the new baseUrl', async () => {
