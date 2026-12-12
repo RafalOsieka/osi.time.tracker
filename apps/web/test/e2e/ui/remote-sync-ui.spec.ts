@@ -209,7 +209,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     await page.locator(toSendInput).fill('00:30:00');
     await page.keyboard.press('Tab');
 
-    // Wait until the row is pushable (activity default applied + non-zero duration).
+    // Wait until the row is exportable (activity default applied + non-zero duration).
     await page.waitForFunction(() => {
       const btn = document.querySelector('[data-testid="remote-sync-export-button"]');
       return btn instanceof HTMLButtonElement && !btn.disabled;
@@ -424,7 +424,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
 
     await chooseDevelopment(page, entry.taskId);
 
-    // Wait until the row is pushable so tracked includes the hour.
+    // Wait until the row is exportable so tracked includes the hour.
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="remote-sync-total-day"]');
       return !!el && el.textContent?.includes('1:00');

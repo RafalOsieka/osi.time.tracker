@@ -274,7 +274,7 @@ describe('Remote Sync day session', () => {
 
       expect(session.inTrackerSummary.value.status).toBe('unavailable');
       expect(session.trackerOutage.value).toEqual({
-        silent: ['Client'],
+        unanswered: ['Client'],
         activitiesToo: true,
         byReason: [],
         retryable: true,
@@ -312,7 +312,7 @@ describe('Remote Sync day session', () => {
       );
 
       expect(session.trackerOutage.value).toEqual({
-        silent: ['Beta'],
+        unanswered: ['Beta'],
         activitiesToo: false,
         byReason: [{ messageKey: 'error.remoteTrackerSecretRequired', trackers: ['Alpha'] }],
         retryable: true,
@@ -332,7 +332,7 @@ describe('Remote Sync day session', () => {
         exportSeconds: 3600,
         deltaSeconds: 10 * 60,
         toSendInput: '1:00',
-        pushable: false,
+        exportable: false,
         exclusionReason: 'noActivityChosen',
       });
       expect(session.exportBlock.value).toEqual({ reason: 'needsActivity', count: 1 });
@@ -341,7 +341,7 @@ describe('Remote Sync day session', () => {
 
       session.selectActivity('a', '1');
 
-      expect(view(session, 'a')).toMatchObject({ kind: 'ready', pushable: true });
+      expect(view(session, 'a')).toMatchObject({ kind: 'ready', exportable: true });
       expect(session.exportBlock.value).toBeNull();
       expect(session.readyToSendSeconds.value).toBe(3600);
     });
@@ -447,7 +447,7 @@ describe('Remote Sync day session', () => {
       session.setExportDurationInput('a', '0:00');
       session.commitExportDuration('a');
       expect(view(session, 'a')).toMatchObject({
-        pushable: false,
+        exportable: false,
         toSendSeconds: 0,
         exclusionReason: 'zeroDuration',
       });
@@ -644,7 +644,7 @@ describe('Remote Sync day session', () => {
         state: 'manageable',
         exportRecovery: { status: 'unverified' },
         kind: 'blocked',
-        pushable: false,
+        exportable: false,
         exclusionReason: 'needsAttention',
       };
       expect(view(session, 'a')).toMatchObject(unverified);
@@ -749,7 +749,7 @@ describe('Remote Sync day session', () => {
         exportRecovery: { status: 'unsaved', remoteLogId: '9001' },
         kind: 'blocked',
         showEditors: false,
-        pushable: false,
+        exportable: false,
       });
       const trackerCalls = tracker.calls.length;
 
