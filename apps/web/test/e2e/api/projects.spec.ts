@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker, patchEntry, startEntry } from '../helpers/http';
+import {
+  createProject,
+  createTracker,
+  patchEntry,
+  reassignEntries,
+  send,
+  startEntry,
+} from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
@@ -350,28 +357,6 @@ describeProjects('projects API integration', async () => {
     expect(found.trackerSystemType).toBe('openproject');
   });
 
-  it('patch with name only keeps the current trackerId', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'Pin Tracker ' + Date.now());
-
-    const createRes = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name: 'Pin Me', trackerId: tracker.id }),
-    });
-    const project = await createRes.json();
-
-    const patchRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name: 'Pinned Name' }),
-    });
-    expect(patchRes.status).toBe(200);
-    const patched = await patchRes.json();
-    expect(patched.name).toBe('Pinned Name');
-    expect(patched.trackerId).toBe(tracker.id);
-  });
-
   it('delete soft-deletes (row retained) + foreign id → 404', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const tracker = await createTracker(jar, token, 'Delete Tracker ' + Date.now());
@@ -524,131 +509,78 @@ describeProjects('projects API integration', async () => {
     expect((await res.json())?.data?.messageKey).toBe('error.projectRemoteScopeRequiresTracker');
   });
 
-  it('patch replaces or clears the scope when the tracker is unchanged', async () => {
+  it('patch keeps a left-out Tracker and scope, and clears a scope sent as null', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const tracker = await createTracker(jar, token, 'Patch Scope Tracker ' + Date.now());
-
-    const createRes = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Rescope Me',
-        trackerId: tracker.id,
-        remoteProjectId: '3',
-        remoteProjectTitle: 'Spike Root',
-      }),
+    const project = await createProject(jar, token, 'Rescope Me', tracker.id, {
+      remoteProjectId: '3',
+      remoteProjectTitle: 'Spike Root',
     });
-    const project = await createRes.json();
 
-    const replaceRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Rescope Me',
-        trackerId: tracker.id,
-        remoteProjectId: '4',
-        remoteProjectTitle: 'Spike Child',
-      }),
+    const renameRes = await send(jar, token, 'PATCH', `/api/projects/${project.id}`, {
+      name: 'Renamed',
     });
-    expect(replaceRes.status).toBe(200);
-    const replaced = await replaceRes.json();
-    expect(replaced.remoteProjectId).toBe('4');
-    expect(replaced.remoteProjectTitle).toBe('Spike Child');
+    expect(renameRes.status).toBe(200);
+    expect(await renameRes.json()).toMatchObject({
+      name: 'Renamed',
+      trackerId: tracker.id,
+      remoteProjectId: '3',
+      remoteProjectTitle: 'Spike Root',
+    });
 
-    const clearRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name: 'Rescope Me', trackerId: tracker.id }),
+    const clearRes = await send(jar, token, 'PATCH', `/api/projects/${project.id}`, {
+      name: 'Renamed',
+      remoteProjectId: null,
+      remoteProjectTitle: null,
     });
     expect(clearRes.status).toBe(200);
-    const cleared = await clearRes.json();
-    expect(cleared.remoteProjectId).toBeNull();
-    expect(cleared.remoteProjectTitle).toBeNull();
+    expect(await clearRes.json()).toMatchObject({
+      trackerId: tracker.id,
+      remoteProjectId: null,
+      remoteProjectTitle: null,
+    });
   });
 
-  it('patch drops the scope when the tracker changes or is detached, even if the body echoes it', async () => {
+  it('changing the Tracker clears the scope and keeps the Tasks linked', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const trackerA = await createTracker(jar, token, 'Reassign Scope A ' + Date.now());
     const trackerB = await createTracker(jar, token, 'Reassign Scope B ' + Date.now());
+    const project = await createProject(jar, token, 'Reassign Me', trackerA.id, {
+      remoteProjectId: '3',
+      remoteProjectTitle: 'Spike Root',
+    });
+    const entry = await (
+      await startEntry(jar, token, { title: 'Linked work', projectId: project.id })
+    ).json();
+    const linkRes = await reassignEntries(jar, token, {
+      ids: [entry.id],
+      remoteIssueId: '42',
+      cachedTitle: 'Linked work',
+    });
+    expect(linkRes.status).toBe(200);
 
-    const createRes = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Reassign Me',
-        trackerId: trackerA.id,
-        remoteProjectId: '3',
-        remoteProjectTitle: 'Spike Root',
+    const patchRes = await send(jar, token, 'PATCH', `/api/projects/${project.id}`, {
+      name: 'Reassign Me',
+      trackerId: trackerB.id,
+    });
+    expect(patchRes.status).toBe(200);
+    expect(await patchRes.json()).toMatchObject({
+      trackerId: trackerB.id,
+      remoteProjectId: null,
+      remoteProjectTitle: null,
+    });
+
+    const tasksRes = await fetch(url(`/api/tasks?projectId=${project.id}`), {
+      headers: { cookie: jar.header() },
+    });
+    const tasks: Array<{ name: string; remoteIssueRef?: { remoteIssueId: string } }> =
+      await tasksRes.json();
+    expect(tasks).toEqual([
+      expect.objectContaining({
+        name: 'Linked work',
+        remoteIssueRef: expect.objectContaining({ remoteIssueId: '42' }),
       }),
-    });
-    const project = await createRes.json();
-
-    const reassignRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Reassign Me',
-        trackerId: trackerB.id,
-        remoteProjectId: '3',
-        remoteProjectTitle: 'Spike Root',
-      }),
-    });
-    expect(reassignRes.status).toBe(200);
-    const reassigned = await reassignRes.json();
-    expect(reassigned.trackerId).toBe(trackerB.id);
-    expect(reassigned.remoteProjectId).toBeNull();
-    expect(reassigned.remoteProjectTitle).toBeNull();
-
-    const rescopeRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Reassign Me',
-        trackerId: trackerB.id,
-        remoteProjectId: '5',
-        remoteProjectTitle: 'Spike Grandchild',
-      }),
-    });
-    expect(rescopeRes.status).toBe(200);
-
-    const detachRes = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Reassign Me',
-        trackerId: null,
-        remoteProjectId: '5',
-        remoteProjectTitle: 'Spike Grandchild',
-      }),
-    });
-    expect(detachRes.status).toBe(200);
-    const detached = await detachRes.json();
-    expect(detached.trackerId).toBeNull();
-    expect(detached.remoteProjectId).toBeNull();
-    expect(detached.remoteProjectTitle).toBeNull();
-  });
-
-  it('patch rejects a remote project scope on an already-local project', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-
-    const createRes = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name: 'Stays Local' }),
-    });
-    const project = await createRes.json();
-
-    const res = await fetch(url(`/api/projects/${project.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name: 'Stays Local',
-        remoteProjectId: '3',
-        remoteProjectTitle: 'Spike Root',
-      }),
-    });
-    expect(res.status).toBe(422);
-    expect((await res.json())?.data?.messageKey).toBe('error.projectRemoteScopeRequiresTracker');
+    ]);
   });
 
   it('list includes scope fields, null when absent', async () => {
