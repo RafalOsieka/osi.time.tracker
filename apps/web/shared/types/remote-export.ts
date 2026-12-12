@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
-export const isoDateSchema = z
-  .string({ error: 'error.remoteSyncDateRequired' })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'error.remoteSyncDateInvalid' })
-  .refine((value) => !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime()), {
-    error: 'error.remoteSyncDateInvalid',
-  });
+/** A calendar day as `YYYY-MM-DD`; days a month does not have are invalid. */
+export const isoDateSchema = z.iso.date({
+  error: (issue) =>
+    issue.input === undefined ? 'error.remoteSyncDateRequired' : 'error.remoteSyncDateInvalid',
+});
 
 /**
  * Request body for local finalization after the browser successfully created

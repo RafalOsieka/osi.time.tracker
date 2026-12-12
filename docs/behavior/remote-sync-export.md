@@ -131,6 +131,24 @@ For every remote log created, matched and finalized, the application SHALL persi
 - **WHEN** finalization references data outside the authenticated user's matching task/day
 - **THEN** the endpoint SHALL reject it without persisting a partial export record
 
+### Requirement: Finalization records an export of a day that is already Sent
+
+Finalizing an export SHALL store its export record even when the task/date already has one, since the remote log exists in the tracker either way. Only the page refuses to export a Sent row again. Matching an Unmatched remote log onto a Sent task/date stays refused ("Unmatched remote log can be matched to a local task day" in `remote-log-reconciliation`).
+
+#### Scenario: Second export of a Sent day is recorded
+
+- **WHEN** finalization arrives with a new remote log id and a new request key for a task/date that already has an export record
+- **THEN** the server SHALL store a second export record for that task/date
+
+### Requirement: An export record's remote issue is in its Project's tracker
+
+Finalization SHALL be refused with a 422 `{ messageKey }` error, storing nothing, when the task's remote issue is in another tracker than the task's Project, or the Project has no tracker. The export record SHALL always name the tracker of the task's Project.
+
+#### Scenario: Task linked in another tracker than its Project
+
+- **WHEN** a task's Project has moved to another tracker while the task keeps its remote issue in the old one, and an export of that task is finalized
+- **THEN** the server SHALL reject it and store no export record
+
 ### Requirement: Export reports per-task outcomes without claiming strict idempotency
 
 The page SHALL create at most one remote log for each included Ready task. After all scheduled tasks reach a terminal outcome, the confirmation dialog SHALL close and the day review SHALL refresh. A success toast SHALL be shown only when every included task finalized locally; otherwise a warning toast SHALL be shown. Successfully finalized rows SHALL become Sent, while failed or unattempted rows SHALL remain actionable. A known finalized remote log ID SHALL never be recreated automatically.
@@ -236,6 +254,11 @@ Each task attempt SHALL carry a deterministic request key from the task, local d
 
 - **WHEN** finalization is received again with a key that already has a stored export record
 - **THEN** the server SHALL return the stored result and SHALL NOT persist a second export record
+
+#### Scenario: Concurrent finalization of the same attempt
+
+- **WHEN** two finalizations with the same request key arrive at the same time
+- **THEN** both SHALL return the one stored export record, and neither SHALL fail with a server error
 
 #### Scenario: Retry after a failed finalization creates no second remote log
 

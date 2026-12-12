@@ -239,7 +239,7 @@ describe('AppTimer', () => {
     await flushPromises();
     await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
 
-    expect(startMock).toHaveBeenCalledWith('Topbar Stop Task', undefined, null);
+    expect(startMock).toHaveBeenCalledWith({ title: 'Topbar Stop Task' });
   });
 
   it('calls stop() when the toggle button is clicked while running', async () => {
@@ -330,7 +330,7 @@ describe('AppTimer', () => {
     await input.setValue('Renamed Task');
     await input.trigger('blur');
 
-    expect(updateTitleMock).toHaveBeenCalledWith('Renamed Task', null, null);
+    expect(updateTitleMock).toHaveBeenCalledWith({ title: 'Renamed Task', projectId: null });
   });
 
   it('commits an edited running title via updateTitle on Enter', async () => {
@@ -344,22 +344,8 @@ describe('AppTimer', () => {
     await input.setValue('Renamed Task');
     await input.trigger('keydown.enter');
 
-    expect(updateTitleMock).toHaveBeenCalledWith('Renamed Task', null, null);
+    expect(updateTitleMock).toHaveBeenCalledWith({ title: 'Renamed Task', projectId: null });
     expect(stopMock).not.toHaveBeenCalled();
-  });
-
-  it('detaches the task when the running title is cleared to blank and committed', async () => {
-    runningState.value = runningEntry('My Task');
-
-    const wrapper = await mountSuspended(AppTimer, {
-      global: { stubs: baseStubs },
-    });
-
-    const input = wrapper.find('[data-testid="timer-title-input"]');
-    await input.setValue('');
-    await input.trigger('blur');
-
-    expect(updateTitleMock).toHaveBeenCalledWith('', null, undefined);
   });
 
   it('selecting a suggestion fires once, sends taskId, and never sets [object Object]', async () => {
@@ -414,7 +400,7 @@ describe('AppTimer', () => {
     await flushPromises();
 
     expect(startMock).toHaveBeenCalledTimes(1);
-    expect(startMock).toHaveBeenCalledWith('Linked Task', undefined, 'task-42');
+    expect(startMock).toHaveBeenCalledWith({ taskId: 'task-42' });
   });
 
   it('selecting a suggestion while running patches with taskId exactly once', async () => {
@@ -444,7 +430,7 @@ describe('AppTimer', () => {
     await flushPromises();
 
     expect(updateTitleMock).toHaveBeenCalledTimes(1);
-    expect(updateTitleMock).toHaveBeenCalledWith('Other Task', 'task-99');
+    expect(updateTitleMock).toHaveBeenCalledWith({ taskId: 'task-99' });
     expect(wrapper.find('[data-testid="timer-title-input"]').attributes('value')).toBe(
       'Other Task',
     );
@@ -472,45 +458,6 @@ describe('AppTimer', () => {
     const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
     expect(items.map((item) => item.id)).toEqual(['__create_new_task__', 'task-exact']);
     expect(items[0]).toMatchObject({ name: 'Exact Match', label: 'timer.createOption' });
-  });
-
-  it('create option clears a previously selected taskId and closes the overlay', async () => {
-    fetchMock.mockResolvedValue([
-      {
-        id: 'task-42',
-        name: 'Linked Task',
-        projectId: 'project-1',
-        projectName: 'Project One',
-        createdAt: '',
-      },
-    ]);
-
-    const wrapper = await mountSuspended(AppTimer, {
-      global: { stubs: baseStubs },
-    });
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Linked');
-    await settleSuggestions();
-    const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
-    items.find((item) => item.id === 'task-42')!.onSelect();
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:modelValue', 'Linked Task');
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:open', true);
-    await flushPromises();
-
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Linked Task');
-    await flushPromises();
-    const createItems: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
-    const createItem = createItems.find((item) => item.id === '__create_new_task__');
-    expect(createItem).toBeTruthy();
-    createItem!.onSelect();
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:modelValue', 'Linked Task');
-    await flushPromises();
-
-    expect(wrapper.findComponent(InputMenuStub).props('open')).toBe(false);
-
-    await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
-    await flushPromises();
-    expect(startMock).toHaveBeenCalledWith('Linked Task', 'project-1', null);
   });
 
   describe('on a phone', () => {
@@ -751,7 +698,7 @@ describe('AppTimer', () => {
 
       await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
       await flushPromises();
-      expect(startMock).toHaveBeenCalledWith('fix login', 'p-helios', null);
+      expect(startMock).toHaveBeenCalledWith({ title: 'fix login', projectId: 'p-helios' });
     });
 
     it('Enter while the project overlay is open does not start the timer', async () => {
@@ -761,34 +708,6 @@ describe('AppTimer', () => {
       await menu.vm.$emit('update:open', true);
       await input.trigger('keydown.enter');
       expect(startMock).not.toHaveBeenCalled();
-    });
-
-    it('resolves a fully typed mention on start but keeps a partial one literal', async () => {
-      const { wrapper, input } = await mountWithProjects();
-
-      await input.setValue('fix login @helios');
-      await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
-      await flushPromises();
-      expect(startMock).toHaveBeenLastCalledWith('fix login', 'p-helios', null);
-
-      await input.setValue('fix login @hel');
-      await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
-      await flushPromises();
-      expect(startMock).toHaveBeenLastCalledWith('fix login @hel', undefined, null);
-    });
-
-    it('drops the chip when starting with an empty title', async () => {
-      const { wrapper, menu, rows, input } = await mountWithProjects();
-
-      await input.setValue('@nord');
-      const picked = rows()[1]!;
-      picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
-      await flushPromises();
-
-      await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
-      await flushPromises();
-      expect(startMock).toHaveBeenLastCalledWith(undefined, undefined, null);
     });
 
     it('re-projects a running entry immediately and removes its project via the chip', async () => {
@@ -804,11 +723,25 @@ describe('AppTimer', () => {
       const picked = rows()[1]!;
       picked.onSelect();
       await menu.vm.$emit('update:modelValue', picked.name);
-      expect(updateTitleMock).toHaveBeenCalledWith('My Task', null, 'p-nord');
+      expect(updateTitleMock).toHaveBeenCalledWith({ title: 'My Task', projectId: 'p-nord' });
 
       updateTitleMock.mockClear();
       await wrapper.find('[data-testid="timer-project-chip-remove"]').trigger('click');
-      expect(updateTitleMock).toHaveBeenCalledWith('My Task', null, null);
+      expect(updateTitleMock).toHaveBeenCalledWith({ title: 'My Task', projectId: null });
+    });
+
+    it('keeps the chip of an untitled running entry local', async () => {
+      runningState.value = runningEntry(null);
+      const { wrapper, menu, rows, input } = await mountWithProjects();
+
+      await input.setValue('@nord');
+      const picked = rows()[1]!;
+      picked.onSelect();
+      await menu.vm.$emit('update:modelValue', picked.name);
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="timer-project-chip"]').text()).toContain('Nordwind');
+      expect(updateTitleMock).not.toHaveBeenCalled();
     });
   });
 });

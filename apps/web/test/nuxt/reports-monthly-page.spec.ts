@@ -6,33 +6,26 @@ import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contrac
 import MonthlyReportPage from '../../app/pages/reports/monthly.vue';
 import type { MonthlyReportDto } from '../../shared/types/report';
 import type { TrackerDto } from '../../shared/types/tracker';
+import { FakeTracker } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 /**
- * Wiring of the monthly report page: loading/empty/error states,
- * per-tracker remote fetches and month navigation. Timesheet math is covered
- * by `test/unit/monthly-timesheet.spec.ts`.
+ * Wiring of the monthly report page: loading/empty/error states, how each Tracker's Remote logs
+ * show, and month navigation. Timesheet math is covered by `test/unit/monthly-timesheet.spec.ts`,
+ * loading a month of Remote logs by `test/unit/month-remote-logs.spec.ts`.
  */
 /** State the page's mocks read; tests replace it before mounting. */
 interface ReportHarness {
   query: Record<string, string>;
   report: { data: MonthlyReportDto | null; pending: boolean; error: Error | null };
   trackers: TrackerDto[];
-  secrets: Record<string, string>;
 }
-const harness = vi.hoisted(() => ({
-  ...((): ReportHarness => ({
-    query: { month: '2026-09' },
-    report: { data: null, pending: true, error: null },
-    trackers: [],
-    secrets: {},
-  }))(),
-  createAdapter: vi.fn(),
+const harness = vi.hoisted((): ReportHarness => ({
+  query: { month: '2026-09' },
+  report: { data: null, pending: true, error: null },
+  trackers: [],
 }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the adapter factory reaches real trackers and has no injection seam
-vi.mock('../../app/utils/remote/create-remote-adapter', () => ({
-  createRemoteAdapter: harness.createAdapter,
-}));
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
@@ -43,9 +36,6 @@ vi.mock('vue-i18n', async (importOriginal) => {
 mockNuxtImport('useRoute', () => () => ({
   path: '/reports/monthly',
   query: harness.query,
-}));
-mockNuxtImport('useTrackerSecret', () => () => ({
-  get: (id: string) => harness.secrets[id] ?? null,
 }));
 mockNuxtImport('useAsyncData', () => {
   return (key: string | (() => string)) => {
@@ -85,17 +75,21 @@ const stubs = {
 
 let replace: MockInstance<Router['replace']>;
 let push: MockInstance<Router['push']>;
+/** The fake Trackers behind `openProject` and `redmine`, fresh for every test. */
+let op: FakeTracker;
+let rm: FakeTracker;
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  harness.createAdapter.mockReset();
+  op = new FakeTracker();
+  rm = new FakeTracker();
+  installFakeTracker({ op, rm });
   const router = useRouter();
   replace = vi.spyOn(router, 'replace').mockResolvedValue(undefined);
   push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
   harness.query = { month: '2026-09' };
   harness.report = { data: null, pending: true, error: null };
   harness.trackers = [];
-  harness.secrets = {};
 });
 
 describe('monthly report page loading state', () => {
@@ -176,17 +170,6 @@ function remoteLog(spentOn: string, durationSeconds: number): RemoteTimeLogDto {
   };
 }
 
-/** Adapter double: logs per tracker id, or an Error to reject with. */
-function adapterReturning(byTracker: Record<string, RemoteTimeLogDto[] | Error>) {
-  harness.createAdapter.mockImplementation((tracker: TrackerDto) => ({
-    fetchTimeLogsInRange: vi.fn(async () => {
-      const result = byTracker[tracker.id] ?? [];
-      if (result instanceof Error) throw result;
-      return result;
-    }),
-  }));
-}
-
 async function mountLoadedMonth() {
   harness.report = { data: monthWithTrackers, pending: false, error: null };
   harness.trackers = [openProject, redmine];
@@ -199,25 +182,26 @@ async function mountLoadedMonth() {
 }
 
 describe('monthly report page remote hours', () => {
-  it('fails a tracker without a stored secret and never builds its adapter', async () => {
-    harness.secrets = { [redmine.id]: 'rm-key' };
-    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+  it("shows a failed Tracker's cells as unavailable and keeps the other Tracker loaded", async () => {
+    op.failNext('fetchTimeLogsInRange', new Error('network down'));
+    rm.logs = [remoteLog('2026-09-01', 1800)];
     const wrapper = await mountLoadedMonth();
 
-    expect(harness.createAdapter).toHaveBeenCalledTimes(1);
-    expect(harness.createAdapter).toHaveBeenCalledWith(redmine, 'rm-key');
     expect(wrapper.get('[data-testid="reports-tracker-op-2026-09-01-app"]').text()).toBe(
       'reports.monthly.trackerError',
     );
     expect(wrapper.find('[data-testid="reports-warning-2026-09-01-fetch-op"]').exists()).toBe(true);
-    expect(wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-direct"]').text()).not.toBe(
+    expect(wrapper.get('[data-testid="reports-tracker-op-total-total"]').text()).toBe(
       'reports.monthly.trackerError',
     );
+    expect(wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-direct"]').text()).toBe('0:30');
+    expect(
+      wrapper.get('[data-testid="reports-summary-remote"]').attributes('aria-label'),
+    ).toBeUndefined();
   });
 
   it('pins Date at exactly the offset Tracked time pins to on a phone, each cell drawing its row line', async () => {
-    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
-    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    rm.logs = [remoteLog('2026-09-01', 1800)];
     const wrapper = await mountLoadedMonth();
 
     // 16px inset + an 88px date + 8px = 7rem, Tracked time's `start-28`: nothing covered at rest.
@@ -238,8 +222,7 @@ describe('monthly report page remote hours', () => {
   });
 
   it('says the table scrolls only when it is wider than its card', async () => {
-    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
-    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    rm.logs = [remoteLog('2026-09-01', 1800)];
     const fits = await mountLoadedMonth();
     expect(fits.find('[data-testid="reports-monthly-legend-swipe"]').exists()).toBe(false);
     fits.unmount();
@@ -264,8 +247,7 @@ describe('monthly report page remote hours', () => {
   });
 
   it("shows a day row's unflagged zero as a dash and keeps the Total row's 0:00", async () => {
-    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
-    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    rm.logs = [remoteLog('2026-09-01', 1800)];
     const wrapper = await mountLoadedMonth();
 
     const dayZero = wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-app"]');
@@ -275,30 +257,13 @@ describe('monthly report page remote hours', () => {
   });
 
   it('reports the remote summary as failed when no tracker could be fetched', async () => {
+    op.apiKey = null;
+    rm.apiKey = null;
     const wrapper = await mountLoadedMonth();
 
     const summary = wrapper.get('[data-testid="reports-summary-remote"]');
     expect(summary.attributes('aria-label')).toBe('reports.monthly.summaryRemoteFailed');
     expect(summary.text()).toContain('reports.monthly.trackerError');
-  });
-
-  it('fails only the tracker whose fetch rejects and keeps the others loaded', async () => {
-    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
-    adapterReturning({
-      [openProject.id]: new Error('network down'),
-      [redmine.id]: [remoteLog('2026-09-01', 1800)],
-    });
-    const wrapper = await mountLoadedMonth();
-
-    expect(wrapper.get('[data-testid="reports-tracker-op-total-total"]').text()).toBe(
-      'reports.monthly.trackerError',
-    );
-    expect(wrapper.get('[data-testid="reports-tracker-rm-2026-09-01-direct"]').text()).not.toBe(
-      'reports.monthly.trackerError',
-    );
-    expect(
-      wrapper.get('[data-testid="reports-summary-remote"]').attributes('aria-label'),
-    ).toBeUndefined();
   });
 });
 
@@ -351,8 +316,7 @@ describe('monthly report page under a coarse pointer', () => {
 
   it('opens a flagged value’s explanation in a popover on a tap, titled with its flag', async () => {
     coarsePointer();
-    harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
-    adapterReturning({ [redmine.id]: [remoteLog('2026-09-01', 1800)] });
+    rm.logs = [remoteLog('2026-09-01', 1800)];
     const wrapper = await mountLoadedMonth();
     const part = (name: 'title' | 'reason') =>
       document.body.querySelector(`[data-testid="reports-warning-2026-09-01-direct-rm-${name}"]`);

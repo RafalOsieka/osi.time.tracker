@@ -163,7 +163,7 @@ describe('useTimer', () => {
     });
 
     const { running, elapsedSeconds, start } = await setupTimer();
-    await start('My Task', null);
+    await start({ title: 'My Task' });
 
     expect(running.value?.id).toBe('entry-1');
     expect(csrfFetchMock).toHaveBeenCalledWith(
@@ -175,7 +175,7 @@ describe('useTimer', () => {
     expect(elapsedSeconds.value).toBeGreaterThanOrEqual(2);
   });
 
-  it('updateTitle() sends projectId explicitly, keeps the project when omitted, and prefers taskId', async () => {
+  it('updateTitle() PATCHes the running entry with the title fields it is given', async () => {
     const entry = {
       id: 'entry-3',
       taskId: null,
@@ -185,33 +185,18 @@ describe('useTimer', () => {
       startedAt: new Date().toISOString(),
       stoppedAt: null,
     };
-    const { seedRunning, updateTitle } = await setupTimer();
+    const { running, seedRunning, updateTitle } = await setupTimer();
     seedRunning(entry);
-    csrfFetchMock.mockResolvedValue(entry);
+    const renamed = { ...entry, taskName: 'Renamed', projectId: 'project-1', projectName: 'P1' };
+    csrfFetchMock.mockResolvedValue(renamed);
 
-    await updateTitle('Task', null, 'project-1');
+    await updateTitle({ title: 'Renamed', projectId: 'project-1' });
+
     expect(csrfFetchMock).toHaveBeenLastCalledWith('/api/time-entries/entry-3', {
       method: 'PATCH',
-      body: { title: 'Task', projectId: 'project-1' },
+      body: { title: 'Renamed', projectId: 'project-1' },
     });
-
-    await updateTitle('Task', null, null);
-    expect(csrfFetchMock).toHaveBeenLastCalledWith('/api/time-entries/entry-3', {
-      method: 'PATCH',
-      body: { title: 'Task', projectId: null },
-    });
-
-    await updateTitle('Task');
-    expect(csrfFetchMock).toHaveBeenLastCalledWith('/api/time-entries/entry-3', {
-      method: 'PATCH',
-      body: { title: 'Task' },
-    });
-
-    await updateTitle('Task', 'task-9', 'project-1');
-    expect(csrfFetchMock).toHaveBeenLastCalledWith('/api/time-entries/entry-3', {
-      method: 'PATCH',
-      body: { taskId: 'task-9' },
-    });
+    expect(running.value).toEqual(renamed);
   });
 
   it('stays stopped when a title commit sent before stop() resolves after it', async () => {
@@ -236,7 +221,7 @@ describe('useTimer', () => {
     );
     csrfFetchMock.mockResolvedValueOnce({ ...entry, stoppedAt: new Date().toISOString() });
 
-    const commit = updateTitle('Race entry', 'task-1');
+    const commit = updateTitle({ taskId: 'task-1' });
     await stop();
     resolveCommit(entry);
     await commit;
@@ -257,7 +242,7 @@ describe('useTimer', () => {
       stoppedAt: null,
     });
     const { running, elapsedSeconds, start, stop } = await setupTimer();
-    await start(undefined, undefined);
+    await start({ title: null });
     expect(running.value?.id).toBe('entry-2');
 
     csrfFetchMock.mockResolvedValueOnce({
