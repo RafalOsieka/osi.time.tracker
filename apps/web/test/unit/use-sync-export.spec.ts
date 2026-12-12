@@ -41,6 +41,7 @@ function row(taskId = 'task-1', taskName = 'Ship it'): RemoteSyncDayRowDto {
       roundingRule: 'none',
     },
     issueRef: {
+      trackerId: config.id,
       remoteIssueId: '42',
       cachedTitle: 'Issue',
     },
