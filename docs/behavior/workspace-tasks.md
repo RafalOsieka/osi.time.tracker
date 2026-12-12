@@ -175,6 +175,11 @@ A linked Task's remote issue is in its Project's Tracker. Moving a linked Task t
 - **WHEN** an authenticated user renames a linked Task whose Project has since been bound to another Tracker
 - **THEN** the Task SHALL keep its previous remote issue and Tracker
 
+#### Scenario: A link in the previous Tracker is never picked
+
+- **WHEN** a Link, Import or move targets a name and remote issue id that a Task of the same Project still holds as a link in the Project's previous Tracker
+- **THEN** the system SHALL refuse with HTTP 409 and `{ messageKey, params }`, SHALL NOT bind the entries to that Task, and SHALL change nothing
+
 ### Requirement: Project relationship and ownership
 
 A task SHALL belong to at most one project owned by the same user, or to none (project-less). A `projectId` named in a request that creates or moves a task SHALL be a non-deleted project the user owns; a foreign, unknown or deleted one SHALL resolve to HTTP 404 without confirming it exists. A `null` `projectId` SHALL need no validation. An omitted `projectId` SHALL keep the current project without re-validating it, so a task whose project was soft-deleted can still be renamed.

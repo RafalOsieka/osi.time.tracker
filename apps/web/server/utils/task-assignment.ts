@@ -315,10 +315,15 @@ async function findTask(
       ? isNull(tasks.remoteIssueId)
       : eq(tasks.remoteIssueId, key.link.remoteIssueId);
   const [match] = await tx
-    .select({ id: tasks.id })
+    .select({ id: tasks.id, trackerId: tasks.trackerId })
     .from(tasks)
     .where(and(scope, remoteCondition))
     .limit(1);
+  // The key leaves out the Tracker, so a Task linked to the same issue id in the Project's previous
+  // Tracker holds it: refuse rather than pick an issue of another Tracker.
+  if (match && key.link !== null && match.trackerId !== key.link.trackerId) {
+    reject(409, 'error.remoteIssueTaskLinkedInOtherTracker');
+  }
   return match?.id ?? null;
 }
 

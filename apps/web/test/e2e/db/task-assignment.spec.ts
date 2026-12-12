@@ -145,6 +145,30 @@ describeDb('Task assignment', async () => {
       });
     });
 
+    it('never picks a Task linked to the same issue id in the Project previous Tracker', async () => {
+      const { user, tracker: previous, project } = await seedUser(db);
+      const stale = await seedTask(db, user.id, {
+        name: 'Imported',
+        projectId: project.id,
+        remoteIssueId: '42',
+        trackerId: previous.id,
+      });
+      const current = await seedTracker(db, user.id);
+      await db.update(projects).set({ trackerId: current.id }).where(eq(projects.id, project.id));
+
+      await expect(
+        assign(user.id, 'new-entry', {
+          title: 'Imported',
+          projectId: project.id,
+          remoteIssueId: '42',
+        }),
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        data: { messageKey: 'error.remoteIssueTaskLinkedInOtherTracker' },
+      });
+      expect(await readTask(db, stale.id)).toMatchObject({ trackerId: previous.id });
+    });
+
     it('caches the issue id as its title and no remote project title when none is given', async () => {
       const { user, project } = await seedUser(db);
 
