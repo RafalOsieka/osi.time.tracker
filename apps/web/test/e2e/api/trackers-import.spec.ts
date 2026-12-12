@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf, patchTimezone } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, send } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
@@ -350,6 +350,35 @@ describeTrackersImport('tracker remote-log import API', async () => {
 
     expect(res.status).toBe(422);
     expect((await res.json())?.data?.messageKey).toBe('error.remoteLogImportProjectNotBound');
+  });
+
+  it('answers 404 for a Project of another user, an unknown or a deleted one', async () => {
+    const alice = await seedAndLogin(dbUrl);
+    const bob = await seedAndLogin(dbUrl);
+    const tracker = await createTracker(alice.jar, alice.token, `Import Own ${Date.now()}`);
+    const deleted = await createProject(
+      alice.jar,
+      alice.token,
+      `Import Gone ${Date.now()}`,
+      tracker.id,
+    );
+    await send(alice.jar, alice.token, 'DELETE', `/api/projects/${deleted.id}`);
+    const bobTracker = await createTracker(bob.jar, bob.token, `Import Bob ${Date.now()}`);
+    const foreign = await createProject(
+      bob.jar,
+      bob.token,
+      `Import Bob ${Date.now()}`,
+      bobTracker.id,
+    );
+
+    for (const projectId of [foreign.id, UNKNOWN_ID, deleted.id]) {
+      const res = await postImport(alice.jar, alice.token, tracker.id, {
+        dryRun: true,
+        groups: [{ projectId, logs: [importLog()] }],
+      });
+      expect(res.status).toBe(404);
+      expect((await res.json())?.data?.messageKey).toBe('error.notFound');
+    }
   });
 
   it('rejects a foreign or unknown tracker id without revealing existence', async () => {

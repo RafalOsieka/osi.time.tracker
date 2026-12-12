@@ -62,16 +62,22 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
 
   const projectIds = [...new Set(parsed.groups.map((group) => group.projectId))];
   const projectRows = await db
-    .select({ id: projects.id, trackerId: projects.trackerId, deletedAt: projects.deletedAt })
+    .select({ id: projects.id, trackerId: projects.trackerId })
     .from(projects)
-    .where(and(eq(projects.userId, user.id), inArray(projects.id, projectIds)));
+    .where(
+      and(
+        eq(projects.userId, user.id),
+        inArray(projects.id, projectIds),
+        isNull(projects.deletedAt),
+      ),
+    );
   const projectById = new Map(projectRows.map((row) => [row.id, row]));
 
-  for (const group of parsed.groups) {
-    const project = projectById.get(group.projectId);
-    if (!project || project.deletedAt != null || project.trackerId !== trackerId) {
-      reject(422, 'error.remoteLogImportProjectNotBound');
-    }
+  // A named Project must be the user's live one (404), and bound to this Tracker (422).
+  for (const projectId of projectIds) {
+    const project = projectById.get(projectId);
+    if (!project) reject(404, 'error.notFound');
+    if (project.trackerId !== trackerId) reject(422, 'error.remoteLogImportProjectNotBound');
   }
 
   const allRemoteLogIds = parsed.groups.flatMap((group) => group.logs.map((l) => l.remoteLogId));
