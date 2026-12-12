@@ -6,15 +6,21 @@ import {
   removeMention,
   resolveTypedMention,
   type TitleProject,
-  type TitleTask,
 } from '../utils/title-mention';
+import {
+  commitTitleDraft,
+  nextTitleDraft,
+  type TitleDraft,
+  type TitleDraftCommitMode,
+  type TitleDraftEvent,
+} from '../utils/title-draft';
 
 /**
- * Time-entry title autocomplete shared by the top-bar timer and the add-entry
- * dialog: task suggestions, the create-new-task row, `@project` mentions
- * and the project chip. Callers own the commit
- * (start / PATCH / POST) and call `resolveCommit()` to learn what to send;
- * `openProjectList()` opens the mention's Project list without an "@".
+ * Time-entry title autocomplete shared by the top-bar timer and the add-entry dialog: task
+ * suggestions, the create-new-task row, `@project` mentions and the project chip. It turns what
+ * the user does into Title draft events (`v-model`); callers own the request and call
+ * `commit(mode)` for its payload. `openProjectList()` opens the mention's Project list without
+ * an "@".
  *
  * Extra attributes (`id`, `aria-label`, `data-testid`, `class`) go to the
  * underlying `UInputMenu`.
@@ -47,7 +53,7 @@ const {
 /**
  * A parent-controlled model only updates after the parent re-renders, but UInputMenu fires
  * an item's onSelect, its model update, and a following blur back to back. Mirror the model
- * locally so reads right after a write (and `resolveCommit()`) see the new value.
+ * locally so reads right after a write (and `commit()`) see the new value.
  */
 function useLocalModel<T>(model: ModelRef<T>) {
   const local = shallowRef(model.value);
@@ -63,22 +69,21 @@ function useLocalModel<T>(model: ModelRef<T>) {
   });
 }
 
-/** The live title text, with a picked mention token already removed. */
-const textModel = defineModel<string>('text', { default: '' });
-/** Project chip: set by a pick, a typed mention or a picked suggestion. */
-const projectModel = defineModel<TitleProject | null>('project', { default: null });
-/** Suggestion bound to the text by identity; cleared as soon as the text is edited. */
-const taskModel = defineModel<TitleTask | null>('task', { default: null });
-const text = useLocalModel(textModel);
-const project = useLocalModel(projectModel);
-const task = useLocalModel(taskModel);
+const draftModel = defineModel<TitleDraft>({ required: true });
+const draft = useLocalModel(draftModel);
+const text = computed(() => draft.value.text);
+const project = computed(() => draft.value.project);
+
+function dispatch(event: TitleDraftEvent) {
+  draft.value = nextTitleDraft(draft.value, event);
+}
 
 const emit = defineEmits<{
-  /** A project was picked from the mention list; `strippedText` is the new title text. */
-  pickProject: [project: TitleProject, strippedText: string];
+  /** A project was picked from the mention list. */
+  pickProject: [];
   removeProject: [];
   /** A task suggestion was committed as the model value. */
-  pickTask: [task: TitleTask];
+  pickTask: [];
   blur: [];
   /** Enter was pressed while the overlay is closed. */
   enter: [];
@@ -115,10 +120,6 @@ watch([text, () => project.value?.id], ([query, projectId]) => {
   projectListRequested.value = false;
   syncCaret();
   searchSuggestions(query, projectId);
-  // Editing the text after a pick unbinds the suggestion.
-  if (task.value && query !== task.value.name) {
-    task.value = null;
-  }
 });
 
 /**
@@ -144,11 +145,8 @@ const mention = computed(() => {
 const typedResolution = computed(() => resolveTypedMention(text.value, mentionProjects.value));
 
 function onSelectProject(picked: TitleProject) {
-  const stripped = mention.value?.textWithoutToken ?? '';
-  project.value = { id: picked.id, name: picked.name };
-  task.value = null;
-  text.value = stripped;
-  emit('pickProject', picked, stripped);
+  dispatch({ type: 'pickProject', project: picked, text: mention.value?.textWithoutToken ?? '' });
+  emit('pickProject');
 }
 
 /**
@@ -174,59 +172,24 @@ const menuItems = computed(() =>
           onSelectProject,
         }
       : undefined,
-    onSelectTask: (picked) => {
-      task.value = { id: picked.id, name: picked.name };
-      project.value =
-        picked.projectId && picked.projectName
-          ? { id: picked.projectId, name: picked.projectName }
-          : null;
-      text.value = picked.name;
-    },
-    onSelectCreate: (typed) => {
-      // Clear any previously captured task identity so the commit is freeform.
-      task.value = null;
-      if (typedResolution.value) {
-        project.value = {
-          id: typedResolution.value.project.id,
-          name: typedResolution.value.project.name,
-        };
-      }
-      text.value = typed;
-      createdTitle.value = typed;
+    onSelectTask: (picked) => dispatch({ type: 'pickTask', task: picked }),
+    onSelectCreate: () => {
+      dispatch({ type: 'create', projects: mentionProjects.value });
       overlayOpen.value = false;
     },
   }),
 );
 
-/** The title the create-new-task option committed; it stays "new" until the text changes. */
-const createdTitle = ref<string | null>(null);
-/**
- * Whether the text is a title from the create-new-task option, for a "new Task" cue.
- * It reflects the user's choice, not server state: a same-named Task may still be matched.
- */
-const isNewTask = computed(
-  () => !task.value && !!createdTitle.value && createdTitle.value === text.value,
-);
-/** Read-only for callers: mirrors `isNewTask` so a form can show a "new Task" cue. */
-const newTaskModel = defineModel<boolean>('newTask', { default: false });
-watch(isNewTask, (value) => (newTaskModel.value = value), { immediate: true });
-
 function onModelUpdate(value: string | null | undefined) {
   const next = value ?? '';
-  // Selection path: the item's onSelect already stashed the task for this name.
-  const bound = task.value;
-  if (bound && bound.name === next) {
-    task.value = bound;
-    text.value = next;
-    emit('pickTask', bound);
-    return;
-  }
-  task.value = null;
-  text.value = next;
+  // Selection path: the item's onSelect already bound the task for this name.
+  const picked = draft.value.task?.name === next;
+  dispatch({ type: 'type', text: next });
+  if (picked) emit('pickTask');
 }
 
 function onSearchTerm(value: string | null | undefined) {
-  text.value = value ?? '';
+  dispatch({ type: 'type', text: value ?? '' });
 }
 
 function onEnter() {
@@ -235,7 +198,7 @@ function onEnter() {
 }
 
 function removeChip() {
-  project.value = null;
+  dispatch({ type: 'removeProject' });
   emit('removeProject');
 }
 
@@ -296,38 +259,17 @@ async function openProjectList() {
   overlayOpen.value = true;
 }
 
-export interface TitleCommit {
-  /** Trimmed title with a resolved typed mention removed; empty for an untitled entry. */
-  title: string;
-  /** Chip or resolved project; `undefined` for a bound task or an untitled entry. */
-  projectId: string | undefined;
-  /** Bound suggestion, sent instead of title + project. */
-  taskId: string | null;
-  /** Project a typed mention resolved to, when it did. */
-  resolved: TitleProject | null;
+/**
+ * Commits the draft with the loaded mention Projects, so a fully typed `@Project` resolves, and
+ * returns the request payload (`commitTitleDraft`).
+ */
+function commit<M extends TitleDraftCommitMode>(mode: M) {
+  const committed = commitTitleDraft(draft.value, mode, mentionProjects.value);
+  draft.value = committed.draft;
+  return committed.payload;
 }
 
-/** What to send when committing the current text. */
-function resolveCommit(): TitleCommit {
-  let title = text.value.trim();
-  const bound = task.value && task.value.name === title ? task.value : null;
-  if (bound) {
-    return { title, projectId: undefined, taskId: bound.id, resolved: null };
-  }
-  let projectId = project.value?.id;
-  let resolved: TitleProject | null = null;
-  const typed = resolveTypedMention(title, mentionProjects.value);
-  if (typed) {
-    title = typed.title;
-    projectId = typed.project.id;
-    resolved = { id: typed.project.id, name: typed.project.name };
-  }
-  // A project belongs to a task, so an untitled entry cannot carry one.
-  if (!title) projectId = undefined;
-  return { title, projectId, taskId: null, resolved };
-}
-
-defineExpose({ resolveCommit, openProjectList });
+defineExpose({ commit, openProjectList });
 </script>
 
 <template>

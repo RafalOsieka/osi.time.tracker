@@ -246,7 +246,7 @@ function startGroupEditing(groupKey: string) {
 }
 
 async function onContinue(group: { taskName: string | null; projectId: string | null }) {
-  await start(group.taskName ?? undefined, group.projectId ?? undefined);
+  await start({ title: group.taskName, projectId: group.projectId ?? undefined });
   await refreshLoadedRange();
 }
 
