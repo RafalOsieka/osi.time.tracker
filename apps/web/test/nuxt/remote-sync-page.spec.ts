@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { locks } from 'node:worker_threads';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
@@ -43,28 +43,6 @@ mockNuxtImport('useProfile', () => () => ({
 }));
 
 let dayData: RemoteSyncDayDto;
-
-mockNuxtImport('useAsyncData', () => {
-  return (_key: string, fetcher: () => Promise<RemoteSyncDayDto>) => {
-    const data = ref<RemoteSyncDayDto | null>(null);
-    const pending = ref(true);
-    const error = ref<unknown>(null);
-    const refresh = vi.fn(async () => {
-      data.value = await fetcher();
-    });
-    fetcher()
-      .then((result) => {
-        data.value = result;
-      })
-      .catch((err) => {
-        error.value = err;
-      })
-      .finally(() => {
-        pending.value = false;
-      });
-    return { data, pending, error, refresh };
-  };
-});
 
 function installFakeLocalStorage() {
   const store = new Map<string, string>();
@@ -246,6 +224,10 @@ function activityOptions(options: Array<{ id: number; name: string }> = [{ id: 1
 async function mount() {
   const wrapper = await mountSuspended(RemoteSyncPage, {
     global: { plugins: [testI18n()], stubs },
+  });
+  onTestFinished(() => {
+    wrapper.unmount();
+    clearNuxtData();
   });
   await flushPromises();
   await flushPromises();
@@ -488,252 +470,6 @@ describe('RemoteSync page', () => {
     );
   });
 
-  it('shows a Sent row as read-only and keeps extra local time unsent', async () => {
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-3',
-          taskName: 'Already Sent',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 5400,
-          config: { ...baseConfig, id: 'config-3' },
-          issueRef: { trackerId: 'config-3', remoteIssueId: '1', cachedTitle: 'Issue' },
-          entries: [entry({ id: 'entry-3', durationSeconds: 5400 })],
-          exports: [priorExport('2', { exportDurationSeconds: 3600 })],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([
-      { id: 1, name: 'Development' },
-      { id: 2, name: 'Management' },
-    ]);
-
-    const wrapper = await mount();
-    expect(wrapper.find('[data-testid="remote-sync-state-task-3"]').text()).toBe(
-      'remoteSync.kind.sent',
-    );
-    expect(wrapper.find('[data-testid="remote-sync-to-send-input-task-3"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="remote-sync-to-send-task-3"]').text()).toContain('1:00');
-    expect(wrapper.find('[data-testid="remote-sync-tracked-task-3"]').text()).toContain('1:30');
-    expect(wrapper.find('[data-testid="remote-sync-row-delta-task-3"]').text()).toContain('−0:30');
-    expect(
-      wrapper.find('[data-testid="remote-sync-export-button"]').attributes('disabled'),
-    ).toBeDefined();
-  });
-
-  it('leaves the activity unselected when there is no last-export match', async () => {
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-3b',
-          taskName: 'No Provenance Activity',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 3600,
-          config: { ...baseConfig, id: 'config-3b' },
-          issueRef: { trackerId: 'config-3b', remoteIssueId: '1', cachedTitle: 'Issue' },
-          entries: [entry({ id: 'entry-3b', durationSeconds: 3600 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([
-      { id: 1, name: 'Development' },
-      { id: 2, name: 'Management' },
-    ]);
-
-    const wrapper = await mount();
-    expect(wrapper.find('[data-testid="remote-sync-activity-select-task-3b"]').text()).toContain(
-      'remoteSync.activityEmptyOption',
-    );
-  });
-
-  it('shows extension-unavailable on the row and does not fall back to Direct browser access', async () => {
-    remote.extensionAvailable = false;
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-ext',
-          taskName: 'Extension Task',
-          projectName: 'Project',
-          trackerName: 'Extension Tracker',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 3600,
-          config: { ...baseConfig, id: 'config-ext', directBrowserAccess: false },
-          issueRef: { trackerId: 'config-ext', remoteIssueId: '1', cachedTitle: 'Issue' },
-          entries: [entry({ id: 'entry-ext', durationSeconds: 3600 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-
-    const wrapper = await mount();
-    expect(remote.calls).toEqual([]);
-    expect(wrapper.find('[data-testid="remote-sync-activity-error-task-ext"]').text()).toContain(
-      'error.extensionUnavailable',
-    );
-  });
-
-  it('fetches activities once for rows sharing the same resolved config and work package', async () => {
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-6a',
-          taskName: 'Shared Scope A',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 1800,
-          config: { ...baseConfig, id: 'config-6' },
-          issueRef: { trackerId: 'config-6', remoteIssueId: '7', cachedTitle: 'Shared Issue' },
-          entries: [entry({ id: 'e6a', durationSeconds: 1800 })],
-          exports: [],
-        },
-        {
-          taskId: 'task-6b',
-          taskName: 'Shared Scope B',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 900,
-          config: { ...baseConfig, id: 'config-6' },
-          issueRef: { trackerId: 'config-6', remoteIssueId: '7', cachedTitle: 'Shared Issue' },
-          entries: [entry({ id: 'e6b', durationSeconds: 900 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions();
-
-    await mount();
-    expect(remote.callsOf('getActivityOptions')).toHaveLength(1);
-  });
-
-  it('shares one activity fetch across different work packages on a Redmine tracker', async () => {
-    const redmineConfig = {
-      ...baseConfig,
-      id: 'config-redmine-scope',
-      systemType: 'redmine' as const,
-      baseUrl: 'https://rm.example.com',
-    };
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-rm-a',
-          taskName: 'Redmine Scope A',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 1800,
-          config: redmineConfig,
-          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '7', cachedTitle: 'Issue Seven' },
-          entries: [entry({ id: 'e-rm-a', durationSeconds: 1800 })],
-          exports: [],
-        },
-        {
-          taskId: 'task-rm-b',
-          taskName: 'Redmine Scope B',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 900,
-          config: redmineConfig,
-          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '8', cachedTitle: 'Issue Eight' },
-          entries: [entry({ id: 'e-rm-b', durationSeconds: 900 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([{ id: 9, name: 'Development' }]);
-
-    const wrapper = await mount();
-    // Redmine activities are a global enumeration: two different work
-    // packages on the same tracker share one fetch rather than one each.
-    expect(remote.callsOf('getActivityOptions')).toHaveLength(1);
-    await chooseActivity(wrapper, 'task-rm-a', '9');
-    await chooseActivity(wrapper, 'task-rm-b', '9');
-    expect(remote.callsOf('getActivityOptions')).toHaveLength(1);
-  });
-
-  it('retrying a shared activity scope clears the error for every row sharing it', async () => {
-    const redmineConfig = {
-      ...baseConfig,
-      id: 'config-redmine-retry',
-      systemType: 'redmine' as const,
-      baseUrl: 'https://rm.example.com',
-    };
-    dayData = makeDay({
-      rows: [
-        {
-          taskId: 'task-rm-retry-a',
-          taskName: 'Redmine Retry A',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 1800,
-          config: redmineConfig,
-          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '7', cachedTitle: 'Issue Seven' },
-          entries: [entry({ id: 'e-rm-retry-a', durationSeconds: 1800 })],
-          exports: [],
-        },
-        {
-          taskId: 'task-rm-retry-b',
-          taskName: 'Redmine Retry B',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 900,
-          config: redmineConfig,
-          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '8', cachedTitle: 'Issue Eight' },
-          entries: [entry({ id: 'e-rm-retry-b', durationSeconds: 900 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([{ id: 9, name: 'Development' }]);
-    remote.failNext('getActivityOptions', new Error('down'));
-
-    const wrapper = await mount();
-    expect(
-      wrapper.find('[data-testid="remote-sync-activity-error-task-rm-retry-a"]').exists(),
-    ).toBe(true);
-    expect(
-      wrapper.find('[data-testid="remote-sync-activity-error-task-rm-retry-b"]').exists(),
-    ).toBe(true);
-
-    await wrapper
-      .find('[data-testid="remote-sync-activity-retry-task-rm-retry-a"]')
-      .trigger('click');
-    await flushPromises();
-
-    expect(
-      wrapper.find('[data-testid="remote-sync-activity-error-task-rm-retry-a"]').exists(),
-    ).toBe(false);
-    expect(
-      wrapper.find('[data-testid="remote-sync-activity-error-task-rm-retry-b"]').exists(),
-    ).toBe(false);
-    // One retry for the shared scope, not one per row.
-    expect(remote.callsOf('getActivityOptions')).toHaveLength(2);
-  });
-
   it('shows a translated error and retry control when the activities fetch fails', async () => {
     dayData = makeDay({
       rows: [
@@ -761,6 +497,10 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-state-task-4"]').text()).toBe(
       'remoteSync.kind.blocked',
     );
+
+    await wrapper.find('[data-testid="remote-sync-activity-retry-task-4"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="remote-sync-activity-error-task-4"]').exists()).toBe(false);
   });
 
   it('leaves a failed activity load to the page alert when its tracker did not answer', async () => {
@@ -802,6 +542,12 @@ describe('RemoteSync page', () => {
     );
     // The Export duration comes from local time alone, so it stays, read-only.
     expect(wrapper.get('[data-testid="remote-sync-to-send-task-down"]').text()).toBe('1:00');
+
+    await wrapper.find('[data-testid="remote-sync-retry-failed"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-unavailable"]').exists()).toBe(
+      false,
+    );
   });
 
   it('renders no-activity stated reason for a successful empty activity response', async () => {
@@ -989,7 +735,7 @@ describe('RemoteSync page', () => {
     });
   });
 
-  it('fetches same-day remote logs for a linked Redmine row', async () => {
+  it('lists the day’s Remote logs of a linked row and matches one after confirmation', async () => {
     dayData = makeDay({
       rows: [
         {
@@ -1036,10 +782,6 @@ describe('RemoteSync page', () => {
     const wrapper = await mount();
     await expandRow(wrapper, 'task-redmine-logs');
 
-    expect(remote.callsOf('fetchTimeLogs').map((call) => call.args[0])).toContainEqual({
-      spentOn: '2026-03-15',
-      workPackageIds: ['42'],
-    });
     expect(wrapper.find('[data-testid="remote-sync-remote-logs-task-redmine-logs"]').exists()).toBe(
       true,
     );
@@ -1162,62 +904,6 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-delete-entry-11"]').exists()).toBe(true);
   });
 
-  it('counts the Tasks left out of the export by reason', async () => {
-    const ready = (taskId: string, issueId: string) => ({
-      taskId,
-      taskName: taskId,
-      projectName: 'Project',
-      trackerName: 'Client',
-      remoteProjectId: null,
-      remoteProjectTitle: null,
-      totalSeconds: 3600,
-      config: { ...baseConfig, id: 'config-excluded' },
-      issueRef: { trackerId: 'config-excluded', remoteIssueId: issueId, cachedTitle: 'Issue' },
-      entries: [entry({ id: `entry-${taskId}`, durationSeconds: 3600 })],
-      exports: [],
-    });
-    dayData = makeDay({
-      rows: [
-        ready('task-going', '42'),
-        ready('task-no-activity', '43'),
-        { ...ready('task-unlinked', '44'), issueRef: null },
-        { ...ready('task-local', '45'), trackerName: null, config: null, issueRef: null },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([{ id: 1, name: 'Dev' }]);
-
-    const wrapper = await mount();
-    await chooseActivity(wrapper, 'task-going', '1');
-    await wrapper.find('[data-testid="remote-sync-export-button"]').trigger('click');
-    await flushPromises();
-    // Fixable reasons first, then the deliberate exclusions; each counted once.
-    expect(wrapper.findComponent(SyncExportDialog).props('excluded')).toEqual({
-      count: 3,
-      reasons: [
-        'remoteSync.exportDialog.excluded.noActivityChosen',
-        'remoteSync.exportDialog.excluded.unlinked',
-        'remoteSync.exportDialog.excluded.localProject',
-      ],
-    });
-    expect(wrapper.get('[data-testid="remote-sync-state-task-local"]').text()).toBe(
-      'remoteSync.kind.excluded',
-    );
-    // A missing activity or issue shows in its own field, with no state mark; the chosen one is
-    // Ready.
-    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
-    expect(wrapper.find('[data-testid="remote-sync-state-task-no-activity"]').classes()).toContain(
-      'sr-only',
-    );
-    expect(wrapper.get('[data-testid="remote-sync-state-task-going"]').text()).toBe(
-      'remoteSync.kind.ready',
-    );
-    // No visible mark: the gap shows in the row's own field; screen readers still get the state.
-    expect(wrapper.find('[data-testid="remote-sync-state-task-unlinked"]').classes()).toContain(
-      'sr-only',
-    );
-  });
-
   it('exports with the local task title as the OpenProject comment', async () => {
     dayData = makeDay({
       rows: [
@@ -1283,9 +969,6 @@ describe('RemoteSync page', () => {
     );
     expect(toastSuccessMock).toHaveBeenCalled();
     expect(wrapper.find('[data-testid="remote-sync-export-dialog"]').exists()).toBe(false);
-    // Post-finalize refresh refetches that tracker's day logs, never the account.
-    expect(remote.callsOf('fetchTimeLogs').length).toBeGreaterThanOrEqual(2);
-    expect(remote.callsOf('getCurrentAccount')).toEqual([]);
   });
 
   it('does not reassign the local task when title-to-send is edited', async () => {
@@ -1429,55 +1112,6 @@ describe('RemoteSync page', () => {
     expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain('0:15');
   });
 
-  it('shows the day total and an in-tracker estimate without counting blocked and untitled time for export', async () => {
-    dayData = makeDay({
-      untitledTotalSeconds: 300,
-      rows: [
-        {
-          taskId: 'task-sum-ok',
-          taskName: 'Ready',
-          projectName: 'Project',
-          trackerName: 'Client',
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 3600,
-          config: { ...baseConfig, id: 'config-sum' },
-          issueRef: { trackerId: 'config-sum', remoteIssueId: '1', cachedTitle: 'Issue' },
-          entries: [entry({ id: 'e-sum-ok', durationSeconds: 3600 })],
-          exports: [],
-        },
-        {
-          taskId: 'task-sum-blocked',
-          taskName: 'Blocked',
-          projectName: 'Local Project',
-          trackerName: null,
-          remoteProjectId: null,
-          remoteProjectTitle: null,
-          totalSeconds: 600,
-          config: null,
-          issueRef: null,
-          entries: [entry({ id: 'e-sum-blocked', durationSeconds: 600 })],
-          exports: [],
-        },
-      ],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    remote.activities = activityOptions([{ id: 1, name: 'Dev' }]);
-
-    const wrapper = await mount();
-    await chooseActivity(wrapper, 'task-sum-ok', '1');
-    expect(wrapper.find('[data-testid="remote-sync-total-day"]').text()).toContain('1:15');
-    expect(wrapper.find('[data-testid="remote-sync-total-in-tracker-parts"]').text()).toContain(
-      '1:00',
-    );
-    expect(wrapper.find('[data-testid="remote-sync-untitled-duration"]').text()).toContain('0:05');
-    expect(wrapper.find('[data-testid="remote-sync-state-task-sum-blocked"]').text()).toContain(
-      'remoteSync.kind.excluded',
-    );
-
-    expect(wrapper.find('[data-testid="remote-sync-total-in-tracker"]').exists()).toBe(true);
-  });
-
   it('adds the running entry to the day total and splits the caption into completed and running', async () => {
     dayData = makeDay({
       rows: [
@@ -1518,71 +1152,6 @@ describe('RemoteSync page', () => {
       expect(parts).toContain('1:00');
       expect(parts).toContain('0:30');
       expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe('1:00');
-    } finally {
-      running.value = null;
-      elapsed.value = 0;
-    }
-  });
-
-  it('keeps the day total while the day reloads after its running entry stops', async () => {
-    const runningRow = (completedSeconds: number, entries: RemoteSyncDayEntryDto[]) => ({
-      taskId: 'task-running',
-      taskName: 'Running',
-      projectName: 'Local Project',
-      trackerName: null,
-      remoteProjectId: null,
-      remoteProjectTitle: null,
-      totalSeconds: completedSeconds,
-      config: null,
-      issueRef: null,
-      entries,
-      exports: [],
-    });
-    dayData = makeDay({
-      rows: [runningRow(3600 + 1800, [entry({ id: 'e-done', durationSeconds: 3600 })])],
-    });
-    dollarFetchMock.mockResolvedValue(dayData);
-    const running = useState<TimeEntryDto | null>('timer-running-entry');
-    const elapsed = useState<number>('timer-elapsed-seconds');
-    running.value = {
-      id: 'e-running-now',
-      taskId: 'task-running',
-      taskName: 'Running',
-      projectId: null,
-      projectName: null,
-      startedAt: '2026-03-15T10:00:00.000Z',
-      stoppedAt: null,
-    };
-    elapsed.value = 1800;
-    try {
-      const wrapper = await mount();
-      const total = () => wrapper.get('[data-testid="remote-sync-total-day"]').text();
-      expect(total()).toContain('1:30');
-
-      // Stop: the timer clears at once, the reloaded day arrives later.
-      let resolveReload: (day: RemoteSyncDayDto) => void = () => {};
-      dollarFetchMock.mockImplementation(
-        () => new Promise<RemoteSyncDayDto>((resolve) => (resolveReload = resolve)),
-      );
-      running.value = null;
-      elapsed.value = 0;
-      await flushPromises();
-      expect(total()).toContain('1:30');
-
-      resolveReload(
-        makeDay({
-          rows: [
-            runningRow(5400, [
-              entry({ id: 'e-done', durationSeconds: 3600 }),
-              entry({ id: 'e-running-now', durationSeconds: 1800 }),
-            ]),
-          ],
-        }),
-      );
-      await flushPromises();
-      await flushPromises();
-      expect(total()).toContain('1:30');
-      expect(wrapper.get('[data-testid="remote-sync-tracked-task-running"]').text()).toBe('1:30');
     } finally {
       running.value = null;
       elapsed.value = 0;

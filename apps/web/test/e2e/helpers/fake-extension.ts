@@ -21,8 +21,6 @@ const SUPPORTED_OPERATIONS = [
 export interface FakeExtensionState {
   creates: number;
   seenSecrets: string[];
-  /** Successfully served requests, keyed by operation name. */
-  operationCounts: Record<string, number>;
   /** Highest number of operations this fake ever had open at once. */
   maxConcurrent: number;
   /** Requests this fake rejected with the extension's own in-flight limit. */
@@ -38,7 +36,6 @@ declare global {
 const DEFAULT_STATE: FakeExtensionState = {
   creates: 0,
   seenSecrets: [],
-  operationCounts: {},
   maxConcurrent: 0,
   limitErrors: 0,
 };
@@ -84,7 +81,6 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
       window.__osiFakeExtension = {
         creates: 0,
         seenSecrets: [],
-        operationCounts: {},
         maxConcurrent: 0,
         limitErrors: 0,
       };
@@ -274,7 +270,6 @@ export async function installExtension(
       window.__osiFakeExtension = {
         creates: 0,
         seenSecrets: [],
-        operationCounts: {},
         maxConcurrent: 0,
         limitErrors: 0,
       };
@@ -397,7 +392,6 @@ export async function installExtension(
           if (responseDelayMs > 0) {
             await new Promise((resolve) => setTimeout(resolve, responseDelayMs));
           }
-          state.operationCounts[operation] = (state.operationCounts[operation] ?? 0) + 1;
           respond(port, requestId, operation);
         } finally {
           active -= 1;
