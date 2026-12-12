@@ -410,7 +410,7 @@ When a `remoteIssueId` value is supplied, the server SHALL take the tracker from
 
 ### Requirement: Timer view feed API
 
-`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone (`workspace-settings`). `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
+`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone and start each day at its first local instant (`workspace-settings`), also on a day without a midnight or with two. `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
 
 #### Scenario: Both cursors rejected
 

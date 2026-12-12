@@ -134,6 +134,43 @@ describeFeed('readTimerViewFeed', async () => {
     expect(second).toMatchObject({ hasMore: false, nextBefore: null });
   });
 
+  it('starts a day without a local midnight at its first local instant', async () => {
+    // Santiago: clocks jump from 00:00 (-04:00) to 01:00 (-03:00) on 2026-09-06.
+    const user = await newUser('America/Santiago');
+    await track(user, '2026-09-05T12:00:00Z', 'Sep 5');
+    await track(user, '2026-09-06T04:30:00Z', 'Sep 6 early'); // 01:30 local
+    const laterDays = daysBack('2026-09-12', 6);
+    await trackDays(user, laterDays);
+
+    const first = await read(user);
+    expect(first.entries.map((entry) => entry.taskName)).toEqual([...laterDays, 'Sep 6 early']);
+    expect(first.nextBefore).toBe('2026-09-06T04:00:00Z');
+
+    const second = await read(user, { before: first.nextBefore! });
+    expect(second.entries.map((entry) => entry.taskName)).toEqual(['Sep 5']);
+  });
+
+  it('starts a day whose midnight happens twice at the first one', async () => {
+    // Azores: clocks fall back from 01:00 (+00:00) to 00:00 (-01:00) on 2026-10-25.
+    const user = await newUser('Atlantic/Azores');
+    await track(user, '2026-10-24T12:00:00Z', 'Oct 24');
+    await track(user, '2026-10-25T00:15:00Z', 'Oct 25 first midnight'); // 00:15 +00:00
+    await track(user, '2026-10-25T01:15:00Z', 'Oct 25 second midnight'); // 00:15 -01:00
+    const laterDays = daysBack('2026-10-31', 6);
+    await trackDays(user, laterDays);
+
+    const first = await read(user);
+    expect(first.entries.map((entry) => entry.taskName)).toEqual([
+      ...laterDays,
+      'Oct 25 second midnight',
+      'Oct 25 first midnight',
+    ]);
+    expect(first.nextBefore).toBe('2026-10-25T00:00:00Z');
+
+    const second = await read(user, { before: first.nextBefore! });
+    expect(second.entries.map((entry) => entry.taskName)).toEqual(['Oct 24']);
+  });
+
   it('refreshes a loaded window from its oldest day, with no upper bound', async () => {
     const user = await newUser();
     const days = daysBack('2024-06-12', 12);
