@@ -6,7 +6,7 @@ import type {
   TimeEntryDto,
   TimerAddEntryFormDto,
 } from '~~/shared/types/time-entry';
-import type { TitleProject, TitleTask } from '../utils/title-mention';
+import { EMPTY_TITLE_DRAFT, isNewTaskTitle, type TitleDraft } from '../utils/title-draft';
 
 const { visible, timeZone } = defineProps<{
   visible: boolean;
@@ -28,16 +28,15 @@ function todayKey(): string {
   return localDayKeyFromInstant(new Date().toISOString(), timeZone);
 }
 
-const state = reactive<TimerAddEntryFormDto>({
-  title: '',
+const draft = ref<TitleDraft>(EMPTY_TITLE_DRAFT);
+const state: TimerAddEntryFormDto = reactive({
+  // The form validates the title the draft holds.
+  title: computed(() => draft.value.text),
   date: todayKey(),
   startTime: '09:00',
   endTime: '10:00',
 });
 const titleInput = useTemplateRef('titleInput');
-const chipProject = ref<TitleProject | null>(null);
-/** Suggestion picked from the overlay; binds the entry by identity until the text is edited. */
-const pickedTask = ref<TitleTask | null>(null);
 const rangeError = ref('');
 const saving = ref(false);
 const calendarOpen = ref(false);
@@ -86,7 +85,7 @@ const previewDuration = computed(() => {
 });
 
 /** Whether the title came from the create-new-task option, for the "new Task" cue. */
-const isNewTask = ref(false);
+const isNewTask = computed(() => isNewTaskTitle(draft.value));
 
 /** The timezone with its offset on the chosen date and start (DST applies), e.g. UTC+01:00. */
 const zoneWithOffset = computed(() => {
@@ -99,9 +98,7 @@ watch(
   () => visible,
   (visible) => {
     if (visible) {
-      chipProject.value = null;
-      pickedTask.value = null;
-      state.title = '';
+      draft.value = EMPTY_TITLE_DRAFT;
       state.date = todayKey();
       state.startTime = '09:00';
       state.endTime = '10:00';
@@ -128,21 +125,15 @@ function onError(event: FormErrorEvent) {
 async function onSave() {
   rangeError.value = '';
 
-  const commit = titleInput.value?.resolveCommit();
-  if (!commit) return;
+  const title = titleInput.value?.commit('new');
+  if (!title) return;
 
   const startedAt = wallClockToInstant(state.date, state.startTime, timeZone);
   const stoppedAt = wallClockToInstant(state.date, state.endTime, timeZone);
 
   saving.value = true;
   try {
-    const body: StartTimeEntryDto = { startedAt, stoppedAt };
-    if (commit.taskId) {
-      body.taskId = commit.taskId;
-    } else {
-      body.title = commit.title || null;
-      if (commit.projectId) body.projectId = commit.projectId;
-    }
+    const body: StartTimeEntryDto = { ...title, startedAt, stoppedAt };
     const created = await $csrfFetch<TimeEntryDto>('/api/time-entries', {
       method: 'POST',
       body,
@@ -195,8 +186,8 @@ async function onSave() {
                 class="rounded-full dark:bg-accented"
                 :label="t('timerView.addEntry.newTaskBadge')"
               />
-              <span v-if="chipProject">
-                {{ t('timerView.addEntry.newTaskProject', { project: chipProject.name }) }}
+              <span v-if="draft.project">
+                {{ t('timerView.addEntry.newTaskProject', { project: draft.project.name }) }}
               </span>
               <template v-else>
                 <span class="pointer-coarse:hidden">
@@ -224,10 +215,7 @@ async function onSave() {
           </template>
           <TaskTitleInput
             ref="titleInput"
-            v-model:text="state.title"
-            v-model:project="chipProject"
-            v-model:task="pickedTask"
-            v-model:new-task="isNewTask"
+            v-model="draft"
             class="w-full"
             eager
             chip-testid="add-entry-project"

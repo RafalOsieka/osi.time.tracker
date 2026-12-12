@@ -5,6 +5,7 @@ import type { ProjectDto } from '../../../shared/types/project';
 import { getDb } from '../../db/index';
 import { projects, trackers } from '../../db/schema';
 import { isUniqueViolation } from '../../utils/is-unique-violation';
+import { resolveProjectBinding } from '../../utils/project-binding';
 import { readZodBody } from '../../utils/zod-input';
 import { getRecentTrackedSeconds } from '../../utils/project-recent-time';
 import type { ApiMessage } from '../../types/api-message';
@@ -16,7 +17,11 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
   const parsedBody = await readZodBody(event, updateProjectSchema);
 
   const [existing] = await db
-    .select({ id: projects.id, trackerId: projects.trackerId })
+    .select({
+      trackerId: projects.trackerId,
+      remoteProjectId: projects.remoteProjectId,
+      remoteProjectTitle: projects.remoteProjectTitle,
+    })
     .from(projects)
     .where(and(eq(projects.id, id!), eq(projects.userId, user.id), isNull(projects.deletedAt)))
     .limit(1);
@@ -28,35 +33,22 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
     });
   }
 
-  const nextTrackerId =
-    parsedBody.trackerId === undefined ? existing.trackerId : (parsedBody.trackerId ?? null);
-
-  // A remote project id is meaningful only for the tracker it came from:
-  // changing or clearing trackerId forces the scope to null regardless of the
-  // request body, even when the client still echoed the old scope.
-  const trackerChanged = nextTrackerId !== existing.trackerId;
-  const nextRemoteProjectId = trackerChanged ? null : (parsedBody.remoteProjectId ?? null);
-  const nextRemoteProjectTitle = trackerChanged ? null : (parsedBody.remoteProjectTitle ?? null);
-
-  // A local project (no tracker, and not being reassigned to one this request)
-  // cannot carry a remote project scope. A tracker change/detach is
-  // handled above by force-nulling instead of rejecting.
-  if (!trackerChanged && !nextTrackerId && parsedBody.remoteProjectId) {
+  const decision = resolveProjectBinding(existing, parsedBody);
+  if (!decision.ok) {
     throw createError({
       status: 422,
-      data: { messageKey: 'error.projectRemoteScopeRequiresTracker' } satisfies ApiMessage,
+      data: { messageKey: decision.messageKey } satisfies ApiMessage,
     });
   }
+  const { binding, newTrackerId } = decision;
 
-  // Only re-validate tracker ownership/soft-delete when attaching a different
-  // non-null tracker, so rename works after the current tracker is soft-deleted.
-  if (nextTrackerId && nextTrackerId !== existing.trackerId) {
+  if (newTrackerId) {
     const [tracker] = await db
       .select({ id: trackers.id })
       .from(trackers)
       .where(
         and(
-          eq(trackers.id, nextTrackerId),
+          eq(trackers.id, newTrackerId),
           eq(trackers.userId, user.id),
           isNull(trackers.deletedAt),
         ),
@@ -77,7 +69,7 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
     .where(
       and(
         eq(projects.userId, user.id),
-        nextTrackerId ? eq(projects.trackerId, nextTrackerId) : isNull(projects.trackerId),
+        binding.trackerId ? eq(projects.trackerId, binding.trackerId) : isNull(projects.trackerId),
         eq(projects.name, parsedBody.name),
         isNull(projects.deletedAt),
         ne(projects.id, id!),
@@ -97,9 +89,7 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
       .update(projects)
       .set({
         name: parsedBody.name,
-        trackerId: nextTrackerId,
-        remoteProjectId: nextRemoteProjectId,
-        remoteProjectTitle: nextRemoteProjectTitle,
+        ...binding,
         updatedAt: new Date(),
       })
       .where(and(eq(projects.id, id!), eq(projects.userId, user.id)))
@@ -129,7 +119,7 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
       trackerSystemType: tracker?.systemType ?? null,
       remoteProjectId: updated.remoteProjectId,
       remoteProjectTitle: updated.remoteProjectTitle,
-      recentTrackedSeconds: await getRecentTrackedSeconds(user.id, updated.id),
+      recentTrackedSeconds: await getRecentTrackedSeconds(db, user.id, updated.id),
       createdAt: updated.createdAt.toISOString(),
     };
   } catch (err) {

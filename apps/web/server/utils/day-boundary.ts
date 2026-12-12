@@ -1,18 +1,16 @@
 import { Temporal } from 'temporal-polyfill';
 
-/**
- * Computes the `[from, to)` instant window for a single calendar day in a
- * given timezone, mirroring the browser-local day-boundary rule the Timer
- * view uses (`app/utils/timer-view-grouping.ts`). Every user has a stored
- * timezone.
- */
 export type DayBoundary = { from: Date; to: Date };
 
+/** The `[from, to)` instants of one local day in the user's stored timezone (ADR-0006). */
 export function computeDayBoundary(date: string, timeZone: string): DayBoundary {
-  const start = Temporal.PlainDate.from(date).toZonedDateTime(timeZone);
-  const end = start.add({ days: 1 });
+  const day = Temporal.PlainDate.from(date);
+  // Each bound is a day's first local instant, so a day that starts after midnight still ends
+  // where the next one starts.
+  const start = day.toZonedDateTime(timeZone);
+  const end = day.add({ days: 1 }).toZonedDateTime(timeZone);
   return {
-    from: new Date(start.toInstant().toString()),
-    to: new Date(end.toInstant().toString()),
+    from: new Date(start.epochMilliseconds),
+    to: new Date(end.epochMilliseconds),
   };
 }

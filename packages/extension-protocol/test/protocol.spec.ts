@@ -7,6 +7,7 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   EXTENSION_RESOURCE_LIMITS,
   ExtensionProtocolError,
+  isUnknownCreateError,
   parseHandshakeRequest,
   parseMatchedOperationResult,
   parseOperationRequest,
@@ -398,6 +399,24 @@ describe('extension protocol', () => {
     expect(reconstructed.kind).toBe('unknown-create');
     expect(reconstructed.messageKey).toBe(EXTENSION_ERROR_MESSAGE_KEYS.unknownCreate);
   });
+
+  it.each([
+    {
+      kind: 'unknown-create',
+      messageKey: EXTENSION_ERROR_MESSAGE_KEYS.unknownCreate,
+      uncertain: true,
+    },
+    { kind: 'timeout', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.timeout, uncertain: false },
+  ] as const)(
+    'tells whether a $kind wire error is an uncertain create ($uncertain)',
+    ({ kind, messageKey, uncertain }) => {
+      const reconstructed = reconstructProtocolError({ kind, messageKey });
+      if (!(reconstructed instanceof ExtensionProtocolError)) {
+        throw new Error('expected ExtensionProtocolError');
+      }
+      expect(isUnknownCreateError(reconstructed)).toBe(uncertain);
+    },
+  );
 });
 
 describe('destination suggestions', () => {

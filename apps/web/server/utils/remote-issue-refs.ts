@@ -1,11 +1,11 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../db/index';
-import { tasks, projects, trackers } from '../db/schema';
+import { tasks, trackers } from '../db/schema';
 import { deriveIssueUrl } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import { isImplementedTrackerSystemType } from '../../shared/utils/remote-sync-row-state';
 
-type TaskRefRow = {
+export type TaskRefRow = {
   id: string;
   userId: string;
   trackerId: string | null;
@@ -15,68 +15,6 @@ type TaskRefRow = {
   remoteIssueCreatedAt: Date | null;
   remoteIssueUpdatedAt: Date | null;
 };
-
-/**
- * Resolves the active (non-soft-deleted) tracker reachable from an owned
- * Task through its Project.trackerId. Returns `null` when the Task is
- * unowned/unknown, project-less, local, or the tracker is missing/soft-deleted.
- */
-export async function resolveActiveTrackerForTask(
-  userId: string,
-  taskId: string,
-): Promise<{ id: string; systemType: string; baseUrl: string } | null> {
-  const db = getDb();
-  const [task] = await db
-    .select({ id: tasks.id, projectId: tasks.projectId })
-    .from(tasks)
-    .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
-    .limit(1);
-
-  if (!task || !task.projectId) {
-    return null;
-  }
-
-  return resolveActiveTrackerForProject(userId, task.projectId);
-}
-
-/**
- * Resolves the active tracker for an owned, non-deleted project via
- * `project.trackerId`. Used by day-scoped reassignment when the target
- * project is known without a task id yet.
- */
-export async function resolveActiveTrackerForProject(
-  userId: string,
-  projectId: string,
-): Promise<{ id: string; systemType: string; baseUrl: string } | null> {
-  const db = getDb();
-  const [project] = await db
-    .select({ id: projects.id, trackerId: projects.trackerId })
-    .from(projects)
-    .where(and(eq(projects.id, projectId), eq(projects.userId, userId), isNull(projects.deletedAt)))
-    .limit(1);
-
-  if (!project?.trackerId) {
-    return null;
-  }
-
-  const [tracker] = await db
-    .select({
-      id: trackers.id,
-      systemType: trackers.systemType,
-      baseUrl: trackers.baseUrl,
-    })
-    .from(trackers)
-    .where(
-      and(
-        eq(trackers.id, project.trackerId),
-        eq(trackers.userId, userId),
-        isNull(trackers.deletedAt),
-      ),
-    )
-    .limit(1);
-
-  return tracker ?? null;
-}
 
 /** The Tracker a Remote issue lives in, as far as its address needs it. */
 export interface IssueTrackerRef {

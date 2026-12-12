@@ -5,6 +5,7 @@ import type { ProjectDto } from '../../../shared/types/project';
 import { getDb } from '../../db/index';
 import { projects, trackers } from '../../db/schema';
 import { isUniqueViolation } from '../../utils/is-unique-violation';
+import { resolveProjectBinding } from '../../utils/project-binding';
 import { readZodBody } from '../../utils/zod-input';
 import type { ApiMessage } from '../../types/api-message';
 
@@ -13,23 +14,26 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
   const { user } = await requireAuth(event);
   const parsedBody = await readZodBody(event, createProjectSchema);
 
-  const trackerId = parsedBody.trackerId ?? null;
-  let tracker: Pick<typeof trackers.$inferSelect, 'name' | 'systemType'> | null = null;
-
-  // A local project (no tracker) cannot carry a remote project scope.
-  if (!trackerId && parsedBody.remoteProjectId) {
+  const decision = resolveProjectBinding(null, parsedBody);
+  if (!decision.ok) {
     throw createError({
       status: 422,
-      data: { messageKey: 'error.projectRemoteScopeRequiresTracker' } satisfies ApiMessage,
+      data: { messageKey: decision.messageKey } satisfies ApiMessage,
     });
   }
+  const { binding, newTrackerId } = decision;
+  let tracker: Pick<typeof trackers.$inferSelect, 'name' | 'systemType'> | null = null;
 
-  if (trackerId) {
+  if (newTrackerId) {
     const [owned] = await db
       .select({ name: trackers.name, systemType: trackers.systemType })
       .from(trackers)
       .where(
-        and(eq(trackers.id, trackerId), eq(trackers.userId, user.id), isNull(trackers.deletedAt)),
+        and(
+          eq(trackers.id, newTrackerId),
+          eq(trackers.userId, user.id),
+          isNull(trackers.deletedAt),
+        ),
       )
       .limit(1);
 
@@ -48,7 +52,7 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
     .where(
       and(
         eq(projects.userId, user.id),
-        trackerId ? eq(projects.trackerId, trackerId) : isNull(projects.trackerId),
+        binding.trackerId ? eq(projects.trackerId, binding.trackerId) : isNull(projects.trackerId),
         eq(projects.name, parsedBody.name),
         isNull(projects.deletedAt),
       ),
@@ -67,10 +71,8 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
       .insert(projects)
       .values({
         userId: user.id,
-        trackerId,
         name: parsedBody.name,
-        remoteProjectId: parsedBody.remoteProjectId ?? null,
-        remoteProjectTitle: parsedBody.remoteProjectTitle ?? null,
+        ...binding,
       })
       .returning();
 

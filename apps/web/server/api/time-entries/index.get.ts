@@ -3,8 +3,8 @@ import { defineEventHandler } from 'nuxt/server';
 import { listTimeEntriesQuerySchema } from '../../../shared/types/time-entry';
 import type { TimeEntryDto } from '../../../shared/types/time-entry';
 import { getDb } from '../../db/index';
-import { timeEntries, tasks, projects } from '../../db/schema';
-import { getRemoteIssueRefsForTasks } from '../../utils/remote-issue-refs';
+import { timeEntries, tasks, projects, trackers } from '../../db/schema';
+import { timeEntryRowToDto, timeEntryTaskColumns } from '../../utils/time-entries';
 import { getZodQuery } from '../../utils/zod-input';
 
 export default defineEventHandler(async (event): Promise<TimeEntryDto[]> => {
@@ -18,16 +18,14 @@ export default defineEventHandler(async (event): Promise<TimeEntryDto[]> => {
   const rows = await db
     .select({
       id: timeEntries.id,
-      taskId: timeEntries.taskId,
-      taskName: tasks.name,
-      projectId: tasks.projectId,
-      projectName: projects.name,
       startedAt: timeEntries.startedAt,
       stoppedAt: timeEntries.stoppedAt,
+      ...timeEntryTaskColumns,
     })
     .from(timeEntries)
-    .leftJoin(tasks, eq(tasks.id, timeEntries.taskId))
+    .leftJoin(tasks, and(eq(tasks.id, timeEntries.taskId), eq(tasks.userId, user.id)))
     .leftJoin(projects, eq(projects.id, tasks.projectId))
+    .leftJoin(trackers, eq(trackers.id, tasks.trackerId))
     .where(
       and(
         eq(timeEntries.userId, user.id),
@@ -37,17 +35,5 @@ export default defineEventHandler(async (event): Promise<TimeEntryDto[]> => {
     )
     .orderBy(desc(timeEntries.startedAt));
 
-  const taskIds = [...new Set(rows.map((row) => row.taskId).filter((id): id is string => !!id))];
-  const refs = await getRemoteIssueRefsForTasks(user.id, taskIds);
-
-  return rows.map((row) => ({
-    id: row.id,
-    taskId: row.taskId,
-    taskName: row.taskName ?? null,
-    projectId: row.projectId ?? null,
-    projectName: row.projectName ?? null,
-    startedAt: row.startedAt.toISOString(),
-    stoppedAt: row.stoppedAt ? row.stoppedAt.toISOString() : null,
-    remoteIssueRef: row.taskId ? refs.get(row.taskId) : undefined,
-  }));
+  return rows.map(timeEntryRowToDto);
 });
