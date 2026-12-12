@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createDirectAdapter,
-  createRemoteAdapter,
-} from '../../app/utils/remote/create-remote-adapter';
+import { createDirectAdapter } from '../../app/utils/remote/create-direct-adapter';
 import { OpenProjectAdapter } from '@osi/time-tracker-remote-trackers/openproject';
 import { RedmineAdapter } from '@osi/time-tracker-remote-trackers/redmine';
-import { ExtensionExecutionAdapter } from '../../app/utils/remote/extension-execution-adapter';
 import type { TrackerDto } from '../../shared/types/tracker';
 
 const baseConfig: TrackerDto = {
@@ -27,12 +23,5 @@ describe('createDirectAdapter', () => {
   it('selects the Redmine adapter', () => {
     const adapter = createDirectAdapter({ ...baseConfig, systemType: 'redmine' }, 'secret');
     expect(adapter).toBeInstanceOf(RedmineAdapter);
-  });
-});
-
-describe('createRemoteAdapter', () => {
-  it('selects the extension adapter and does not fall back to a direct provider adapter', () => {
-    const adapter = createRemoteAdapter({ ...baseConfig, directBrowserAccess: false }, 'secret');
-    expect(adapter).toBeInstanceOf(ExtensionExecutionAdapter);
   });
 });
