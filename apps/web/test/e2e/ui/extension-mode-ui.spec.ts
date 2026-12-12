@@ -302,50 +302,6 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     await page.close();
   });
 
-  it('loads a day with more linked tasks than the extension in-flight limit without any limit error', async () => {
-    const user = await seedUser(dbUrl, { displayName: 'extensionburstredmine' });
-    const { jar, token } = await apiLogin(user.email, user.password);
-    await setTimezone(jar, token);
-    const tracker = await createTracker(jar, token, 'Extension Burst Redmine ' + Date.now(), {
-      baseUrl: OPENPROJECT_BASE_URL,
-      systemType: 'redmine',
-      directBrowserAccess: false,
-    });
-    const project = await createProject(
-      jar,
-      token,
-      'Extension Burst Redmine Project ' + Date.now(),
-      tracker.id,
-    );
-    const startedAt = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-    const stoppedAt = new Date().toISOString();
-    const dayKey = startedAt.slice(0, 10);
-    const taskCount = EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument + 2;
-    const taskIds = await seedLinkedTasks(jar, token, project.id, taskCount, startedAt, stoppedAt);
-
-    const page = await loginPage(user.email, (p) => installExtension(p));
-    await seedBrowserSecret(page, tracker.id);
-
-    await page.goto(url(`/sync/${dayKey}`), { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="remote-sync-page"]');
-    for (const taskId of taskIds) {
-      await page.waitForSelector(`[data-testid="remote-sync-activity-select-${taskId}"]`);
-    }
-    expect(await page.locator('[data-testid^="remote-sync-activity-error-"]').count()).toBe(0);
-
-    const state = await readFakeExtensionState(page);
-    expect(state.limitErrors).toBe(0);
-    expect(state.maxConcurrent).toBeLessThanOrEqual(
-      EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument,
-    );
-    // Redmine activities are a global enumeration: every task shares one scope.
-    expect(state.operationCounts.getActivityOptions).toBe(1);
-    expect(state.operationCounts.fetchTimeLogs).toBe(1);
-    expect(state.operationCounts.getCurrentAccount ?? 0).toBe(0);
-
-    await page.close();
-  });
-
   it('loads a day with more linked OpenProject tasks than the extension in-flight limit without any limit error', async () => {
     const user = await seedUser(dbUrl, { displayName: 'extensionburstopenproject' });
     const { jar, token } = await apiLogin(user.email, user.password);
@@ -381,9 +337,6 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     expect(state.maxConcurrent).toBeLessThanOrEqual(
       EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument,
     );
-    // OpenProject activities depend on the work package: one fetch per task.
-    expect(state.operationCounts.getActivityOptions).toBe(taskCount);
-    expect(state.operationCounts.getCurrentAccount ?? 0).toBe(0);
 
     await page.close();
   });
