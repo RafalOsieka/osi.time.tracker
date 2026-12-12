@@ -7,16 +7,17 @@ import {
   type ExtensionOperationName,
   type HandshakeResult,
 } from '@osi/time-tracker-extension-protocol';
-import type {
-  RemoteAccount,
-  RemoteFieldOption,
-  RemoteIssueLookup,
-  RemoteIssueScope,
-  RemoteIssueSearchResult,
-  RemoteProjectDto,
-  RemoteTimeEntryDeleteOutcome,
-  RemoteTimeLogDto,
-  RemoteTrackerAdapter,
+import {
+  mapTimeEntryDeleteFailure,
+  type RemoteAccount,
+  type RemoteFieldOption,
+  type RemoteIssueLookup,
+  type RemoteIssueScope,
+  type RemoteIssueSearchResult,
+  type RemoteProjectDto,
+  type RemoteTimeEntryDeleteOutcome,
+  type RemoteTimeLogDto,
+  type RemoteTrackerAdapter,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
 import {
@@ -83,7 +84,8 @@ export class FakeTracker implements RemoteTrackerAdapter {
 
   /**
    * Makes the next call of `operation` that is not failing yet reject with `error`, after
-   * `after` calls that succeed.
+   * `after` calls that succeed. `deleteTimeEntry` answers with the outcome the real adapters
+   * map `error` to instead.
    */
   failNext(operation: ExtensionOperationName, error: Error, { after = 0 } = {}): void {
     const failures = this.failures.get(operation) ?? new Map<number, Error>();
@@ -195,8 +197,14 @@ export class FakeTracker implements RemoteTrackerAdapter {
     return { remoteLogId };
   }
 
+  /** Like the real adapters, a failed delete is an outcome, not an error. */
   async deleteTimeEntry(remoteLogId: string): Promise<RemoteTimeEntryDeleteOutcome> {
-    await this.receive({ operation: 'deleteTimeEntry', args: [remoteLogId] });
+    try {
+      await this.receive({ operation: 'deleteTimeEntry', args: [remoteLogId] });
+    } catch (err) {
+      if (err instanceof Error) return mapTimeEntryDeleteFailure(err);
+      throw err;
+    }
     const before = this.logs.length;
     this.logs = this.logs.filter((log) => log.remoteLogId !== remoteLogId);
     return this.logs.length < before ? { status: 'deleted' } : { status: 'not_found' };

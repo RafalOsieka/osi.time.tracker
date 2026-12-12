@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
@@ -17,7 +17,7 @@ import {
   type ExportAttempt,
   type ExportAttemptStore,
 } from '../../app/utils/remote/export-attempts';
-import { FakeTracker } from '../support/fake-tracker';
+import { connectionFailures, FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
 import { FakeRemoteSyncServer } from '../support/fake-remote-sync-server';
 
@@ -106,7 +106,7 @@ function memoryExportAttempts(): ExportAttemptStore {
 /**
  * Opens the day against a fake server and fake Trackers, and waits for every load. `reopen`
  * closes the session and opens the day again in the same browser: same server, Trackers and
- * Export attempt store.
+ * Export attempt store. Setting `date` moves the session to another day.
  */
 async function openDay(
   dayData: RemoteSyncDayDto,
@@ -114,6 +114,7 @@ async function openDay(
 ) {
   const server = new FakeRemoteSyncServer(dayData);
   const exportAttempts = memoryExportAttempts();
+  const date = ref(dayData.date);
   installFakeTracker(trackers);
   // A scope per session, so the day's async data and watchers end with it.
   let scope = effectScope();
@@ -122,9 +123,7 @@ async function openDay(
     clearNuxtData();
   });
   async function start() {
-    const session = scope.run(() =>
-      useRemoteSyncDay({ date: ref(dayData.date), server, exportAttempts }),
-    )!;
+    const session = scope.run(() => useRemoteSyncDay({ date, server, exportAttempts }))!;
     await flushPromises();
     await flushPromises();
     return session;
@@ -136,7 +135,7 @@ async function openDay(
     scope = effectScope();
     return await start();
   }
-  return { server, session, exportAttempts, reopen };
+  return { server, session, exportAttempts, date, reopen };
 }
 
 function view(session: ReturnType<typeof useRemoteSyncDay>, taskId: string) {
@@ -472,6 +471,33 @@ describe('Remote Sync day session', () => {
       expect(view(session, 'a').comment).toBe('My own words');
     });
 
+    it('opens another day without the edits made on this one', async () => {
+      const { server, session, date } = await openDay(day([linkedRow('a', '42')]));
+      session.selectActivity('a', '1');
+      session.setComment('a', 'Edited');
+      session.setExportDurationInput('a', '2:00');
+      session.commitExportDuration('a');
+      expect(view(session, 'a')).toMatchObject({
+        selectedActivityId: '1',
+        comment: 'Edited',
+        exportSeconds: 7200,
+      });
+
+      // The same Task was worked on the next day too.
+      server.day = { ...server.day, date: '2026-03-16' };
+      date.value = '2026-03-16';
+      await flushPromises();
+      await flushPromises();
+
+      expect(view(session, 'a')).toMatchObject({
+        selectedActivityId: undefined,
+        awaitsActivity: true,
+        comment: 'Task a',
+        exportSeconds: 3600,
+        toSendInput: '1:00',
+      });
+    });
+
     it('adds up the day without counting blocked and untitled time for export', async () => {
       const { session } = await openDay(
         day(
@@ -522,6 +548,17 @@ describe('Remote Sync day session', () => {
       expect(session.completedSeconds.value).toBe(3600);
       expect(session.runningSeconds.value).toBe(1800);
       expect(session.dayTotal.value).toBe(5400);
+    });
+
+    it('counts a running untitled Time entry live, not also in the day’s untitled time', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${DATE}T10:20:00.000Z`) });
+      onTestFinished(() => void vi.useRealTimers());
+      runEntry('running', null, 1200);
+      // The server counted the entry's first 20 minutes, up to its answer, as untitled time.
+      const { session } = await openDay(day([], 300 + 1200));
+
+      expect(session.untitledSeconds.value).toBe(300);
+      expect(session.dayTotal.value).toBe(300 + 1200);
     });
 
     it('keeps the day total while the day reloads after its running Time entry stops', async () => {
@@ -850,6 +887,24 @@ describe('Remote Sync day session', () => {
       expect(session.reconciling.value).toBe(false);
     });
 
+    it('keeps the row as it was when the server refuses the matched Remote log', async () => {
+      const tracker = new FakeTracker({ logs: [remoteLog('11', '42')] });
+      const { server, session } = await openDay(day([linkedRow('a', '42')]), tracker);
+      server.failNext(
+        'linkRemoteLog',
+        Object.assign(new Error('Unprocessable'), {
+          data: { data: { messageKey: 'error.remoteExportAlreadyLinked' } },
+        }),
+      );
+
+      expect(await session.matchRemoteLog('a', remoteLog('11', '42'))).toEqual({
+        ok: false,
+        messageKey: 'error.remoteExportAlreadyLinked',
+      });
+      expect(view(session, 'a').state).toBe('manageable');
+      expect(session.reconciling.value).toBe(false);
+    });
+
     it('deletes a Remote log in the Tracker and then its Export record', async () => {
       const tracker = new FakeTracker({ logs: [remoteLog('11', '42')] });
       const { server, session } = await openDay(day([linkedRow('a', '42')]), tracker);
@@ -864,18 +919,33 @@ describe('Remote Sync day session', () => {
       expect(view(session, 'a').remoteLogs.logs).toEqual([]);
     });
 
-    it('keeps the Export record when the Tracker refuses to delete its Remote log', async () => {
+    it.each([
+      {
+        name: 'the Tracker refuses to delete its Remote log',
+        arrange: (tracker: FakeTracker) =>
+          tracker.failNext(
+            'deleteTimeEntry',
+            new RemoteAdapterError('error.remoteTrackerForbidden'),
+          ),
+        messageKey: 'error.remoteTrackerForbidden',
+      },
+      ...connectionFailures,
+    ])('keeps the Export record when $name', async ({ arrange, messageKey }) => {
       const tracker = new FakeTracker({ logs: [remoteLog('11', '42')] });
-      const { server, session } = await openDay(day([linkedRow('a', '42')]), tracker);
+      const { server, session } = await openDay(
+        day([linkedRow('a', '42', { config: { ...openProject, directBrowserAccess: false } })]),
+        tracker,
+      );
       await session.matchRemoteLog('a', remoteLog('11', '42'));
-      tracker.failNext('deleteTimeEntry', new RemoteAdapterError('error.remoteTrackerForbidden'));
+      arrange(tracker);
 
       expect(await session.deleteRemoteLog('a', '11', 'export-1')).toEqual({
         ok: false,
-        messageKey: 'error.remoteTrackerForbidden',
+        messageKey,
       });
       expect(server.callsTo('deleteExport')).toEqual([]);
       expect(view(session, 'a').state).toBe('sent');
+      expect(session.reconciling.value).toBe(false);
     });
   });
 });
