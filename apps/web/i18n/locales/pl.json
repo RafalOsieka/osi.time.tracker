@@ -812,6 +812,7 @@
     "remoteExportDurationInvalid": "Czas trwania eksportu musi być dodatnią liczbą całkowitą sekund.",
     "remoteExportEntryIdsInvalid": "Wybierz co najmniej jeden prawidłowy lokalny wpis do finalizacji.",
     "remoteExportIssueMismatch": "Powiązane zdalne zgłoszenie nie zgadza się z danymi eksportu.",
+    "remoteExportTrackerMismatch": "Zgłoszenie tego zadania jest w innym trackerze niż jego projekt. Powiąż je ponownie, aby je eksportować lub powiązać zdalny wpis.",
     "remoteExportTrackerIdRequired": "Do powiązania lub usunięcia zdalnego wpisu wymagany jest tracker.",
     "remoteExportTrackerIdInvalid": "Identyfikator trackera jest nieprawidłowy.",
     "remoteExportIdRequired": "Wymagany jest identyfikator eksportu.",
