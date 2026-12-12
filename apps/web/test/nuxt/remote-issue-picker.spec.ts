@@ -467,18 +467,23 @@ describe('RemoteIssuePicker', () => {
     expect(remote.calls).toHaveLength(2);
   });
 
-  it('does not call the Tracker for a too-short title query and shows a validation message', async () => {
+  it.each([
+    ['a too-short title', 1, 'ab', 'error.remoteIssueSearchTitleTooShort', []],
+    ['an empty id', 0, '', 'error.remoteIssueSearchIdInvalid', []],
+    ['an unknown id', 0, '12345', 'error.remoteIssueSearchNotFound', ['getIssueById']],
+  ])('shows no result and its message for %s', async (_case, mode, query, key, operations) => {
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
     const modeButtons = wrapper.find('[data-testid="remote-issue-picker-mode"]').findAll('button');
-    await modeButtons[1]?.trigger('click');
-    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('ab');
+    await modeButtons[mode]?.trigger('click');
+    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue(query);
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    expect(remote.calls).toEqual([]);
-    expect(wrapper.text()).toContain('error.remoteIssueSearchTitleTooShort');
+    expect(remote.calls.map((call) => call.operation)).toEqual(operations);
+    expect(wrapper.find('[data-testid^="remote-issue-picker-result-"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain(key);
   });
 
   it('puts unlink in the linked dropdown and not in the popover', async () => {
