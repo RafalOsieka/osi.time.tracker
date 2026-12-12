@@ -1,11 +1,7 @@
 import { and, desc, eq, inArray, isNull, ne, notExists, sql, type SQL } from 'drizzle-orm';
-import { createError } from 'nuxt/server';
-import type { Db } from '../db/index';
+import type { DbExecutor, DbTransaction } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
-import type { ApiMessage } from '../types/api-message';
-
-/** A transaction opened on the shared client, or a savepoint inside one. */
-export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+import { reject } from './reject';
 
 /**
  * What a Task assignment moves: the entry a caller is about to insert (start, Import), existing
@@ -52,10 +48,6 @@ interface TargetProject {
   id: string;
   trackerId: string | null;
   deletedAt: Date | null;
-}
-
-function reject(status: 404 | 409, messageKey: string): never {
-  throw createError({ status, data: { messageKey } satisfies ApiMessage });
 }
 
 /**
@@ -141,7 +133,7 @@ export async function removeEmptyTasks(
  * backwards scan of `time_entries (taskId, startedAt)`. Shared by the bare-title tie-break and the
  * Task suggestion ranking so both agree on "most recently used".
  */
-export function taskLastUsedAt(executor: Db | DbTransaction) {
+export function taskLastUsedAt(executor: DbExecutor) {
   return executor
     .select({ lastUsedAt: timeEntries.startedAt })
     .from(timeEntries)

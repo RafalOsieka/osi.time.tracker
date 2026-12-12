@@ -9,6 +9,7 @@ import {
 import type { Db } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
 import { timeEntryRowToDto, timeEntryTaskColumns } from './time-entries';
+import type { TimezonedUser } from '../types/timezoned-user';
 
 export function localDayKey(iso: string, timeZone: string): string {
   return Temporal.Instant.from(iso).toZonedDateTimeISO(timeZone).toPlainDate().toString();
@@ -25,7 +26,7 @@ export function localDayStartInstant(dayKey: string, timeZone: string): string {
  */
 export async function readTimerViewFeed(
   db: Db,
-  user: { id: string; timezone: string },
+  user: TimezonedUser,
   query: TimerViewFeedQuery,
 ): Promise<TimerViewFeedDto> {
   const ownEntry = eq(timeEntries.userId, user.id);
