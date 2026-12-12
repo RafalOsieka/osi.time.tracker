@@ -13,6 +13,10 @@ import type {
   RemoteSyncExportProvenanceDto,
 } from '../../shared/types/remote-sync-day';
 import type { AppConfirmOptions } from '../../app/composables/use-app-confirm';
+import {
+  PENDING_CREATE_STORAGE_KEY,
+  type PendingCreateMarker,
+} from '../../app/utils/remote/pending-creates';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
@@ -969,6 +973,85 @@ describe('RemoteSync page', () => {
     );
     expect(toastSuccessMock).toHaveBeenCalled();
     expect(wrapper.find('[data-testid="remote-sync-export-dialog"]').exists()).toBe(false);
+  });
+
+  it('shows an Unverified Export with its reason and exports it again only after a warning', async () => {
+    dayData = makeDay({
+      rows: [
+        {
+          taskId: 'task-lost',
+          taskName: 'Lost export',
+          projectName: 'Project',
+          trackerName: 'Client',
+          remoteProjectId: null,
+          remoteProjectTitle: null,
+          totalSeconds: 3600,
+          config: baseConfig,
+          issueRef: { trackerId: baseConfig.id, remoteIssueId: '42', cachedTitle: 'Issue' },
+          entries: [entry({ id: 'entry-lost', durationSeconds: 3600 })],
+          exports: [],
+        },
+      ],
+    });
+    const lost: PendingCreateMarker = {
+      trackerId: baseConfig.id,
+      taskId: 'task-lost',
+      spentOn: '2026-03-15',
+      exportRequestKey: 'lost-key',
+      entryIds: ['entry-lost'],
+      recovery: {
+        attemptId: 'lost-attempt',
+        status: 'unknown',
+        config: { ...baseConfig, name: 'Client', createdAt: '', updatedAt: '' },
+        payload: {
+          taskId: 'task-lost',
+          localDate: '2026-03-15',
+          remoteIssueId: '42',
+          exportDurationSeconds: 3600,
+          requiredFieldValues: { activity: '1' },
+          entryIds: ['entry-lost'],
+          exportRequestKey: 'lost-key',
+          comment: 'Lost export',
+        },
+      },
+    };
+    window.localStorage.setItem(PENDING_CREATE_STORAGE_KEY, JSON.stringify([lost]));
+    dollarFetchMock.mockResolvedValue(dayData);
+    csrfFetchMock.mockResolvedValue({ exportId: 'exp-again', remoteLogId: '9001' });
+
+    const wrapper = await mount();
+
+    // The browser's store answers behind a Web Lock, after the day has rendered.
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="remote-sync-state-task-lost"]').text()).toBe(
+        'remoteSync.kind.blocked',
+      ),
+    );
+    expect(wrapper.find('[data-testid="remote-sync-notice-text-task-lost"]').text()).toBe(
+      'remoteSync.state.unverified',
+    );
+    // It opens on the day's Remote logs, where the lost Export's one can be matched.
+    expect(wrapper.find('[data-testid="remote-sync-detail-task-lost"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="remote-sync-export-button"]').attributes()).toHaveProperty(
+      'disabled',
+    );
+
+    confirmMock.mockImplementationOnce(async () => false);
+    await wrapper.find('[data-testid="remote-sync-export-again-task-lost"]').trigger('click');
+    await flushPromises();
+    expect(remote.callsOf('createTimeEntry')).toEqual([]);
+
+    await wrapper.find('[data-testid="remote-sync-export-again-task-lost"]').trigger('click');
+    await flushPromises();
+
+    expect(confirmMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'remoteSync.exportAgainConfirmTitle',
+        confirmLabel: 'remoteSync.exportAgain',
+      }),
+    );
+    expect(remote.callsOf('createTimeEntry')).toHaveLength(1);
+    expect(toastSuccessMock).toHaveBeenCalledWith('remoteSync.exportAgainSuccessToast');
   });
 
   it('does not reassign the local task when title-to-send is edited', async () => {

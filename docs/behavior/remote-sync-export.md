@@ -243,7 +243,7 @@ Activating Export SHALL open a confirmation ("Confirmations are compact" in `ui-
 
 ### Requirement: Export request key makes a retry reconcilable
 
-Each task attempt SHALL carry a deterministic request key from the task, local date, entry ids and export duration, sent with finalization and stored with the export record, unique per user. Finalizing with a key that already has a record SHALL return that record instead of storing another. A retry after failed finalization SHALL reuse the key and known remote log id, with no second remote log. Export records without a key SHALL stay valid; key reconciliation applies only to keyed records.
+Each task attempt SHALL carry a deterministic request key from the task, local date, entry ids and export duration, sent with finalization and stored with the export record, unique per user. Finalizing with a key that already has a record SHALL return that record instead of storing another. Finalizing a known remote log id again SHALL reuse its key, with no second remote log. Exporting an Unverified Export again SHALL use a new key of its own. Export records without a key SHALL stay valid; key reconciliation applies only to keyed records.
 
 #### Scenario: Finalization stores the request key
 
@@ -260,10 +260,10 @@ Each task attempt SHALL carry a deterministic request key from the task, local d
 - **WHEN** two finalizations with the same request key arrive at the same time
 - **THEN** both SHALL return the one stored export record, and neither SHALL fail with a server error
 
-#### Scenario: Retry after a failed finalization creates no second remote log
+#### Scenario: Finalizing a known remote log again creates no second remote log
 
-- **WHEN** the user retries a needs-verification task whose remote log identifier is known
-- **THEN** the retry SHALL finalize the same remote log under the same key and SHALL NOT create another remote log
+- **WHEN** a task's finalization failed after its remote log identifier was received, and it is finalized again
+- **THEN** the same remote log SHALL be finalized under the same key and no other remote log SHALL be created
 
 #### Scenario: Changing the export changes the key
 
@@ -275,14 +275,56 @@ Each task attempt SHALL carry a deterministic request key from the task, local d
 - **WHEN** export records without a request key are read
 - **THEN** they SHALL remain valid and reconciliation SHALL apply only to records carrying a key
 
-### Requirement: An export without a known remote log stays unverified
+### Requirement: A lost Export result leaves an Unverified Export
 
-When the client never received the remote log id of an attempt, the task SHALL stay reported as needing verification, SHALL NOT be reconciled automatically, and the user SHALL be told to check the tracker before retrying.
+When an attempt's result is lost, so its remote log may or may not be in the tracker, the row SHALL become an Unverified Export: it needs attention, states why, and is left out of Export. The browser that ran the attempt SHALL keep this state across reloads; other browsers do not see it. It SHALL NOT be resolved automatically and SHALL NOT be sent again unless the user asks.
 
-#### Scenario: Unknown remote log stays unverified
+#### Scenario: A lost result is Unverified, also after a reload
 
-- **WHEN** a remote creation attempt failed before the client learned a remote log identifier
-- **THEN** the task SHALL be reported as needing verification in the tracker and SHALL NOT be reconciled automatically
+- **WHEN** a task's remote creation was dispatched but its result never arrived
+- **THEN** the row SHALL say that the remote log may already be in the tracker, SHALL be counted among the tasks left out of Export as needing attention, and SHALL stay so after the page reloads in the same browser, with no remote request sent again
+
+### Requirement: An Unverified Export is matched or exported again
+
+An Unverified Export row SHALL open expanded on the day's remote logs, where its remote log can be matched as an Unmatched remote log ("Unmatched remote log can be matched to a local task day" in `remote-log-reconciliation`). Its Export again action SHALL first warn that the lost Export may already have created the remote log, so exporting again may create a duplicate. Confirmed, it SHALL export the row as its editors show it, as a new Export.
+
+#### Scenario: Matching the remote log settles it
+
+- **WHEN** the user matches the lost Export's remote log to the row
+- **THEN** the row SHALL be Sent and SHALL no longer need attention
+
+#### Scenario: Export again asks first
+
+- **WHEN** the user activates Export again
+- **THEN** a confirmation SHALL warn about a possible duplicate, and no remote request SHALL occur unless the user confirms
+
+#### Scenario: Export again fails
+
+- **WHEN** a confirmed Export again fails
+- **THEN** the failure SHALL be shown and the row SHALL stay an Unverified Export
+
+### Requirement: A known remote log id is recorded when the day opens
+
+When an attempt's remote log id arrived but saving its export record failed, the next time the day opens the export record SHALL be saved automatically, without any tracker request. If saving fails again, the row SHALL need attention, say that the remote log is in the tracker but its export was not saved, and offer Retry, which saves it again without any tracker request.
+
+#### Scenario: The day opens again
+
+- **WHEN** the day opens in the browser that received the remote log id
+- **THEN** its export record SHALL be saved under the attempt's key, with no tracker request, and the row SHALL be Sent
+
+#### Scenario: Saving fails again
+
+- **WHEN** saving the export record fails again on opening the day
+- **THEN** the row SHALL need attention with Retry, and Retry SHALL save it without any tracker request
+
+### Requirement: The Unverified state clears once the day is Sent
+
+An Unverified Export SHALL clear as soon as the task's day is Sent, whichever route recorded it: Export, matching a remote log, or Import.
+
+#### Scenario: Import records the day
+
+- **WHEN** an Import records the task's day and the day opens again
+- **THEN** the row SHALL be Sent and SHALL no longer need attention
 
 ### Requirement: Unavailable Export states why
 

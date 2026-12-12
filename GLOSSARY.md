@@ -54,6 +54,8 @@ Every term carries its canonical Polish word (`_Polish_`, singular nominative), 
 
 **Export record**: The local record that a Task's day is in its Tracker as a given Remote log, made by Export, by matching a Remote log, or by Import. A Task's day with one is Sent. _Polish_: Zapis eksportu (a term for code and docs only; the UI shows the state, Wysłane) _Avoid_: Provenance, export provenance, lock
 
+**Unverified Export**: An Export whose result was lost, so its Remote log may or may not be in the Tracker. It is never resolved automatically: the user matches the Remote log or exports again. _Polish_: Niezweryfikowany eksport _Avoid_: Uncertain export, unknown create, pending create
+
 **Matched remote log**: A Remote log of the day that has an Export record. An Unmatched remote log has none; the user can match it to a Task's day or leave it alone. _Polish_: Powiązany zdalny wpis (verb: powiązać) _Avoid_: Linked remote log
 
 **Reconciliation**: Bringing the day's Remote logs and Export records into agreement: matching an Unmatched remote log to a Task's day without writing to the Tracker, or deleting a Matched remote log together with its Export record. _Polish_: Uzgadnianie

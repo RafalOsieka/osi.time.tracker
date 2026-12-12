@@ -32,7 +32,17 @@ The application SHALL provide a private Remote Sync page for one day, reached fr
 
 ### Requirement: Explicit per-row state with stated reason
 
-Each task row SHALL have exactly one state: **Sent** with a finalized export for the date; **read-only with a translated reason** when there is no project, no tracker, a missing or soft-deleted tracker, an unsupported system type, a Remote issue in another Tracker than the Project's, or no activity in a successful fetch; **read-only but linkable** with a usable tracker but no linked issue; **temporarily unavailable**, retryable, when required remote data failed to load; else **Ready**. The "(no task)" bucket SHALL always be read-only.
+Each task row SHALL have exactly one state: **Sent** with a finalized export for the date; **needs attention** for an Unverified Export or a remote log whose export was not saved ("A lost Export result leaves an Unverified Export" in `remote-sync-export`); **read-only with a translated reason** when there is no project, no tracker, a missing or soft-deleted tracker, an unsupported system type, a Remote issue in another Tracker than the Project's, or no activity in a successful fetch; **read-only but linkable** with a usable tracker but no linked issue; **temporarily unavailable**, retryable, when required remote data failed to load; else **Ready**. The "(no task)" bucket SHALL always be read-only.
+
+#### Scenario: An Unverified Export needs attention
+
+- **WHEN** a row's last Export result was lost in this browser
+- **THEN** its state SHALL be "Needs attention" with the reason, and a line under the row, shown while the row is collapsed too, SHALL repeat the reason with the Export again action; the row keeps its editors, so the user sees what Export again sends
+
+#### Scenario: An unsaved export needs attention
+
+- **WHEN** a row's remote log is known but its export could not be saved
+- **THEN** its state SHALL be "Needs attention" with the reason naming the remote log, without editors, and the line under the row SHALL offer Retry
 
 #### Scenario: Task without a Project is read-only
 

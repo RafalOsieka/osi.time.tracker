@@ -93,7 +93,7 @@ watch([date, locale], refreshDayLabels);
 onMounted(refreshDayLabels);
 
 // --- Local page state: what is expanded and edited in place ---
-const expanded = ref<Record<string, boolean>>({});
+const expanded = ref<Partial<Record<string, boolean>>>({});
 const editingTitleTaskId = ref<string | null>(null);
 const titleEditSnapshot = ref<Record<string, string>>({});
 const editingToSendTaskId = ref<string | null>(null);
@@ -188,6 +188,11 @@ const columns = computed(
 );
 
 function reasonFor(view: RemoteSyncRowView): string {
+  const recovery = view.exportRecovery;
+  if (recovery?.status === 'unverified') return t('remoteSync.state.unverified');
+  if (recovery?.status === 'unsaved') {
+    return t('remoteSync.state.unsaved', { id: recovery.remoteLogId });
+  }
   switch (view.state) {
     case 'no_project':
       return t('remoteSync.state.noProject');
@@ -241,10 +246,18 @@ function issueReasonFor(view: RemoteSyncRowView): string | null {
 
 /** The short label of the row's state kind, the first part of its tooltip and name. */
 function kindLabelFor(view: RemoteSyncRowView): string {
-  if (view.state === 'manageable' && !view.awaitsActivity) return t('remoteSync.kind.ready');
-  if (view.state === 'sent') return t('remoteSync.kind.sent');
-  if (view.state === 'activity_loading') return t('remoteSync.kind.loading');
-  return t(view.excluded ? 'remoteSync.kind.excluded' : 'remoteSync.kind.blocked');
+  switch (view.kind) {
+    case 'ready':
+      return t('remoteSync.kind.ready');
+    case 'sent':
+      return t('remoteSync.kind.sent');
+    case 'loading':
+      return t('remoteSync.kind.loading');
+    case 'excluded':
+      return t('remoteSync.kind.excluded');
+    default:
+      return t('remoteSync.kind.blocked');
+  }
 }
 
 /** A message continuing after "Trackers:", lower-case as a sentence continues after a colon. */
@@ -309,6 +322,7 @@ const FORECAST_FACT =
 
 /** The counted phrase for each reason a Task stays out of the export. */
 const EXCLUSION_I18N = {
+  needsAttention: 'remoteSync.exportDialog.excluded.needsAttention',
   noActivityChosen: 'remoteSync.exportDialog.excluded.noActivityChosen',
   zeroDuration: 'remoteSync.exportDialog.excluded.zeroDuration',
   unlinked: 'remoteSync.exportDialog.excluded.unlinked',
@@ -342,6 +356,32 @@ async function linkRemoteIssue(
   issue: { remoteIssueId: string; cachedTitle: string; cachedRemoteProjectTitle?: string },
 ) {
   toastFailure(await session.linkIssue(view.row.taskId, issue));
+}
+
+/**
+ * Exports an Unverified Export again after warning that its lost Export may already have created
+ * the Remote log, so this one may be a duplicate.
+ */
+async function exportAgain(view: RemoteSyncRowView) {
+  await confirm({
+    title: t('remoteSync.exportAgainConfirmTitle'),
+    description: t('remoteSync.exportAgainConfirmMessage', {
+      tracker: view.row.trackerName ?? view.row.config?.baseUrl ?? '',
+    }),
+    confirmLabel: t('remoteSync.exportAgain'),
+    cancelLabel: t('common.cancel'),
+    onConfirm: async () => {
+      if (toastFailure(await session.exportAgain(view.row.taskId))) {
+        toast.success(t('remoteSync.exportAgainSuccessToast'));
+      }
+    },
+  });
+}
+
+async function retryExportRecord(view: RemoteSyncRowView) {
+  if (toastFailure(await session.retryExportRecord(view.row.taskId))) {
+    toast.success(t('remoteSync.exportRecordSavedToast'));
+  }
 }
 
 function openExportDialog() {
@@ -418,8 +458,13 @@ function navigateToDate(iso: string) {
   void router.push(`/sync/${iso}`);
 }
 
-function toggleExpanded(taskId: string) {
-  expanded.value = { ...expanded.value, [taskId]: !expanded.value[taskId] };
+/** An Unverified Export opens expanded, on the Remote logs it can be matched to. */
+function isExpanded(view: RemoteSyncRowView): boolean {
+  return expanded.value[view.row.taskId] ?? view.exportRecovery?.status === 'unverified';
+}
+
+function toggleExpanded(view: RemoteSyncRowView) {
+  expanded.value = { ...expanded.value, [view.row.taskId]: !isExpanded(view) };
 }
 
 /** Focuses and selects the row's field once it renders in place of its text. */
@@ -648,7 +693,7 @@ function cancelEditTitle(view: RemoteSyncRowView) {
         :key="view.row.taskId"
         :columns="columns"
         :row="view.row"
-        :expanded="!!expanded[view.row.taskId]"
+        :expanded="isExpanded(view)"
         :can-edit="view.canEdit"
         :show-editors="view.showEditors"
         :kind-label="kindLabelFor(view)"
@@ -673,7 +718,7 @@ function cancelEditTitle(view: RemoteSyncRowView) {
         :tracked-label="formatReportDuration(view.trackedSeconds)"
         :to-send-label="
           view.showEditors
-            ? formatDurationValue(view.toSendSeconds)
+            ? formatDurationValue(view.exportSeconds)
             : formatReportDuration(view.shownToSendSeconds)
         "
         :read-only-to-send="view.readOnlyToSend"
@@ -687,7 +732,7 @@ function cancelEditTitle(view: RemoteSyncRowView) {
         :activity-options="view.activities.options"
         :selected-activity-id="view.selectedActivityId"
         :no-activity="view.state === 'no_activity'"
-        @toggle="toggleExpanded(view.row.taskId)"
+        @toggle="toggleExpanded(view)"
         @link="(issue) => linkRemoteIssue(view, issue)"
         @edit-title="startEditTitle(view)"
         @update:comment="(value) => session.setComment(view.row.taskId, value)"
@@ -700,6 +745,43 @@ function cancelEditTitle(view: RemoteSyncRowView) {
         @update:activity="(value) => session.selectActivity(view.row.taskId, value)"
         @retry-activity="session.retryActivities(view.row.taskId)"
       >
+        <!-- What the row needs before it can be exported, with the one action that settles it;
+             matching a Remote log is in the expanded Remote logs. -->
+        <template v-if="view.exportRecovery" #notice>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span :data-testid="`remote-sync-notice-text-${view.row.taskId}`">
+              {{ reasonFor(view) }}
+            </span>
+            <UTooltip
+              v-if="view.exportRecovery.status === 'unverified'"
+              :text="t('remoteSync.state.needsActivity')"
+              :disabled="view.canExportAgain || exporting"
+              :content="{ side: 'top' }"
+            >
+              <UButton
+                color="neutral"
+                variant="soft"
+                size="xs"
+                :class="TOUCH_PILL_CLASS"
+                :label="t('remoteSync.exportAgain')"
+                :disabled="!view.canExportAgain || exporting"
+                :data-testid="`remote-sync-export-again-${view.row.taskId}`"
+                @click="exportAgain(view)"
+              />
+            </UTooltip>
+            <UButton
+              v-else
+              color="neutral"
+              variant="soft"
+              size="xs"
+              :class="TOUCH_PILL_CLASS"
+              :label="t('common.retry')"
+              :disabled="exporting"
+              :data-testid="`remote-sync-retry-export-record-${view.row.taskId}`"
+              @click="retryExportRecord(view)"
+            />
+          </div>
+        </template>
         <template #detail>
           <SyncRowDetail
             :columns="columns"

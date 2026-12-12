@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { effectScope, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
+import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
 import {
   RemoteAdapterError,
   type RemoteTimeLogDto,
@@ -102,25 +103,40 @@ function memoryPendingCreates(): PendingCreateStore {
   };
 }
 
-/** Opens the day against a fake server and fake Trackers, and waits for every load. */
+/**
+ * Opens the day against a fake server and fake Trackers, and waits for every load. `reopen`
+ * closes the session and opens the day again in the same browser: same server, Trackers and
+ * pending-create store.
+ */
 async function openDay(
   dayData: RemoteSyncDayDto,
   trackers: FakeTracker | Record<string, FakeTracker> = new FakeTracker(),
 ) {
   const server = new FakeRemoteSyncServer(dayData);
+  const pendingCreates = memoryPendingCreates();
   installFakeTracker(trackers);
-  // A scope per test, so the day's async data and watchers end with the test.
-  const scope = effectScope();
+  // A scope per session, so the day's async data and watchers end with it.
+  let scope = effectScope();
   onTestFinished(() => {
     scope.stop();
     clearNuxtData();
   });
-  const session = scope.run(() =>
-    useRemoteSyncDay({ date: ref(dayData.date), server, pendingCreates: memoryPendingCreates() }),
-  )!;
-  await flushPromises();
-  await flushPromises();
-  return { server, session };
+  async function start() {
+    const session = scope.run(() =>
+      useRemoteSyncDay({ date: ref(dayData.date), server, pendingCreates }),
+    )!;
+    await flushPromises();
+    await flushPromises();
+    return session;
+  }
+  const session = await start();
+  async function reopen() {
+    scope.stop();
+    clearNuxtData();
+    scope = effectScope();
+    return await start();
+  }
+  return { server, session, pendingCreates, reopen };
 }
 
 function view(session: ReturnType<typeof useRemoteSyncDay>, taskId: string) {
@@ -598,20 +614,6 @@ describe('Remote Sync day session', () => {
       expect(session.rows.value.map((row) => row.state)).toEqual(['manageable', 'sent']);
     });
 
-    it('marks a Task uncertain when its Remote log is created but the record is not saved', async () => {
-      const { server, session } = await openDay(day([linkedRow('a', '42')]));
-      server.failNext('finalizeExport', new Error('offline'));
-      session.selectActivity('a', '1');
-
-      expect(await session.exportReady()).toEqual({ allSucceeded: false });
-
-      expect(session.exportOutcomes.value.a).toMatchObject({
-        status: 'uncertain_finalization',
-        remoteLogId: '9001',
-      });
-      expect(view(session, 'a').state).toBe('manageable');
-    });
-
     it('does nothing when no row is ready', async () => {
       const tracker = new FakeTracker();
       const { server, session } = await openDay(day([linkedRow('a', '42')]), tracker);
@@ -619,6 +621,169 @@ describe('Remote Sync day session', () => {
       expect(await session.exportReady()).toBeNull();
       expect(tracker.callsOf('createTimeEntry')).toEqual([]);
       expect(server.callsTo('finalizeExport')).toEqual([]);
+    });
+  });
+
+  describe('Unverified Export', () => {
+    function loseResult(tracker: FakeTracker) {
+      tracker.failNext(
+        'createTimeEntry',
+        new ExtensionProtocolError('unknown-create', 'error.extensionUnknownCreate'),
+      );
+    }
+
+    it('leaves a row whose Export result was lost Unverified, also after the day reopens', async () => {
+      const tracker = new FakeTracker();
+      loseResult(tracker);
+      const { server, session, reopen } = await openDay(day([linkedRow('a', '42')]), tracker);
+      session.selectActivity('a', '1');
+
+      expect(await session.exportReady()).toEqual({ allSucceeded: false });
+
+      const unverified = {
+        state: 'manageable',
+        exportRecovery: { status: 'unverified' },
+        kind: 'blocked',
+        pushable: false,
+        exclusionReason: 'needsAttention',
+      };
+      expect(view(session, 'a')).toMatchObject(unverified);
+      expect(session.exportBlock.value).toEqual({ reason: 'nothingReady' });
+      expect(session.exportPlan.value.excluded).toEqual([{ reason: 'needsAttention', count: 1 }]);
+
+      const reopened = await reopen();
+      expect(view(reopened, 'a')).toMatchObject(unverified);
+      expect(tracker.callsOf('createTimeEntry')).toHaveLength(1);
+      expect(server.callsTo('finalizeExport')).toEqual([]);
+    });
+
+    it('exports an Unverified Export again as a new Export, then the row is Sent', async () => {
+      const tracker = new FakeTracker();
+      loseResult(tracker);
+      const { server, session, pendingCreates } = await openDay(
+        day([linkedRow('a', '42')]),
+        tracker,
+      );
+      session.selectActivity('a', '1');
+      await session.exportReady();
+      expect(view(session, 'a')).toMatchObject({ selectedActivityId: '1', canExportAgain: true });
+
+      expect(await session.exportAgain('a')).toEqual({ ok: true });
+
+      expect(tracker.callsOf('createTimeEntry')).toHaveLength(2);
+      const [finalized] = server.callsTo('finalizeExport').map((call) => call.body);
+      expect(finalized).toMatchObject({ taskId: 'a', remoteLogId: '9001' });
+      expect(finalized?.exportRequestKey).toMatch(/^er2\|/);
+      expect(view(session, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
+      expect(pendingCreates.list()).toEqual([]);
+    });
+
+    it('keeps the row Unverified when exporting again fails', async () => {
+      const tracker = new FakeTracker();
+      loseResult(tracker);
+      const { session } = await openDay(day([linkedRow('a', '42')]), tracker);
+      session.selectActivity('a', '1');
+      await session.exportReady();
+      tracker.failNext('createTimeEntry', new RemoteAdapterError('error.remoteTrackerForbidden'));
+
+      expect(await session.exportAgain('a')).toEqual({
+        ok: false,
+        messageKey: 'error.remoteTrackerForbidden',
+      });
+      expect(view(session, 'a').exportRecovery).toEqual({ status: 'unverified' });
+    });
+
+    it('settles an Unverified Export by matching its Remote log', async () => {
+      const tracker = new FakeTracker();
+      loseResult(tracker);
+      const { session, pendingCreates } = await openDay(day([linkedRow('a', '42')]), tracker);
+      session.selectActivity('a', '1');
+      await session.exportReady();
+      // The lost Export did create its Remote log; it shows among the day's Remote logs.
+      tracker.logs.push(remoteLog('77', '42'));
+
+      expect(await session.matchRemoteLog('a', remoteLog('77', '42'))).toEqual({ ok: true });
+
+      expect(view(session, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
+      expect(pendingCreates.list()).toEqual([]);
+    });
+
+    it('forgets an Unverified Export once its day is Sent by another route', async () => {
+      const tracker = new FakeTracker();
+      loseResult(tracker);
+      const { server, session, pendingCreates, reopen } = await openDay(
+        day([linkedRow('a', '42')]),
+        tracker,
+      );
+      session.selectActivity('a', '1');
+      await session.exportReady();
+      // Import (or another browser) recorded the day meanwhile.
+      await server.linkRemoteLog({
+        taskId: 'a',
+        trackerId: openProject.id,
+        localDate: DATE,
+        spentOn: DATE,
+        remoteIssueId: '42',
+        remoteLogId: '77',
+        exportDurationSeconds: 3600,
+        requiredFieldValues: {},
+      });
+
+      const reopened = await reopen();
+
+      expect(view(reopened, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
+      expect(pendingCreates.list()).toEqual([]);
+    });
+
+    it('saves the Export record of a known Remote log id when the day opens again, with no Tracker call', async () => {
+      const tracker = new FakeTracker();
+      const { server, session, pendingCreates, reopen } = await openDay(
+        day([linkedRow('a', '42')]),
+        tracker,
+      );
+      server.failNext('finalizeExport', new Error('offline'));
+      session.selectActivity('a', '1');
+
+      expect(await session.exportReady()).toEqual({ allSucceeded: false });
+      expect(view(session, 'a')).toMatchObject({
+        exportRecovery: { status: 'unsaved', remoteLogId: '9001' },
+        kind: 'blocked',
+        showEditors: false,
+        pushable: false,
+      });
+      const trackerCalls = tracker.calls.length;
+
+      const reopened = await reopen();
+
+      expect(tracker.calls.slice(trackerCalls).map((call) => call.operation)).not.toContain(
+        'createTimeEntry',
+      );
+      expect(server.callsTo('finalizeExport').map((call) => call.body.remoteLogId)).toEqual([
+        '9001',
+        '9001',
+      ]);
+      expect(view(reopened, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
+      expect(pendingCreates.list()).toEqual([]);
+    });
+
+    it('offers Retry when saving the known Remote log id fails again on opening the day', async () => {
+      const tracker = new FakeTracker();
+      const { server, session, reopen } = await openDay(day([linkedRow('a', '42')]), tracker);
+      server.failNext('finalizeExport', new Error('offline'));
+      session.selectActivity('a', '1');
+      await session.exportReady();
+
+      server.failNext('finalizeExport', new Error('offline'));
+      const reopened = await reopen();
+      expect(view(reopened, 'a').exportRecovery).toEqual({
+        status: 'unsaved',
+        remoteLogId: '9001',
+      });
+
+      expect(await reopened.retryExportRecord('a')).toEqual({ ok: true });
+      expect(tracker.callsOf('createTimeEntry')).toHaveLength(1);
+      expect(server.callsTo('finalizeExport')).toHaveLength(3);
+      expect(view(reopened, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
     });
   });
 

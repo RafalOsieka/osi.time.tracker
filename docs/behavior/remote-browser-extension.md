@@ -147,12 +147,12 @@ The web app SHALL pick the transport from the tracker's `directBrowserAccess`: `
 
 ### Requirement: Ambiguous creates are never automatically replayed
 
-If a creation's result is lost after dispatch, the outcome SHALL be unknown, not proof that nothing was created, and the creation SHALL NOT be resent automatically after a timeout, disconnection, closed document or worker restart. The user SHALL be warned before an explicit retry that could duplicate a remote log. A known remote log id SHALL go through local finalization or replay without recreating the remote log.
+If a creation's result is lost after dispatch, the outcome SHALL be unknown, not proof that nothing was created, and the creation SHALL NOT be resent automatically after a timeout, disconnection, closed document or worker restart. The task becomes an Unverified Export, and exporting it again SHALL first warn that it may duplicate a remote log ("An Unverified Export is matched or exported again" in `remote-sync-export`). A known remote log id SHALL go through local finalization or replay without recreating the remote log.
 
 #### Scenario: Tracker creates but response is lost
 
 - **WHEN** a tracker accepts a time entry but the extension connection closes before delivering the result
-- **THEN** no automatic second create SHALL occur and the web app SHALL warn that the remote log may exist
+- **THEN** no automatic second create SHALL occur and the task's row SHALL be an Unverified Export, saying that the remote log may already exist
 
 #### Scenario: Failure before dispatch
 
@@ -162,7 +162,7 @@ If a creation's result is lost after dispatch, the outcome SHALL be unknown, not
 #### Scenario: Known remote success and local finalization failure
 
 - **WHEN** the web app receives a remote log ID but local finalization fails
-- **THEN** the existing uncertain-finalization handling SHALL retain the known ID and SHALL NOT recreate the remote log to retry local finalization
+- **THEN** the known ID SHALL be kept and finalized when the day opens again ("A known remote log id is recorded when the day opens" in `remote-sync-export`), and the remote log SHALL NOT be recreated
 
 ### Requirement: Extension setup is localized and accessible
 
