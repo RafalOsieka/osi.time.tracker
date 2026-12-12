@@ -584,7 +584,7 @@
     "repeatConfirmAccept": "Eksportuj mimo to",
     "outcomeSuccess": "Wyeksportowano pomyślnie (zdalny wpis {remoteLogId}).",
     "outcomeRemoteFailure": "Utworzenie zdalnego wpisu nie powiodło się.",
-    "outcomeUncertain": "Zdalny wpis mógł powstać, ale lokalna finalizacja nie powiodła się. Ponowienie może utworzyć duplikat.",
+    "outcomeUnverified": "Zdalny wpis mógł powstać, ale lokalna finalizacja nie powiodła się. Ponowienie może utworzyć duplikat.",
     "outcomeExcluded": "Wykluczone z tego eksportu.",
     "commentLabel": "Komentarz eksportu",
     "commentHint": "Wysyłany jako notatka w zdalnym wpisie. Pusta wartość zastępowana jest nazwą zadania.",

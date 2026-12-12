@@ -13,10 +13,10 @@ import type {
   RemoteSyncDayRowDto,
 } from '../../shared/types/remote-sync-day';
 import {
-  pendingCreateIdentity,
-  type PendingCreateMarker,
-  type PendingCreateStore,
-} from '../../app/utils/remote/pending-creates';
+  exportAttemptIdentity,
+  type ExportAttempt,
+  type ExportAttemptStore,
+} from '../../app/utils/remote/export-attempts';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
 import { FakeRemoteSyncServer } from '../support/fake-remote-sync-server';
@@ -89,15 +89,15 @@ function remoteLog(remoteLogId: string, remoteIssueId: string, comment: string |
   } satisfies RemoteTimeLogDto;
 }
 
-function memoryPendingCreates(): PendingCreateStore {
-  const markers = new Map<string, PendingCreateMarker>();
+function memoryExportAttempts(): ExportAttemptStore {
+  const markers = new Map<string, ExportAttempt>();
   return {
     list: () => [...markers.values()],
     async transaction(update) {
       const next = structuredClone([...markers.values()]);
       const result = update(next);
       markers.clear();
-      for (const marker of next) markers.set(pendingCreateIdentity(marker), marker);
+      for (const marker of next) markers.set(exportAttemptIdentity(marker), marker);
       return result;
     },
   };
@@ -106,14 +106,14 @@ function memoryPendingCreates(): PendingCreateStore {
 /**
  * Opens the day against a fake server and fake Trackers, and waits for every load. `reopen`
  * closes the session and opens the day again in the same browser: same server, Trackers and
- * pending-create store.
+ * Export attempt store.
  */
 async function openDay(
   dayData: RemoteSyncDayDto,
   trackers: FakeTracker | Record<string, FakeTracker> = new FakeTracker(),
 ) {
   const server = new FakeRemoteSyncServer(dayData);
-  const pendingCreates = memoryPendingCreates();
+  const exportAttempts = memoryExportAttempts();
   installFakeTracker(trackers);
   // A scope per session, so the day's async data and watchers end with it.
   let scope = effectScope();
@@ -123,7 +123,7 @@ async function openDay(
   });
   async function start() {
     const session = scope.run(() =>
-      useRemoteSyncDay({ date: ref(dayData.date), server, pendingCreates }),
+      useRemoteSyncDay({ date: ref(dayData.date), server, exportAttempts }),
     )!;
     await flushPromises();
     await flushPromises();
@@ -136,7 +136,7 @@ async function openDay(
     scope = effectScope();
     return await start();
   }
-  return { server, session, pendingCreates, reopen };
+  return { server, session, exportAttempts, reopen };
 }
 
 function view(session: ReturnType<typeof useRemoteSyncDay>, taskId: string) {
@@ -660,7 +660,7 @@ describe('Remote Sync day session', () => {
     it('exports an Unverified Export again as a new Export, then the row is Sent', async () => {
       const tracker = new FakeTracker();
       loseResult(tracker);
-      const { server, session, pendingCreates } = await openDay(
+      const { server, session, exportAttempts } = await openDay(
         day([linkedRow('a', '42')]),
         tracker,
       );
@@ -675,7 +675,7 @@ describe('Remote Sync day session', () => {
       expect(finalized).toMatchObject({ taskId: 'a', remoteLogId: '9001' });
       expect(finalized?.exportRequestKey).toMatch(/^er2\|/);
       expect(view(session, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
-      expect(pendingCreates.list()).toEqual([]);
+      expect(exportAttempts.list()).toEqual([]);
     });
 
     it('keeps the row Unverified when exporting again fails', async () => {
@@ -696,7 +696,7 @@ describe('Remote Sync day session', () => {
     it('settles an Unverified Export by matching its Remote log', async () => {
       const tracker = new FakeTracker();
       loseResult(tracker);
-      const { session, pendingCreates } = await openDay(day([linkedRow('a', '42')]), tracker);
+      const { session, exportAttempts } = await openDay(day([linkedRow('a', '42')]), tracker);
       session.selectActivity('a', '1');
       await session.exportReady();
       // The lost Export did create its Remote log; it shows among the day's Remote logs.
@@ -705,13 +705,13 @@ describe('Remote Sync day session', () => {
       expect(await session.matchRemoteLog('a', remoteLog('77', '42'))).toEqual({ ok: true });
 
       expect(view(session, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
-      expect(pendingCreates.list()).toEqual([]);
+      expect(exportAttempts.list()).toEqual([]);
     });
 
     it('forgets an Unverified Export once its day is Sent by another route', async () => {
       const tracker = new FakeTracker();
       loseResult(tracker);
-      const { server, session, pendingCreates, reopen } = await openDay(
+      const { server, session, exportAttempts, reopen } = await openDay(
         day([linkedRow('a', '42')]),
         tracker,
       );
@@ -732,12 +732,12 @@ describe('Remote Sync day session', () => {
       const reopened = await reopen();
 
       expect(view(reopened, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
-      expect(pendingCreates.list()).toEqual([]);
+      expect(exportAttempts.list()).toEqual([]);
     });
 
     it('saves the Export record of a known Remote log id when the day opens again, with no Tracker call', async () => {
       const tracker = new FakeTracker();
-      const { server, session, pendingCreates, reopen } = await openDay(
+      const { server, session, exportAttempts, reopen } = await openDay(
         day([linkedRow('a', '42')]),
         tracker,
       );
@@ -763,7 +763,7 @@ describe('Remote Sync day session', () => {
         '9001',
       ]);
       expect(view(reopened, 'a')).toMatchObject({ state: 'sent', exportRecovery: null });
-      expect(pendingCreates.list()).toEqual([]);
+      expect(exportAttempts.list()).toEqual([]);
     });
 
     it('offers Retry when saving the known Remote log id fails again on opening the day', async () => {

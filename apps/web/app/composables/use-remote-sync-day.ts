@@ -19,11 +19,11 @@ import { resolveDefaultExportComment, resolveExportComment } from '~~/shared/uti
 import { computeInTrackerSummary } from '~~/shared/utils/compute-in-tracker-summary';
 import type { SyncRowKind } from '~/components/sync/SyncDayRow.vue';
 import {
-  pendingCreateConcerns,
-  pendingCreateIdentity,
-  type PendingCreateMarker,
-  type PendingCreateStore,
-} from '~/utils/remote/pending-creates';
+  exportAttemptConcerns,
+  exportAttemptIdentity,
+  type ExportAttempt,
+  type ExportAttemptStore,
+} from '~/utils/remote/export-attempts';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import { formatDurationValue } from '~/utils/format-duration';
 import type { RemoteActivitiesState } from './use-remote-activities';
@@ -167,7 +167,7 @@ export function useRemoteSyncDay(options: {
   date: Ref<string>;
   server: RemoteSyncDayServer;
   /** Tests pass an in-memory store; the page keeps the browser's. */
-  pendingCreates?: PendingCreateStore;
+  exportAttempts?: ExportAttemptStore;
 }) {
   const { date, server } = options;
   const { effective } = useProfile();
@@ -208,10 +208,10 @@ export function useRemoteSyncDay(options: {
     onTaskFinalized: async (trackerId) => {
       await reloadRemoteLogsOf(trackerId);
     },
-    pendingCreates: options.pendingCreates,
+    exportAttempts: options.exportAttempts,
   });
   /** This browser's unsettled Export attempts, as of the last load of the day. */
-  const unsettled = shallowRef<PendingCreateMarker[]>([]);
+  const unsettled = shallowRef<ExportAttempt[]>([]);
 
   watch(date, () => {
     activitySelections.value = {};
@@ -266,10 +266,10 @@ export function useRemoteSyncDay(options: {
   }
 
   /** The unsettled Export attempts of the row's Task day. */
-  function unsettledOf(row: RemoteSyncDayRowDto): PendingCreateMarker[] {
+  function unsettledOf(row: RemoteSyncDayRowDto): ExportAttempt[] {
     const taskDay = taskDayOf(row);
     if (!taskDay) return [];
-    return unsettled.value.filter((marker) => pendingCreateConcerns(marker, taskDay));
+    return unsettled.value.filter((marker) => exportAttemptConcerns(marker, taskDay));
   }
 
   function exportRecoveryOf(
@@ -716,7 +716,7 @@ export function useRemoteSyncDay(options: {
       return taskDay ? [taskDay] : [];
     });
     await exporter.forgetSent((marker) =>
-      sentDays.some((taskDay) => pendingCreateConcerns(marker, taskDay)),
+      sentDays.some((taskDay) => exportAttemptConcerns(marker, taskDay)),
     );
     unsettled.value = exporter.unresolved();
   }
@@ -866,9 +866,9 @@ export function useRemoteSyncDay(options: {
     const view = viewOf(taskId);
     if (view?.exportRecovery?.status !== 'unsaved') return { ok: true };
     const known = unsettledOf(view.row).filter((marker) => marker.recovery.status === 'known');
-    const attempts = new Set(known.map(pendingCreateIdentity));
+    const attempts = new Set(known.map(exportAttemptIdentity));
     const finished = await exporter.finishKnown((marker) =>
-      attempts.has(pendingCreateIdentity(marker)),
+      attempts.has(exportAttemptIdentity(marker)),
     );
     await reloadDay();
     // Outcomes are kept by the Task the attempt was made for, which its entries may have left.

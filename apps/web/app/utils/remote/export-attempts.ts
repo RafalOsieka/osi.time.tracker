@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { finalizeRemoteExportSchema } from '../../../shared/types/remote-export';
 import { trackerWriteFieldsSchema } from '../../../shared/types/tracker';
 
-export const PENDING_CREATE_STORAGE_KEY = 'osi:pending-creates';
+// The value keeps an earlier name: browsers already hold Export attempts under it.
+export const EXPORT_ATTEMPTS_STORAGE_KEY = 'osi:pending-creates';
 
 export const recoveryTrackerSchema = trackerWriteFieldsSchema.extend({
   id: z.string().min(1),
@@ -31,7 +32,7 @@ const recoveryAttemptSchema = z.object({
   config: recoveryTrackerSchema,
 });
 
-export const pendingCreateMarkerSchema = z.object({
+export const exportAttemptSchema = z.object({
   trackerId: z.string().min(1),
   taskId: z.string().min(1),
   spentOn: z.string().min(1),
@@ -48,22 +49,22 @@ export const pendingCreateMarkerSchema = z.object({
  * being created or after its result was lost (an Unverified Export), `known` once the Remote log
  * id arrived but its Export record is not saved yet.
  */
-export type PendingCreateMarker = z.infer<typeof pendingCreateMarkerSchema>;
+export type ExportAttempt = z.infer<typeof exportAttemptSchema>;
 export type ExportRecoveryPayload = z.infer<typeof exportRecoveryPayloadSchema>;
 
-const pendingCreateListSchema = z.array(pendingCreateMarkerSchema);
+const exportAttemptListSchema = z.array(exportAttemptSchema);
 
-export interface PendingCreateStore {
-  list(): PendingCreateMarker[];
+export interface ExportAttemptStore {
+  list(): ExportAttempt[];
   /** Atomic read/check/write. Callback must be synchronous; no network work under this lock. */
-  transaction<T>(update: (markers: PendingCreateMarker[]) => T): Promise<T>;
+  transaction<T>(update: (markers: ExportAttempt[]) => T): Promise<T>;
 }
 
 export class ExportRecoveryStorageError extends Error {
   readonly messageKey = 'error.exportRecoveryUnavailable';
 }
 
-export function pendingCreateIdentity(marker: PendingCreateMarker): string {
+export function exportAttemptIdentity(marker: ExportAttempt): string {
   return marker.recovery.attemptId;
 }
 
@@ -71,8 +72,8 @@ export function pendingCreateIdentity(marker: PendingCreateMarker): string {
  * Whether a marker concerns a Task's day in a Tracker: the same Task, or one that now holds any
  * of the attempt's Time entries (they can move to another Task after the attempt).
  */
-export function pendingCreateConcerns(
-  marker: PendingCreateMarker,
+export function exportAttemptConcerns(
+  marker: ExportAttempt,
   taskDay: { trackerId: string; taskId: string; spentOn: string; entryIds: readonly string[] },
 ): boolean {
   return (
@@ -84,12 +85,12 @@ export function pendingCreateConcerns(
 }
 
 /** The browser facilities the store needs; null where there are none (server rendering). */
-export interface PendingCreateEnvironment {
+export interface ExportAttemptEnvironment {
   storage: Storage;
   locks: LockManager;
 }
 
-function browserEnvironment(): PendingCreateEnvironment | null {
+function browserEnvironment(): ExportAttemptEnvironment | null {
   if (!import.meta.client || !navigator.locks) return null;
   return { storage: window.localStorage, locks: navigator.locks };
 }
@@ -98,15 +99,15 @@ function browserEnvironment(): PendingCreateEnvironment | null {
  * Browser-only durable recovery. Every mutation, including reservations, shares a Web Lock
  * across tabs. Missing locks/storage and corrupt records fail closed, including during SSR.
  */
-export function createPendingCreateStore(
-  environment: PendingCreateEnvironment | null = browserEnvironment(),
-): PendingCreateStore {
-  function readAll(): PendingCreateMarker[] {
+export function createExportAttemptStore(
+  environment: ExportAttemptEnvironment | null = browserEnvironment(),
+): ExportAttemptStore {
+  function readAll(): ExportAttempt[] {
     try {
       if (!environment) throw new ExportRecoveryStorageError();
-      const raw = environment.storage.getItem(PENDING_CREATE_STORAGE_KEY);
+      const raw = environment.storage.getItem(EXPORT_ATTEMPTS_STORAGE_KEY);
       if (!raw) return [];
-      return pendingCreateListSchema.parse(JSON.parse(raw));
+      return exportAttemptListSchema.parse(JSON.parse(raw));
     } catch (cause) {
       throw new ExportRecoveryStorageError('Cannot read export recovery', { cause });
     }
@@ -118,12 +119,12 @@ export function createPendingCreateStore(
       try {
         if (!environment) throw new ExportRecoveryStorageError();
         const { storage, locks } = environment;
-        return await locks.request(PENDING_CREATE_STORAGE_KEY, async () => {
+        return await locks.request(EXPORT_ATTEMPTS_STORAGE_KEY, async () => {
           const markers = readAll();
           const before = JSON.stringify(markers);
           const result = update(markers);
-          const after = JSON.stringify(pendingCreateListSchema.parse(markers));
-          if (after !== before) storage.setItem(PENDING_CREATE_STORAGE_KEY, after);
+          const after = JSON.stringify(exportAttemptListSchema.parse(markers));
+          if (after !== before) storage.setItem(EXPORT_ATTEMPTS_STORAGE_KEY, after);
           return result;
         });
       } catch (cause) {

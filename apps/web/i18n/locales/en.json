@@ -579,7 +579,7 @@
     "repeatConfirmAccept": "Export anyway",
     "outcomeSuccess": "Exported successfully (remote log {remoteLogId}).",
     "outcomeRemoteFailure": "Remote creation failed.",
-    "outcomeUncertain": "Remote log may exist, but local finalization failed. Retrying can create a duplicate.",
+    "outcomeUnverified": "Remote log may exist, but local finalization failed. Retrying can create a duplicate.",
     "outcomeExcluded": "Excluded from this export.",
     "commentLabel": "Export comment",
     "commentHint": "Sent as the free-text note on the remote log. Empty values fall back to the task name.",
