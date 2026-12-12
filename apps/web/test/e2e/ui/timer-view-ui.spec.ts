@@ -377,29 +377,6 @@ describeTimerViewUI('timer view UI flow', async () => {
     await page.close();
   });
 
-  it('blocks adding a manual entry with an inverted time range', async () => {
-    const page = await loginAs('timerviewui@example.com');
-    await page.waitForSelector('[data-testid="timer-view-page"]');
-
-    await page.click('[data-testid="timer-view-add-entry"]');
-    await page.waitForSelector('[data-testid="add-entry-dialog"]');
-
-    await page
-      .locator('[data-testid="add-entry-title-input"] input, [data-testid="add-entry-title-input"]')
-      .first()
-      .fill('Inverted Range Task');
-    await typeTimeField(page, 'add-entry-time-input', '10:00', 0);
-    await typeTimeField(page, 'add-entry-time-input', '09:00', 1);
-    await page.click('[data-testid="add-entry-dialog"] [data-testid="save-button"]');
-
-    await page.waitForSelector('[data-testid="add-entry-range-error"]');
-    // Dialog should stay open (no request was sent) and the entry should not appear.
-    expect(await page.isVisible('[data-testid="add-entry-dialog"]')).toBe(true);
-
-    await page.click('[data-testid="add-entry-dialog"] [data-testid="cancel-button"]');
-    await page.close();
-  });
-
   it('assigns a project inline via the "(no project)" placeholder', async () => {
     const { jar, token } = await apiLogin('timerviewui@example.com');
 

@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const STORAGE_KEY_PREFIX = 'rsc:';
 
+type SecretStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
 /**
  * Manages the browser-held API secret for a tracker.
  *
@@ -14,29 +16,33 @@ const STORAGE_KEY_PREFIX = 'rsc:';
  * Plaintext `localStorage` is accepted: same-origin JavaScript can always use
  * the token (client-side encryption would not change that), CSP is the XSS
  * control, and secrets are never stored server-side by design.
+ *
+ * `storage` replaces `localStorage` in unit tests. Without it, the server
+ * reads and stores nothing.
  */
-export function useTrackerSecret() {
+export function useTrackerSecret(storage?: SecretStorage) {
+  function browserStorage(): SecretStorage | undefined {
+    return storage ?? (import.meta.client ? window.localStorage : undefined);
+  }
+
   function key(trackerId: string) {
     return `${STORAGE_KEY_PREFIX}${trackerId}`;
   }
 
   function get(trackerId: string): string | null {
-    if (!import.meta.client) return null;
     const parsed = z
       .string()
       .nullable()
-      .safeParse(window.localStorage.getItem(key(trackerId)));
+      .safeParse(browserStorage()?.getItem(key(trackerId)) ?? null);
     return parsed.success ? parsed.data : null;
   }
 
   function set(trackerId: string, secret: string) {
-    if (!import.meta.client) return;
-    window.localStorage.setItem(key(trackerId), secret);
+    browserStorage()?.setItem(key(trackerId), secret);
   }
 
   function clear(trackerId: string) {
-    if (!import.meta.client) return;
-    window.localStorage.removeItem(key(trackerId));
+    browserStorage()?.removeItem(key(trackerId));
   }
 
   return { get, set, clear };

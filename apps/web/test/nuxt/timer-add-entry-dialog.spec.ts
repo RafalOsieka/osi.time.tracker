@@ -276,7 +276,7 @@ describe('TimerAddEntryDialog', () => {
     });
   });
 
-  it('blocks an end time before the start with an inline error', async () => {
+  it('blocks an end time before the start with an inline error and stays open', async () => {
     const wrapper = await mount();
     await findTimesStub(wrapper).vm.$emit('update:modelValue', {
       start: parseTime('11:00'),
@@ -289,6 +289,8 @@ describe('TimerAddEntryDialog', () => {
     expect(wrapper.find('[data-testid="add-entry-range-error"]').text()).toBe(
       'timerView.addEntry.rangeError',
     );
+    expect(wrapper.emitted('added')).toBeUndefined();
+    expect(wrapper.emitted('update:visible')).toBeUndefined();
   });
 
   it('blocks submit when the date is cleared to null', async () => {
