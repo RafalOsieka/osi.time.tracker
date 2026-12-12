@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { createError, defineEventHandler, getRouterParam } from 'nuxt/server';
 import { getDb } from '../../db/index';
 import { timeEntries } from '../../db/schema';
-import { deleteTaskIfEmpty } from '../../utils/tasks';
+import { removeEmptyTasks } from '../../utils/task-assignment';
 import type { ApiMessage } from '../../types/api-message';
 
 export default defineEventHandler(async (event) => {
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
       .delete(timeEntries)
       .where(and(eq(timeEntries.id, id!), eq(timeEntries.userId, user.id)));
 
-    await deleteTaskIfEmpty(tx, user.id, existing.taskId);
+    if (existing.taskId) await removeEmptyTasks(tx, user.id, [existing.taskId]);
   });
 
   return { success: true };
