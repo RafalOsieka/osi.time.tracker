@@ -376,7 +376,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 50 * 60,
           config: baseConfig,
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Fix bug' },
+          issueRef: { trackerId: baseConfig.id, remoteIssueId: '42', cachedTitle: 'Fix bug' },
           entries: [entry({ id: 'entry-2' })],
           exports: [],
         },
@@ -416,7 +416,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 50 * 60,
           config: baseConfig,
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Fix bug' },
+          issueRef: { trackerId: baseConfig.id, remoteIssueId: '42', cachedTitle: 'Fix bug' },
           entries: [entry({ id: 'entry-load' })],
           exports: [],
         },
@@ -448,7 +448,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 50 * 60,
           config: { ...baseConfig },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Fix bug' },
+          issueRef: { trackerId: baseConfig.id, remoteIssueId: '42', cachedTitle: 'Fix bug' },
           entries: [entry({ id: 'entry-inline' })],
           exports: [],
         },
@@ -500,7 +500,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 5400,
           config: { ...baseConfig, id: 'config-3' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-3', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-3', durationSeconds: 5400 })],
           exports: [priorExport('2', { exportDurationSeconds: 3600 })],
         },
@@ -537,7 +537,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-3b' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-3b', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-3b', durationSeconds: 3600 })],
           exports: [],
         },
@@ -568,7 +568,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-ext', directBrowserAccess: false },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-ext', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-ext', durationSeconds: 3600 })],
           exports: [],
         },
@@ -595,7 +595,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 1800,
           config: { ...baseConfig, id: 'config-6' },
-          issueRef: { remoteIssueId: '7', cachedTitle: 'Shared Issue' },
+          issueRef: { trackerId: 'config-6', remoteIssueId: '7', cachedTitle: 'Shared Issue' },
           entries: [entry({ id: 'e6a', durationSeconds: 1800 })],
           exports: [],
         },
@@ -608,7 +608,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 900,
           config: { ...baseConfig, id: 'config-6' },
-          issueRef: { remoteIssueId: '7', cachedTitle: 'Shared Issue' },
+          issueRef: { trackerId: 'config-6', remoteIssueId: '7', cachedTitle: 'Shared Issue' },
           entries: [entry({ id: 'e6b', durationSeconds: 900 })],
           exports: [],
         },
@@ -639,7 +639,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 1800,
           config: redmineConfig,
-          issueRef: { remoteIssueId: '7', cachedTitle: 'Issue Seven' },
+          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '7', cachedTitle: 'Issue Seven' },
           entries: [entry({ id: 'e-rm-a', durationSeconds: 1800 })],
           exports: [],
         },
@@ -652,7 +652,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 900,
           config: redmineConfig,
-          issueRef: { remoteIssueId: '8', cachedTitle: 'Issue Eight' },
+          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '8', cachedTitle: 'Issue Eight' },
           entries: [entry({ id: 'e-rm-b', durationSeconds: 900 })],
           exports: [],
         },
@@ -688,7 +688,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 1800,
           config: redmineConfig,
-          issueRef: { remoteIssueId: '7', cachedTitle: 'Issue Seven' },
+          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '7', cachedTitle: 'Issue Seven' },
           entries: [entry({ id: 'e-rm-retry-a', durationSeconds: 1800 })],
           exports: [],
         },
@@ -701,7 +701,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 900,
           config: redmineConfig,
-          issueRef: { remoteIssueId: '8', cachedTitle: 'Issue Eight' },
+          issueRef: { trackerId: redmineConfig.id, remoteIssueId: '8', cachedTitle: 'Issue Eight' },
           entries: [entry({ id: 'e-rm-retry-b', durationSeconds: 900 })],
           exports: [],
         },
@@ -746,7 +746,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-4' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-4', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-4', durationSeconds: 3600 })],
           exports: [],
         },
@@ -775,7 +775,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-down' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-down', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-down', durationSeconds: 3600 })],
           exports: [],
         },
@@ -816,7 +816,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 600,
           config: { ...baseConfig, id: 'config-empty' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-empty', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-empty', durationSeconds: 600 })],
           exports: [],
         },
@@ -864,7 +864,7 @@ describe('RemoteSync page', () => {
               remoteProjectTitle: null,
               totalSeconds: 1200,
               config: { ...baseConfig, id: 'config-5' },
-              issueRef: { remoteIssueId: '9', cachedTitle: 'Stub Issue' },
+              issueRef: { trackerId: 'config-5', remoteIssueId: '9', cachedTitle: 'Stub Issue' },
               entries: [entry({ id: 'entry-5', durationSeconds: 1200 })],
               exports: [],
             },
@@ -947,6 +947,49 @@ describe('RemoteSync page', () => {
     );
   });
 
+  it('keeps a Task linked in another Tracker than its Project’s out of the export, with its reason', async () => {
+    dayData = makeDay({
+      rows: [
+        {
+          taskId: 'task-moved',
+          taskName: 'Moved Task',
+          projectName: 'Project',
+          trackerName: 'Current client',
+          remoteProjectId: null,
+          remoteProjectTitle: null,
+          totalSeconds: 1200,
+          config: baseConfig,
+          issueRef: { trackerId: 'tracker-previous', remoteIssueId: '42', cachedTitle: 'Old' },
+          entries: [entry({ id: 'entry-moved', durationSeconds: 1200 })],
+          exports: [],
+        },
+      ],
+    });
+    dollarFetchMock.mockResolvedValue(dayData);
+
+    const wrapper = await mount();
+    expect(wrapper.get('[data-testid="remote-sync-state-task-moved"]').text()).toBe(
+      'remoteSync.kind.blocked',
+    );
+    expect(wrapper.get('[data-testid="remote-sync-state-reason-task-moved"]').text()).toBe(
+      'remoteSync.state.issueInOtherTracker',
+    );
+    // The issue lives in another Tracker, so it is neither shown under this one nor read from it.
+    expect(wrapper.find('[data-testid="remote-sync-issue-task-moved"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="remote-sync-issue-reason-task-moved"]').text()).toBe(
+      'remoteSync.shortReason.issueInOtherTracker',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchTimeLogsMock).not.toHaveBeenCalled();
+
+    await wrapper.find('[data-testid="remote-sync-export-button"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.findComponent(SyncExportDialog).props('excluded')).toEqual({
+      count: 1,
+      reasons: ['remoteSync.exportDialog.excluded.issueInOtherTracker'],
+    });
+  });
+
   it('fetches same-day remote logs for a linked Redmine row', async () => {
     dayData = makeDay({
       rows: [
@@ -965,7 +1008,11 @@ describe('RemoteSync page', () => {
             baseUrl: 'https://rm.example.com',
             directBrowserAccess: true,
           },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Remote issue' },
+          issueRef: {
+            trackerId: 'config-redmine',
+            remoteIssueId: '42',
+            cachedTitle: 'Remote issue',
+          },
           entries: [entry({ id: 'entry-redmine', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1041,7 +1088,7 @@ describe('RemoteSync page', () => {
       remoteProjectTitle: null,
       totalSeconds: 3600,
       config: { ...baseConfig, id: 'config-1' },
-      issueRef: { remoteIssueId: '42', cachedTitle: 'Remote issue' },
+      issueRef: { trackerId: 'config-1', remoteIssueId: '42', cachedTitle: 'Remote issue' },
       entries: [entry({ id: 'entry-del', durationSeconds: 3600 })],
       exports: [priorExport('1', { remoteLogId: '11' })],
     };
@@ -1094,7 +1141,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-1' },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Remote issue' },
+          issueRef: { trackerId: 'config-1', remoteIssueId: '42', cachedTitle: 'Remote issue' },
           entries: [entry({ id: 'entry-orphan', durationSeconds: 3600 })],
           exports: [priorExport('1', { remoteLogId: '11' })],
         },
@@ -1126,7 +1173,7 @@ describe('RemoteSync page', () => {
       remoteProjectTitle: null,
       totalSeconds: 3600,
       config: { ...baseConfig, id: 'config-excluded' },
-      issueRef: { remoteIssueId: issueId, cachedTitle: 'Issue' },
+      issueRef: { trackerId: 'config-excluded', remoteIssueId: issueId, cachedTitle: 'Issue' },
       entries: [entry({ id: `entry-${taskId}`, durationSeconds: 3600 })],
       exports: [],
     });
@@ -1187,7 +1234,11 @@ describe('RemoteSync page', () => {
             ...baseConfig,
             id: 'config-export',
           },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Remote issue' },
+          issueRef: {
+            trackerId: 'config-export',
+            remoteIssueId: '42',
+            cachedTitle: 'Remote issue',
+          },
           entries: [entry({ id: 'entry-export', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1250,7 +1301,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-title' },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-title', remoteIssueId: '42', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-title', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1282,7 +1333,11 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-comment-dialog' },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Issue' },
+          issueRef: {
+            trackerId: 'config-comment-dialog',
+            remoteIssueId: '42',
+            cachedTitle: 'Issue',
+          },
           entries: [entry({ id: 'entry-comment-dialog', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1323,7 +1378,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-title-esc' },
-          issueRef: { remoteIssueId: '42', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-title-esc', remoteIssueId: '42', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-title-esc', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1388,7 +1443,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-sum' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-sum', remoteIssueId: '1', cachedTitle: 'Issue' },
           entries: [entry({ id: 'e-sum-ok', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1547,7 +1602,11 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 3600,
           config: { ...baseConfig, id: 'config-no-activity-yet' },
-          issueRef: { remoteIssueId: '1', cachedTitle: 'Issue' },
+          issueRef: {
+            trackerId: 'config-no-activity-yet',
+            remoteIssueId: '1',
+            cachedTitle: 'Issue',
+          },
           entries: [entry({ id: 'e-no-activity-yet', durationSeconds: 3600 })],
           exports: [],
         },
@@ -1580,7 +1639,7 @@ describe('RemoteSync page', () => {
           remoteProjectTitle: null,
           totalSeconds: 1800,
           config: { ...baseConfig, id: 'config-comment' },
-          issueRef: { remoteIssueId: '55', cachedTitle: 'Issue' },
+          issueRef: { trackerId: 'config-comment', remoteIssueId: '55', cachedTitle: 'Issue' },
           entries: [entry({ id: 'entry-comment', durationSeconds: 1800 })],
           exports: [],
         },

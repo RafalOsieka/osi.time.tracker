@@ -477,7 +477,8 @@
       "noProject": "Brak projektu",
       "localProject": "Projekt lokalny",
       "noTracker": "Brak trackera",
-      "systemNotImplemented": "System nieobsługiwany"
+      "systemNotImplemented": "System nieobsługiwany",
+      "issueInOtherTracker": "Zgłoszenie w innym trackerze"
     },
     "dayTotalHint": "Zakończone wpisy czasu",
     "dayTotalCompleted": "zakończone",
@@ -598,6 +599,7 @@
         "noActivityChosen": "{count} bez czynności",
         "zeroDuration": "{count} z czasem do eksportu równym 0",
         "unlinked": "{count} bez zgłoszenia",
+        "issueInOtherTracker": "{count} ze zgłoszeniem w innym trackerze",
         "activityUnavailable": "{count} bez wczytanych czynności",
         "noProject": "{count} bez projektu",
         "noTracker": "{count} bez trackera",
@@ -642,6 +644,7 @@
       "noTracker": "Projekt nie ma aktywnego trackera.",
       "systemNotImplemented": "System zdalny tego zadania ({systemType}) nie jest jeszcze obsługiwany.",
       "unlinked": "To zadanie nie jest jeszcze połączone ze zdalnym zgłoszeniem.",
+      "issueInOtherTracker": "Zgłoszenie tego zadania jest w innym trackerze niż tracker jego projektu. Połącz je ponownie ze zgłoszeniem w tym trackerze.",
       "activityLoading": "Wczytywanie wymaganych pól zdalnych\u2026",
       "activityError": "Nie udało się wczytać wymaganych pól zdalnych.",
       "noActivity": "Brak dostępnej czynności; to zadanie nie zostanie wysłane.",

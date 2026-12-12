@@ -1,4 +1,12 @@
-import { pgTable, uuid, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  timestamp,
+  index,
+  uniqueIndex,
+  unique,
+  foreignKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 import { tasks } from './tasks';
@@ -12,7 +20,7 @@ export const timeEntries = pgTable(
     userId: uuid('userId')
       .notNull()
       .references(() => users.id),
-    taskId: uuid('taskId').references(() => tasks.id),
+    taskId: uuid('taskId'),
     startedAt: timestamp('startedAt', { withTimezone: true }).notNull(),
     stoppedAt: timestamp('stoppedAt', { withTimezone: true }),
     createdAt: timestamp('createdAt', { withTimezone: true }).notNull().defaultNow(),
@@ -28,5 +36,13 @@ export const timeEntries = pgTable(
     uniqueIndex('time_entries_userId_running_unique')
       .on(table.userId)
       .where(sql`${table.stoppedAt} IS NULL`),
+    // Target of the composite foreign keys that keep references inside one user's workspace.
+    unique('time_entries_userId_id_unique').on(table.userId, table.id),
+    // The Task must belong to the Time entry's user.
+    foreignKey({
+      name: 'time_entries_userId_taskId_tasks_fk',
+      columns: [table.userId, table.taskId],
+      foreignColumns: [tasks.userId, tasks.id],
+    }),
   ],
 );
