@@ -1,4 +1,4 @@
-import { createDirectAdapter } from '~/utils/remote/create-remote-adapter';
+import { createDirectAdapter } from '~/utils/remote/create-direct-adapter';
 import { ExtensionExecutionAdapter } from '~/utils/remote/extension-execution-adapter';
 import { createTrackerConnection } from '~/utils/remote/tracker-connection';
 

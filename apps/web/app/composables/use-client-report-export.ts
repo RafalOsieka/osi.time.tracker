@@ -6,7 +6,6 @@ import type {
   ReportPresetInput,
 } from '~~/shared/types/report-preset';
 import type { TrackerDto } from '~~/shared/types/tracker';
-import { monthDateRange } from '~~/shared/utils/report-month';
 import { buildClientReport } from '~/utils/client-report/build-client-report';
 import {
   buildClientReportPdf,
@@ -14,7 +13,7 @@ import {
 } from '~/utils/client-report/build-client-report-pdf';
 import { clientReportFileName, createClientReportFormatters } from '~/utils/client-report/format';
 import { loadPdfMake } from '~/utils/client-report/load-pdf-make';
-import { createRemoteAdapter } from '~/utils/remote/create-remote-adapter';
+import { loadMonthRemoteLogs } from '~/utils/remote/month-remote-logs';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 
 export interface ClientReportExportRequest {
@@ -23,7 +22,7 @@ export interface ClientReportExportRequest {
   presetId: string | null;
   /** `YYYY-MM` */
   month: string;
-  /** Active trackers of the user, to resolve each preset tracker's connection. */
+  /** Active trackers of the user, to connect to each preset tracker. */
   trackers: TrackerDto[];
 }
 
@@ -43,7 +42,7 @@ export interface ClientReportExportResult {
 
 /**
  * Exports the client report PDF: saves the preset first,
- * fetches every preset tracker's logs for the month in parallel, and builds and
+ * loads every preset tracker's Remote logs for the month in parallel, and builds and
  * downloads the PDF only when every fetch succeeded and something was logged.
  * `exporting` guards against a second concurrent export.
  */
@@ -51,7 +50,7 @@ export function useClientReportExport() {
   const { $csrfFetch, $i18n } = useNuxtApp();
   const { user } = useUserSession();
   const { effective } = useProfile();
-  const { get: getSecret } = useTrackerSecret();
+  const connection = useTrackerConnection();
   const exporting = ref(false);
 
   async function translatorFor(locale: ReportLocale): Promise<ClientReportTranslate> {
@@ -68,6 +67,10 @@ export function useClientReportExport() {
       : $csrfFetch<ReportPresetDto>('/api/report-presets', { method: 'POST', body: input });
   }
 
+  /**
+   * Loads every preset Tracker's month; the first failure in preset order stops the export,
+   * named by its Tracker and the reason it gave.
+   */
   async function fetchLogs(
     saved: ReportPresetDto,
     request: ClientReportExportRequest,
@@ -75,55 +78,31 @@ export function useClientReportExport() {
     | { ok: true; trackers: TrackerDto[]; logsByTracker: Record<string, RemoteTimeLogDto[]> }
     | { ok: false; outcome: ClientReportExportOutcome }
   > {
-    const byId = new Map(request.trackers.map((tracker) => [tracker.id, tracker]));
-
-    // Every secret is checked before any tracker request is made.
-    const connections: { name: string; tracker: TrackerDto; secret: string }[] = [];
-    for (const { id, name } of saved.trackers) {
-      const tracker = byId.get(id);
-      const secret = getSecret(id);
-      if (!tracker || !secret) {
-        return {
-          ok: false,
-          outcome: {
-            status: 'failed',
-            messageKey: 'clientReport.missingSecret',
-            params: { tracker: name },
-          },
-        };
-      }
-      connections.push({ name, tracker, secret });
-    }
-
-    const range = monthDateRange(request.month);
-    // Each fetch settles to its own result, so a failure keeps the tracker it belongs to.
-    const results = await Promise.all(
-      connections.map(async ({ name, tracker, secret }) => {
-        try {
-          const logs = await createRemoteAdapter(tracker, secret).fetchTimeLogsInRange(range);
-          return { ok: true as const, tracker, logs };
-        } catch (err) {
-          return { ok: false as const, name, err };
-        }
-      }),
+    const loaded = await loadMonthRemoteLogs(
+      connection,
+      request.month,
+      saved.trackers.map(({ id }) => id),
+      request.trackers,
     );
 
     const logsByTracker: Record<string, RemoteTimeLogDto[]> = {};
-    for (const result of results) {
-      if (!result.ok) {
-        const reasonKey = extractCaughtMessageKey(result.err, 'error.remoteTimeLogsFetchFailed');
+    for (const { id, name } of saved.trackers) {
+      const result = loaded[id];
+      if (result?.status !== 'ok') {
+        const reasonKey = result?.errorKey ?? 'error.remoteTimeLogsFetchFailed';
         return {
           ok: false,
           outcome: {
             status: 'failed',
             messageKey: 'clientReport.trackerFailed',
-            params: { tracker: result.name, reason: $i18n.t(reasonKey) },
+            params: { tracker: name, reason: $i18n.t(reasonKey) },
           },
         };
       }
-      logsByTracker[result.tracker.id] = result.logs;
+      logsByTracker[id] = result.logs;
     }
-    const trackers = connections.map(({ tracker }) => tracker);
+    const byId = new Map(request.trackers.map((tracker) => [tracker.id, tracker]));
+    const trackers = saved.trackers.flatMap(({ id }) => byId.get(id) ?? []);
     return { ok: true, trackers, logsByTracker };
   }
 

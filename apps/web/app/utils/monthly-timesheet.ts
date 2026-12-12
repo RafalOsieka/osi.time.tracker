@@ -1,4 +1,3 @@
-import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import type { MonthlyReportDto } from '~~/shared/types/report';
 import {
   attentionReasons,
@@ -10,15 +9,10 @@ import {
   splitAppAndDirect,
   type TrackerDayHours,
 } from '~~/shared/utils/monthly-report-split';
+import type { MonthRemoteLogs } from '~/utils/remote/month-remote-logs';
 
-/** Client-side result of fetching one tracker's logs for the report month. */
-export interface TrackerRemoteState {
-  status: 'loading' | 'ok' | 'error';
-  logs: RemoteTimeLogDto[];
-  errorKey: string | null;
-}
-
-export type RemoteStateByTracker = Record<string, TrackerRemoteState>;
+/** Each Tracker's Remote logs for the report month, keyed by Tracker id. */
+export type RemoteStateByTracker = Record<string, MonthRemoteLogs>;
 
 export interface TrackerCell extends TrackerDayHours {
   failed: boolean;
