@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { createDatabaseClient, type DatabaseClientPair } from '../../../server/db/client';
-import { users, trackers, projects, tasks, timeEntries } from '../../../server/db/schema';
+import { trackers, projects, tasks, timeEntries } from '../../../server/db/schema';
 import {
   assignTask,
   removeEmptyTasks,
@@ -11,6 +11,13 @@ import {
 } from '../../../server/utils/task-assignment';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
+import {
+  insertEntry,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
 
 const describeDb = requireDocker();
 
@@ -53,8 +60,8 @@ describeDb('Task assignment', async () => {
     it('is not found when it belongs to another user, for every kind of move', async () => {
       const { user, project: ownProject } = await seedUser(db);
       const { project: foreignProject } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Mine', projectId: ownProject.id });
-      const entry = await seedEntry(db, user.id, task.id);
+      const task = await insertTask(db, user.id, { name: 'Mine', projectId: ownProject.id });
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
       const target = { title: 'Mine', projectId: foreignProject.id };
 
       await expectNotFound(assign(user.id, 'new-entry', target));
@@ -65,7 +72,7 @@ describeDb('Task assignment', async () => {
 
     it('is not found when it is deleted', async () => {
       const { user } = await seedUser(db);
-      const deleted = await seedProject(db, user.id, { deletedAt: new Date() });
+      const deleted = await insertProject(db, user.id, { deletedAt: new Date() });
 
       await expectNotFound(assign(user.id, 'new-entry', { title: 'X', projectId: deleted.id }));
     });
@@ -73,8 +80,8 @@ describeDb('Task assignment', async () => {
     it('is not found also when the title is blank', async () => {
       const { user } = await seedUser(db);
       const { project: foreignProject } = await seedUser(db);
-      const deleted = await seedProject(db, user.id, { deletedAt: new Date() });
-      const entry = await seedEntry(db, user.id, null);
+      const deleted = await insertProject(db, user.id, { deletedAt: new Date() });
+      const entry = await insertEntry(db, user.id, { taskId: null });
 
       for (const projectId of [foreignProject.id, deleted.id]) {
         await expectNotFound(assign(user.id, 'new-entry', { title: ' ', projectId }));
@@ -84,9 +91,9 @@ describeDb('Task assignment', async () => {
 
     it('may be deleted when it is carried over from the current Task', async () => {
       const { user } = await seedUser(db);
-      const deleted = await seedProject(db, user.id, { deletedAt: new Date() });
-      const task = await seedTask(db, user.id, { name: 'Old', projectId: deleted.id });
-      const entry = await seedEntry(db, user.id, task.id);
+      const deleted = await insertProject(db, user.id, { deletedAt: new Date() });
+      const task = await insertTask(db, user.id, { name: 'Old', projectId: deleted.id });
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
 
       const retitled = await assign(user.id, { entryIds: [entry.id] }, { title: 'Fixed' });
       const renamed = await assign(user.id, { entriesOfTask: retitled! }, { title: 'Again' });
@@ -108,10 +115,24 @@ describeDb('Task assignment', async () => {
     it('binds a bare title to the most recently used of its same-named Tasks', async () => {
       const { user, tracker, project } = await seedUser(db);
       const linked = { projectId: project.id, trackerId: tracker.id };
-      const older = await seedTask(db, user.id, { name: 'Shared', ...linked, remoteIssueId: '1' });
-      const newer = await seedTask(db, user.id, { name: 'Shared', ...linked, remoteIssueId: '2' });
-      await seedEntry(db, user.id, older.id, new Date('2026-01-01T10:00:00.000Z'));
-      await seedEntry(db, user.id, newer.id, new Date('2026-01-02T10:00:00.000Z'));
+      const older = await insertTask(db, user.id, {
+        name: 'Shared',
+        ...linked,
+        remoteIssueId: '1',
+      });
+      const newer = await insertTask(db, user.id, {
+        name: 'Shared',
+        ...linked,
+        remoteIssueId: '2',
+      });
+      await insertEntry(db, user.id, {
+        taskId: older.id,
+        startedAt: new Date('2026-01-01T10:00:00.000Z'),
+      });
+      await insertEntry(db, user.id, {
+        taskId: newer.id,
+        startedAt: new Date('2026-01-02T10:00:00.000Z'),
+      });
 
       const taskId = await assign(user.id, 'new-entry', { title: 'Shared', projectId: project.id });
 
@@ -120,22 +141,25 @@ describeDb('Task assignment', async () => {
 
     it('prefers a Task with an old entry over one with none', async () => {
       const { user, tracker } = await seedUser(db);
-      const used = await seedTask(db, user.id, { name: 'Shared' });
-      await seedTask(db, user.id, { name: 'Shared', remoteIssueId: '9', trackerId: tracker.id });
-      await seedEntry(db, user.id, used.id, new Date('2018-01-01T00:00:00.000Z'));
+      const used = await insertTask(db, user.id, { name: 'Shared' });
+      await insertTask(db, user.id, { name: 'Shared', remoteIssueId: '9', trackerId: tracker.id });
+      await insertEntry(db, user.id, {
+        taskId: used.id,
+        startedAt: new Date('2018-01-01T00:00:00.000Z'),
+      });
 
       expect(await assign(user.id, 'new-entry', { title: 'Shared' })).toBe(used.id);
     });
 
     it('finds or creates exactly the Task of a named Remote issue, in the Project Tracker', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const other = await seedTask(db, user.id, {
+      const other = await insertTask(db, user.id, {
         name: 'Exact',
         projectId: project.id,
         remoteIssueId: '10',
         trackerId: tracker.id,
       });
-      await seedEntry(db, user.id, other.id);
+      await insertEntry(db, user.id, { taskId: other.id });
       const target = {
         title: 'Exact',
         projectId: project.id,
@@ -159,13 +183,13 @@ describeDb('Task assignment', async () => {
 
     it('never picks a Task linked to the same issue id in the Project previous Tracker', async () => {
       const { user, tracker: previous, project } = await seedUser(db);
-      const stale = await seedTask(db, user.id, {
+      const stale = await insertTask(db, user.id, {
         name: 'Imported',
         projectId: project.id,
         remoteIssueId: '42',
         trackerId: previous.id,
       });
-      const current = await seedTracker(db, user.id);
+      const current = await insertTracker(db, user.id);
       await db.update(projects).set({ trackerId: current.id }).where(eq(projects.id, project.id));
 
       await expect(
@@ -199,8 +223,8 @@ describeDb('Task assignment', async () => {
     it("binds directly to a Task id of the user and refuses another user's", async () => {
       const { user, project } = await seedUser(db);
       const { user: other } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Bound', projectId: project.id });
-      const foreign = await seedTask(db, other.id, { name: 'Theirs' });
+      const task = await insertTask(db, user.id, { name: 'Bound', projectId: project.id });
+      const foreign = await insertTask(db, other.id, { name: 'Theirs' });
 
       expect(await assign(user.id, 'new-entry', { taskId: task.id, title: 'ignored' })).toBe(
         task.id,
@@ -212,13 +236,13 @@ describeDb('Task assignment', async () => {
   describe('moving Time entries', () => {
     it('keeps the Project and the Remote issue with its cache on a retitle', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const task = await seedTask(db, user.id, {
+      const task = await insertTask(db, user.id, {
         name: 'Linked',
         projectId: project.id,
         remoteIssueId: '55',
         trackerId: tracker.id,
       });
-      const entry = await seedEntry(db, user.id, task.id);
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
 
       const taskId = await assign(user.id, { entryIds: [entry.id] }, { title: 'Retitled' });
 
@@ -233,15 +257,18 @@ describeDb('Task assignment', async () => {
 
     it('keeps an unlinked entry unlinked on a retitle onto a linked twin', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const twin = await seedTask(db, user.id, {
+      const twin = await insertTask(db, user.id, {
         name: 'Twin',
         projectId: project.id,
         remoteIssueId: '4711',
         trackerId: tracker.id,
       });
-      await seedEntry(db, user.id, twin.id, new Date('2026-03-20T10:00:00.000Z'));
-      const source = await seedTask(db, user.id, { name: 'Source', projectId: project.id });
-      const entry = await seedEntry(db, user.id, source.id);
+      await insertEntry(db, user.id, {
+        taskId: twin.id,
+        startedAt: new Date('2026-03-20T10:00:00.000Z'),
+      });
+      const source = await insertTask(db, user.id, { name: 'Source', projectId: project.id });
+      const entry = await insertEntry(db, user.id, { taskId: source.id });
 
       const taskId = await assign(user.id, { entryIds: [entry.id] }, { title: 'Twin' });
 
@@ -251,14 +278,14 @@ describeDb('Task assignment', async () => {
 
     it('titles an untitled entry by the bare-title path', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const linked = await seedTask(db, user.id, {
+      const linked = await insertTask(db, user.id, {
         name: 'Picked',
         projectId: project.id,
         remoteIssueId: '8',
         trackerId: tracker.id,
       });
-      await seedEntry(db, user.id, linked.id);
-      const untitled = await seedEntry(db, user.id, null);
+      await insertEntry(db, user.id, { taskId: linked.id });
+      const untitled = await insertEntry(db, user.id, { taskId: null });
 
       const taskId = await assign(
         user.id,
@@ -271,8 +298,8 @@ describeDb('Task assignment', async () => {
 
     it('moves an entry to no Project on an explicit null', async () => {
       const { user, project } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Scoped', projectId: project.id });
-      const entry = await seedEntry(db, user.id, task.id);
+      const task = await insertTask(db, user.id, { name: 'Scoped', projectId: project.id });
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
 
       const taskId = await assign(user.id, { entryIds: [entry.id] }, { projectId: null });
 
@@ -281,9 +308,15 @@ describeDb('Task assignment', async () => {
 
     it('moves only the listed entries and keeps the Task for the others', async () => {
       const { user } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Multi day' });
-      const monday = await seedEntry(db, user.id, task.id, new Date('2026-03-16T10:00:00.000Z'));
-      const tuesday = await seedEntry(db, user.id, task.id, new Date('2026-03-17T10:00:00.000Z'));
+      const task = await insertTask(db, user.id, { name: 'Multi day' });
+      const monday = await insertEntry(db, user.id, {
+        taskId: task.id,
+        startedAt: new Date('2026-03-16T10:00:00.000Z'),
+      });
+      const tuesday = await insertEntry(db, user.id, {
+        taskId: task.id,
+        startedAt: new Date('2026-03-17T10:00:00.000Z'),
+      });
 
       const taskId = await assign(user.id, { entryIds: [tuesday.id] }, { title: 'Renamed' });
 
@@ -294,10 +327,10 @@ describeDb('Task assignment', async () => {
 
     it('removes the Task the last entry leaves, also when its title is cleared', async () => {
       const { user } = await seedUser(db);
-      const retitled = await seedTask(db, user.id, { name: 'Retitled away' });
-      const cleared = await seedTask(db, user.id, { name: 'Cleared' });
-      const first = await seedEntry(db, user.id, retitled.id);
-      const second = await seedEntry(db, user.id, cleared.id);
+      const retitled = await insertTask(db, user.id, { name: 'Retitled away' });
+      const cleared = await insertTask(db, user.id, { name: 'Cleared' });
+      const first = await insertEntry(db, user.id, { taskId: retitled.id });
+      const second = await insertEntry(db, user.id, { taskId: cleared.id });
 
       await assign(user.id, { entryIds: [first.id] }, { title: 'Elsewhere' });
       expect(await assign(user.id, { entryIds: [second.id] }, { title: null })).toBeNull();
@@ -309,8 +342,8 @@ describeDb('Task assignment', async () => {
 
     it('keeps the Task when the title resolves to it again', async () => {
       const { user } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Same' });
-      const entry = await seedEntry(db, user.id, task.id);
+      const task = await insertTask(db, user.id, { name: 'Same' });
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
 
       expect(await assign(user.id, { entryIds: [entry.id] }, { title: 'Same' })).toBe(task.id);
       expect(await taskExists(db, task.id)).toBe(true);
@@ -318,9 +351,9 @@ describeDb('Task assignment', async () => {
 
     it('rebinds to a Task id and removes the Task left empty', async () => {
       const { user } = await seedUser(db);
-      const source = await seedTask(db, user.id, { name: 'Source' });
-      const target = await seedTask(db, user.id, { name: 'Target' });
-      const entry = await seedEntry(db, user.id, source.id);
+      const source = await insertTask(db, user.id, { name: 'Source' });
+      const target = await insertTask(db, user.id, { name: 'Target' });
+      const entry = await insertEntry(db, user.id, { taskId: source.id });
 
       await assign(user.id, { entryIds: [entry.id] }, { taskId: target.id });
 
@@ -331,9 +364,9 @@ describeDb('Task assignment', async () => {
     it("moves nothing when one of the entries is not the user's", async () => {
       const { user } = await seedUser(db);
       const { user: other } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Mine' });
-      const own = await seedEntry(db, user.id, task.id);
-      const foreign = await seedEntry(db, other.id, null);
+      const task = await insertTask(db, user.id, { name: 'Mine' });
+      const own = await insertEntry(db, user.id, { taskId: task.id });
+      const foreign = await insertEntry(db, other.id, { taskId: null });
 
       await expectNotFound(assign(user.id, { entryIds: [own.id, foreign.id] }, { title: 'X' }));
       await expectNotFound(assign(user.id, { entryIds: [own.id, randomUUID()] }, { title: 'X' }));
@@ -344,8 +377,8 @@ describeDb('Task assignment', async () => {
   describe('Link', () => {
     it('moves the entries to the Task of the Remote issue and back to the unlinked Task', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Day', projectId: project.id });
-      const entry = await seedEntry(db, user.id, task.id);
+      const task = await insertTask(db, user.id, { name: 'Day', projectId: project.id });
+      const entry = await insertEntry(db, user.id, { taskId: task.id });
       const moving = { entryIds: [entry.id] };
 
       const first = await assign(user.id, moving, { remoteIssueId: '1', cachedTitle: 'One' });
@@ -366,14 +399,17 @@ describeDb('Task assignment', async () => {
 
     it('is refused without a Project with an active Tracker', async () => {
       const { user } = await seedUser(db);
-      const local = await seedProject(db, user.id);
-      const retired = await seedTracker(db, user.id);
-      const retiredProject = await seedProject(db, user.id, { trackerId: retired.id });
+      const local = await insertProject(db, user.id);
+      const retired = await insertTracker(db, user.id);
+      const retiredProject = await insertProject(db, user.id, { trackerId: retired.id });
       await db.update(trackers).set({ deletedAt: new Date() }).where(eq(trackers.id, retired.id));
 
       for (const projectId of [null, local.id, retiredProject.id]) {
-        const task = await seedTask(db, user.id, { name: `Unlinkable ${randomUUID()}`, projectId });
-        const entry = await seedEntry(db, user.id, task.id);
+        const task = await insertTask(db, user.id, {
+          name: `Unlinkable ${randomUUID()}`,
+          projectId,
+        });
+        const entry = await insertEntry(db, user.id, { taskId: task.id });
         await expect(
           assign(user.id, { entryIds: [entry.id] }, { remoteIssueId: '5' }),
         ).rejects.toMatchObject({
@@ -388,8 +424,8 @@ describeDb('Task assignment', async () => {
   describe('moving a whole Task', () => {
     it('renames it in place, keeping its id and Project', async () => {
       const { user, project } = await seedUser(db);
-      const task = await seedTask(db, user.id, { name: 'Before', projectId: project.id });
-      await seedEntry(db, user.id, task.id);
+      const task = await insertTask(db, user.id, { name: 'Before', projectId: project.id });
+      await insertEntry(db, user.id, { taskId: task.id });
 
       const taskId = await assign(user.id, { entriesOfTask: task.id }, { title: 'After' });
 
@@ -399,9 +435,9 @@ describeDb('Task assignment', async () => {
 
     it('moves it to another Project or to none', async () => {
       const { user, tracker, project } = await seedUser(db);
-      const second = await seedProject(db, user.id, { trackerId: tracker.id });
-      const task = await seedTask(db, user.id, { name: 'Mover' });
-      await seedEntry(db, user.id, task.id);
+      const second = await insertProject(db, user.id, { trackerId: tracker.id });
+      const task = await insertTask(db, user.id, { name: 'Mover' });
+      await insertEntry(db, user.id, { taskId: task.id });
       const moving = { entriesOfTask: task.id };
 
       await assign(user.id, moving, { title: 'Mover', projectId: project.id });
@@ -415,9 +451,9 @@ describeDb('Task assignment', async () => {
     it('merges into a Task with the same name, Project and Remote issue', async () => {
       const { user, tracker, project } = await seedUser(db);
       const linked = { projectId: project.id, remoteIssueId: '3', trackerId: tracker.id };
-      const survivor = await seedTask(db, user.id, { name: 'Survivor', ...linked });
-      const merged = await seedTask(db, user.id, { name: 'Merged', ...linked });
-      const entry = await seedEntry(db, user.id, merged.id);
+      const survivor = await insertTask(db, user.id, { name: 'Survivor', ...linked });
+      const merged = await insertTask(db, user.id, { name: 'Merged', ...linked });
+      const entry = await insertEntry(db, user.id, { taskId: merged.id });
 
       const taskId = await assign(user.id, { entriesOfTask: merged.id }, { title: 'Survivor' });
 
@@ -429,9 +465,9 @@ describeDb('Task assignment', async () => {
     it('does not merge into a same-named Task with another Remote issue', async () => {
       const { user, tracker, project } = await seedUser(db);
       const scope = { projectId: project.id, trackerId: tracker.id };
-      const other = await seedTask(db, user.id, { name: 'Taken', ...scope, remoteIssueId: '1' });
-      const task = await seedTask(db, user.id, { name: 'Mine', ...scope, remoteIssueId: '2' });
-      await seedEntry(db, user.id, task.id);
+      const other = await insertTask(db, user.id, { name: 'Taken', ...scope, remoteIssueId: '1' });
+      const task = await insertTask(db, user.id, { name: 'Mine', ...scope, remoteIssueId: '2' });
+      await insertEntry(db, user.id, { taskId: task.id });
 
       const taskId = await assign(user.id, { entriesOfTask: task.id }, { title: 'Taken' });
 
@@ -444,21 +480,21 @@ describeDb('Task assignment', async () => {
   describe('a linked Task leaving its Tracker', () => {
     async function seedLinked() {
       const seeded = await seedUser(db);
-      const task = await seedTask(db, seeded.user.id, {
+      const task = await insertTask(db, seeded.user.id, {
         name: 'Linked',
         projectId: seeded.project.id,
         remoteIssueId: '42',
         trackerId: seeded.tracker.id,
       });
-      const entry = await seedEntry(db, seeded.user.id, task.id);
+      const entry = await insertEntry(db, seeded.user.id, { taskId: task.id });
       return { ...seeded, task, entry };
     }
 
     it('is unlinked when it moves to a Project of another Tracker, a Local project or none', async () => {
       const { user, task } = await seedLinked();
-      const otherTracker = await seedTracker(db, user.id);
-      const elsewhere = await seedProject(db, user.id, { trackerId: otherTracker.id });
-      const local = await seedProject(db, user.id);
+      const otherTracker = await insertTracker(db, user.id);
+      const elsewhere = await insertProject(db, user.id, { trackerId: otherTracker.id });
+      const local = await insertProject(db, user.id);
 
       await assign(user.id, { entriesOfTask: task.id }, { title: 'Linked', projectId: local.id });
       expect(await readTask(db, task.id)).toMatchObject({
@@ -469,13 +505,13 @@ describeDb('Task assignment', async () => {
       });
 
       for (const projectId of [elsewhere.id, local.id, null]) {
-        const linked = await seedTask(db, user.id, {
+        const linked = await insertTask(db, user.id, {
           name: 'Linked',
           projectId: task.projectId,
           remoteIssueId: randomUUID(),
           trackerId: task.trackerId!,
         });
-        const entry = await seedEntry(db, user.id, linked.id);
+        const entry = await insertEntry(db, user.id, { taskId: linked.id });
         const movedEntry = await assign(user.id, { entryIds: [entry.id] }, { projectId });
         expect(await readTask(db, movedEntry)).toMatchObject({
           projectId,
@@ -487,8 +523,8 @@ describeDb('Task assignment', async () => {
 
     it('moves into the same-named unlinked Task already in the target Project', async () => {
       const { user, task, entry } = await seedLinked();
-      const local = await seedProject(db, user.id);
-      const unlinked = await seedTask(db, user.id, { name: 'Linked', projectId: local.id });
+      const local = await insertProject(db, user.id);
+      const unlinked = await insertTask(db, user.id, { name: 'Linked', projectId: local.id });
 
       const taskId = await assign(
         user.id,
@@ -503,7 +539,7 @@ describeDb('Task assignment', async () => {
 
     it('stays linked when it moves to another Project of the same Tracker', async () => {
       const { user, tracker, entry } = await seedLinked();
-      const sibling = await seedProject(db, user.id, { trackerId: tracker.id });
+      const sibling = await insertProject(db, user.id, { trackerId: tracker.id });
 
       const taskId = await assign(user.id, { entryIds: [entry.id] }, { projectId: sibling.id });
 
@@ -516,7 +552,7 @@ describeDb('Task assignment', async () => {
 
     it('keeps its old link on a retitle after its Project changed Tracker', async () => {
       const { user, tracker, project, entry } = await seedLinked();
-      const replacement = await seedTracker(db, user.id);
+      const replacement = await insertTracker(db, user.id);
       await db
         .update(projects)
         .set({ trackerId: replacement.id })
@@ -533,9 +569,9 @@ describeDb('Task assignment', async () => {
 
   it('removes only the Tasks no Time entry references', async () => {
     const { user } = await seedUser(db);
-    const empty = await seedTask(db, user.id, { name: 'Empty' });
-    const used = await seedTask(db, user.id, { name: 'Used' });
-    await seedEntry(db, user.id, used.id);
+    const empty = await insertTask(db, user.id, { name: 'Empty' });
+    const used = await insertTask(db, user.id, { name: 'Used' });
+    await insertEntry(db, user.id, { taskId: used.id });
 
     await db.transaction((tx) => removeEmptyTasks(tx, user.id, [empty.id, used.id]));
 
@@ -553,93 +589,10 @@ async function expectNotFound(promise: Promise<unknown>) {
 
 /** A user with one Tracker and one Project bound to it. */
 async function seedUser(db: Db) {
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: `task-assignment-${randomUUID()}@example.com`,
-      passwordHash: 'hash',
-      displayName: 'Task assignment',
-      timezone: 'UTC',
-    })
-    .returning();
-  if (!user) throw new Error('user not inserted');
-  const tracker = await seedTracker(db, user.id);
-  const project = await seedProject(db, user.id, { trackerId: tracker.id });
+  const user = await insertUser(db);
+  const tracker = await insertTracker(db, user.id);
+  const project = await insertProject(db, user.id, { trackerId: tracker.id });
   return { user, tracker, project };
-}
-
-async function seedTracker(db: Db, userId: string) {
-  const [tracker] = await db
-    .insert(trackers)
-    .values({
-      userId,
-      name: `Tracker ${randomUUID()}`,
-      systemType: 'openproject',
-      baseUrl: 'https://op.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    })
-    .returning();
-  if (!tracker) throw new Error('tracker not inserted');
-  return tracker;
-}
-
-async function seedProject(
-  db: Db,
-  userId: string,
-  values: { trackerId?: string; deletedAt?: Date } = {},
-) {
-  const [project] = await db
-    .insert(projects)
-    .values({ userId, name: `Project ${randomUUID()}`, ...values })
-    .returning();
-  if (!project) throw new Error('project not inserted');
-  return project;
-}
-
-async function seedTask(
-  db: Db,
-  userId: string,
-  values: {
-    name: string;
-    projectId?: string | null;
-    remoteIssueId?: string;
-    trackerId?: string;
-  },
-) {
-  const linked = values.remoteIssueId !== undefined;
-  const now = new Date();
-  const [task] = await db
-    .insert(tasks)
-    .values({
-      userId,
-      ...values,
-      remoteIssueCachedTitle: linked ? `Issue ${values.remoteIssueId}` : null,
-      remoteIssueCreatedAt: linked ? now : null,
-      remoteIssueUpdatedAt: linked ? now : null,
-    })
-    .returning();
-  if (!task) throw new Error('task not inserted');
-  return task;
-}
-
-async function seedEntry(
-  db: Db,
-  userId: string,
-  taskId: string | null,
-  startedAt = new Date('2026-03-15T10:00:00.000Z'),
-) {
-  const [entry] = await db
-    .insert(timeEntries)
-    .values({
-      userId,
-      taskId,
-      startedAt,
-      stoppedAt: new Date(startedAt.getTime() + 30 * 60_000),
-    })
-    .returning();
-  if (!entry) throw new Error('entry not inserted');
-  return entry;
 }
 
 async function readTask(db: Db, taskId: string | null) {

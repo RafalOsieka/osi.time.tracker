@@ -1,18 +1,17 @@
-import { randomUUID } from 'node:crypto';
 import { afterAll, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
-import { seedUsers } from '../helpers/seed';
-import { createDatabaseClient } from '../../../server/db/client';
 import {
-  projects,
-  remoteExportEntries,
-  remoteExports,
-  tasks,
-  timeEntries,
-  trackers,
-} from '../../../server/db/schema';
+  insertEntry,
+  insertExportRecord,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
+import { createDatabaseClient } from '../../../server/db/client';
+import { trackers } from '../../../server/db/schema';
 import { readRemoteSyncDay } from '../../../server/utils/remote-sync-day';
 
 const describeRemoteSyncDay = requireDocker();
@@ -26,103 +25,49 @@ describeRemoteSyncDay('Remote Sync day read module', async () => {
   });
 
   async function seedUser(timezone = 'UTC') {
-    const [user] = await seedUsers(dbUrl, [{ email: `${randomUUID()}@example.com`, timezone }]);
-    return { id: user!.id, timezone: user!.timezone };
+    return insertUser(db, { timezone });
   }
 
-  async function seedTracker(userId: string, name = 'Client') {
-    const [tracker] = await db
-      .insert(trackers)
-      .values({
-        userId,
-        name,
-        systemType: 'openproject',
-        baseUrl: 'https://op.example.com',
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      })
-      .returning();
-    return tracker!;
+  function seedTracker(userId: string, name = 'Client') {
+    return insertTracker(db, userId, { name });
   }
 
-  async function seedProject(userId: string, trackerId: string | null, name = 'Project') {
-    const [project] = await db
-      .insert(projects)
-      .values({ userId, trackerId, name, remoteProjectId: trackerId ? '7' : null })
-      .returning();
-    return project!;
+  function seedProject(userId: string, trackerId: string | null, name = 'Project') {
+    return insertProject(db, userId, { trackerId, name, remoteProjectId: trackerId ? '7' : null });
   }
 
-  async function seedTask(
+  function seedTask(
     userId: string,
     name: string,
     projectId: string | null,
     link?: { trackerId: string; remoteIssueId: string },
   ) {
-    const linkedAt = new Date('2026-01-01T00:00:00.000Z');
-    const [task] = await db
-      .insert(tasks)
-      .values({
-        userId,
-        name,
-        projectId,
-        ...(link && {
-          trackerId: link.trackerId,
-          remoteIssueId: link.remoteIssueId,
-          remoteIssueCachedTitle: `Issue ${link.remoteIssueId}`,
-          remoteIssueCreatedAt: linkedAt,
-          remoteIssueUpdatedAt: linkedAt,
-        }),
-      })
-      .returning();
-    return task!;
+    return insertTask(db, userId, { name, projectId, ...link });
   }
 
-  async function seedEntry(
+  function seedEntry(
     userId: string,
     taskId: string | null,
     startedAt: string,
     stoppedAt: string | null,
   ) {
-    const [entry] = await db
-      .insert(timeEntries)
-      .values({
-        userId,
-        taskId,
-        startedAt: new Date(startedAt),
-        stoppedAt: stoppedAt ? new Date(stoppedAt) : null,
-      })
-      .returning();
-    return entry!;
+    return insertEntry(db, userId, { taskId, startedAt, stoppedAt });
   }
 
-  async function seedExport(
+  function seedExport(
     userId: string,
     task: { id: string; trackerId: string | null; remoteIssueId: string | null },
     localDate: string,
     entryIds: string[],
     createdAt: string,
   ) {
-    const [record] = await db
-      .insert(remoteExports)
-      .values({
-        userId,
-        taskId: task.id,
-        trackerId: task.trackerId!,
-        localDate,
-        remoteIssueId: task.remoteIssueId!,
-        remoteLogId: randomUUID(),
-        exportDurationSeconds: 1800,
-        requiredFieldValues: { activity: '3' },
-        createdAt: new Date(createdAt),
-      })
-      .returning();
-    if (entryIds.length > 0) {
-      await db
-        .insert(remoteExportEntries)
-        .values(entryIds.map((entryId) => ({ exportId: record!.id, entryId, userId })));
-    }
-    return record!;
+    return insertExportRecord(db, userId, task, {
+      localDate,
+      entryIds,
+      exportDurationSeconds: 1800,
+      requiredFieldValues: { activity: '3' },
+      createdAt: new Date(createdAt),
+    });
   }
 
   const date = '2026-03-15';
