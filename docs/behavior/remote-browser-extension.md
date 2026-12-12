@@ -104,7 +104,7 @@ The bridge SHALL carry the catalog operation, advertised in the handshake's `sup
 
 ### Requirement: Tracker network confinement
 
-Every extension tracker request SHALL be built by the bundled provider code and confined to the approved Tracker URL, including paths taken from tracker responses. Arbitrary URL, method or header instructions, URL credentials, unsupported schemes and traversal outside the base path SHALL be rejected, and redirects not followed. Only provider-supplied auth SHALL be sent: no ambient cookies, never OSI session credentials. Duration, response size and concurrency SHALL be bounded.
+Every extension tracker request SHALL be built by the bundled provider code and confined to the approved Tracker URL, including paths taken from tracker responses. Arbitrary URL, method or header instructions, URL credentials, unsupported schemes, fragments, backslashes, encoded path separators, dot segments and paths outside the base path SHALL be rejected, and redirects not followed. Only provider-supplied auth SHALL be sent: no ambient cookies, never OSI session credentials. Duration, response size and concurrency SHALL be bounded.
 
 #### Scenario: Response-derived URL escapes the Tracker URL
 
@@ -447,7 +447,7 @@ The bridge SHALL accept a credential-free suggestion message from an approved Ti
 
 #### Scenario: Invalid Tracker URL
 
-- **WHEN** the suggested base URL carries credentials, a query, a fragment, a traversal path or an unsupported scheme
+- **WHEN** the suggested base URL carries credentials, a query, a fragment, a backslash, a traversal path or an unsupported scheme
 - **THEN** the extension SHALL reject it as malformed and SHALL NOT queue it
 
 #### Scenario: Forged Time Tracker App field
