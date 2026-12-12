@@ -3,14 +3,13 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import ProjectFormDialog from '../../app/components/ProjectFormDialog.vue';
 import type { ProjectDto } from '../../shared/types/project';
+import { FakeTracker, connectionFailures } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 const confirmMock = vi.hoisted(() => vi.fn(async () => true));
-const getSecretMock = vi.hoisted(() => vi.fn((): string | null => 'secret'));
-const listProjectsMock = vi.hoisted(() => vi.fn());
-const probeExtensionAvailabilityMock = vi.hoisted(() => vi.fn());
 
 const { tracker, extensionTracker } = vi.hoisted(() => {
   const tracker = {
@@ -50,21 +49,6 @@ vi.mock('ofetch', async (importOriginal) => {
     }),
   };
 });
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- remote client factory is not injectable here
-vi.mock('../../app/utils/remote/create-remote-adapter', () => ({
-  createRemoteAdapter: () => ({ listProjects: listProjectsMock }),
-}));
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- extension availability probe has no test seam
-vi.mock('../../app/utils/remote/extension-availability', () => ({
-  probeExtensionAvailability: probeExtensionAvailabilityMock,
-}));
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- cookie secret composable has no test seam
-vi.mock('../../app/composables/use-tracker-secret', () => ({
-  useTrackerSecret: () => ({ get: getSecretMock }),
-}));
 
 mockNuxtImport('useAppConfirm', () => () => confirmMock);
 mockNuxtImport('useAppToast', () => () => ({ success: toastSuccessMock, error: toastErrorMock }));
@@ -148,16 +132,16 @@ async function mount(project: ProjectDto | null = null) {
   return wrapper;
 }
 
+const spikeRoot = { remoteProjectId: '3', title: 'Spike Root' };
+const spikeChild = { remoteProjectId: '4', title: 'Spike Child', parentId: '3' };
+
 describe('ProjectFormDialog remote project scope', () => {
+  let remote: FakeTracker;
+
   beforeEach(() => {
     csrfFetchMock.mockReset();
-    getSecretMock.mockReset().mockReturnValue('secret');
-    listProjectsMock.mockReset();
-    probeExtensionAvailabilityMock.mockReset().mockResolvedValue({
-      status: 'available',
-      messageKey: '',
-      handshake: { supportedOperations: ['listProjects'] },
-    });
+    remote = new FakeTracker({ projects: [spikeRoot] });
+    installFakeTracker(remote);
   });
 
   it('hides the remote project field when no tracker is selected', async () => {
@@ -166,11 +150,8 @@ describe('ProjectFormDialog remote project scope', () => {
     expect(wrapper.find('[data-testid="project-remote-project-cached"]').exists()).toBe(false);
   });
 
-  it('loads the catalog as an indented hierarchy when a secret is available', async () => {
-    listProjectsMock.mockResolvedValue([
-      { remoteProjectId: '3', title: 'Spike Root' },
-      { remoteProjectId: '4', title: 'Spike Child', parentId: '3' },
-    ]);
+  it('loads the catalog as an indented hierarchy', async () => {
+    remote.projects = [spikeRoot, spikeChild];
     const wrapper = await mount(scopedProject());
     await flushPromises();
 
@@ -182,7 +163,6 @@ describe('ProjectFormDialog remote project scope', () => {
   });
 
   it('lets the user deselect a chosen remote project via the "whole tracker" item', async () => {
-    listProjectsMock.mockResolvedValue([{ remoteProjectId: '3', title: 'Spike Root' }]);
     csrfFetchMock.mockResolvedValue({ id: 'project-1', name: 'Scoped Project' });
     const wrapper = await mount(scopedProject());
     await flushPromises();
@@ -205,23 +185,27 @@ describe('ProjectFormDialog remote project scope', () => {
     );
   });
 
-  it('shows the disabled cached-title fallback with a clear action when there is no secret', async () => {
-    getSecretMock.mockReturnValue(null);
-    const wrapper = await mount(scopedProject());
-    await flushPromises();
+  it.each(connectionFailures)(
+    'shows the cached title with the connection error and Clear on $name',
+    async ({ arrange, messageKey }) => {
+      arrange(remote);
+      const wrapper = await mount(scopedProject({ trackerId: extensionTracker.id }));
+      await flushPromises();
 
-    expect(wrapper.find('[data-testid="project-remote-project-select"]').exists()).toBe(false);
-    const cached = wrapper.find('[data-testid="project-remote-project-cached"]');
-    expect(cached.text()).toBe('Spike Root');
-    expect(wrapper.find('[data-testid="project-remote-project-clear"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="project-remote-project-hint"]').text()).toBe(
-      'projects.remoteProjectNoSecretHint',
-    );
-    expect(listProjectsMock).not.toHaveBeenCalled();
-  });
+      expect(wrapper.find('[data-testid="project-remote-project-select"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="project-remote-project-cached"]').text()).toBe(
+        'Spike Root',
+      );
+      expect(wrapper.find('[data-testid="project-remote-project-clear"]').exists()).toBe(true);
+      expect(wrapper.find('[data-testid="project-remote-project-error"]').text()).toContain(
+        messageKey,
+      );
+      expect(remote.calls).toEqual([]);
+    },
+  );
 
   it('clears the cached scope when Clear is activated', async () => {
-    getSecretMock.mockReturnValue(null);
+    remote.apiKey = null;
     const wrapper = await mount(scopedProject());
     await flushPromises();
 
@@ -233,29 +217,24 @@ describe('ProjectFormDialog remote project scope', () => {
     expect(wrapper.find('[data-testid="project-remote-project-clear"]').exists()).toBe(false);
   });
 
-  it('shows a translated error with retry when the catalog fetch fails, without blocking save', async () => {
-    listProjectsMock.mockRejectedValueOnce(
-      Object.assign(new Error('boom'), { messageKey: 'error.remoteProjectsFetchFailed' }),
-    );
+  it('shows a translated error with retry when the catalog fetch fails', async () => {
+    remote.failNext('listProjects', new Error('boom'));
     const wrapper = await mount(scopedProject());
     await flushPromises();
 
     const error = wrapper.find('[data-testid="project-remote-project-error"]');
     expect(error.text()).toContain('error.remoteProjectsFetchFailed');
-    const retry = wrapper.find('[data-testid="project-remote-project-retry"]');
-    expect(retry.exists()).toBe(true);
 
-    listProjectsMock.mockResolvedValueOnce([{ remoteProjectId: '3', title: 'Spike Root' }]);
-    await retry.trigger('click');
+    await wrapper.find('[data-testid="project-remote-project-retry"]').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="project-remote-project-error"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="project-remote-project-select"]').exists()).toBe(true);
   });
 
   it('clears the pending scope and reloads the catalog when the tracker is switched', async () => {
-    listProjectsMock.mockResolvedValue([{ remoteProjectId: '3', title: 'Spike Root' }]);
     const wrapper = await mount(scopedProject());
     await flushPromises();
-    expect(listProjectsMock).toHaveBeenCalledTimes(1);
+    expect(remote.callsOf('listProjects')).toHaveLength(1);
     const scopeSelect = () =>
       wrapper.get<HTMLSelectElement>('[data-testid="project-remote-project-select"]');
     expect(scopeSelect().element.value).toBe('3');
@@ -263,28 +242,11 @@ describe('ProjectFormDialog remote project scope', () => {
     await wrapper.find('[data-testid="project-tracker-select"]').setValue(extensionTracker.id);
     await flushPromises();
 
-    expect(listProjectsMock).toHaveBeenCalledTimes(2);
+    expect(remote.callsOf('listProjects')).toHaveLength(2);
     expect(scopeSelect().element.value).toBe('__whole-tracker__');
   });
 
-  it('disables the control with an incompatibility hint when the extension lacks the catalog operation', async () => {
-    probeExtensionAvailabilityMock.mockResolvedValue({
-      status: 'available',
-      messageKey: '',
-      handshake: { supportedOperations: ['searchIssues', 'getIssueById'] },
-    });
-    const wrapper = await mount(scopedProject({ trackerId: extensionTracker.id }));
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="project-remote-project-select"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="project-remote-project-hint"]').text()).toBe(
-      'projects.remoteProjectExtensionUnsupported',
-    );
-    expect(listProjectsMock).not.toHaveBeenCalled();
-  });
-
   it('detaches a bound project through the local Tracker choice after confirmation', async () => {
-    listProjectsMock.mockResolvedValue([]);
     csrfFetchMock.mockResolvedValue({ id: 'project-1', name: 'Scoped Project' });
     const wrapper = await mount(scopedProject());
     await flushPromises();
@@ -307,7 +269,7 @@ describe('ProjectFormDialog remote project scope', () => {
   });
 
   it('submits the selected remote project id and title', async () => {
-    listProjectsMock.mockResolvedValue([{ remoteProjectId: '4', title: 'Spike Child' }]);
+    remote.projects = [spikeRoot, spikeChild];
     csrfFetchMock.mockResolvedValue({ id: 'project-1', name: 'Scoped Project' });
     const wrapper = await mount(scopedProject());
     await flushPromises();

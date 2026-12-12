@@ -1,7 +1,9 @@
 import { ref, type Ref } from 'vue';
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
-import { mapRemoteSyncClientError, useRemoteSyncClient } from './use-remote-sync-client';
+import { extractCaughtMessageKey } from '../utils/extract-message-key';
+import { createRemoteSyncClient, type RemoteSyncClient } from '../utils/remote/remote-sync-client';
+import { useTrackerConnection } from './use-tracker-connection';
 
 export interface RemoteDayLogsState {
   logs: RemoteTimeLogDto[];
@@ -22,16 +24,18 @@ function remoteLogsKey(configId: string, spentOn: string, workPackageIds: string
 }
 
 /**
- * Config-keyed same-day remote time-log loader with per-issue filtering.
+ * Config-keyed same-day remote time-log loader with per-issue filtering, over one Remote Sync
+ * client per Tracker from the Tracker connection.
  */
 export function useRemoteDayLogs(date: Ref<string>) {
+  const connection = useTrackerConnection();
   const remoteLogsByConfig = ref<Record<string, RemoteDayLogsState>>({});
-  const clientByConfigId = new Map<string, ReturnType<typeof useRemoteSyncClient>>();
+  const clientByConfigId = new Map<string, RemoteSyncClient>();
 
   function clientFor(config: TrackerDto) {
     let client = clientByConfigId.get(config.id);
     if (!client) {
-      client = useRemoteSyncClient(config);
+      client = createRemoteSyncClient(connection.connect(config));
       clientByConfigId.set(config.id, client);
     }
     return client;
@@ -63,7 +67,7 @@ export function useRemoteDayLogs(date: Ref<string>) {
         [key]: {
           logs: [],
           loading: false,
-          errorKey: mapRemoteSyncClientError(err, 'error.remoteTimeLogsFetchFailed'),
+          errorKey: extractCaughtMessageKey(err, 'error.remoteTimeLogsFetchFailed'),
           loaded: true,
         },
       };

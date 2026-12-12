@@ -7,7 +7,6 @@ import type { AttentionReason } from '~~/shared/utils/monthly-report-attention';
 import { addCalendarMonths, monthDateRange } from '~~/shared/utils/report-month';
 import { formatReportDuration } from '~/utils/format-report-duration';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
-import { mapRemoteSyncClientError } from '~/composables/use-remote-sync-client';
 import { createRemoteAdapter } from '~/utils/remote/create-remote-adapter';
 import {
   buildTimesheetRows,
@@ -107,7 +106,7 @@ async function loadRemoteHours(report: MonthlyReportDto, configs: TrackerDto[]):
         next[tracker.id] = {
           status: 'error',
           logs: [],
-          errorKey: mapRemoteSyncClientError(err, 'error.remoteTimeLogsFetchFailed'),
+          errorKey: extractCaughtMessageKey(err, 'error.remoteTimeLogsFetchFailed'),
         };
       }
     }),

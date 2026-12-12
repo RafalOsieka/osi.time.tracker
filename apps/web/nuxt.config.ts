@@ -156,7 +156,7 @@ export default defineNuxtConfig({
     typeCheck: false,
     tsConfig: {
       // NOTE: nuxt tests are included by default
-      include: ['../test/e2e/**/*', '../test/unit/*'],
+      include: ['../test/e2e/**/*', '../test/unit/*', '../test/support/*'],
     },
   },
 });

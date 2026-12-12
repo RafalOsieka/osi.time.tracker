@@ -33,3 +33,8 @@ export async function loginAs(
   await page.waitForSelector('[data-testid="app-topbar"]');
   return page;
 }
+
+/** Stores an API key for a Tracker in this browser, where the Tracker connection looks it up. */
+export async function seedApiKey(page: Page, trackerId: string): Promise<void> {
+  await page.evaluate((key) => window.localStorage.setItem(key, 'e2e-api-key'), `rsc:${trackerId}`);
+}

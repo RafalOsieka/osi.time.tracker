@@ -127,7 +127,7 @@ describeProjectRemoteScopeUi('project remote scope UI flow', async () => {
     await page.close();
   });
 
-  it('5.3 disables the remote project control with an incompatibility hint when the extension lacks the catalog operation, and enables it when advertised', async () => {
+  it('5.3 shows the connection error instead of the remote project control when the extension is unavailable, and the control once it answers', async () => {
     const user = await seedUser(dbUrl, { displayName: 'scopeuiextension' });
     const { jar, token } = await apiLogin(user.email, user.password);
     const tracker = await createTracker(jar, token, 'Scope Extension Tracker ' + Date.now(), {
@@ -144,9 +144,9 @@ describeProjectRemoteScopeUi('project remote scope UI flow', async () => {
     }
 
     // installUnavailableExtension's handshake never resolves as available, so the
-    // dialog's capability probe times out into the same "cannot browse" state as
-    // an extension that simply predates the catalog operation.
+    // catalog request through the Tracker connection fails as unavailable.
     const unsupportedPage = await loginWithExtension(installUnavailableExtension);
+    await seedBrowserSecret(unsupportedPage, tracker.id);
     await unsupportedPage.click('[data-testid="app-sidebar"] a[href="/projects"]');
     await unsupportedPage.waitForSelector('[data-testid="projects-page"]');
     await unsupportedPage.click('[data-testid="new-project-button"]');
@@ -157,7 +157,7 @@ describeProjectRemoteScopeUi('project remote scope UI flow', async () => {
       .fill('Scope Extension Project');
     await unsupportedPage.click('[data-testid="project-tracker-select"]');
     await unsupportedPage.getByRole('option', { name: tracker.name }).click();
-    await unsupportedPage.waitForSelector('[data-testid="project-remote-project-hint"]');
+    await unsupportedPage.waitForSelector('[data-testid="project-remote-project-error"]');
     expect(
       await unsupportedPage.locator('[data-testid="project-remote-project-select"]').count(),
     ).toBe(0);

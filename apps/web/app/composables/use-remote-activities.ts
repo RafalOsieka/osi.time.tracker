@@ -1,5 +1,4 @@
 import { ref } from 'vue';
-import { createRemoteAdapter } from '../utils/remote/create-remote-adapter';
 import type {
   RemoteFieldOption,
   TrackerSystemType,
@@ -7,7 +6,7 @@ import type {
 import { resolveActivityScope } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
 import { extractCaughtMessageKey } from '../utils/extract-message-key';
-import { useTrackerSecret } from './use-tracker-secret';
+import { useTrackerConnection } from './use-tracker-connection';
 
 export interface RemoteActivitiesState {
   options: RemoteFieldOption[];
@@ -39,10 +38,10 @@ function scopeKeyFor(config: ActivityScopeConfig, remoteIssueId: string): string
  * are a global enumeration (Redmine) shares one entry across every issue, and
  * one whose activities depend on the work package (OpenProject) keeps a
  * distinct entry per issue. Owns cache, in-flight dedupe, ensureLoaded/retry,
- * and selectors.
+ * and selectors; Trackers are reached through the Tracker connection.
  */
 export function useRemoteActivities() {
-  const { get: getSecret } = useTrackerSecret();
+  const connection = useTrackerConnection();
   const activitiesByScopeKey = ref<Record<string, RemoteActivitiesState>>({});
   const activitiesInFlight = new Map<string, Promise<void>>();
 
@@ -67,10 +66,8 @@ export function useRemoteActivities() {
         [scopeKey]: { options: [], loading: true, errorKey: null, loaded: false },
       };
 
-      const secret = getSecret(config.id);
-      const adapter = createRemoteAdapter(config, secret);
       try {
-        const options = await adapter.getActivityOptions(remoteIssueId);
+        const options = await connection.connect(config).getActivityOptions(remoteIssueId);
         activitiesByScopeKey.value = {
           ...activitiesByScopeKey.value,
           [scopeKey]: {

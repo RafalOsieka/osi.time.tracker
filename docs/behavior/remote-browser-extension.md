@@ -53,6 +53,11 @@ The boundary between the Time Tracker App and the extension SHALL expose only th
 - **WHEN** the installed extension cannot support the Time Tracker App's protocol version or requested operation
 - **THEN** the Time Tracker App SHALL display an incompatibility/update state without transmitting the tracker secret or invoking the operation
 
+#### Scenario: Operation the extension does not advertise
+
+- **WHEN** a page asks for an operation missing from the handshake's `supportedOperations`
+- **THEN** it SHALL fail with the same incompatibility error on every page (Remote Sync, issue search, the Project form, Import), without sending the operation or the API key
+
 #### Scenario: Forged or malformed request
 
 - **WHEN** a request originates from an unapproved document/frame, supplies an unsupported operation, or fails input validation
@@ -70,7 +75,7 @@ The boundary between the Time Tracker App and the extension SHALL expose only th
 
 ### Requirement: Bridge carries the catalog operation and scoped search inputs
 
-The bridge SHALL carry the catalog operation, advertised in the handshake's `supportedOperations`. Title search and exact lookup SHALL take `{ query or issueId, scope? }` with scope `{ remoteProjectId }`; lookup returns the nullable `{ result, inScope }`. Without it the Time Tracker App SHALL NOT offer the remote project select for an extension tracker; an extension rejecting a scoped input SHALL be the incompatibility state, never an unscoped retry. A scope SHALL NOT change the approved Tracker URL.
+The bridge SHALL carry the catalog operation, advertised in the handshake's `supportedOperations`. Title search and exact lookup SHALL take `{ query or issueId, scope? }` with scope `{ remoteProjectId }`; lookup returns the nullable `{ result, inScope }`. Without it the Time Tracker App SHALL NOT offer the remote project select for an extension tracker and SHALL show the incompatibility error instead; an extension rejecting a scoped input SHALL be the incompatibility state, never an unscoped retry. A scope SHALL NOT change the approved Tracker URL.
 
 #### Scenario: Catalog through the extension
 
@@ -85,7 +90,7 @@ The bridge SHALL carry the catalog operation, advertised in the handshake's `sup
 #### Scenario: Older extension lacks the catalog
 
 - **WHEN** the handshake's `supportedOperations` omits the catalog operation
-- **THEN** the Time Tracker App SHALL disable the remote project select with the incompatibility hint and SHALL NOT send the operation
+- **THEN** the Project form SHALL show the incompatibility error in place of the remote project select and SHALL NOT send the operation
 
 #### Scenario: Older extension rejects the widened input
 

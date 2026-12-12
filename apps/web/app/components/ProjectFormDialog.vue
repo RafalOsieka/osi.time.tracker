@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui';
 import type { RemoteProjectDto } from '@osi/time-tracker-remote-trackers/contracts';
-import { createRemoteAdapter } from '~/utils/remote/create-remote-adapter';
-import { probeExtensionAvailability } from '~/utils/remote/extension-availability';
 
 const { open, project } = defineProps<{
   open: boolean;
@@ -86,29 +84,23 @@ const trackerServerError = ref('');
 const remoteProjectServerError = ref('');
 const saving = ref(false);
 
-// Remote project scope: a select over the selected tracker's
-// remote project catalog, loaded through the browser-held secret. Falls back
-// to a disabled, clearable display of the cached title when no secret is
-// available or (extension mode) the installed extension predates the catalog
-// operation - the project remains saveable without a scope either way.
-const { get: getSecret } = useTrackerSecret();
+// Remote project scope: a select over the selected tracker's remote project
+// catalog, loaded through the Tracker connection. When the catalog cannot be
+// loaded (no API key, an extension without the operation, a failed request) the
+// field falls back to a clearable display of the cached title with the
+// connection's error and a retry - the project remains saveable without a scope.
+const trackerConnection = useTrackerConnection();
 const remoteProjectCatalog = ref<RemoteProjectDto[]>([]);
 const catalogLoading = ref(false);
 const catalogErrorKey = ref<string | null>(null);
-const catalogUnsupported = ref(false);
 /** Seeded cached title, shown when the catalog cannot be browsed. */
 const cachedRemoteProjectTitle = ref<string | null>(null);
 
 const selectedTracker = computed<TrackerDto | null>(
   () => (trackersData.value ?? []).find((tracker) => tracker.id === state.trackerId) ?? null,
 );
-const selectedTrackerSecret = computed(() =>
-  selectedTracker.value ? getSecret(selectedTracker.value.id) : null,
-);
-/** Whether the catalog can actually be browsed right now (vs. the disabled fallback). */
-const canBrowseCatalog = computed(
-  () => !!selectedTracker.value && !!selectedTrackerSecret.value && !catalogUnsupported.value,
-);
+/** Whether the catalog can be browsed right now (vs. the fallback display). */
+const canBrowseCatalog = computed(() => !!selectedTracker.value && !catalogErrorKey.value);
 
 // USelect (Nuxt UI v4) has no `clearable` prop - it is silently ignored, which
 // left this control with no way to unset a scope once picked. The "whole
@@ -147,27 +139,12 @@ const remoteProjectItems = computed(() => {
 async function loadRemoteProjectCatalog() {
   remoteProjectCatalog.value = [];
   catalogErrorKey.value = null;
-  catalogUnsupported.value = false;
   const tracker = selectedTracker.value;
   if (!tracker) return;
 
-  if (!tracker.directBrowserAccess) {
-    const availability = await probeExtensionAvailability({
-      destination: { provider: tracker.systemType, baseUrl: tracker.baseUrl },
-    });
-    if (!availability.handshake?.supportedOperations.includes('listProjects')) {
-      catalogUnsupported.value = true;
-      return;
-    }
-  }
-
-  const secret = selectedTrackerSecret.value;
-  if (!secret) return;
-
   catalogLoading.value = true;
   try {
-    const adapter = createRemoteAdapter(tracker, secret);
-    remoteProjectCatalog.value = await adapter.listProjects();
+    remoteProjectCatalog.value = await trackerConnection.connect(tracker).listProjects();
   } catch (err) {
     catalogErrorKey.value = extractCaughtMessageKey(err, 'error.remoteProjectsFetchFailed');
   } finally {
@@ -413,7 +390,7 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
           <UFormField
             v-if="state.trackerId"
             :label="t('projects.remoteProjectLabel')"
-            :help="canBrowseCatalog && !catalogErrorKey ? remoteProjectHelp : undefined"
+            :help="canBrowseCatalog ? remoteProjectHelp : undefined"
             :ui="FIELD_UI"
             name="remoteProjectId"
             :error="remoteProjectServerError || undefined"
@@ -442,21 +419,6 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
                   </span>
                 </template>
               </USelect>
-              <p
-                v-if="catalogErrorKey"
-                class="mt-1 flex items-center gap-2 text-sm text-error"
-                role="alert"
-                data-testid="project-remote-project-error"
-              >
-                {{ t(catalogErrorKey) }}
-                <UButton
-                  size="xs"
-                  variant="link"
-                  :label="t('common.retry')"
-                  data-testid="project-remote-project-retry"
-                  @click="loadRemoteProjectCatalog"
-                />
-              </p>
             </template>
             <template v-else>
               <div class="flex items-center gap-2">
@@ -473,12 +435,20 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
                   @click="clearRemoteProjectScope"
                 />
               </div>
-              <p class="mt-1 text-sm text-muted" data-testid="project-remote-project-hint">
-                {{
-                  catalogUnsupported
-                    ? t('projects.remoteProjectExtensionUnsupported')
-                    : t('projects.remoteProjectNoSecretHint')
-                }}
+              <p
+                v-if="catalogErrorKey"
+                class="mt-1 flex items-center gap-2 text-sm text-error"
+                role="alert"
+                data-testid="project-remote-project-error"
+              >
+                {{ t(catalogErrorKey) }}
+                <UButton
+                  size="xs"
+                  variant="link"
+                  :label="t('common.retry')"
+                  data-testid="project-remote-project-retry"
+                  @click="loadRemoteProjectCatalog"
+                />
               </p>
             </template>
             <template v-if="remoteProjectServerError" #error>
