@@ -463,7 +463,7 @@ describe('timer view page', () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="timer-group-continue-task-1"]').trigger('click');
-    expect(startMock).toHaveBeenCalledWith('Task One', 'proj-1');
+    expect(startMock).toHaveBeenCalledWith({ title: 'Task One', projectId: 'proj-1' });
   });
 
   it('stop action on a live group calls useTimer.stop', async () => {

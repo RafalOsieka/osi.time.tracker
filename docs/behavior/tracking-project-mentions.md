@@ -118,7 +118,7 @@ Matching SHALL compare **normalized** forms: lowercased, without diacritics (Pol
 
 ### Requirement: Picking a project sets the project chip
 
-Picking a project SHALL remove the `@` and query from the text, collapse leftover whitespace, and set the input's **project chip**: one project, named inside the field beside the text, with a remove control; a new pick replaces it. A set chip SHALL limit suggestions to its project (`GET /api/tasks?projectId=`) and make the create option read "{title} (new task in {project})". Picking a task suggestion SHALL set the chip to its project, or clear it. Editing the text SHALL keep the chip.
+Picking a project SHALL remove the `@` and query from the text, collapse leftover whitespace, and set the input's **project chip**: one project, named inside the field beside the text, with a remove control; a new pick replaces it. A set chip SHALL limit suggestions to its project (`GET /api/tasks?projectId=`) and make the create option read "{title} (new task in {project})". Picking a task suggestion SHALL set the chip to its project, or clear it; removing the chip SHALL also unbind that suggestion, so the title is committed as free text without a project. Editing the text SHALL keep the chip.
 
 #### Scenario: Picked token is removed
 
@@ -149,6 +149,11 @@ Picking a project SHALL remove the `@` and query from the text, collapse leftove
 
 - **WHEN** the user activates the chip's remove control
 - **THEN** the chip SHALL be empty and suggestions SHALL no longer be filtered by project
+
+#### Scenario: Removing the chip of a picked suggestion
+
+- **WHEN** the user picks the suggestion "fix login · Nordwind #412", removes the chip and starts the timer
+- **THEN** the request SHALL carry `title: "fix login"` without a `projectId` and without the suggestion's `taskId`
 
 #### Scenario: Chip placement per field
 

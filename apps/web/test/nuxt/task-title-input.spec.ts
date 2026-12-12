@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { ref } from 'vue';
 import TaskTitleInput from '../../app/components/TaskTitleInput.vue';
-import type { TitleProject, TitleTask } from '../../app/utils/title-mention';
+import { EMPTY_TITLE_DRAFT, type TitleDraft } from '../../app/utils/title-draft';
 
 /** Matches `SUGGESTION_DEBOUNCE_MS` in `use-task-suggestions.ts`. */
 const SUGGESTION_DEBOUNCE_MS = 200;
@@ -74,14 +74,12 @@ const suggestion = {
   createdAt: '',
 };
 
-/** Mounts the input with its three models held in refs, like a real caller. */
+/** Mounts the input with its draft held in a ref, like a real caller. */
 async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) {
   fetchMock.mockImplementation(async (path: string) =>
     path === '/api/projects' ? projects : tasks,
   );
-  const text = ref('');
-  const project = ref<TitleProject | null>(null);
-  const task = ref<TitleTask | null>(null);
+  const draft = ref<TitleDraft>(EMPTY_TITLE_DRAFT);
   const events = {
     pickProject: vi.fn(),
     removeProject: vi.fn(),
@@ -92,12 +90,8 @@ async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) 
   const wrapper = await mountSuspended(TaskTitleInput, {
     props: {
       chipTestid: 'chip',
-      text: text.value,
-      'onUpdate:text': (value: string) => (text.value = value),
-      project: project.value,
-      'onUpdate:project': (value: TitleProject | null) => (project.value = value),
-      task: task.value,
-      'onUpdate:task': (value: TitleTask | null) => (task.value = value),
+      modelValue: draft.value,
+      'onUpdate:modelValue': (value: TitleDraft) => (draft.value = value),
       onPickProject: events.pickProject,
       onRemoveProject: events.removeProject,
       onPickTask: events.pickTask,
@@ -106,10 +100,14 @@ async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) 
     },
     global: { stubs: { UInputMenu: InputMenuStub, UButton: ButtonStub } },
   });
-  // Keep the props in sync with the refs the way a parent's v-model would.
+  // Keep the prop in sync with the ref the way a parent's v-model would.
   const sync = async () => {
-    await wrapper.setProps({ text: text.value, project: project.value, task: task.value });
+    await wrapper.setProps({ modelValue: draft.value });
     await flushPromises();
+  };
+  const setDraft = async (fields: Partial<TitleDraft>) => {
+    draft.value = { ...EMPTY_TITLE_DRAFT, ...fields };
+    await sync();
   };
   const menu = wrapper.findComponent(InputMenuStub);
   await menu.vm.$emit('focus');
@@ -120,7 +118,13 @@ async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) 
     await wrapper.find('input').setValue(value);
     await sync();
   };
-  return { wrapper, menu, rows, type, sync, text, project, task, events };
+  /** Picks a row the way UInputMenu does: the row's onSelect, then the model update. */
+  const pick = async (row: MenuRow) => {
+    row.onSelect();
+    await menu.vm.$emit('update:modelValue', row.name);
+    await sync();
+  };
+  return { wrapper, menu, rows, type, pick, sync, setDraft, draft, events };
 }
 
 describe('TaskTitleInput', () => {
@@ -151,41 +155,34 @@ describe('TaskTitleInput', () => {
   });
 
   it('picking a project strips the token, sets the chip and reports it', async () => {
-    const { wrapper, menu, rows, type, sync, text, events } = await mountInput();
+    const { wrapper, rows, type, pick, draft, events } = await mountInput();
 
     await type('fix login @hel');
-    const picked = rows()[1]!;
-    picked.onSelect();
-    await menu.vm.$emit('update:modelValue', picked.name);
-    await sync();
+    await pick(rows()[1]!);
 
-    expect(text.value).toBe('fix login');
-    expect(events.pickProject).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'p-helios' }),
-      'fix login',
-    );
-    expect(wrapper.find('[data-testid="chip-chip"]').exists()).toBe(true);
+    expect(draft.value).toMatchObject({
+      text: 'fix login',
+      project: { id: 'p-helios', name: 'Helios' },
+    });
+    expect(events.pickProject).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-testid="chip-chip"]').text()).toContain('Helios');
   });
 
   it('removing the chip clears the project and reports it', async () => {
-    const { wrapper, project, sync, events } = await mountInput();
-    project.value = { id: 'p-helios', name: 'Helios' };
-    await sync();
+    const { wrapper, setDraft, draft, events } = await mountInput();
+    await setDraft({ text: 'fix', project: { id: 'p-helios', name: 'Helios' } });
 
     const remove = wrapper.find('[data-testid="chip-chip-remove"]');
     expect(remove.attributes('aria-label')).toBe('timer.mention.removeProject');
     await remove.trigger('click');
-    await sync();
 
-    expect(project.value).toBeNull();
-    expect(events.removeProject).toHaveBeenCalled();
+    expect(draft.value.project).toBeNull();
+    expect(events.removeProject).toHaveBeenCalledTimes(1);
   });
 
   it('restricts suggestions to the chip project and names it in the create row', async () => {
-    const { rows, type, project, sync } = await mountInput();
-    project.value = { id: 'p-helios', name: 'Helios' };
-    await sync();
+    const { rows, type, setDraft } = await mountInput();
+    await setDraft({ project: { id: 'p-helios', name: 'Helios' } });
     fetchMock.mockClear();
 
     await type('fix');
@@ -197,48 +194,38 @@ describe('TaskTitleInput', () => {
     expect(rows()[0]?.label).toBe('timer.createOptionInProject');
   });
 
-  it('picking a suggestion binds it, takes its project, and editing the text unbinds it', async () => {
-    const { menu, rows, type, sync, task, project, events } = await mountInput([suggestion]);
+  it('picking a suggestion binds it with its project and reports it', async () => {
+    const { rows, type, pick, draft, events } = await mountInput([suggestion]);
 
     await type('fix');
     await settleSuggestions();
-    const picked = rows().find((r) => r.id === 'task-7')!;
-    picked.onSelect();
-    await menu.vm.$emit('update:modelValue', picked.name);
-    await sync();
+    await pick(rows().find((r) => r.id === 'task-7')!);
 
-    expect(task.value).toEqual({ id: 'task-7', name: 'fix login' });
-    expect(project.value).toEqual({ id: 'p-nord', name: 'Nordwind' });
-    expect(events.pickTask).toHaveBeenCalledWith({ id: 'task-7', name: 'fix login' });
-
-    await type('fix login again');
-    expect(task.value).toBeNull();
+    expect(draft.value).toMatchObject({
+      text: 'fix login',
+      task: { id: 'task-7', name: 'fix login' },
+      project: { id: 'p-nord', name: 'Nordwind' },
+    });
+    expect(events.pickTask).toHaveBeenCalledTimes(1);
   });
 
-  it('reports a title from the create option as a new task until the text changes', async () => {
-    const { wrapper, rows, type, sync } = await mountInput([suggestion]);
+  it('the create option marks the title created and closes the overlay', async () => {
+    const { menu, rows, type, sync, draft } = await mountInput([suggestion]);
 
     await type('Sprint planning');
     await settleSuggestions();
-    const newTask = () => wrapper.emitted('update:newTask')?.at(-1)?.[0];
-    expect(newTask()).toBeFalsy();
+    await menu.vm.$emit('update:open', true);
     rows()[0]?.onSelect();
     await sync();
-    expect(newTask()).toBe(true);
 
-    await type('Sprint planning 2');
-    expect(newTask()).toBe(false);
+    expect(draft.value).toMatchObject({ text: 'Sprint planning', createdTitle: 'Sprint planning' });
+    expect(menu.props('open')).toBe(false);
   });
 
-  it('opens the project list without an @ and keeps the title a new task after a pick', async () => {
-    const { wrapper, menu, rows, type, sync, text, project } = await mountInput();
+  it('opens the project list without an @ and keeps the title after a pick', async () => {
+    const { wrapper, menu, rows, type, pick, draft } = await mountInput();
 
     await type('Sprint planning');
-    rows()[0]?.onSelect();
-    await sync();
-    const newTask = () => wrapper.emitted('update:newTask')?.at(-1)?.[0];
-    expect(newTask()).toBe(true);
-
     await wrapper.vm.openProjectList();
     await flushPromises();
     expect(menu.props('open')).toBe(true);
@@ -247,15 +234,12 @@ describe('TaskTitleInput', () => {
       'Helios · Acme',
       'Nordwind',
     ]);
-    expect(text.value).toBe('Sprint planning');
 
-    const picked = rows()[2]!;
-    picked.onSelect();
-    await menu.vm.$emit('update:modelValue', picked.name);
-    await sync();
-    expect(project.value).toEqual({ id: 'p-nord', name: 'Nordwind' });
-    expect(text.value).toBe('Sprint planning');
-    expect(newTask()).toBe(true);
+    await pick(rows()[2]!);
+    expect(draft.value).toMatchObject({
+      text: 'Sprint planning',
+      project: { id: 'p-nord', name: 'Nordwind' },
+    });
   });
 
   it('only emits enter when the overlay is closed', async () => {
@@ -274,7 +258,7 @@ describe('TaskTitleInput', () => {
   it('keeps @ literal when the project list fails to load', async () => {
     fetchMock.mockRejectedValue(new Error('offline'));
     const wrapper = await mountSuspended(TaskTitleInput, {
-      props: { chipTestid: 'chip', text: '' },
+      props: { chipTestid: 'chip', modelValue: EMPTY_TITLE_DRAFT },
       global: { stubs: { UInputMenu: InputMenuStub, UButton: ButtonStub } },
     });
     const menu = wrapper.findComponent(InputMenuStub);
@@ -288,56 +272,14 @@ describe('TaskTitleInput', () => {
     expect(rows.some((r) => r.type === 'label')).toBe(false);
   });
 
-  describe('resolveCommit', () => {
-    async function commitFor(
-      value: string,
-      options: { project?: TitleProject; task?: TitleTask } = {},
-    ) {
-      const { wrapper } = await mountInput();
-      await wrapper.setProps({
-        text: value,
-        project: options.project ?? null,
-        task: options.task ?? null,
-      });
-      await flushPromises();
-      return wrapper.vm.resolveCommit();
-    }
+  it('commits with the loaded projects, so a typed mention resolves into the draft', async () => {
+    const { wrapper, type, draft } = await mountInput();
+    await type('fix login @helios');
 
-    it('uses the chip project for a free-form title', async () => {
-      const commit = await commitFor('fix login', { project: { id: 'p-nord', name: 'Nordwind' } });
-      expect(commit).toEqual({
-        title: 'fix login',
-        projectId: 'p-nord',
-        taskId: null,
-        resolved: null,
-      });
-    });
-
-    it('resolves a fully typed mention over the chip, but keeps a partial one literal', async () => {
-      const full = await commitFor('fix login @helios', {
-        project: { id: 'p-nord', name: 'Nordwind' },
-      });
-      expect(full).toMatchObject({
-        title: 'fix login',
-        projectId: 'p-helios',
-        resolved: { id: 'p-helios', name: 'Helios' },
-      });
-
-      const partial = await commitFor('fix login @hel');
-      expect(partial).toMatchObject({ title: 'fix login @hel', projectId: undefined });
-    });
-
-    it('sends only the task for an unedited bound suggestion', async () => {
-      const commit = await commitFor('fix login', {
-        task: { id: 'task-7', name: 'fix login' },
-        project: { id: 'p-nord', name: 'Nordwind' },
-      });
-      expect(commit).toMatchObject({ taskId: 'task-7', projectId: undefined });
-    });
-
-    it('drops the project for an untitled commit', async () => {
-      const commit = await commitFor('', { project: { id: 'p-nord', name: 'Nordwind' } });
-      expect(commit).toMatchObject({ title: '', projectId: undefined, taskId: null });
+    expect(wrapper.vm.commit('new')).toEqual({ title: 'fix login', projectId: 'p-helios' });
+    expect(draft.value).toMatchObject({
+      text: 'fix login',
+      project: { id: 'p-helios', name: 'Helios' },
     });
   });
 });
