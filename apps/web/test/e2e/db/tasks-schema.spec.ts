@@ -10,7 +10,7 @@ import { provisionDatabase } from '../harness/database';
 const describeDb = requireDocker();
 
 describeDb('tasks schema', () => {
-  // resolveTaskId selects, then inserts: these indexes stop two racing requests from creating
+  // assignTask selects, then inserts: these indexes stop two racing requests from creating
   // the same Task twice. The project-less index's NULLS NOT DISTINCT is hand-written in the
   // migration SQL, so the drizzle snapshot cannot see it.
   it('enforces Task name uniqueness per user, Project and Remote issue', async () => {
