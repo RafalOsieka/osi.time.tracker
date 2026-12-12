@@ -119,7 +119,7 @@ export default defineEventHandler(async (event): Promise<ProjectDto> => {
       trackerSystemType: tracker?.systemType ?? null,
       remoteProjectId: updated.remoteProjectId,
       remoteProjectTitle: updated.remoteProjectTitle,
-      recentTrackedSeconds: await getRecentTrackedSeconds(user.id, updated.id),
+      recentTrackedSeconds: await getRecentTrackedSeconds(db, user.id, updated.id),
       createdAt: updated.createdAt.toISOString(),
     };
   } catch (err) {
