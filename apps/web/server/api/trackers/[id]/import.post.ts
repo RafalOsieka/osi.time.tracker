@@ -8,18 +8,12 @@ import {
   type ImportRemoteLogsProjectResultDto,
 } from '../../../../shared/types/remote-log-import';
 import { getDb } from '../../../db/index';
-import {
-  projects,
-  trackers,
-  timeEntries,
-  remoteExports,
-  remoteExportEntries,
-} from '../../../db/schema';
+import { projects, trackers, timeEntries } from '../../../db/schema';
 import { computeDayBoundary } from '../../../utils/day-boundary';
+import { recordImportedLog, recordedRemoteLogIds } from '../../../utils/export-records';
 import { placeImportedEntries, type PlaceableLog } from '../../../utils/import-placement';
 import { taskNameFromComment } from '../../../utils/task-name-from-comment';
 import { resolveTaskId } from '../../../utils/tasks';
-import { isUniqueViolation } from '../../../utils/is-unique-violation';
 import { readZodBody } from '../../../utils/zod-input';
 import type { ApiMessage } from '../../../types/api-message';
 
@@ -81,20 +75,7 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
   }
 
   const allRemoteLogIds = parsed.groups.flatMap((group) => group.logs.map((l) => l.remoteLogId));
-  const existingRows =
-    allRemoteLogIds.length > 0
-      ? await db
-          .select({ remoteLogId: remoteExports.remoteLogId })
-          .from(remoteExports)
-          .where(
-            and(
-              eq(remoteExports.userId, user.id),
-              eq(remoteExports.trackerId, trackerId!),
-              inArray(remoteExports.remoteLogId, allRemoteLogIds),
-            ),
-          )
-      : [];
-  const existingIds = new Set(existingRows.map((row) => row.remoteLogId));
+  const existingIds = await recordedRemoteLogIds(db, user.id, trackerId!, allRemoteLogIds);
 
   const projectResults = new Map<string, ImportRemoteLogsProjectResultDto>();
   for (const group of parsed.groups) {
@@ -165,8 +146,18 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
         const { dto: log, projectId } = pendingLog;
         const projectResult = projectResults.get(projectId)!;
 
-        try {
-          await tx.transaction(async (savepoint) => {
+        const recorded = await recordImportedLog(
+          tx,
+          user.id,
+          {
+            trackerId: trackerId!,
+            localDate: spentOn,
+            remoteIssueId: log.remoteIssueId,
+            remoteLogId: log.remoteLogId,
+            durationSeconds: log.durationSeconds,
+            activityId: log.activityId,
+          },
+          async (savepoint) => {
             const taskName = taskNameFromComment(log.comment);
             const taskId = await resolveTaskId(savepoint, user.id, taskName, projectId, {
               remoteIssueId: log.remoteIssueId,
@@ -174,47 +165,20 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
               cachedTitle: log.remoteIssueTitle ?? null,
               cachedRemoteProjectTitle: log.remoteProjectTitle ?? null,
             });
+            if (!taskId) reject(500, 'error.unknown');
 
             const [entry] = await savepoint
               .insert(timeEntries)
               .values({ userId: user.id, taskId, startedAt, stoppedAt })
               .returning({ id: timeEntries.id });
             if (!entry) reject(500, 'error.unknown');
-
-            const [exportRow] = await savepoint
-              .insert(remoteExports)
-              .values({
-                userId: user.id,
-                taskId,
-                trackerId: trackerId!,
-                localDate: spentOn,
-                remoteIssueId: log.remoteIssueId,
-                remoteLogId: log.remoteLogId,
-                exportDurationSeconds: log.durationSeconds,
-                requiredFieldValues: log.activityId ? { activity: log.activityId } : {},
-              })
-              .returning({ id: remoteExports.id });
-            if (!exportRow) reject(500, 'error.unknown');
-
-            await savepoint.insert(remoteExportEntries).values({
-              exportId: exportRow.id,
-              entryId: entry.id,
-              userId: user.id,
-            });
-          });
-
-          projectResult.imported += 1;
-        } catch (err) {
-          if (err instanceof Error && isUniqueViolation(err)) {
-            // Race with a concurrent import/export of the same remote log:
-            // treat as already-linked rather than failing the batch.
-            // `wouldImport` is recomputed from `imported` below, so no
-            // adjustment is needed here.
-            projectResult.skippedExisting += 1;
-            continue;
-          }
-          throw err;
-        }
+            return { taskId, entryId: entry.id };
+          },
+        );
+        // A concurrent Import or match recorded the Remote log first. `wouldImport` is
+        // recomputed from `imported` below, so no adjustment is needed here.
+        if (recorded) projectResult.imported += 1;
+        else projectResult.skippedExisting += 1;
       }
     }
   });

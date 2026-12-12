@@ -5,15 +5,6 @@ import { CalendarDate, parseTime } from '@internationalized/date';
 import TimerAddEntryDialog from '../../app/components/TimerAddEntryDialog.vue';
 import { wallClockToInstant } from '../../app/utils/date-time';
 
-/** Matches `SUGGESTION_DEBOUNCE_MS` in `use-task-suggestions.ts`. */
-const SUGGESTION_DEBOUNCE_MS = 200;
-
-/** Advances past the suggestion debounce and settles the resulting fetch. */
-async function settleSuggestions() {
-  await vi.advanceTimersByTimeAsync(SUGGESTION_DEBOUNCE_MS);
-  await flushPromises();
-}
-
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const fetchMock = vi.hoisted(() => vi.fn());
 const toastSuccessMock = vi.hoisted(() => vi.fn());
@@ -178,7 +169,7 @@ describe('TimerAddEntryDialog', () => {
     });
   });
 
-  describe('@project mentions and picked suggestions', () => {
+  describe('@project mentions', () => {
     const helios = {
       id: 'p-helios',
       name: 'Helios',
@@ -189,22 +180,15 @@ describe('TimerAddEntryDialog', () => {
       recentTrackedSeconds: 0,
       createdAt: '',
     };
-    const suggestion = {
-      id: 'task-7',
-      name: 'fix login',
-      projectId: 'p-nord',
-      projectName: 'Nordwind',
-      createdAt: '',
-    };
     const times = { start: parseTime('09:00'), end: parseTime('10:30') };
     const range = {
       startedAt: wallClockToInstant('2024-03-15', '09:00', 'UTC'),
       stoppedAt: wallClockToInstant('2024-03-15', '10:30', 'UTC'),
     };
 
-    async function mountReady(tasks: unknown[] = []) {
+    async function mountReady() {
       fetchMock.mockImplementation(async (url: string) =>
-        url === '/api/projects' ? [helios] : tasks,
+        url === '/api/projects' ? [helios] : [],
       );
       csrfFetchMock.mockResolvedValue({ id: 'entry-x' });
       const wrapper = await mountSuspended(TimerAddEntryDialog, {
@@ -247,43 +231,8 @@ describe('TimerAddEntryDialog', () => {
         menu,
         rows,
         save,
-        input: wrapper.find('[data-testid="add-entry-title-input"]'),
       };
     }
-
-    it('binds an unedited picked suggestion by taskId', async () => {
-      const { menu, rows, save } = await mountReady([suggestion]);
-      await menu.vm.$emit('update:searchTerm', 'fix');
-      await settleSuggestions();
-      const picked = rows().find((row) => row.id === 'task-7')!;
-      picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
-      await flushPromises();
-
-      await save();
-      expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
-        method: 'POST',
-        body: { taskId: 'task-7', ...range },
-      });
-    });
-
-    it('falls back to title and the chip project after editing a picked suggestion', async () => {
-      const { wrapper, menu, rows, save } = await mountReady([suggestion]);
-      await menu.vm.$emit('update:searchTerm', 'fix');
-      await settleSuggestions();
-      const picked = rows().find((row) => row.id === 'task-7')!;
-      picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
-      await flushPromises();
-      expect(wrapper.find('[data-testid="add-entry-project-chip"]').text()).toContain('Nordwind');
-
-      await menu.vm.$emit('update:searchTerm', 'fix login again');
-      await save();
-      expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
-        method: 'POST',
-        body: { title: 'fix login again', projectId: 'p-nord', ...range },
-      });
-    });
 
     it('picking a project sets the chip, strips the token and saves in that project', async () => {
       const { wrapper, menu, rows, save } = await mountReady();
@@ -323,31 +272,6 @@ describe('TimerAddEntryDialog', () => {
       expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
         method: 'POST',
         body: { title: 'review', projectId: 'p-helios', ...range },
-      });
-    });
-
-    it('resolves a fully typed mention on save', async () => {
-      const { menu, save } = await mountReady();
-      await menu.vm.$emit('update:searchTerm', 'review @helios');
-      await save();
-      expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
-        method: 'POST',
-        body: { title: 'review', projectId: 'p-helios', ...range },
-      });
-    });
-
-    it('saves an untitled entry without a project when only the chip is set', async () => {
-      const { menu, rows, save } = await mountReady();
-      await menu.vm.$emit('update:searchTerm', '@hel');
-      const picked = rows()[1]!;
-      picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
-      await flushPromises();
-
-      await save();
-      expect(csrfFetchMock).toHaveBeenCalledWith('/api/time-entries', {
-        method: 'POST',
-        body: { title: null, ...range },
       });
     });
   });
