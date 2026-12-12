@@ -101,15 +101,15 @@ describeSyncLink('sync remote-entry link and cleanup API', async () => {
     });
   }
 
-  it('links an unlinked entry covering all completed entries and preserves remote duration', async () => {
+  // The match rules (identity, Sent day, Tracker rule, Task day checks) are tested on the
+  // Export record module in test/e2e/db/export-records.spec.ts; this spec keeps the routes.
+  it('matches a remote log to the Task day, keeping the remote duration', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const seed = await seedLinkedTask(jar, token, String(Date.now()));
     const res = await postLink(jar, token, linkBody(seed, { remoteLogId: `dur-${Date.now()}` }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.exportDurationSeconds).toBe(999);
     expect(body.entryIds).toEqual([seed.entry.id]);
-    expect(body.trackerId).toBe(seed.tracker.id);
 
     const day = await (
       await fetch(url(`/api/sync/day?date=${seed.date}`), { headers: { cookie: jar.header() } })
@@ -118,45 +118,17 @@ describeSyncLink('sync remote-entry link and cleanup API', async () => {
     expect(row.exports[0].exportDurationSeconds).toBe(999);
   });
 
-  it('rejects a link for a day without completed entries of the task', async () => {
+  it("answers 404 for another user's Task and 422 for a refused match", async () => {
     const alice = await seedAndLogin(dbUrl);
-    const seed = await seedLinkedTask(alice.jar, alice.token, `empty-${Date.now()}`);
-
-    const res = await postLink(
-      alice.jar,
-      alice.token,
-      linkBody(seed, { localDate: '2026-04-03', spentOn: '2026-04-03' }),
+    const seed = await seedLinkedTask(alice.jar, alice.token, `status-${Date.now()}`);
+    const remoteLogId = `status-log-${Date.now()}`;
+    expect((await postLink(alice.jar, alice.token, linkBody(seed, { remoteLogId }))).status).toBe(
+      200,
     );
-    expect(res.status).toBe(422);
-    expect((await res.json())?.data?.messageKey).toBe('error.remoteExportEntriesInvalid');
-  });
-
-  it('rejects duplicate identity, ownership, issue/date mismatch, and existing provenance', async () => {
-    const alice = await seedAndLogin(dbUrl);
-    const seed = await seedLinkedTask(alice.jar, alice.token, `dup-${Date.now()}`);
-    const remoteLogId = `dup-log-${Date.now()}`;
-    const first = await postLink(alice.jar, alice.token, linkBody(seed, { remoteLogId }));
-    expect(first.status).toBe(200);
 
     const duplicate = await postLink(alice.jar, alice.token, linkBody(seed, { remoteLogId }));
     expect(duplicate.status).toBe(422);
     expect((await duplicate.json())?.data?.messageKey).toBe('error.remoteExportAlreadyLinked');
-
-    const otherDay = await postLink(
-      alice.jar,
-      alice.token,
-      linkBody(seed, { remoteLogId: `other-${Date.now()}`, spentOn: '2026-04-02' }),
-    );
-    expect(otherDay.status).toBe(422);
-    expect((await otherDay.json())?.data?.messageKey).toBe('error.remoteExportLinkMismatch');
-
-    const issue = await postLink(
-      alice.jar,
-      alice.token,
-      linkBody(seed, { remoteLogId: `issue-${Date.now()}`, remoteIssueId: '99' }),
-    );
-    expect(issue.status).toBe(422);
-    expect((await issue.json())?.data?.messageKey).toBe('error.remoteExportLinkMismatch');
 
     const bob = await seedAndLogin(dbUrl);
     const foreign = await postLink(
@@ -165,20 +137,6 @@ describeSyncLink('sync remote-entry link and cleanup API', async () => {
       linkBody(seed, { remoteLogId: `bob-${Date.now()}` }),
     );
     expect(foreign.status).toBe(404);
-
-    const already = await seedLinkedTask(alice.jar, alice.token, `exist-${Date.now()}`);
-    await postLink(
-      alice.jar,
-      alice.token,
-      linkBody(already, { remoteLogId: `exist-${Date.now()}` }),
-    );
-    const secondDay = await postLink(
-      alice.jar,
-      alice.token,
-      linkBody(already, { remoteLogId: `exist2-${Date.now()}` }),
-    );
-    expect(secondDay.status).toBe(422);
-    expect((await secondDay.json())?.data?.messageKey).toBe('error.remoteExportAlreadyFinalized');
   });
 
   it('removes provenance and entry links atomically and rejects foreign cleanup', async () => {

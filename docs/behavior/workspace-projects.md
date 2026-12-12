@@ -96,12 +96,17 @@ The system SHALL let a user create a project via `POST /api/projects` with a `na
 
 ### Requirement: Edit a project
 
-The system SHALL let a user update the `name` and optional `trackerId` of their own project via `PATCH /api/projects/[id]`, with the same validation as creation and the tracker rules of "Tracker relationship and ownership". Setting `trackerId` to `null` SHALL detach the project (local), even when its tasks hold historical remote issue references; new linking and export stay blocked until an active tracker is assigned. Detaching or attaching in a way that changes remote eligibility SHALL require confirmation in the UI first.
+The system SHALL let a user update the `name` and optional `trackerId` of their own project via `PATCH /api/projects/[id]`, with the same validation as creation and the tracker rules of "Tracker relationship and ownership". A `trackerId` or remote project scope left out of the request SHALL keep its stored value, and `null` SHALL clear it. Setting `trackerId` to `null` SHALL detach the project (local), even when its tasks hold historical remote issue references; new linking and export stay blocked until an active tracker is assigned. Detaching or attaching in a way that changes remote eligibility SHALL require confirmation in the UI first.
 
 #### Scenario: Successful edit
 
 - **WHEN** an authenticated user submits a valid new name and an owned `trackerId` (or null) for their own project
 - **THEN** the system SHALL update the project, return it (including resolved `trackerName` when applicable), and the row SHALL reflect the change
+
+#### Scenario: Edit without the binding fields keeps them
+
+- **WHEN** an authenticated user renames a tracker-bound, scoped project with a body that leaves out `trackerId`, `remoteProjectId` and `remoteProjectTitle`
+- **THEN** the system SHALL keep the project's tracker and remote project scope
 
 #### Scenario: Edit modal shows a soft-deleted tracker
 
@@ -206,12 +211,17 @@ A local project (`trackerId` null) SHALL have no scope. `POST` SHALL reject a sc
 
 ### Requirement: Changing the tracker clears the scope
 
-When a `PATCH` changes `trackerId` to another tracker or to null, the system SHALL clear `remoteProjectId` and `remoteProjectTitle` whatever the body says, because a remote project id is meaningful only for its tracker; this SHALL succeed even when the body still carries the old scope. A `PATCH` that keeps `trackerId` SHALL apply the body's scope fields (set, replace or clear), subject to "A local project has no remote project scope".
+When a `PATCH` changes `trackerId` to another tracker or to null, the system SHALL clear `remoteProjectId` and `remoteProjectTitle` whatever the body says, because a remote project id is meaningful only for its tracker; this SHALL succeed even when the body still carries the old scope. The project's tasks SHALL keep their remote issue links as history ("Task linked in another Tracker is read-only" in `remote-sync-review`). A `PATCH` that keeps `trackerId` SHALL apply the body's scope fields: a pair sets or replaces the scope, `null` clears it and a left-out scope stays, subject to "A local project has no remote project scope".
 
 #### Scenario: Reassigning to another tracker drops the scope
 
 - **WHEN** an authenticated user changes a scoped project's `trackerId` to another owned tracker while the body still carries the old scope
 - **THEN** the system SHALL persist the new tracker with both scope fields null
+
+#### Scenario: Reassigning to another tracker keeps the tasks' links
+
+- **WHEN** an authenticated user changes the `trackerId` of a project whose task is linked to a remote issue
+- **THEN** the task SHALL keep its remote issue link unchanged
 
 #### Scenario: Detaching drops the scope
 

@@ -5,8 +5,8 @@ import type { TrackerRoundingRule } from './tracker';
 /**
  * Explicit per-row state on the Remote Sync page, derived by a pure shared
  * function (`deriveRemoteSyncRowState`). `no_project`/`no_tracker`/
- * `system_not_implemented` render read-only with a stated reason;
- * `unlinked` is read-only but linkable; `sent` has finalized provenance for
+ * `system_not_implemented`/`issue_in_other_tracker` render read-only with a
+ * stated reason; `unlinked` is read-only but linkable; `sent` has finalized provenance for
  * the date; `manageable` (Ready) exposes in-place export editors. Activity
  * load outcomes (`activity_loading` / `activity_error` / `no_activity`) are
  * applied by the client after the static prerequisites resolve to manageable.
@@ -16,6 +16,7 @@ export const remoteSyncRowStateSchema = z.enum([
   'no_tracker',
   'system_not_implemented',
   'unlinked',
+  'issue_in_other_tracker',
   'activity_loading',
   'activity_error',
   'no_activity',
@@ -39,6 +40,8 @@ export interface RemoteSyncConfigSurfaceDto {
 
 /** A `RemoteIssueRefDto` shorn down to the fields the Remote Sync page needs. */
 export interface RemoteSyncIssueRefDto {
+  /** The Tracker the Remote issue lives in; it can differ from the Project's Tracker. */
+  trackerId: string;
   remoteIssueId: string;
   cachedTitle: string;
 }
@@ -107,8 +110,10 @@ export type RemoteSyncDayQuery = z.infer<typeof remoteSyncDayQuerySchema>;
 export interface RemoteSyncRowStateInput {
   hasProject: boolean;
   hasTracker: boolean;
-  config: { systemType: TrackerSystemType } | null;
-  hasIssueRef: boolean;
+  /** The Project's Tracker, when active. */
+  config: { id: string; systemType: TrackerSystemType } | null;
+  /** The Tracker of the Task's Remote issue; null when the Task is unlinked. */
+  issueTrackerId: string | null;
   /** True when at least one finalized export exists for this task/date. */
   hasExports?: boolean;
   /**

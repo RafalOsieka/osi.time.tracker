@@ -22,7 +22,7 @@ describe('deriveRemoteSyncRowState', () => {
         hasProject: false,
         hasTracker: false,
         config: null,
-        hasIssueRef: false,
+        issueTrackerId: null,
       }),
     ).toBe('no_project');
   });
@@ -33,7 +33,7 @@ describe('deriveRemoteSyncRowState', () => {
         hasProject: true,
         hasTracker: false,
         config: null,
-        hasIssueRef: false,
+        issueTrackerId: null,
       }),
     ).toBe('no_tracker');
   });
@@ -44,7 +44,7 @@ describe('deriveRemoteSyncRowState', () => {
         hasProject: true,
         hasTracker: true,
         config: null,
-        hasIssueRef: false,
+        issueTrackerId: null,
       }),
     ).toBe('no_tracker');
   });
@@ -56,8 +56,8 @@ describe('deriveRemoteSyncRowState', () => {
         deriveRemoteSyncRowState({
           hasProject: true,
           hasTracker: true,
-          config: { systemType },
-          hasIssueRef: false,
+          config: { id: 'tracker-1', systemType },
+          issueTrackerId: null,
         }),
       ).toBe('unlinked');
     },
@@ -68,8 +68,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         hasExports: true,
       }),
     ).toBe('sent');
@@ -80,8 +80,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         hasExports: true,
         activityStatus: 'available',
       }),
@@ -93,8 +93,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
       }),
     ).toBe('manageable');
   });
@@ -104,8 +104,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         activityStatus: 'loading',
       }),
     ).toBe('activity_loading');
@@ -116,8 +116,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         activityStatus: 'error',
       }),
     ).toBe('activity_error');
@@ -128,8 +128,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         activityStatus: 'empty',
       }),
     ).toBe('no_activity');
@@ -140,11 +140,24 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: false,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-1',
         activityStatus: 'available',
       }),
     ).toBe('no_project');
+  });
+
+  it('returns issue_in_other_tracker when the Task is linked in another Tracker than its Project’s', () => {
+    expect(
+      deriveRemoteSyncRowState({
+        hasProject: true,
+        hasTracker: true,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: 'tracker-0',
+        hasExports: true,
+        activityStatus: 'available',
+      }),
+    ).toBe('issue_in_other_tracker');
   });
 
   it('gives unlinked precedence over activity outcomes', () => {
@@ -152,8 +165,8 @@ describe('deriveRemoteSyncRowState', () => {
       deriveRemoteSyncRowState({
         hasProject: true,
         hasTracker: true,
-        config: { systemType: 'openproject' },
-        hasIssueRef: false,
+        config: { id: 'tracker-1', systemType: 'openproject' },
+        issueTrackerId: null,
         activityStatus: 'empty',
       }),
     ).toBe('unlinked');
