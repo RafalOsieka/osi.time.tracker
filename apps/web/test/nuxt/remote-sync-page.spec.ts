@@ -979,8 +979,7 @@ describe('RemoteSync page', () => {
     expect(wrapper.get('[data-testid="remote-sync-issue-reason-task-moved"]').text()).toBe(
       'remoteSync.shortReason.issueInOtherTracker',
     );
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(fetchTimeLogsMock).not.toHaveBeenCalled();
+    expect(remote.calls).toEqual([]);
 
     await wrapper.find('[data-testid="remote-sync-export-button"]').trigger('click');
     await flushPromises();
