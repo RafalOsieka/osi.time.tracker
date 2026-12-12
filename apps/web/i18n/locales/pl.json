@@ -712,7 +712,6 @@
     "exportButton": "Pobierz PDF",
     "saveAndExportButton": "Zapisz szablon i pobierz PDF",
     "saveFailed": "Nie udało się zapisać szablonu.",
-    "missingSecret": "W tej przeglądarce nie zapisano klucza API dla {tracker}. Dodaj go na stronie Trackery.",
     "trackerFailed": "Eksport przerwany. {tracker}: {reason}",
     "renderFailed": "Nie udało się wygenerować pliku PDF.",
     "nothingLogged": "Na tych trackerach nie zarejestrowano czasu w okresie: {month}.",

@@ -8,13 +8,14 @@ import ClientReportPage from '../../app/pages/reports/client.vue';
 import type { ReportPresetDto } from '../../shared/types/report-preset';
 import type { TrackerDto } from '../../shared/types/tracker';
 import { currentCalendarMonth } from '../../shared/utils/report-month';
+import { FakeTracker } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 /** Mutable fixtures read by the mocks below; reset in `beforeEach`. */
 interface PageFixtures {
   query: Record<string, string>;
   presets: ReportPresetDto[];
   trackers: TrackerDto[];
-  secrets: Record<string, string>;
   /** The presets request waits for this before answering. */
   presetsGate: Promise<void>;
   presetsFail: boolean;
@@ -25,14 +26,12 @@ const harness = vi.hoisted(() => ({
     query: {},
     presets: [],
     trackers: [],
-    secrets: {},
     presetsGate: Promise.resolve(),
     presetsFail: false,
   }))(),
   csrfFetch: vi.fn(),
   confirm: vi.fn(async () => true),
   toastError: vi.fn(),
-  createAdapter: vi.fn(),
   download: vi.fn(async () => undefined),
 }));
 
@@ -44,10 +43,6 @@ vi.mock('ofetch', async (importOriginal) => {
     $fetch: Object.assign(harness.csrfFetch, { create: () => harness.csrfFetch }),
   };
 });
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the adapter factory reaches real trackers and has no injection seam
-vi.mock('../../app/utils/remote/create-remote-adapter', () => ({
-  createRemoteAdapter: harness.createAdapter,
-}));
 // oxlint-disable-next-line anti-slop/no-module-mocking -- pdfmake renders and downloads a real file in the browser
 vi.mock('../../app/utils/client-report/load-pdf-make', () => ({
   loadPdfMake: async () => ({
@@ -95,11 +90,11 @@ mockNuxtImport('useAsyncData', () => {
   };
 });
 mockNuxtImport('useProfile', () => () => ({ effective: ref({ timeZone: 'UTC' }) }));
+// The session plugin calls `fetch` at startup; without it the later plugins, the Tracker
+// connection among them, never run.
 mockNuxtImport('useUserSession', () => () => ({
   user: ref({ id: 'user-1', email: 'john.doe@example.com', displayName: 'John Doe' }),
-}));
-mockNuxtImport('useTrackerSecret', () => () => ({
-  get: (id: string) => harness.secrets[id] ?? null,
+  fetch: async () => {},
 }));
 mockNuxtImport('useAppConfirm', () => () => harness.confirm);
 mockNuxtImport('useAppToast', () => () => ({ success: vi.fn(), error: harness.toastError }));
@@ -156,17 +151,6 @@ function remoteLog(overrides: Partial<RemoteTimeLogDto> = {}): RemoteTimeLogDto 
   };
 }
 
-/** Adapter double: `logs` per tracker id, or an Error to reject with. */
-function adapterReturning(byTracker: Record<string, RemoteTimeLogDto[] | Error>) {
-  harness.createAdapter.mockImplementation((tracker: TrackerDto) => ({
-    fetchTimeLogsInRange: vi.fn(async () => {
-      const result = byTracker[tracker.id] ?? [];
-      if (result instanceof Error) throw result;
-      return result;
-    }),
-  }));
-}
-
 /** The tooltip needs the `UApp` provider; the stub keeps its text for assertions. */
 const globalOptions = {
   stubs: {
@@ -195,10 +179,16 @@ function exportMessage(wrapper: Awaited<ReturnType<typeof mountPage>>): string {
 
 let replace: MockInstance<Router['replace']>;
 let push: MockInstance<Router['push']>;
+/** The fake Trackers behind `openProject` and `redmine`, fresh for every test. */
+let op: FakeTracker;
+let rm: FakeTracker;
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  op = new FakeTracker({ logs: [remoteLog()] });
+  rm = new FakeTracker();
+  installFakeTracker({ [openProject.id]: op, [redmine.id]: rm });
   const router = useRouter();
   replace = vi.spyOn(router, 'replace').mockResolvedValue(undefined);
   push = vi.spyOn(router, 'push').mockResolvedValue(undefined);
@@ -207,9 +197,7 @@ beforeEach(() => {
   harness.trackers = [openProject, redmine];
   harness.presetsGate = Promise.resolve();
   harness.presetsFail = false;
-  harness.secrets = { [openProject.id]: 'op-key', [redmine.id]: 'rm-key' };
   harness.csrfFetch.mockImplementation(async () => harness.presets[0]);
-  adapterReturning({ [openProject.id]: [remoteLog()] });
 });
 
 describe('client report page — month', () => {
@@ -401,7 +389,7 @@ describe('client report page — presets', () => {
     expect(wrapper.text()).toContain('error.reportPresetClientNameRequired');
     expect(wrapper.text()).toContain('error.reportPresetTrackersRequired');
     expect(harness.csrfFetch).not.toHaveBeenCalled();
-    expect(harness.createAdapter).not.toHaveBeenCalled();
+    expect([...op.calls, ...rm.calls]).toEqual([]);
   });
 
   it('deletes the selected preset only after confirmation', async () => {
@@ -427,10 +415,7 @@ describe('client report page — presets', () => {
 
 describe('client report page — export', () => {
   it('saves the preset, fetches every tracker, and downloads the PDF in the preset locale', async () => {
-    adapterReturning({
-      [openProject.id]: [remoteLog()],
-      [redmine.id]: [remoteLog({ remoteIssueId: '112' })],
-    });
+    rm.logs = [remoteLog({ remoteIssueId: '112' })];
     const wrapper = await mountPage();
 
     await submitExport(wrapper);
@@ -442,7 +427,9 @@ describe('client report page — export', () => {
         body: expect.objectContaining({ contractorDetails: null }),
       }),
     );
-    expect(harness.createAdapter).toHaveBeenCalledTimes(2);
+    expect([op, rm].map((tracker) => tracker.callsOf('fetchTimeLogsInRange').length)).toEqual([
+      1, 1,
+    ]);
     // Loading the preset locale's messages and the PDF library settles after several ticks.
     await vi.waitFor(() =>
       expect(harness.download).toHaveBeenCalledWith('zestawienie-godzin-helios-energy-2026-09.pdf'),
@@ -466,7 +453,7 @@ describe('client report page — export', () => {
   });
 
   it('produces no file and names the tracker when one fetch fails', async () => {
-    adapterReturning({ [openProject.id]: [remoteLog()], [redmine.id]: new Error('boom') });
+    rm.failNext('fetchTimeLogsInRange', new Error('boom'));
     const wrapper = await mountPage();
 
     await submitExport(wrapper);
@@ -476,20 +463,8 @@ describe('client report page — export', () => {
     expect(exportMessage(wrapper)).toContain('"tracker":"Helios Redmine"');
   });
 
-  it('stops before any tracker request when a secret is missing', async () => {
-    harness.secrets = { [openProject.id]: 'op-key' };
-    const wrapper = await mountPage();
-
-    await submitExport(wrapper);
-
-    expect(harness.createAdapter).not.toHaveBeenCalled();
-    expect(harness.download).not.toHaveBeenCalled();
-    expect(exportMessage(wrapper)).toContain('clientReport.missingSecret');
-    expect(exportMessage(wrapper)).toContain('"tracker":"Helios Redmine"');
-  });
-
   it('reports an empty month instead of producing a file', async () => {
-    adapterReturning({});
+    op.logs = [];
     const wrapper = await mountPage();
 
     await submitExport(wrapper);
@@ -520,7 +495,7 @@ describe('client report page — export', () => {
     await submitExport(wrapper);
 
     expect(wrapper.text()).toContain('error.reportPresetClientNameDuplicate');
-    expect(harness.createAdapter).not.toHaveBeenCalled();
+    expect([...op.calls, ...rm.calls]).toEqual([]);
   });
 });
 

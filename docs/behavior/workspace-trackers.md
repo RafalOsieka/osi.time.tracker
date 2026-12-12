@@ -183,7 +183,7 @@ The API key SHALL be entered and kept only in the user's browser, keyed by track
 
 ### Requirement: Every Tracker call needs the browser's API key
 
-Every call to a tracker, with direct browser access or through the extension, SHALL first look up the tracker's API key in this browser. Without one the call SHALL fail with one translated error that says to enter the key in the tracker's settings, the same on every page (Remote Sync, issue search, the Project form, Import), before anything reaches the tracker or the extension. The call SHALL then go the way `directBrowserAccess` says, with no fallback (`remote-browser-extension`).
+Every call to a tracker, with direct browser access or through the extension, SHALL first look up the tracker's API key in this browser. Without one the call SHALL fail with one translated error that says to enter the key in the tracker's settings, the same on every page (Remote Sync, issue search, the Project form, Import, the Monthly timesheet, the Client report), before anything reaches the tracker or the extension. The call SHALL then go the way `directBrowserAccess` says, with no fallback (`remote-browser-extension`).
 
 #### Scenario: No API key in this browser
 
