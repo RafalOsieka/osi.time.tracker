@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerRoundingRule } from './tracker';
+import { isoDateSchema } from './remote-export';
 
 /**
  * Explicit per-row state on the Remote Sync page, derived by a pure shared
@@ -96,12 +97,7 @@ export interface RemoteSyncDayDto {
 }
 
 export const remoteSyncDayQuerySchema = z.object({
-  date: z
-    .string({ error: 'error.remoteSyncDateRequired' })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'error.remoteSyncDateInvalid' })
-    .refine((value) => !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime()), {
-      error: 'error.remoteSyncDateInvalid',
-    }),
+  date: isoDateSchema,
 });
 
 export type RemoteSyncDayQuery = z.infer<typeof remoteSyncDayQuerySchema>;
