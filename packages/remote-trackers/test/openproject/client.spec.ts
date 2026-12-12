@@ -118,6 +118,20 @@ describe('OpenProjectClient', () => {
     ]);
   });
 
+  it('caps title results even when the server answers with more', async () => {
+    const elements = Array.from({ length: 40 }, (_, i) => ({
+      id: i + 1,
+      subject: `Issue ${i + 1}`,
+    }));
+    const transport = fakeTransport([{ status: 200, payload: { _embedded: { elements } } }]);
+    const client = new OpenProjectClient(transport, 'https://op.example.com');
+
+    const { results } = await client.searchByTitle('Issue', null);
+
+    expect(results).toHaveLength(OPENPROJECT_TITLE_SEARCH_MAX_RESULTS);
+    expect(results[0]).toEqual({ remoteIssueId: '1', title: 'Issue 1' });
+  });
+
   it('maps the project title on exact-id lookup', async () => {
     const transport = fakeTransport([
       {
