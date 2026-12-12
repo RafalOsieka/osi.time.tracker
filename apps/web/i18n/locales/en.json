@@ -810,6 +810,7 @@
     "remoteExportDurationInvalid": "Export duration must be a positive whole number of seconds.",
     "remoteExportEntryIdsInvalid": "Select at least one valid local entry to finalize.",
     "remoteExportIssueMismatch": "The linked remote issue does not match the export payload.",
+    "remoteExportTrackerMismatch": "This task's issue is in another tracker than its project. Link it again to export or match it.",
     "remoteExportTrackerIdRequired": "A tracker is required to match or delete a remote log.",
     "remoteExportTrackerIdInvalid": "The tracker id is invalid.",
     "remoteExportIdRequired": "An export id is required.",
