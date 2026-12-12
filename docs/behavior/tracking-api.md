@@ -104,7 +104,7 @@ An entry's title SHALL be its task's name; entries store no title. A title SHALL
 
 ### Requirement: A Project named in a request is the user's own
 
-A `projectId` value sent to start, manual create, entry patch, bulk assign or reassignment SHALL name one of the user's Projects that is not deleted. A foreign, unknown or deleted Project SHALL fail the whole request with HTTP 404, changing nothing and not revealing whether it exists. A Project carried over from the entry's current task because `projectId` was left out MAY be deleted.
+A `projectId` value sent to start, manual create, entry patch, bulk assign or reassignment SHALL name one of the user's Projects that is not deleted. A foreign, unknown or deleted Project SHALL fail the whole request with HTTP 404, changing nothing and not revealing whether it exists, also when the title is blank and the entries would stay untitled. A Project carried over from the entry's current task because `projectId` was left out MAY be deleted.
 
 #### Scenario: Another user's Project is not found
 
@@ -114,6 +114,11 @@ A `projectId` value sent to start, manual create, entry patch, bulk assign or re
 #### Scenario: A deleted Project is not found
 
 - **WHEN** a request names one of the user's own Projects that is soft-deleted
+- **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
+
+#### Scenario: A blank title does not skip the Project check
+
+- **WHEN** a request with a blank or missing title names a Project of another user, an unknown id or a soft-deleted Project
 - **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
 
 #### Scenario: Retitle in a deleted Project

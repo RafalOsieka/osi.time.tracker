@@ -70,6 +70,18 @@ describeDb('Task assignment', async () => {
       await expectNotFound(assign(user.id, 'new-entry', { title: 'X', projectId: deleted.id }));
     });
 
+    it('is not found also when the title is blank', async () => {
+      const { user } = await seedUser(db);
+      const { project: foreignProject } = await seedUser(db);
+      const deleted = await seedProject(db, user.id, { deletedAt: new Date() });
+      const entry = await seedEntry(db, user.id, null);
+
+      for (const projectId of [foreignProject.id, deleted.id]) {
+        await expectNotFound(assign(user.id, 'new-entry', { title: ' ', projectId }));
+        await expectNotFound(assign(user.id, { entryIds: [entry.id] }, { projectId }));
+      }
+    });
+
     it('may be deleted when it is carried over from the current Task', async () => {
       const { user } = await seedUser(db);
       const deleted = await seedProject(db, user.id, { deletedAt: new Date() });

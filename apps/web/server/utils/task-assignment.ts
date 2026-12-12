@@ -191,10 +191,11 @@ async function resolveKey(
   current: TaskRow | null,
   target: TaskTarget,
 ): Promise<TaskKey | null> {
+  // The Project is checked first, so a named one answers 404 also when the entries stay untitled.
+  const project = await resolveProject(tx, userId, current, target.projectId);
   const name = (target.title === undefined ? current?.name : target.title)?.trim();
   if (!name) return null;
 
-  const project = await resolveProject(tx, userId, current, target.projectId);
   const link = await resolveLink(tx, userId, current, project, target);
   return { name, projectId: project?.id ?? null, link };
 }
