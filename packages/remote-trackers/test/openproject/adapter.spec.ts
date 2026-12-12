@@ -383,6 +383,41 @@ describe('OpenProjectAdapter', () => {
     expect(result).toEqual({ remoteLogId: '99' });
   });
 
+  it.each([
+    {
+      key: 'error.remoteAccountFetchFailed',
+      response: { status: 200, payload: {} },
+      call: (adapter: OpenProjectAdapter) => adapter.getCurrentAccount(),
+    },
+    {
+      key: 'error.remoteExportCreateFailed',
+      response: { status: 201, payload: {} },
+      call: (adapter: OpenProjectAdapter) =>
+        adapter.createTimeEntry({
+          remoteIssueId: '42',
+          spentOn: '2026-03-15',
+          durationSeconds: 900,
+          activityId: '5',
+        }),
+    },
+    {
+      key: 'error.remoteActivitiesFetchFailed',
+      response: { status: 500, payload: {} },
+      call: (adapter: OpenProjectAdapter) => adapter.getActivityOptions('42'),
+    },
+  ])(
+    'fails with $key when the tracker answers $response.status without usable data',
+    async ({ key, response, call }) => {
+      const adapter = new OpenProjectAdapter(
+        fakeTransport(() => response),
+        'https://op.example.com',
+        'secret',
+      );
+
+      await expect(call(adapter)).rejects.toMatchObject({ messageKey: key });
+    },
+  );
+
   it('deletes a time entry', async () => {
     const transport = fakeTransport(() => ({ status: 204, payload: null }));
     const adapter = new OpenProjectAdapter(transport, 'https://op.example.com', 'secret');
