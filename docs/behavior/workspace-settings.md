@@ -20,6 +20,11 @@ Day keys, day boundaries and turning a wall-clock date and time into an instant 
 - **WHEN** a user commits a wall-clock time that is skipped or repeated by a DST transition in their timezone
 - **THEN** the conversion SHALL resolve via `compatible` disambiguation and produce a valid UTC instant without error
 
+#### Scenario: Day without a midnight
+
+- **WHEN** a DST transition skips a day's midnight in the user's timezone
+- **THEN** that day SHALL start at its first local instant and end where the next day starts, so no instant belongs to two days
+
 #### Scenario: Wire format unchanged
 
 - **WHEN** any entry is created or edited under a non-browser timezone

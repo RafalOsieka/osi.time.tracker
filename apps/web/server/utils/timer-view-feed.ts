@@ -8,7 +8,7 @@ import {
 } from '../../shared/types/time-entry';
 import type { Db } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
-import { taskRowToRemoteIssueRefDto } from './remote-issue-refs';
+import { timeEntryRowToDto, timeEntryTaskColumns } from './time-entries';
 
 export function localDayKey(iso: string, timeZone: string): string {
   return Temporal.Instant.from(iso).toZonedDateTimeISO(timeZone).toPlainDate().toString();
@@ -62,24 +62,7 @@ export async function readTimerViewFeed(
       id: timeEntries.id,
       startedAt: timeEntries.startedAt,
       stoppedAt: timeEntries.stoppedAt,
-      task: {
-        id: tasks.id,
-        userId: tasks.userId,
-        name: tasks.name,
-        projectId: tasks.projectId,
-        trackerId: tasks.trackerId,
-        remoteIssueId: tasks.remoteIssueId,
-        remoteIssueCachedTitle: tasks.remoteIssueCachedTitle,
-        remoteIssueCachedProjectTitle: tasks.remoteIssueCachedProjectTitle,
-        remoteIssueCreatedAt: tasks.remoteIssueCreatedAt,
-        remoteIssueUpdatedAt: tasks.remoteIssueUpdatedAt,
-      },
-      projectName: projects.name,
-      tracker: {
-        baseUrl: trackers.baseUrl,
-        systemType: trackers.systemType,
-        deletedAt: trackers.deletedAt,
-      },
+      ...timeEntryTaskColumns,
     })
     .from(page)
     .leftJoin(
@@ -97,23 +80,8 @@ export async function readTimerViewFeed(
 
   const [first] = rows;
   const hasMore = first?.hasMore === true;
-  const entries = rows.flatMap(({ id, startedAt, stoppedAt, task, projectName, tracker }) =>
-    id && startedAt
-      ? [
-          {
-            id,
-            taskId: task?.id ?? null,
-            taskName: task?.name ?? null,
-            projectId: task?.projectId ?? null,
-            projectName,
-            startedAt: startedAt.toISOString(),
-            stoppedAt: stoppedAt ? stoppedAt.toISOString() : null,
-            remoteIssueRef: task
-              ? (taskRowToRemoteIssueRefDto(task, tracker) ?? undefined)
-              : undefined,
-          },
-        ]
-      : [],
+  const entries = rows.flatMap(({ id, startedAt, ...row }) =>
+    id && startedAt ? [timeEntryRowToDto({ ...row, id, startedAt })] : [],
   );
 
   return {

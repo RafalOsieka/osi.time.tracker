@@ -790,6 +790,7 @@
     "remoteIssueIdRequired": "Identyfikator zdalnego zgłoszenia jest wymagany.",
     "remoteIssueTitleRequired": "Tytuł zdalnego zgłoszenia jest wymagany.",
     "remoteIssueTaskNoConfig": "To zadanie nie ma aktywnego trackera do połączenia.",
+    "remoteIssueTaskLinkedInOtherTracker": "Zadanie o tej nazwie jest nadal połączone z tym numerem zgłoszenia w poprzednim trackerze projektu. Najpierw zmień jego nazwę lub je rozłącz.",
     "remoteIssueSearchTitleTooShort": "Wprowadź co najmniej 3 znaki, aby wyszukać.",
     "remoteIssueSearchIdInvalid": "Wprowadź prawidłowy identyfikator zgłoszenia.",
     "remoteIssueSearchNotFound": "Nie znaleziono zgłoszenia o tym identyfikatorze.",

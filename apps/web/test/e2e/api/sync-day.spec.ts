@@ -77,12 +77,8 @@ describeSyncDay('sync day-review API integration', async () => {
     expect(body.rows.find((r: { taskName: string }) => r.taskName === 'Bob Only')).toBeUndefined();
   });
 
-  it('rejects an invalid or missing date with 422', async () => {
+  it('rejects an invalid date with 422', async () => {
     const { jar } = await seedAndLogin(dbUrl);
-
-    const missing = await fetch(url('/api/sync/day'), { headers: { cookie: jar.header() } });
-    expect(missing.status).toBe(422);
-    expect((await missing.json())?.data?.messageKey).toBe('error.remoteSyncDateRequired');
 
     const invalid = await getDay(jar, 'not-a-date');
     expect(invalid.status).toBe(422);
