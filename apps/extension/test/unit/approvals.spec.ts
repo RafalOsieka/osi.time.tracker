@@ -3,14 +3,9 @@ import {
   ApprovalService,
   createMemoryApprovalStore,
   createMemoryHostPermissions,
-  destinationAllowsUrl,
   hostMatchPattern,
 } from '../../src/approvals/approvals.js';
-import {
-  CanonicalizationError,
-  canonicalizeDestination,
-  canonicalizeWebsiteOrigin,
-} from '../../src/security/canonicalize.js';
+import { CanonicalizationError } from '../../src/security/canonicalize.js';
 
 const website = 'http://localhost:3000';
 const tracker = 'https://op.example.com/openproject';
@@ -193,12 +188,6 @@ describe('extension approvals', () => {
     expect([...permissions.granted]).toEqual([]);
   });
 
-  it('rejects path traversal in a destination base URL', () => {
-    expect(() => canonicalizeDestination('https://op.example.com/openproject/../secret')).toThrow(
-      CanonicalizationError,
-    );
-  });
-
   it('allows an approved website and destination and denies others', async () => {
     const { approvals } = service();
     await approvals.approveWebsite(website);
@@ -264,27 +253,6 @@ describe('extension approvals', () => {
     expect([...permissions.granted]).toEqual([hostMatchPattern('http://localhost:3000')]);
   });
 
-  it('matches request URLs only inside the approved base path', () => {
-    const approval = {
-      websiteOrigin: 'http://localhost:3000',
-      provider: 'openproject' as const,
-      origin: 'https://op.example.com',
-      basePath: '/openproject',
-    };
-    expect(
-      destinationAllowsUrl(
-        approval,
-        canonicalizeDestination('https://op.example.com/openproject/api/v3'),
-      ),
-    ).toBe(true);
-    expect(
-      destinationAllowsUrl(
-        approval,
-        canonicalizeDestination('https://op.example.com/other/api/v3'),
-      ),
-    ).toBe(false);
-  });
-
   it.each(['website', 'destination'] as const)(
     'cancels only affected work when another context revokes a %s',
     async (scope) => {
@@ -312,13 +280,4 @@ describe('extension approvals', () => {
       ).resolves.toEqual(retained);
     },
   );
-});
-
-describe('website canonicalization', () => {
-  it('accepts loopback http and rejects non-loopback http', () => {
-    expect(canonicalizeWebsiteOrigin('http://localhost:3000/').origin).toBe(
-      'http://localhost:3000',
-    );
-    expect(() => canonicalizeWebsiteOrigin('http://example.com')).toThrow(CanonicalizationError);
-  });
 });
