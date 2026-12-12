@@ -110,7 +110,7 @@ Tasks SHALL have no soft-delete state and SHALL only ever be hard-deleted. Tasks
 
 ### Requirement: Edit a task
 
-`PATCH /api/tasks/[id]` SHALL update the `name` (trimmed, non-empty, length-bounded) and `projectId` of the user's own task. **Omitting** `projectId` SHALL keep the current project, never be read as `null`; an explicit **`null`** SHALL make the task project-less; an id SHALL assign that project. This endpoint SHALL NOT change `remoteIssueId`; only the day-scoped reassignment (`tracking-api`) does, by moving entries between tasks.
+`PATCH /api/tasks/[id]` SHALL update the `name` (trimmed, non-empty, length-bounded) and `projectId` of the user's own task. **Omitting** `projectId` SHALL keep the current project, never be read as `null`; an explicit **`null`** SHALL make the task project-less; an id SHALL assign that project. This endpoint SHALL NOT link a task to a remote issue; only the day-scoped reassignment (`tracking-api`) does, by moving entries between tasks. It SHALL unlink a task it moves out of its Tracker ("A linked Task stays in its Tracker").
 
 #### Scenario: Successful edit
 
@@ -122,14 +122,14 @@ Tasks SHALL have no soft-delete state and SHALL only ever be hard-deleted. Tasks
 - **WHEN** an authenticated user submits a valid new name for their own task without including a `projectId` field in the request body
 - **THEN** the system SHALL update only the `name` and SHALL leave the task's current `projectId` unchanged, returning the task with its existing project resolved
 
-#### Scenario: Task patch never changes the remote issue
+#### Scenario: Task patch never links a remote issue
 
 - **WHEN** a request to this endpoint carries any remote-issue field
-- **THEN** the task's `remoteIssueId` SHALL remain unchanged
+- **THEN** the field SHALL be ignored and the task SHALL NOT be linked to that issue
 
 #### Scenario: Rename a task whose project is soft-deleted
 
-- **WHEN** an authenticated user updates the `name` of their own task without changing its `projectId`, and that task's current project has been soft-deleted
+- **WHEN** an authenticated user updates the `name` of their own task without sending a `projectId`, and that task's current project has been soft-deleted
 - **THEN** the system SHALL allow the update and SHALL NOT reject it on account of the project's soft-delete status
 
 #### Scenario: Clear the project assignment
@@ -144,7 +144,7 @@ Tasks SHALL have no soft-delete state and SHALL only ever be hard-deleted. Tasks
 
 ### Requirement: A colliding task edit merges into the survivor
 
-When an edit would give the task the same `(userId, name, projectId, remoteIssueId)` key as another task (the survivor), using the effective `projectId` and the task's unchanged `remoteIssueId`, the system SHALL, in one transaction, move all the edited task's entries to the survivor, hard-delete the emptied task, and return the survivor with its `projectName` and remote reference. Tasks with different remote issues SHALL NOT collide, so such a rename SHALL NOT be rejected with HTTP 409.
+When an edit would give the task the same `(userId, name, projectId, remoteIssueId)` key as another task (the survivor), using the effective `projectId` and the task's `remoteIssueId` after the edit (kept, or none when the edit unlinks it), the system SHALL, in one transaction, move all the edited task's entries to the survivor, hard-delete the emptied task, and return the survivor with its `projectName` and remote reference. Tasks with different remote issues SHALL NOT collide, so such a rename SHALL NOT be rejected with HTTP 409.
 
 #### Scenario: Colliding edit merges tasks sharing the same remote issue state
 
@@ -156,9 +156,28 @@ When an edit would give the task the same `(userId, name, projectId, remoteIssue
 - **WHEN** an authenticated user renames their Task to a name already used in the same project by a Task with a **different** remote issue
 - **THEN** the rename SHALL succeed, both Tasks SHALL continue to exist, and the system SHALL NOT respond with HTTP 409
 
+### Requirement: A linked Task stays in its Tracker
+
+A linked Task's remote issue is in its Project's Tracker. Moving a linked Task to a Project with another Tracker, a Local project or no Project SHALL unlink it: its entries go to the same-named unlinked Task in the target scope, merging into one that exists. A rename within its Project, or a move to another Project of the same Tracker, SHALL keep the link, even when the Project has since been bound to another Tracker (the link is then kept as history).
+
+#### Scenario: Move to a Project of another Tracker unlinks
+
+- **WHEN** an authenticated user moves their linked Task to a Project bound to another Tracker, to a Local project, or to no Project
+- **THEN** the Task SHALL have no remote issue afterwards, or its entries SHALL be merged into the same-named unlinked Task already in that scope
+
+#### Scenario: Move within the Tracker keeps the link
+
+- **WHEN** an authenticated user moves their linked Task to another of their Projects bound to the same Tracker
+- **THEN** the Task SHALL keep its remote issue
+
+#### Scenario: Rename keeps a link the Project's Tracker no longer matches
+
+- **WHEN** an authenticated user renames a linked Task whose Project has since been bound to another Tracker
+- **THEN** the Task SHALL keep its previous remote issue and Tracker
+
 ### Requirement: Project relationship and ownership
 
-A task SHALL belong to at most one project owned by the same user, or to none (project-less). When a task is created in, or moved to, a different non-null project, the target SHALL be a non-deleted project the user owns; a foreign or unknown one SHALL resolve to HTTP 404 without confirming it exists. An omitted or `null` `projectId` SHALL need no validation. An update that keeps the project SHALL NOT re-validate it, so a task whose project was soft-deleted can still be renamed.
+A task SHALL belong to at most one project owned by the same user, or to none (project-less). A `projectId` named in a request that creates or moves a task SHALL be a non-deleted project the user owns; a foreign, unknown or deleted one SHALL resolve to HTTP 404 without confirming it exists. A `null` `projectId` SHALL need no validation. An omitted `projectId` SHALL keep the current project without re-validating it, so a task whose project was soft-deleted can still be renamed.
 
 #### Scenario: Assigning a foreign project rejected
 
@@ -170,9 +189,14 @@ A task SHALL belong to at most one project owned by the same user, or to none (p
 - **WHEN** an authenticated user creates or updates a task with a `projectId` that does not exist
 - **THEN** the system SHALL respond with HTTP 404
 
-#### Scenario: Unchanged project is not re-validated
+#### Scenario: Assigning a deleted project rejected
 
-- **WHEN** an authenticated user updates a task without changing its `projectId`
+- **WHEN** an authenticated user creates or updates a task with a `projectId` of their own soft-deleted project
+- **THEN** the system SHALL respond with HTTP 404 and SHALL leave the task unchanged
+
+#### Scenario: Omitted project is not re-validated
+
+- **WHEN** an authenticated user updates a task without sending a `projectId`
 - **THEN** the system SHALL NOT re-validate the existing project's ownership or soft-delete status and SHALL allow the update
 
 #### Scenario: Project-less task requires no project validation

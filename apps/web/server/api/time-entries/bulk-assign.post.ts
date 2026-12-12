@@ -1,9 +1,9 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createError, defineEventHandler } from 'nuxt/server';
 import { bulkAssignSchema } from '../../../shared/types/time-entry';
 import { getDb } from '../../db/index';
 import { timeEntries } from '../../db/schema';
-import { resolveTaskId } from '../../utils/tasks';
+import { assignTask } from '../../utils/task-assignment';
 import { readZodBody } from '../../utils/zod-input';
 import type { ApiMessage } from '../../types/api-message';
 
@@ -31,18 +31,7 @@ export default defineEventHandler(async (event): Promise<{ success: true }> => {
       });
     }
 
-    const taskId = await resolveTaskId(tx, user.id, parsedBody.title, parsedBody.projectId);
-
-    await tx
-      .update(timeEntries)
-      .set({ taskId, updatedAt: new Date() })
-      .where(
-        and(
-          inArray(timeEntries.id, parsedBody.ids),
-          eq(timeEntries.userId, user.id),
-          isNull(timeEntries.taskId),
-        ),
-      );
+    await assignTask(tx, user.id, { entryIds: parsedBody.ids }, parsedBody);
   });
 
   return { success: true };
