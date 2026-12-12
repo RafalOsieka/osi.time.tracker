@@ -1,4 +1,13 @@
-import { pgTable, uuid, text, timestamp, index, uniqueIndex, unique } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  index,
+  uniqueIndex,
+  unique,
+  foreignKey,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 import { projects } from './projects';
@@ -13,7 +22,7 @@ export const tasks = pgTable(
     userId: uuid('userId')
       .notNull()
       .references(() => users.id),
-    projectId: uuid('projectId').references(() => projects.id),
+    projectId: uuid('projectId'),
     name: text('name').notNull(),
     /**
      * Inline remote issue reference. `remoteIssueId IS NULL` means the task
@@ -42,5 +51,13 @@ export const tasks = pgTable(
       .on(table.userId, table.name, table.remoteIssueId)
       .where(sql`${table.projectId} IS NULL`),
     index('tasks_userId_projectId_idx').on(table.userId, table.projectId),
+    // Target of the composite foreign keys that keep references inside one user's workspace.
+    unique('tasks_userId_id_unique').on(table.userId, table.id),
+    // The Project must belong to the Task's user.
+    foreignKey({
+      name: 'tasks_userId_projectId_projects_fk',
+      columns: [table.userId, table.projectId],
+      foreignColumns: [projects.userId, projects.id],
+    }),
   ],
 );

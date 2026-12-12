@@ -9,6 +9,7 @@ import {
   index,
   uniqueIndex,
   primaryKey,
+  foreignKey,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
@@ -26,6 +27,9 @@ import { trackers } from './trackers';
  *
  * `taskId` is nullable with ON DELETE SET NULL so export provenance survives
  * task garbage collection instead of cascading away or blocking GC.
+ *
+ * The Task, the Tracker and each Export record entry's Time entry must belong to
+ * the record's user, enforced by composite foreign keys that include `userId`.
  */
 export const remoteExports = pgTable(
   'remote_exports',
@@ -36,11 +40,9 @@ export const remoteExports = pgTable(
     userId: uuid('userId')
       .notNull()
       .references(() => users.id),
-    taskId: uuid('taskId').references(() => tasks.id, { onDelete: 'set null' }),
+    taskId: uuid('taskId'),
     /** Tracker that owns the remote log; required for tracker-scoped identity. */
-    trackerId: uuid('trackerId')
-      .notNull()
-      .references(() => trackers.id),
+    trackerId: uuid('trackerId').notNull(),
     /** Local calendar day the export covers (`YYYY-MM-DD` in the user's timezone). */
     localDate: date('localDate').notNull(),
     remoteIssueId: text('remoteIssueId').notNull(),
@@ -79,6 +81,19 @@ export const remoteExports = pgTable(
     uniqueIndex('remote_exports_userId_exportRequestKey_uidx')
       .on(table.userId, table.exportRequestKey)
       .where(sql`${table.exportRequestKey} is not null`),
+    // The committed migration narrows the action to SET NULL ("taskId"): nulling the whole
+    // key would clear the NOT NULL userId. drizzle cannot express the column list, so keep
+    // it by hand in any migration that recreates this key.
+    foreignKey({
+      name: 'remote_exports_userId_taskId_tasks_fk',
+      columns: [table.userId, table.taskId],
+      foreignColumns: [tasks.userId, tasks.id],
+    }).onDelete('set null'),
+    foreignKey({
+      name: 'remote_exports_userId_trackerId_trackers_fk',
+      columns: [table.userId, table.trackerId],
+      foreignColumns: [trackers.userId, trackers.id],
+    }),
   ],
 );
 
@@ -93,9 +108,7 @@ export const remoteExportEntries = pgTable(
     exportId: uuid('exportId')
       .notNull()
       .references(() => remoteExports.id, { onDelete: 'cascade' }),
-    entryId: uuid('entryId')
-      .notNull()
-      .references(() => timeEntries.id, { onDelete: 'cascade' }),
+    entryId: uuid('entryId').notNull(),
     userId: uuid('userId')
       .notNull()
       .references(() => users.id),
@@ -104,5 +117,10 @@ export const remoteExportEntries = pgTable(
     primaryKey({ columns: [table.exportId, table.entryId], name: 'remote_export_entries_pk' }),
     index('remote_export_entries_entryId_idx').on(table.entryId),
     index('remote_export_entries_userId_idx').on(table.userId),
+    foreignKey({
+      name: 'remote_export_entries_userId_entryId_time_entries_fk',
+      columns: [table.userId, table.entryId],
+      foreignColumns: [timeEntries.userId, timeEntries.id],
+    }).onDelete('cascade'),
   ],
 );

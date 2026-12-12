@@ -1,4 +1,13 @@
-import { pgTable, uuid, text, timestamp, boolean, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  boolean,
+  index,
+  uniqueIndex,
+  unique,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
@@ -27,5 +36,7 @@ export const trackers = pgTable(
       .on(table.userId, table.name)
       .where(sql`${table.deletedAt} IS NULL`),
     index('trackers_userId_idx').on(table.userId),
+    // Target of the composite foreign keys that keep references inside one user's workspace.
+    unique('trackers_userId_id_unique').on(table.userId, table.id),
   ],
 );

@@ -52,3 +52,12 @@ The application SHALL require PostgreSQL 18 or newer. Every domain table SHALL u
 
 - **WHEN** the migration is applied against a PostgreSQL server older than 18
 - **THEN** the `uuidv7()` default SHALL fail, signalling the documented minimum-version deployment constraint
+
+### Requirement: References stay within one user's workspace
+
+The database SHALL reject any write that leaves a row naming another user's row: a Task's Project, a Time entry's Task, an Export record's Task and Tracker, and each Time entry an Export record covers SHALL belong to the same user as the row that names them. This holds for every write, independent of the per-route checks in "Strict per-user isolation" in `core-api-conventions`.
+
+#### Scenario: Reference to another user's row
+
+- **WHEN** a write would make a Task, Time entry or Export record of one user name a Project, Task, Tracker or Time entry of another user
+- **THEN** the database SHALL reject the write and SHALL change no data
