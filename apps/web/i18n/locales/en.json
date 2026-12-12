@@ -474,7 +474,8 @@
       "noProject": "No project",
       "localProject": "Local project",
       "noTracker": "No tracker",
-      "systemNotImplemented": "Unsupported system"
+      "systemNotImplemented": "Unsupported system",
+      "issueInOtherTracker": "Issue in another tracker"
     },
     "dayTotalHint": "Stopped time entries",
     "dayTotalCompleted": "stopped",
@@ -595,6 +596,7 @@
         "noActivityChosen": "{count} without an activity",
         "zeroDuration": "{count} with a zero export duration",
         "unlinked": "{count} without an issue",
+        "issueInOtherTracker": "{count} linked in another tracker",
         "activityUnavailable": "{count} with activities not loaded",
         "noProject": "{count} without a project",
         "noTracker": "{count} without a tracker",
@@ -639,6 +641,7 @@
       "noTracker": "This task’s project has no active tracker.",
       "systemNotImplemented": "This task’s remote system ({systemType}) is not supported yet.",
       "unlinked": "This task is not linked to a remote issue yet.",
+      "issueInOtherTracker": "This task’s issue is in another tracker than its project’s. Link it again to an issue in this tracker.",
       "activityLoading": "Loading required remote fields\u2026",
       "activityError": "Required remote fields could not be loaded.",
       "noActivity": "No activity is available; this task will not be pushed.",

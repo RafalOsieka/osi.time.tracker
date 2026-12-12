@@ -6,10 +6,6 @@ export type TaskId = string;
 
 export type ActivityByTask = Partial<Record<TaskId, string | null>>;
 
-export type IssueRefByTask = Partial<
-  Record<TaskId, { remoteIssueId: string; cachedTitle: string }>
->;
-
 export type SelectedEntryIdsByTask = Partial<Record<TaskId, string[]>>;
 
 export type DismissedDuplicatesByTask = Partial<Record<TaskId, boolean>>;
