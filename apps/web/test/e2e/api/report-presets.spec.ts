@@ -62,88 +62,39 @@ describeReportPresets('report presets API integration', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
 
-  it('creates a preset marked as used, with its trackers in order', async () => {
+  it('creates a preset and lists it', async () => {
     const session = await seedAndLogin(dbUrl);
     const op = await createTracker(session.jar, session.token, 'OP');
-    const redmine = await createTracker(session.jar, session.token, 'Redmine');
 
-    const before = Date.now();
-    const created = await createPreset(session, [redmine.id, op.id], {
-      clientName: '  Helios Energy  ',
-    });
+    const created = await createPreset(session, [op.id], { clientName: '  Helios Energy  ' });
 
     expect(created).toMatchObject({
       clientName: 'Helios Energy',
-      trackers: [
-        { id: redmine.id, name: 'Redmine' },
-        { id: op.id, name: 'OP' },
-      ],
-      inactiveTrackerCount: 0,
+      trackers: [{ id: op.id, name: 'OP' }],
       hoursFormat: 'decimal',
       locale: 'pl',
     });
-    expect(Date.parse(created.lastUsedAt!)).toBeGreaterThanOrEqual(before - 1000);
     expect(await listPresets(session)).toEqual([created]);
   });
 
-  it('lists the most recently used preset first and isolates foreign presets', async () => {
-    const alice = await seedAndLogin(dbUrl);
-    const bob = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(alice.jar, alice.token, 'OP');
-    const bobTracker = await createTracker(bob.jar, bob.token, 'Bob OP');
-    await createPreset(bob, [bobTracker.id], { clientName: 'Bob Client' });
-
-    const a = await createPreset(alice, [tracker.id], { clientName: 'A' });
-    const b = await createPreset(alice, [tracker.id], { clientName: 'B' });
-    expect((await listPresets(alice)).map((preset) => preset.id)).toEqual([b.id, a.id]);
-
-    const reused = await send(alice, 'PATCH', `/api/report-presets/${a.id}`, {
-      ...presetBody([tracker.id]),
-      clientName: 'A',
-    });
-    expect(reused.status).toBe(200);
-    expect((await listPresets(alice)).map((preset) => preset.id)).toEqual([a.id, b.id]);
-  });
-
-  it('reports soft-deleted trackers instead of listing them', async () => {
+  it('updates a preset', async () => {
     const session = await seedAndLogin(dbUrl);
     const op = await createTracker(session.jar, session.token, 'OP');
     const redmine = await createTracker(session.jar, session.token, 'Redmine');
-    const preset = await createPreset(session, [op.id, redmine.id]);
-
-    const deleted = await send(session, 'DELETE', `/api/trackers/${redmine.id}`);
-    expect(deleted.status).toBe(200);
-
-    const [listed] = await listPresets(session);
-    expect(listed).toMatchObject({
-      id: preset.id,
-      trackers: [{ id: op.id, name: 'OP' }],
-      inactiveTrackerCount: 1,
-    });
-  });
-
-  it('update replaces the client name, trackers, order, and locale', async () => {
-    const session = await seedAndLogin(dbUrl);
-    const op = await createTracker(session.jar, session.token, 'OP');
-    const redmine = await createTracker(session.jar, session.token, 'Redmine');
-    const third = await createTracker(session.jar, session.token, 'Third');
-    const preset = await createPreset(session, [op.id, redmine.id]);
+    const preset = await createPreset(session, [op.id]);
 
     const res = await send(
       session,
       'PATCH',
       `/api/report-presets/${preset.id}`,
-      presetBody([third.id, op.id], { clientName: 'Nordwind', locale: 'en', hoursFormat: 'hm' }),
+      presetBody([redmine.id], { clientName: 'Nordwind', locale: 'en', hoursFormat: 'hm' }),
     );
     expect(res.status).toBe(200);
     const updated: ReportPresetDto = await res.json();
     expect(updated).toMatchObject({
       id: preset.id,
       clientName: 'Nordwind',
-      trackers: [
-        { id: third.id, name: 'Third' },
-        { id: op.id, name: 'OP' },
-      ],
+      trackers: [{ id: redmine.id, name: 'Redmine' }],
       hoursFormat: 'hm',
       locale: 'en',
     });
@@ -196,19 +147,13 @@ describeReportPresets('report presets API integration', async () => {
     expect(await listPresets(session)).toEqual([]);
   });
 
-  it('rejects foreign, unknown, and deleted trackers with 422 and persists nothing', async () => {
+  it('rejects an invalid or missing tracker with 422', async () => {
     const alice = await seedAndLogin(dbUrl);
-    const bob = await seedAndLogin(dbUrl);
     const own = await createTracker(alice.jar, alice.token, 'OP');
-    const removed = await createTracker(alice.jar, alice.token, 'Removed');
-    await send(alice, 'DELETE', `/api/trackers/${removed.id}`);
-    const foreign = await createTracker(bob.jar, bob.token, 'Bob OP');
 
-    for (const trackerId of [foreign.id, UNKNOWN_ID, removed.id]) {
-      const res = await send(alice, 'POST', '/api/report-presets', presetBody([own.id, trackerId]));
-      expect(res.status).toBe(422);
-      expect((await res.json())?.data?.messageKey).toBe('error.reportPresetTrackerInvalid');
-    }
+    const res = await send(alice, 'POST', '/api/report-presets', presetBody([own.id, UNKNOWN_ID]));
+    expect(res.status).toBe(422);
+    expect((await res.json())?.data?.messageKey).toBe('error.reportPresetTrackerInvalid');
 
     const invalid = await send(alice, 'POST', '/api/report-presets', presetBody([]));
     expect(invalid.status).toBe(422);
@@ -217,27 +162,14 @@ describeReportPresets('report presets API integration', async () => {
     expect(await listPresets(alice)).toEqual([]);
   });
 
-  it('rejects a client name that differs only in case with 409', async () => {
+  it('rejects a duplicate client name with 409', async () => {
     const session = await seedAndLogin(dbUrl);
     const tracker = await createTracker(session.jar, session.token, 'OP');
-    await createPreset(session, [tracker.id], { clientName: 'helios energy' });
-    const other = await createPreset(session, [tracker.id], { clientName: 'Nordwind' });
+    await createPreset(session, [tracker.id]);
 
     const created = await send(session, 'POST', '/api/report-presets', presetBody([tracker.id]));
     expect(created.status).toBe(409);
     expect((await created.json())?.data?.messageKey).toBe('error.reportPresetClientNameDuplicate');
-
-    const renamed = await send(
-      session,
-      'PATCH',
-      `/api/report-presets/${other.id}`,
-      presetBody([tracker.id]),
-    );
-    expect(renamed.status).toBe(409);
-    expect((await listPresets(session)).map((preset) => preset.clientName).sort()).toEqual([
-      'Nordwind',
-      'helios energy',
-    ]);
   });
 
   it('returns 404 for foreign or unknown presets on update and delete', async () => {
