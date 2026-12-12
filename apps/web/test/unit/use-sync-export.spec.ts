@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
 import { useSyncExport as createSyncExport } from '../../app/composables/use-sync-export';
 import type { RemoteSyncDayRowDto } from '../../shared/types/remote-sync-day';
@@ -70,6 +70,8 @@ function memoryExportAttempts(): ExportAttemptStore & {
     },
   };
 }
+
+type SyncExport = ReturnType<typeof createSyncExport>;
 
 function useSyncExport(options: Parameters<typeof createSyncExport>[0]) {
   return createSyncExport({ exportAttempts: memoryExportAttempts(), ...options });
@@ -216,20 +218,60 @@ describe('useSyncExport', () => {
     expect(sync.progress.value.unknown).toBe('unverified');
   });
 
-  it('does not dispatch if reservation storage fails and always releases isRunning', async () => {
-    const pending = memoryExportAttempts();
-    vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
-    const createTimeEntry = vi.fn();
-    const sync = useSyncExport({
-      createTimeEntry,
-      finalizeExport: vi.fn(),
-      exportAttempts: pending,
-    });
-    await sync.runExport([extensionTask('storage')]);
-    expect(createTimeEntry).not.toHaveBeenCalled();
-    expect(sync.outcomes.value.storage?.messageKey).toBe('error.exportRecoveryUnavailable');
-    expect(sync.isRunning.value).toBe(false);
-  });
+  it.each([
+    {
+      name: 'reserving the attempt',
+      arrange: (pending: ExportAttemptStore) => {
+        vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
+      },
+      run: (sync: SyncExport) => sync.runExport([extensionTask('storage')]),
+      creates: 0,
+      attemptsKept: 0,
+    },
+    {
+      name: 'forgetting the attempt of a failed create',
+      arrange: (pending: ExportAttemptStore, createTimeEntry: Mock) => {
+        createTimeEntry.mockImplementation(async () => {
+          vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
+          throw new Error('offline');
+        });
+      },
+      run: (sync: SyncExport) => sync.runExport([extensionTask('storage')]),
+      creates: 1,
+      attemptsKept: 1,
+    },
+    {
+      name: 'reading the lost attempts before exporting again',
+      arrange: (pending: ExportAttemptStore) => {
+        vi.spyOn(pending, 'list').mockImplementation(() => {
+          throw new ExportRecoveryStorageError();
+        });
+      },
+      run: (sync: SyncExport) => sync.exportAgain(extensionTask('storage')),
+      creates: 0,
+      attemptsKept: 0,
+    },
+  ])(
+    'fails closed when the Export attempt store fails $name',
+    async ({ arrange, run, creates, attemptsKept }) => {
+      const pending = memoryExportAttempts();
+      const createTimeEntry = vi.fn();
+      arrange(pending, createTimeEntry);
+      const sync = useSyncExport({
+        createTimeEntry,
+        finalizeExport: vi.fn(),
+        exportAttempts: pending,
+      });
+
+      await run(sync);
+
+      expect(createTimeEntry).toHaveBeenCalledTimes(creates);
+      expect(sync.progress.value.storage).toBe('unverified');
+      expect(sync.outcomes.value.storage?.messageKey).toBe('error.exportRecoveryUnavailable');
+      expect(pending.markers.size).toBe(attemptsKept);
+      expect(sync.isRunning.value).toBe(false);
+    },
+  );
 
   it('keeps the received ID in memory when persistence fails', async () => {
     const pending = memoryExportAttempts();
