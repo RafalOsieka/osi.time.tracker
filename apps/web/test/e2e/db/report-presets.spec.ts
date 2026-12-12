@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { afterAll, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
-import { seedUsers } from '../helpers/seed';
+import { insertTracker, insertUser } from '../helpers/db-seed';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import { createDatabaseClient } from '../../../server/db/client';
 import { reportPresets, trackers } from '../../../server/db/schema';
@@ -23,26 +22,6 @@ describeReportPresets('Report preset queries', async () => {
   afterAll(async () => {
     await sql.end({ timeout: 5 });
   });
-
-  async function seedUser() {
-    const [user] = await seedUsers(dbUrl, [{ email: `${randomUUID()}@example.com` }]);
-    return user!.id;
-  }
-
-  async function seedTracker(userId: string, name: string) {
-    const [tracker] = await db
-      .insert(trackers)
-      .values({
-        userId,
-        name,
-        systemType: 'openproject',
-        baseUrl: 'https://op.example.com',
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      })
-      .returning();
-    return tracker!;
-  }
 
   async function deleteTracker(id: string) {
     await db.update(trackers).set({ deletedAt: new Date() }).where(eq(trackers.id, id));
@@ -76,9 +55,9 @@ describeReportPresets('Report preset queries', async () => {
   }
 
   it('saves a new preset with its Trackers in order, marked as used now', async () => {
-    const userId = await seedUser();
-    const op = await seedTracker(userId, 'OP');
-    const redmine = await seedTracker(userId, 'Redmine');
+    const userId = (await insertUser(db)).id;
+    const op = await insertTracker(db, userId, { name: 'OP' });
+    const redmine = await insertTracker(db, userId, { name: 'Redmine' });
 
     const before = Date.now();
     const saved = await saveReportPreset(
@@ -105,9 +84,9 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it('replaces every field of a preset and marks it as used now', async () => {
-    const userId = await seedUser();
-    const op = await seedTracker(userId, 'OP');
-    const third = await seedTracker(userId, 'Third');
+    const userId = (await insertUser(db)).id;
+    const op = await insertTracker(db, userId, { name: 'OP' });
+    const third = await insertTracker(db, userId, { name: 'Third' });
     const id = await presetUsedAt(
       userId,
       op.id,
@@ -144,8 +123,8 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it('lists the most recently used first, then never-used ones newest first', async () => {
-    const userId = await seedUser();
-    const { id: trackerId } = await seedTracker(userId, 'OP');
+    const userId = (await insertUser(db)).id;
+    const { id: trackerId } = await insertTracker(db, userId, { name: 'OP' });
     const neverOld = await presetUsedAt(userId, trackerId, 'Never old', null, '2026-01-01');
     const usedEarlier = await presetUsedAt(
       userId,
@@ -170,10 +149,10 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it('lists soft-deleted Trackers only as a count', async () => {
-    const userId = await seedUser();
-    const op = await seedTracker(userId, 'OP');
-    const redmine = await seedTracker(userId, 'Redmine');
-    const third = await seedTracker(userId, 'Third');
+    const userId = (await insertUser(db)).id;
+    const op = await insertTracker(db, userId, { name: 'OP' });
+    const redmine = await insertTracker(db, userId, { name: 'Redmine' });
+    const third = await insertTracker(db, userId, { name: 'Third' });
     const saved = await saveReportPreset(db, userId, input([redmine.id, op.id, third.id]), null);
 
     await deleteTracker(redmine.id);
@@ -189,11 +168,11 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it("refuses a Tracker that is not the user's active one, saving nothing", async () => {
-    const userId = await seedUser();
-    const own = await seedTracker(userId, 'OP');
-    const removed = await seedTracker(userId, 'Removed');
+    const userId = (await insertUser(db)).id;
+    const own = await insertTracker(db, userId, { name: 'OP' });
+    const removed = await insertTracker(db, userId, { name: 'Removed' });
     await deleteTracker(removed.id);
-    const foreign = await seedTracker(await seedUser(), 'Foreign');
+    const foreign = await insertTracker(db, (await insertUser(db)).id, { name: 'Foreign' });
     const existing = await saveReportPreset(db, userId, input([own.id]), null);
 
     for (const trackerId of [foreign.id, UNKNOWN_ID, removed.id]) {
@@ -210,8 +189,8 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it("refuses a client name another of the user's presets has in any case", async () => {
-    const userId = await seedUser();
-    const { id: trackerId } = await seedTracker(userId, 'OP');
+    const userId = (await insertUser(db)).id;
+    const { id: trackerId } = await insertTracker(db, userId, { name: 'OP' });
     const helios = await saveReportPreset(
       db,
       userId,
@@ -244,14 +223,19 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it("lets another user's preset have the same client name", async () => {
-    const alice = await seedUser();
-    const bob = await seedUser();
-    await saveReportPreset(db, alice, input([(await seedTracker(alice, 'OP')).id]), null);
+    const alice = (await insertUser(db)).id;
+    const bob = (await insertUser(db)).id;
+    await saveReportPreset(
+      db,
+      alice,
+      input([(await insertTracker(db, alice, { name: 'OP' })).id]),
+      null,
+    );
 
     const saved = await saveReportPreset(
       db,
       bob,
-      input([(await seedTracker(bob, 'OP')).id], { clientName: 'HELIOS ENERGY' }),
+      input([(await insertTracker(db, bob, { name: 'OP' })).id], { clientName: 'HELIOS ENERGY' }),
       null,
     );
 
@@ -259,10 +243,10 @@ describeReportPresets('Report preset queries', async () => {
   });
 
   it("lists and saves only the user's own presets", async () => {
-    const alice = await seedUser();
-    const bob = await seedUser();
-    const aliceTracker = await seedTracker(alice, 'OP');
-    const bobTracker = await seedTracker(bob, 'OP');
+    const alice = (await insertUser(db)).id;
+    const bob = (await insertUser(db)).id;
+    const aliceTracker = await insertTracker(db, alice, { name: 'OP' });
+    const bobTracker = await insertTracker(db, bob, { name: 'OP' });
     const alicePreset = await saveReportPreset(db, alice, input([aliceTracker.id]), null);
     const bobPreset = await saveReportPreset(
       db,

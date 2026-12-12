@@ -129,7 +129,7 @@ The inline preset form SHALL hold a multiline contractor details field directly 
 
 ### Requirement: Export assembles the report only from remote logs
 
-Export SHALL save the form (`workspace-report-presets`), then fetch each preset tracker's own-account logs for the month, all in parallel, through the browser's API key, directly or via the extension ("Every Tracker call needs the browser's API key" in `workspace-trackers`). The report SHALL use only those logs, tracker name, type and URL, the preset, and the user's name and email — never OSI entries, tasks or export records. While exporting, the action SHALL show a busy state and SHALL NOT start a second export.
+Export SHALL save the form (`workspace-report-presets`), then fetch each preset tracker's own-account logs for the month, all in parallel, through the browser's API key, directly or via the extension ("Every Tracker call needs the browser's API key" in `workspace-trackers`). The report SHALL use only those logs, tracker name, type and URL, the preset, and the user's name and email, never OSI entries, tasks or export records. While exporting, the action SHALL show a busy state and SHALL NOT start a second export.
 
 #### Scenario: Two trackers are combined
 

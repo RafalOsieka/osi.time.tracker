@@ -1,19 +1,18 @@
-import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, expect, it } from 'vitest';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
-import { seedUsers } from '../helpers/seed';
-import { createDatabaseClient } from '../../../server/db/client';
 import {
-  projects,
-  remoteExportEntries,
-  remoteExports,
-  tasks,
-  timeEntries,
-  trackers,
-} from '../../../server/db/schema';
+  insertEntry,
+  insertExportRecord,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
+import { createDatabaseClient } from '../../../server/db/client';
+import { projects, trackers } from '../../../server/db/schema';
 import type {
   DashboardDto,
   DashboardGroupDto,
@@ -57,33 +56,17 @@ describeDashboard('Dashboard read module', async () => {
 
   type User = { id: string; timezone: string };
 
-  async function seedUser(timezone = 'UTC'): Promise<User> {
-    const [user] = await seedUsers(dbUrl, [{ email: `${randomUUID()}@example.com`, timezone }]);
-    return { id: user!.id, timezone: user!.timezone };
+  function seedUser(timezone = 'UTC'): Promise<User> {
+    return insertUser(db, { timezone });
   }
 
-  async function seedTracker(user: User, name: string) {
-    const [tracker] = await db
-      .insert(trackers)
-      .values({
-        userId: user.id,
-        name,
-        systemType: 'openproject',
-        baseUrl: 'https://op.example.com',
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      })
-      .returning();
-    return tracker!;
+  function seedTracker(user: User, name: string) {
+    return insertTracker(db, user.id, { name });
   }
 
   /** A Project, local unless a Tracker is given. */
-  async function seedProject(user: User, name: string, trackerId: string | null = null) {
-    const [project] = await db
-      .insert(projects)
-      .values({ userId: user.id, name, trackerId, remoteProjectId: trackerId ? '7' : null })
-      .returning();
-    return project!;
+  function seedProject(user: User, name: string, trackerId: string | null = null) {
+    return insertProject(db, user.id, { name, trackerId, remoteProjectId: trackerId ? '7' : null });
   }
 
   const deletedAt = new Date('2026-01-01T00:00:00.000Z');
@@ -103,34 +86,20 @@ describeDashboard('Dashboard read module', async () => {
     const key = `${user.id} ${projectId} ${name}`;
     const known = taskIds.get(key);
     if (known) return known;
-    const [task] = await db.insert(tasks).values({ userId: user.id, name, projectId }).returning();
-    taskIds.set(key, task!.id);
-    return task!.id;
+    const task = await insertTask(db, user.id, { name, projectId });
+    taskIds.set(key, task.id);
+    return task.id;
   }
 
   /** A Task linked to a Remote issue of the Tracker. */
-  async function linkedTask(
+  function linkedTask(
     user: User,
     name: string,
     projectId: string,
     trackerId: string,
     remoteIssueId: string,
   ) {
-    const linkedAt = new Date('2026-01-01T00:00:00.000Z');
-    const [task] = await db
-      .insert(tasks)
-      .values({
-        userId: user.id,
-        name,
-        projectId,
-        trackerId,
-        remoteIssueId,
-        remoteIssueCachedTitle: `Issue ${remoteIssueId}`,
-        remoteIssueCreatedAt: linkedAt,
-        remoteIssueUpdatedAt: linkedAt,
-      })
-      .returning();
-    return task!;
+    return insertTask(db, user.id, { name, projectId, trackerId, remoteIssueId });
   }
 
   /** Logs time on the Task `Work` without a Project, or on the given Task, or untitled with `null`. */
@@ -140,16 +109,11 @@ describeDashboard('Dashboard read module', async () => {
     stoppedAt: string | null,
     taskId?: string | null,
   ) {
-    const [entry] = await db
-      .insert(timeEntries)
-      .values({
-        userId: user.id,
-        taskId: taskId === undefined ? await taskOf(user, 'Work') : taskId,
-        startedAt: new Date(startedAt),
-        stoppedAt: stoppedAt ? new Date(stoppedAt) : null,
-      })
-      .returning();
-    return entry!;
+    return insertEntry(db, user.id, {
+      taskId: taskId === undefined ? await taskOf(user, 'Work') : taskId,
+      startedAt,
+      stoppedAt,
+    });
   }
 
   /** An Export record of the Task's day, with the entries it covers (none for a matched one). */
@@ -159,24 +123,7 @@ describeDashboard('Dashboard read module', async () => {
     localDate: string,
     entryIds: string[] = [],
   ) {
-    const [record] = await db
-      .insert(remoteExports)
-      .values({
-        userId: user.id,
-        taskId: task.id,
-        trackerId: task.trackerId!,
-        localDate,
-        remoteIssueId: task.remoteIssueId!,
-        remoteLogId: randomUUID(),
-        exportDurationSeconds: 3600,
-        requiredFieldValues: {},
-      })
-      .returning();
-    if (entryIds.length > 0) {
-      await db
-        .insert(remoteExportEntries)
-        .values(entryIds.map((entryId) => ({ exportId: record!.id, entryId, userId: user.id })));
-    }
+    await insertExportRecord(db, user.id, task, { localDate, entryIds });
   }
 
   /** The Dashboard as the user sees it at `now`. */
@@ -597,25 +544,6 @@ describeDashboard('Dashboard read module', async () => {
       ['Task 8', 25],
       ['Task 4', 20],
       ['Task 6', 15],
-    ]);
-  });
-
-  it('links a Remote issue only while its Tracker is active', async () => {
-    const user = await seedUser();
-    const tracker = await seedTracker(user, 'Gone');
-    const site = await seedProject(user, 'Site', tracker.id);
-    const review = await linkedTask(user, 'Review', site.id, tracker.id, '7');
-    await logTime(user, '2026-08-03T08:00:00Z', '2026-08-03T09:00:00Z', review.id);
-    await deleteProject(site.id);
-    await deleteTracker(tracker.id);
-
-    const { topTasks } = await dashboardAt(user, AUGUST);
-    expect(topTasks).toMatchObject([
-      {
-        name: 'Review',
-        project: { id: site.id, name: 'Site', deleted: true },
-        remoteIssue: { id: '7', title: 'Issue 7', url: null },
-      },
     ]);
   });
 

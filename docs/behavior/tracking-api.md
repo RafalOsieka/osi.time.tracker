@@ -104,7 +104,7 @@ An entry's title SHALL be its task's name; entries store no title. A title SHALL
 
 ### Requirement: A Project named in a request is the user's own
 
-A `projectId` value sent to start, manual create, entry patch, bulk assign or reassignment SHALL name one of the user's Projects that is not deleted. A foreign, unknown or deleted Project SHALL fail the whole request with HTTP 404, changing nothing and not revealing whether it exists. A Project carried over from the entry's current task because `projectId` was left out MAY be deleted.
+A `projectId` value sent to start, manual create, entry patch, bulk assign or reassignment SHALL name one of the user's Projects that is not deleted. A foreign, unknown or deleted Project SHALL fail the whole request with HTTP 404, changing nothing and not revealing whether it exists, also when the title is blank and the entries would stay untitled. A Project carried over from the entry's current task because `projectId` was left out MAY be deleted.
 
 #### Scenario: Another user's Project is not found
 
@@ -114,6 +114,11 @@ A `projectId` value sent to start, manual create, entry patch, bulk assign or re
 #### Scenario: A deleted Project is not found
 
 - **WHEN** a request names one of the user's own Projects that is soft-deleted
+- **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
+
+#### Scenario: A blank title does not skip the Project check
+
+- **WHEN** a request with a blank or missing title names a Project of another user, an unknown id or a soft-deleted Project
 - **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
 
 #### Scenario: Retitle in a deleted Project
@@ -405,7 +410,7 @@ When a `remoteIssueId` value is supplied, the server SHALL take the tracker from
 
 ### Requirement: Timer view feed API
 
-`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone (`workspace-settings`). `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
+`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone and start each day at its first local instant (`workspace-settings`), also on a day without a midnight or with two. `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
 
 #### Scenario: Both cursors rejected
 

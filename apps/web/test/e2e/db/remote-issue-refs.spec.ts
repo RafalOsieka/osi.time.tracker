@@ -3,8 +3,9 @@ import { eq } from 'drizzle-orm';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
+import { insertProject, insertTask, insertTracker } from '../helpers/db-seed';
 import { createDatabaseClient } from '../../../server/db/client';
-import { users, trackers, projects, tasks } from '../../../server/db/schema';
+import { users } from '../../../server/db/schema';
 import { getRemoteIssueRefForTask } from '../../../server/utils/remote-issue-refs';
 
 const describeRemoteIssueRefs = requireDocker();
@@ -36,36 +37,19 @@ describeRemoteIssueRefs('remote issue reference helpers (inline on tasks)', asyn
     label: string,
     issue: { id: string; title: string },
   ): Promise<string> {
-    const [tracker] = await db
-      .insert(trackers)
-      .values({
-        userId,
-        name: `${label} Tracker`,
-        systemType: 'openproject',
-        baseUrl: 'https://op.example.com',
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      })
-      .returning({ id: trackers.id });
-    const [project] = await db
-      .insert(projects)
-      .values({ userId, trackerId: tracker!.id, name: `${label} Project` })
-      .returning({ id: projects.id });
-    const now = new Date();
-    const [task] = await db
-      .insert(tasks)
-      .values({
-        userId,
-        projectId: project!.id,
-        name: `${label} Task`,
-        trackerId: tracker!.id,
-        remoteIssueId: issue.id,
-        remoteIssueCachedTitle: issue.title,
-        remoteIssueCreatedAt: now,
-        remoteIssueUpdatedAt: now,
-      })
-      .returning({ id: tasks.id });
-    return task!.id;
+    const tracker = await insertTracker(db, userId, { name: `${label} Tracker` });
+    const project = await insertProject(db, userId, {
+      trackerId: tracker.id,
+      name: `${label} Project`,
+    });
+    const task = await insertTask(db, userId, {
+      name: `${label} Task`,
+      projectId: project.id,
+      trackerId: tracker.id,
+      remoteIssueId: issue.id,
+      cachedTitle: issue.title,
+    });
+    return task.id;
   }
 
   it('isolates references across users', async () => {

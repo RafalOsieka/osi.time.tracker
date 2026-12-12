@@ -19,11 +19,11 @@ import { resolveDefaultExportComment, resolveExportComment } from '~~/shared/uti
 import { computeInTrackerSummary } from '~~/shared/utils/compute-in-tracker-summary';
 import type { SyncRowKind } from '~/components/sync/SyncDayRow.vue';
 import {
-  pendingCreateConcerns,
-  pendingCreateIdentity,
-  type PendingCreateMarker,
-  type PendingCreateStore,
-} from '~/utils/remote/pending-creates';
+  exportAttemptConcerns,
+  exportAttemptIdentity,
+  type ExportAttempt,
+  type ExportAttemptStore,
+} from '~/utils/remote/export-attempts';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import { formatDurationValue } from '~/utils/format-duration';
 import type { RemoteActivitiesState } from './use-remote-activities';
@@ -101,7 +101,7 @@ export interface RemoteSyncRowView {
   deltaSeconds: number;
   toSendInput: string;
   comment: string;
-  pushable: boolean;
+  exportable: boolean;
   exclusionReason: ExclusionReason | null;
 }
 
@@ -113,7 +113,7 @@ export type ExportBlock =
 
 /** The page alert's facts about failed Trackers: those that did not answer, and the rest by reason. */
 export interface TrackerOutage {
-  silent: string[];
+  unanswered: string[];
   /** Whether a Tracker that did not answer also failed to load Activities. */
   activitiesToo: boolean;
   byReason: { messageKey: string; trackers: string[] }[];
@@ -167,7 +167,7 @@ export function useRemoteSyncDay(options: {
   date: Ref<string>;
   server: RemoteSyncDayServer;
   /** Tests pass an in-memory store; the page keeps the browser's. */
-  pendingCreates?: PendingCreateStore;
+  exportAttempts?: ExportAttemptStore;
 }) {
   const { date, server } = options;
   const { effective } = useProfile();
@@ -208,10 +208,10 @@ export function useRemoteSyncDay(options: {
     onTaskFinalized: async (trackerId) => {
       await reloadRemoteLogsOf(trackerId);
     },
-    pendingCreates: options.pendingCreates,
+    exportAttempts: options.exportAttempts,
   });
   /** This browser's unsettled Export attempts, as of the last load of the day. */
-  const unsettled = shallowRef<PendingCreateMarker[]>([]);
+  const unsettled = shallowRef<ExportAttempt[]>([]);
 
   watch(date, () => {
     activitySelections.value = {};
@@ -266,10 +266,10 @@ export function useRemoteSyncDay(options: {
   }
 
   /** The unsettled Export attempts of the row's Task day. */
-  function unsettledOf(row: RemoteSyncDayRowDto): PendingCreateMarker[] {
+  function unsettledOf(row: RemoteSyncDayRowDto): ExportAttempt[] {
     const taskDay = taskDayOf(row);
     if (!taskDay) return [];
-    return unsettled.value.filter((marker) => pendingCreateConcerns(marker, taskDay));
+    return unsettled.value.filter((marker) => exportAttemptConcerns(marker, taskDay));
   }
 
   function exportRecoveryOf(
@@ -333,7 +333,7 @@ export function useRemoteSyncDay(options: {
         showEditors,
         awaitsActivity: sendable && !selectedActivityId && !exportRecovery,
         toSendSeconds,
-        pushable: sendable && !!selectedActivityId && !exportRecovery,
+        exportable: sendable && !!selectedActivityId && !exportRecovery,
         canExportAgain: exportRecovery?.status === 'unverified' && sendable && !!selectedActivityId,
       };
     }),
@@ -410,7 +410,7 @@ export function useRemoteSyncDay(options: {
   function exclusionReasonOf(
     row: RemoteSyncDayRowDto,
     state: RemoteSyncRowState,
-    pushable: boolean,
+    exportable: boolean,
     exportSeconds: number,
     exportRecovery: ExportRecovery | null,
   ): ExclusionReason | null {
@@ -419,7 +419,7 @@ export function useRemoteSyncDay(options: {
       case 'sent':
         return null;
       case 'manageable':
-        if (pushable) return null;
+        if (exportable) return null;
         return exportSeconds === 0 ? 'zeroDuration' : 'noActivityChosen';
       case 'no_project':
         return 'noProject';
@@ -465,7 +465,7 @@ export function useRemoteSyncDay(options: {
         exclusionReason: exclusionReasonOf(
           row,
           state,
-          base.pushable,
+          base.exportable,
           exportSeconds,
           base.exportRecovery,
         ),
@@ -480,12 +480,12 @@ export function useRemoteSyncDay(options: {
   const trackerOutage = computed((): TrackerOutage | null => {
     const summary = inTrackerSummary.value;
     if (summary.status !== 'unavailable') return null;
-    const silent: string[] = [];
+    const unanswered: string[] = [];
     let activitiesToo = false;
     const byReason = new Map<string, string[]>();
     for (const tracker of summary.trackers) {
       if (tracker.messageKey === 'error.remoteTimeLogsFetchFailed') {
-        silent.push(tracker.name);
+        unanswered.push(tracker.name);
         activitiesToo ||= rows.value.some(
           (view) =>
             !!view.row.config &&
@@ -500,7 +500,7 @@ export function useRemoteSyncDay(options: {
       }
     }
     return {
-      silent,
+      unanswered,
       activitiesToo,
       byReason: [...byReason].map(([messageKey, trackers]) => ({ messageKey, trackers })),
       retryable: summary.trackers.some((tracker) => tracker.retryable),
@@ -524,10 +524,10 @@ export function useRemoteSyncDay(options: {
     rows.value.some((view) => view.state === 'activity_error'),
   );
 
-  const pushableRows = computed(() => rows.value.filter((view) => view.pushable));
+  const exportableRows = computed(() => rows.value.filter((view) => view.exportable));
 
   const exportBlock = computed((): ExportBlock | null => {
-    if (exporter.isRunning.value || pushableRows.value.length > 0) return null;
+    if (exporter.isRunning.value || exportableRows.value.length > 0) return null;
     if (exportWaitsForTrackers.value) return { reason: 'trackersUnreachable' };
     const count = awaitingActivityCount.value;
     return count > 0 ? { reason: 'needsActivity', count } : { reason: 'nothingReady' };
@@ -535,7 +535,7 @@ export function useRemoteSyncDay(options: {
 
   /** What Export would send, and the day's other Tasks counted by why they stay out. */
   const exportPlan = computed(() => {
-    const included = pushableRows.value.map((view) => ({
+    const included = exportableRows.value.map((view) => ({
       taskId: view.row.taskId,
       comment: resolveExportComment(view.comment, view.row.taskName),
       toSendSeconds: view.toSendSeconds,
@@ -716,7 +716,7 @@ export function useRemoteSyncDay(options: {
       return taskDay ? [taskDay] : [];
     });
     await exporter.forgetSent((marker) =>
-      sentDays.some((taskDay) => pendingCreateConcerns(marker, taskDay)),
+      sentDays.some((taskDay) => exportAttemptConcerns(marker, taskDay)),
     );
     unsettled.value = exporter.unresolved();
   }
@@ -816,7 +816,7 @@ export function useRemoteSyncDay(options: {
    * nothing is ready; otherwise whether every Task succeeded (`exportProgress` has each one).
    */
   async function exportReady(): Promise<{ allSucceeded: boolean } | null> {
-    const candidates = pushableRows.value;
+    const candidates = exportableRows.value;
     if (candidates.length === 0) return null;
     await exporter.runExport(candidates.map(exportInputOf));
     await reloadDay();
@@ -866,9 +866,9 @@ export function useRemoteSyncDay(options: {
     const view = viewOf(taskId);
     if (view?.exportRecovery?.status !== 'unsaved') return { ok: true };
     const known = unsettledOf(view.row).filter((marker) => marker.recovery.status === 'known');
-    const attempts = new Set(known.map(pendingCreateIdentity));
+    const attempts = new Set(known.map(exportAttemptIdentity));
     const finished = await exporter.finishKnown((marker) =>
-      attempts.has(pendingCreateIdentity(marker)),
+      attempts.has(exportAttemptIdentity(marker)),
     );
     await reloadDay();
     // Outcomes are kept by the Task the attempt was made for, which its entries may have left.

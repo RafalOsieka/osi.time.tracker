@@ -10,6 +10,7 @@ import { firstDayOfWeekOf, periodBuckets, resolveDashboardPeriod } from './dashb
 import { completedEntriesStartedOn, withIsoInstants } from './dashboard-rows';
 import { topTasks } from './dashboard-tasks';
 import { loadWeekdayHours } from './dashboard-weekday-hours';
+import type { TimezonedUser } from '../types/timezoned-user';
 
 /** The Tracker a Task's Remote issue lives in, beside the one of the Task's Project. */
 const issueTrackers = alias(trackers, 'issueTrackers');
@@ -22,7 +23,7 @@ const issueTrackers = alias(trackers, 'issueTrackers');
  */
 export async function readDashboard(
   db: Db,
-  user: { id: string; timezone: string },
+  user: TimezonedUser,
   query: DashboardQuery,
   now: Date,
 ): Promise<DashboardDto> {

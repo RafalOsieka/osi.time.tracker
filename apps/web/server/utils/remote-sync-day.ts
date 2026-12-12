@@ -16,6 +16,7 @@ import type {
 } from '../../shared/types/remote-sync-day';
 import { computeDayBoundary } from './day-boundary';
 import { taskRowToRemoteIssueRefDto } from './remote-issue-refs';
+import type { TimezonedUser } from '../types/timezoned-user';
 
 /**
  * Reads one local day of the user's Remote Sync review: a row per Task with time that day
@@ -26,7 +27,7 @@ import { taskRowToRemoteIssueRefDto } from './remote-issue-refs';
  */
 export async function readRemoteSyncDay(
   db: Db,
-  user: { id: string; timezone: string },
+  user: TimezonedUser,
   { date }: RemoteSyncDayQuery,
   now: Date,
 ): Promise<RemoteSyncDayDto> {

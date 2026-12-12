@@ -18,9 +18,9 @@ import {
 } from '../helpers/fake-extension';
 import { EXTENSION_RESOURCE_LIMITS } from '@osi/time-tracker-extension-protocol';
 import {
-  PENDING_CREATE_STORAGE_KEY,
-  pendingCreateMarkerSchema,
-} from '../../../app/utils/remote/pending-creates';
+  EXPORT_ATTEMPTS_STORAGE_KEY,
+  exportAttemptSchema,
+} from '../../../app/utils/remote/export-attempts';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import { z } from 'zod';
 
@@ -280,12 +280,12 @@ describeExtensionModeUi('extension execution mode UI', async () => {
 
     const markersRaw = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      PENDING_CREATE_STORAGE_KEY,
+      EXPORT_ATTEMPTS_STORAGE_KEY,
     );
     expect(markersRaw).toBeTruthy();
     expect(markersRaw).not.toContain(TRACKER_SECRET);
     const markersUnknown: unknown = JSON.parse(markersRaw ?? '[]');
-    const markers = z.array(pendingCreateMarkerSchema).parse(markersUnknown);
+    const markers = z.array(exportAttemptSchema).parse(markersUnknown);
     expect(markers[0]?.trackerId).toBe(tracker.id);
     expect(markers[0]?.taskId).toBe(taskId);
     expect(markers[0]?.spentOn).toBe(dayKey);
@@ -294,7 +294,7 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     await reloadHydrated(page);
     const markersAfterReload = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      PENDING_CREATE_STORAGE_KEY,
+      EXPORT_ATTEMPTS_STORAGE_KEY,
     );
     expect(markersAfterReload).toBe(markersRaw);
     expect(markersAfterReload).not.toContain(TRACKER_SECRET);

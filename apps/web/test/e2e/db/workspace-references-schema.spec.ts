@@ -1,77 +1,37 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createDatabaseClient, type DatabaseClientPair } from '../../../server/db/client';
-import { users } from '../../../server/db/schema/users';
-import { trackers } from '../../../server/db/schema/trackers';
-import { projects } from '../../../server/db/schema/projects';
 import { tasks } from '../../../server/db/schema/tasks';
 import { timeEntries } from '../../../server/db/schema/time-entries';
 import { remoteExports, remoteExportEntries } from '../../../server/db/schema/remote-exports';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
+import {
+  insertEntry,
+  insertExportRecord,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
 
 const describeDb = requireDocker();
 
 type Db = DatabaseClientPair['db'];
 
 /** One user's Tracker, Project, Task, Time entry and Export record. */
-async function seedWorkspace(db: Db, label: string) {
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: `workspace-references-${label}@example.com`,
-      passwordHash: 'hash',
-      displayName: `User ${label}`,
-      timezone: 'UTC',
-    })
-    .returning();
-  if (!user) throw new Error('user not inserted');
-  const [tracker] = await db
-    .insert(trackers)
-    .values({
-      userId: user.id,
-      name: `Tracker ${label}`,
-      systemType: 'openproject',
-      baseUrl: 'https://op.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    })
-    .returning();
-  if (!tracker) throw new Error('tracker not inserted');
-  const [project] = await db
-    .insert(projects)
-    .values({ userId: user.id, trackerId: tracker.id, name: `Project ${label}` })
-    .returning();
-  if (!project) throw new Error('project not inserted');
-  const [task] = await db
-    .insert(tasks)
-    .values({ userId: user.id, projectId: project.id, name: `Task ${label}` })
-    .returning();
-  if (!task) throw new Error('task not inserted');
-  const [entry] = await db
-    .insert(timeEntries)
-    .values({
-      userId: user.id,
-      taskId: task.id,
-      startedAt: new Date('2026-03-15T10:00:00.000Z'),
-      stoppedAt: new Date('2026-03-15T10:30:00.000Z'),
-    })
-    .returning();
-  if (!entry) throw new Error('entry not inserted');
-  const [exportRecord] = await db
-    .insert(remoteExports)
-    .values({
-      userId: user.id,
-      taskId: task.id,
-      trackerId: tracker.id,
-      localDate: '2026-03-15',
-      remoteIssueId: '42',
-      remoteLogId: `log-${label}`,
-      exportDurationSeconds: 1800,
-    })
-    .returning();
-  if (!exportRecord) throw new Error('export record not inserted');
-
+async function seedWorkspace(db: Db) {
+  const user = await insertUser(db);
+  const tracker = await insertTracker(db, user.id);
+  const project = await insertProject(db, user.id, { trackerId: tracker.id });
+  const task = await insertTask(db, user.id, { name: 'Task', projectId: project.id });
+  const entry = await insertEntry(db, user.id, { taskId: task.id });
+  const exportRecord = await insertExportRecord(
+    db,
+    user.id,
+    { id: task.id, trackerId: tracker.id, remoteIssueId: '42' },
+    { localDate: '2026-03-15', entryIds: [] },
+  );
   return { user, tracker, project, task, entry, exportRecord };
 }
 
@@ -84,8 +44,8 @@ describeDb('workspace references schema', () => {
 
   beforeAll(async () => {
     client = createDatabaseClient(await provisionDatabase(), { max: 2 });
-    own = await seedWorkspace(client.db, 'own');
-    other = await seedWorkspace(client.db, 'other');
+    own = await seedWorkspace(client.db);
+    other = await seedWorkspace(client.db);
   });
 
   afterAll(async () => {

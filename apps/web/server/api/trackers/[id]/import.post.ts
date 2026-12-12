@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { consola } from 'consola';
-import { createError, defineEventHandler, getRouterParam } from 'nuxt/server';
+import { defineEventHandler, getRouterParam } from 'nuxt/server';
 import {
   importRemoteLogsSchema,
   type ImportRemoteLogDto,
@@ -15,16 +15,9 @@ import { placeImportedEntries, type PlaceableLog } from '../../../utils/import-p
 import { taskNameFromComment } from '../../../utils/task-name-from-comment';
 import { assignTask } from '../../../utils/task-assignment';
 import { readZodBody } from '../../../utils/zod-input';
-import type { ApiMessage } from '../../../types/api-message';
+import { reject } from '../../../utils/reject';
 
 const log = consola.withTag('import');
-
-function reject(status: number, messageKey: string): never {
-  throw createError({
-    status,
-    data: { messageKey } satisfies ApiMessage,
-  });
-}
 
 /** Logs the outcome of an import request: counts only, never a title or comment. */
 function logImportSummary(result: ImportRemoteLogsResultDto): void {
@@ -62,16 +55,22 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
 
   const projectIds = [...new Set(parsed.groups.map((group) => group.projectId))];
   const projectRows = await db
-    .select({ id: projects.id, trackerId: projects.trackerId, deletedAt: projects.deletedAt })
+    .select({ id: projects.id, trackerId: projects.trackerId })
     .from(projects)
-    .where(and(eq(projects.userId, user.id), inArray(projects.id, projectIds)));
+    .where(
+      and(
+        eq(projects.userId, user.id),
+        inArray(projects.id, projectIds),
+        isNull(projects.deletedAt),
+      ),
+    );
   const projectById = new Map(projectRows.map((row) => [row.id, row]));
 
-  for (const group of parsed.groups) {
-    const project = projectById.get(group.projectId);
-    if (!project || project.deletedAt != null || project.trackerId !== trackerId) {
-      reject(422, 'error.remoteLogImportProjectNotBound');
-    }
+  // A named Project must be the user's live one (404), and bound to this Tracker (422).
+  for (const projectId of projectIds) {
+    const project = projectById.get(projectId);
+    if (!project) reject(404, 'error.notFound');
+    if (project.trackerId !== trackerId) reject(422, 'error.remoteLogImportProjectNotBound');
   }
 
   const allRemoteLogIds = parsed.groups.flatMap((group) => group.logs.map((l) => l.remoteLogId));

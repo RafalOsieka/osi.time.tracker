@@ -5,10 +5,7 @@ import {
   projects,
   remoteExportEntries,
   remoteExports,
-  tasks,
   timeEntries,
-  trackers,
-  users,
 } from '../../../server/db/schema';
 import {
   finalizeExport,
@@ -23,6 +20,13 @@ import type {
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { UNKNOWN_ID } from '../helpers/fixtures';
+import {
+  insertEntry,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
 
 const describeDb = requireDocker();
 
@@ -32,92 +36,33 @@ const DAY = '2026-04-01';
 
 let seeded = 0;
 
-async function insertTracker(db: Db, userId: string) {
-  const [tracker] = await db
-    .insert(trackers)
-    .values({
-      userId,
-      name: `Tracker ${++seeded}`,
-      systemType: 'openproject',
-      baseUrl: 'https://op.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    })
-    .returning();
-  if (!tracker) throw new Error('tracker not inserted');
-  return tracker;
-}
-
 /**
  * A user with a Project on a Tracker and a Task linked to Remote issue 42 there, with two
  * completed Time entries on `DAY`.
  */
 async function seedLinkedTask(db: Db) {
-  const label = ++seeded;
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: `export-records-${label}@example.com`,
-      passwordHash: 'hash',
-      displayName: `User ${label}`,
-      timezone: 'UTC',
-    })
-    .returning();
-  if (!user) throw new Error('user not inserted');
+  const user = await insertUser(db);
   const tracker = await insertTracker(db, user.id);
-  const [project] = await db
-    .insert(projects)
-    .values({ userId: user.id, trackerId: tracker.id, name: `Project ${label}` })
-    .returning();
-  if (!project) throw new Error('project not inserted');
-  const task = await insertLinkedTask(db, user.id, project.id, tracker.id, `Task ${label}`);
+  const project = await insertProject(db, user.id, { trackerId: tracker.id });
+  const task = await insertLinkedTask(db, user.id, project.id, tracker.id, `Task ${++seeded}`);
   const entries = [
-    await insertEntry(db, user.id, task.id, `${DAY}T09:00:00.000Z`),
-    await insertEntry(db, user.id, task.id, `${DAY}T11:00:00.000Z`),
+    await insertEntry(db, user.id, { taskId: task.id, startedAt: `${DAY}T09:00:00.000Z` }),
+    await insertEntry(db, user.id, { taskId: task.id, startedAt: `${DAY}T11:00:00.000Z` }),
   ];
   return { user, tracker, project, task, entries };
 }
 
 type Workspace = Awaited<ReturnType<typeof seedLinkedTask>>;
 
-async function insertLinkedTask(
+/** A Task of the Project linked to Remote issue 42. */
+function insertLinkedTask(
   db: Db,
   userId: string,
   projectId: string,
   trackerId: string,
   name: string,
 ) {
-  const now = new Date();
-  const [task] = await db
-    .insert(tasks)
-    .values({
-      userId,
-      projectId,
-      name,
-      trackerId,
-      remoteIssueId: '42',
-      remoteIssueCachedTitle: 'Issue 42',
-      remoteIssueCreatedAt: now,
-      remoteIssueUpdatedAt: now,
-    })
-    .returning();
-  if (!task) throw new Error('task not inserted');
-  return task;
-}
-
-async function insertEntry(
-  db: Pick<Db, 'insert'>,
-  userId: string,
-  taskId: string | null,
-  startedAt: string,
-) {
-  const start = new Date(startedAt);
-  const [entry] = await db
-    .insert(timeEntries)
-    .values({ userId, taskId, startedAt: start, stoppedAt: new Date(start.getTime() + 1_800_000) })
-    .returning();
-  if (!entry) throw new Error('entry not inserted');
-  return entry;
+  return insertTask(db, userId, { name, projectId, trackerId, remoteIssueId: '42' });
 }
 
 function exportOf(
@@ -292,8 +237,14 @@ describeDb('Export record module', () => {
   it('refuses an Export that does not match the Task day, without storing anything', async () => {
     const ws = await seedLinkedTask(db);
     const other = await seedLinkedTask(db);
-    const nextDay = await insertEntry(db, ws.user.id, ws.task.id, '2026-04-02T09:00:00.000Z');
-    const untitled = await insertEntry(db, ws.user.id, null, `${DAY}T13:00:00.000Z`);
+    const nextDay = await insertEntry(db, ws.user.id, {
+      taskId: ws.task.id,
+      startedAt: '2026-04-02T09:00:00.000Z',
+    });
+    const untitled = await insertEntry(db, ws.user.id, {
+      taskId: null,
+      startedAt: `${DAY}T13:00:00.000Z`,
+    });
     const [first] = ws.entries;
     const cases: [Partial<FinalizeRemoteExportDto>, number, string][] = [
       [{ taskId: UNKNOWN_ID }, 404, 'error.notFound'],
@@ -346,7 +297,7 @@ describeDb('Export record module', () => {
   it('refuses a match of a Remote log that already has a record', async () => {
     const ws = await seedLinkedTask(db);
     const other = await insertLinkedTask(db, ws.user.id, ws.project.id, ws.tracker.id, 'Other');
-    await insertEntry(db, ws.user.id, other.id, `${DAY}T14:00:00.000Z`);
+    await insertEntry(db, ws.user.id, { taskId: other.id, startedAt: `${DAY}T14:00:00.000Z` });
     await matchRemoteLog(db, ws.user, matchOf(ws, { remoteLogId: 'taken' }));
 
     await expect(
@@ -399,7 +350,10 @@ describeDb('Export record module', () => {
 
     const recorded = await db.transaction((tx) =>
       recordImportedLog(tx, ws.user.id, log, async (savepoint) => {
-        const entry = await insertEntry(savepoint, ws.user.id, ws.task.id, `${DAY}T16:00:00.000Z`);
+        const entry = await insertEntry(savepoint, ws.user.id, {
+          taskId: ws.task.id,
+          startedAt: `${DAY}T16:00:00.000Z`,
+        });
         return { taskId: ws.task.id, entryId: entry.id };
       }),
     );
@@ -433,7 +387,10 @@ describeDb('Export record module', () => {
 
     const recorded = await db.transaction((tx) =>
       recordImportedLog(tx, ws.user.id, log, async (savepoint) => {
-        const entry = await insertEntry(savepoint, ws.user.id, ws.task.id, `${DAY}T16:00:00.000Z`);
+        const entry = await insertEntry(savepoint, ws.user.id, {
+          taskId: ws.task.id,
+          startedAt: `${DAY}T16:00:00.000Z`,
+        });
         placedId = entry.id;
         return { taskId: ws.task.id, entryId: entry.id };
       }),
@@ -469,12 +426,10 @@ describeDb('Export record module', () => {
     await expect(
       db.transaction((tx) =>
         recordImportedLog(tx, ws.user.id, log, async (savepoint) => {
-          const entry = await insertEntry(
-            savepoint,
-            ws.user.id,
-            ws.task.id,
-            `${DAY}T16:00:00.000Z`,
-          );
+          const entry = await insertEntry(savepoint, ws.user.id, {
+            taskId: ws.task.id,
+            startedAt: `${DAY}T16:00:00.000Z`,
+          });
           return { taskId: ws.task.id, entryId: entry.id };
         }),
       ),

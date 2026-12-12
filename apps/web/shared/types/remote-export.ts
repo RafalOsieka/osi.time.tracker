@@ -124,7 +124,7 @@ export interface FinalizeRemoteExportResultDto {
 export const remoteExportOutcomeStatusSchema = z.enum([
   'success',
   'remote_failure',
-  'uncertain_finalization',
+  'unverified',
   'excluded',
 ]);
 
@@ -135,7 +135,7 @@ export interface RemoteExportTaskOutcomeDto {
   status: RemoteExportOutcomeStatus;
   remoteLogId?: string;
   exportId?: string;
-  /** Translation key for failure/uncertain/excluded explanations. */
+  /** Translation key for failure/unverified/excluded explanations. */
   messageKey?: string;
   messageParams?: Record<string, string | number>;
 }

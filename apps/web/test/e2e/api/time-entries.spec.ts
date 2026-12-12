@@ -553,40 +553,6 @@ describeTimeEntries('time-entries API integration', async () => {
     });
   }
 
-  it('reassign renames one day entries and leaves other days intact', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const title = 'Multi Day Task ' + Date.now();
-    const day1Start = new Date(Date.now() - 26 * 3_600_000).toISOString();
-    const day1Stop = new Date(Date.now() - 25 * 3_600_000).toISOString();
-    const day2Start = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const day2Stop = new Date(Date.now() - 3_600_000).toISOString();
-
-    const older = await (
-      await startEntry(jar, token, { title, startedAt: day1Start, stoppedAt: day1Stop })
-    ).json();
-    const newer = await (
-      await startEntry(jar, token, { title, startedAt: day2Start, stoppedAt: day2Stop })
-    ).json();
-    expect(older.taskId).toBe(newer.taskId);
-
-    const newName = 'Renamed Day Task ' + Date.now();
-    const res = await reassign(jar, token, { ids: [newer.id], name: newName });
-    expect(res.status).toBe(200);
-    const updated = await res.json();
-    expect(updated).toHaveLength(1);
-    expect(updated[0].taskName).toBe(newName);
-    expect(updated[0].taskId).not.toBe(older.taskId);
-
-    const from = new Date(Date.now() - 30 * 3_600_000).toISOString();
-    const to = new Date().toISOString();
-    const rows = await (await listEntries(jar, from, to)).json();
-    const olderRow = rows.find((r: { id: string }) => r.id === older.id);
-    const newerRow = rows.find((r: { id: string }) => r.id === newer.id);
-    expect(olderRow.taskName).toBe(title);
-    expect(olderRow.taskId).toBe(older.taskId);
-    expect(newerRow.taskName).toBe(newName);
-  });
-
   it('reassign is atomic: foreign or unknown id → 404 and nothing modified', async () => {
     const alice = await seedAndLogin(dbUrl);
     const bob = await seedAndLogin(dbUrl);

@@ -14,9 +14,9 @@ import type {
 } from '../../shared/types/remote-sync-day';
 import type { AppConfirmOptions } from '../../app/composables/use-app-confirm';
 import {
-  PENDING_CREATE_STORAGE_KEY,
-  type PendingCreateMarker,
-} from '../../app/utils/remote/pending-creates';
+  EXPORT_ATTEMPTS_STORAGE_KEY,
+  type ExportAttempt,
+} from '../../app/utils/remote/export-attempts';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
@@ -993,7 +993,7 @@ describe('RemoteSync page', () => {
         },
       ],
     });
-    const lost: PendingCreateMarker = {
+    const lost: ExportAttempt = {
       trackerId: baseConfig.id,
       taskId: 'task-lost',
       spentOn: '2026-03-15',
@@ -1015,7 +1015,7 @@ describe('RemoteSync page', () => {
         },
       },
     };
-    window.localStorage.setItem(PENDING_CREATE_STORAGE_KEY, JSON.stringify([lost]));
+    window.localStorage.setItem(EXPORT_ATTEMPTS_STORAGE_KEY, JSON.stringify([lost]));
     dollarFetchMock.mockResolvedValue(dayData);
     csrfFetchMock.mockResolvedValue({ exportId: 'exp-again', remoteLogId: '9001' });
 

@@ -1,11 +1,7 @@
 import { and, desc, eq, inArray, isNull, ne, notExists, sql, type SQL } from 'drizzle-orm';
-import { createError } from 'nuxt/server';
-import type { Db } from '../db/index';
+import type { DbExecutor, DbTransaction } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
-import type { ApiMessage } from '../types/api-message';
-
-/** A transaction opened on the shared client, or a savepoint inside one. */
-export type DbTransaction = Parameters<Parameters<Db['transaction']>[0]>[0];
+import { reject } from './reject';
 
 /**
  * What a Task assignment moves: the entry a caller is about to insert (start, Import), existing
@@ -34,7 +30,8 @@ export interface TaskTarget {
 
 type TaskRow = typeof tasks.$inferSelect;
 
-interface Link {
+/** The Remote issue a Task is linked to, in its Tracker, with the cached titles shown for it. */
+interface TaskRemoteIssue {
   remoteIssueId: string;
   trackerId: string | null;
   cachedTitle: string | null;
@@ -45,17 +42,13 @@ interface Link {
 interface TaskKey {
   name: string;
   projectId: string | null;
-  link: Link | null | 'most-recent';
+  remoteIssue: TaskRemoteIssue | null | 'most-recent';
 }
 
 interface TargetProject {
   id: string;
   trackerId: string | null;
   deletedAt: Date | null;
-}
-
-function reject(status: 404 | 409, messageKey: string): never {
-  throw createError({ status, data: { messageKey } satisfies ApiMessage });
 }
 
 /**
@@ -141,7 +134,7 @@ export async function removeEmptyTasks(
  * backwards scan of `time_entries (taskId, startedAt)`. Shared by the bare-title tie-break and the
  * Task suggestion ranking so both agree on "most recently used".
  */
-export function taskLastUsedAt(executor: Db | DbTransaction) {
+export function taskLastUsedAt(executor: DbExecutor) {
   return executor
     .select({ lastUsedAt: timeEntries.startedAt })
     .from(timeEntries)
@@ -151,7 +144,7 @@ export function taskLastUsedAt(executor: Db | DbTransaction) {
     .as('taskLastUsedAt');
 }
 
-/** The Tasks the moving entries leave, and the one whose name, Project and link carry over. */
+/** The Tasks the moving entries leave, and the one whose name, Project and Remote issue carry over. */
 async function loadMoving(
   tx: DbTransaction,
   userId: string,
@@ -191,12 +184,13 @@ async function resolveKey(
   current: TaskRow | null,
   target: TaskTarget,
 ): Promise<TaskKey | null> {
+  // The Project is checked first, so a named one answers 404 also when the entries stay untitled.
+  const project = await resolveProject(tx, userId, current, target.projectId);
   const name = (target.title === undefined ? current?.name : target.title)?.trim();
   if (!name) return null;
 
-  const project = await resolveProject(tx, userId, current, target.projectId);
-  const link = await resolveLink(tx, userId, current, project, target);
-  return { name, projectId: project?.id ?? null, link };
+  const remoteIssue = await resolveRemoteIssue(tx, userId, current, project, target);
+  return { name, projectId: project?.id ?? null, remoteIssue };
 }
 
 /** A named Project must be the user's and not deleted; one carried over may be deleted. */
@@ -225,17 +219,17 @@ async function resolveProject(
 }
 
 /**
- * A linked Task's Remote issue is in its Project's Tracker: a new link takes the target Project's
- * active Tracker, and a carried link survives only while the Task stays in its Project or moves to
+ * A linked Task's Remote issue is in its Project's Tracker: a new one takes the target Project's
+ * active Tracker, and a carried one stays only while the Task stays in its Project or moves to
  * another Project of the same Tracker.
  */
-async function resolveLink(
+async function resolveRemoteIssue(
   tx: DbTransaction,
   userId: string,
   current: TaskRow | null,
   project: TargetProject | null,
   target: TaskTarget,
-): Promise<TaskKey['link']> {
+): Promise<TaskKey['remoteIssue']> {
   if (target.remoteIssueId === null) return null;
   if (target.remoteIssueId !== undefined) {
     const trackerId = await activeTrackerId(tx, userId, project);
@@ -298,7 +292,7 @@ async function findTask(
     excludeId ? ne(tasks.id, excludeId) : undefined,
   );
 
-  if (key.link === 'most-recent') {
+  if (key.remoteIssue === 'most-recent') {
     const lastUsed = taskLastUsedAt(tx);
     const [match] = await tx
       .select({ id: tasks.id })
@@ -311,9 +305,9 @@ async function findTask(
   }
 
   const remoteCondition: SQL =
-    key.link === null
+    key.remoteIssue === null
       ? isNull(tasks.remoteIssueId)
-      : eq(tasks.remoteIssueId, key.link.remoteIssueId);
+      : eq(tasks.remoteIssueId, key.remoteIssue.remoteIssueId);
   const [match] = await tx
     .select({ id: tasks.id, trackerId: tasks.trackerId })
     .from(tasks)
@@ -321,33 +315,35 @@ async function findTask(
     .limit(1);
   // The key leaves out the Tracker, so a Task linked to the same issue id in the Project's previous
   // Tracker holds it: refuse rather than pick an issue of another Tracker.
-  if (match && key.link !== null && match.trackerId !== key.link.trackerId) {
+  if (match && key.remoteIssue !== null && match.trackerId !== key.remoteIssue.trackerId) {
     reject(409, 'error.remoteIssueTaskLinkedInOtherTracker');
   }
   return match?.id ?? null;
 }
 
-/** The Task row's Remote issue columns for a link, all empty when unlinked. */
-function linkColumns(link: Link | null, now: Date) {
+/** The Task row's Remote issue columns, all empty when unlinked. */
+function remoteIssueColumns(remoteIssue: TaskRemoteIssue | null, now: Date) {
   return {
-    remoteIssueId: link?.remoteIssueId ?? null,
-    trackerId: link?.trackerId ?? null,
-    remoteIssueCachedTitle: link ? link.cachedTitle || link.remoteIssueId : null,
-    remoteIssueCachedProjectTitle: link?.cachedRemoteProjectTitle ?? null,
-    remoteIssueCreatedAt: link ? now : null,
-    remoteIssueUpdatedAt: link ? now : null,
+    remoteIssueId: remoteIssue?.remoteIssueId ?? null,
+    trackerId: remoteIssue?.trackerId ?? null,
+    remoteIssueCachedTitle: remoteIssue
+      ? remoteIssue.cachedTitle || remoteIssue.remoteIssueId
+      : null,
+    remoteIssueCachedProjectTitle: remoteIssue?.cachedRemoteProjectTitle ?? null,
+    remoteIssueCreatedAt: remoteIssue ? now : null,
+    remoteIssueUpdatedAt: remoteIssue ? now : null,
   };
 }
 
 async function createTask(tx: DbTransaction, userId: string, key: TaskKey): Promise<string> {
-  const link = key.link === 'most-recent' ? null : key.link;
+  const remoteIssue = key.remoteIssue === 'most-recent' ? null : key.remoteIssue;
   const [created] = await tx
     .insert(tasks)
     .values({
       userId,
       name: key.name,
       projectId: key.projectId,
-      ...linkColumns(link, new Date()),
+      ...remoteIssueColumns(remoteIssue, new Date()),
     })
     .returning({ id: tasks.id });
   if (!created) throw new Error('Task insert returned no row');
@@ -356,15 +352,15 @@ async function createTask(tx: DbTransaction, userId: string, key: TaskKey): Prom
 
 /** Renames or moves a whole Task, keeping its id (and so its Export records). */
 async function updateInPlace(tx: DbTransaction, current: TaskRow, key: TaskKey): Promise<string> {
-  const link = key.link === 'most-recent' ? null : key.link;
+  const remoteIssue = key.remoteIssue === 'most-recent' ? null : key.remoteIssue;
   const now = new Date();
   const changes: Partial<typeof tasks.$inferInsert> = {
     name: key.name,
     projectId: key.projectId,
     updatedAt: now,
   };
-  if ((link?.remoteIssueId ?? null) !== current.remoteIssueId)
-    Object.assign(changes, linkColumns(link, now));
+  if ((remoteIssue?.remoteIssueId ?? null) !== current.remoteIssueId)
+    Object.assign(changes, remoteIssueColumns(remoteIssue, now));
   await tx.update(tasks).set(changes).where(eq(tasks.id, current.id));
   return current.id;
 }

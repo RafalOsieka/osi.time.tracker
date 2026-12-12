@@ -276,16 +276,16 @@ const inTrackerAlert = computed(() => {
   const outage = trackerOutage.value;
   if (!outage) return null;
   const list = new Intl.ListFormat(locale.value, { type: 'conjunction' });
-  const { silent } = outage;
-  const silentLine = outage.activitiesToo
+  const { unanswered } = outage;
+  const unansweredLine = outage.activitiesToo
     ? 'remoteSync.trackersNoAnswerHelp'
     : 'remoteSync.trackersNoAnswerLogsHelp';
   return {
-    title: silent.length
-      ? t('remoteSync.trackersNoAnswer', { trackers: list.format(silent) }, silent.length)
+    title: unanswered.length
+      ? t('remoteSync.trackersNoAnswer', { trackers: list.format(unanswered) }, unanswered.length)
       : undefined,
     lines: [
-      ...(silent.length ? [{ key: silentLine, names: null, text: t(silentLine) }] : []),
+      ...(unanswered.length ? [{ key: unansweredLine, names: null, text: t(unansweredLine) }] : []),
       ...outage.byReason.map(({ messageKey, trackers }) => ({
         key: messageKey,
         names: list.format(trackers),

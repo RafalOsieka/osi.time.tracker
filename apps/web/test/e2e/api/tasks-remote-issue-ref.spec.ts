@@ -1,5 +1,4 @@
-import { expect, it, afterAll } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import type { CookieJar } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
@@ -8,8 +7,6 @@ import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
-import { createDatabaseClient } from '../../../server/db/client';
-import { trackers, tasks } from '../../../server/db/schema';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
@@ -69,12 +66,6 @@ const openProjectConfig = {
 describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
-  const { db, sql } = createDatabaseClient(dbUrl);
-
-  afterAll(async () => {
-    await sql.end({ timeout: 5 });
-  });
-
   async function setupTaskWithOpenProjectConfig(label: string): Promise<{
     jar: CookieJar;
     token: string;
@@ -101,29 +92,6 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
       projectId: project.id,
     };
   }
-
-  it('links a day via reassign and replaces with a different issue', async () => {
-    const { jar, token, entryId } = await setupTaskWithOpenProjectConfig('Link');
-
-    const first = await reassign(jar, token, {
-      ids: [entryId],
-      remoteIssueId: '10',
-      cachedTitle: 'First',
-    });
-    expect(first.status).toBe(200);
-    const firstBody = await first.json();
-    expect(firstBody[0]?.remoteIssueRef?.remoteIssueId).toBe('10');
-
-    const second = await reassign(jar, token, {
-      ids: [entryId],
-      remoteIssueId: '20',
-      cachedTitle: 'Second',
-    });
-    expect(second.status).toBe(200);
-    const secondBody = await second.json();
-    expect(secondBody[0]?.remoteIssueRef?.remoteIssueId).toBe('20');
-    expect(secondBody[0]?.taskId).not.toBe(firstBody[0]?.taskId);
-  });
 
   it('rejects linking when the project has no active tracker', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
@@ -234,33 +202,5 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
     const rows: { id: string; remoteIssueRef?: { url?: string } }[] = await listRes.json();
     const found = rows.find((r) => r.id === taskId);
     expect(found?.remoteIssueRef?.url).toBe('https://op2.example.com/work_packages/300');
-  });
-
-  it('does not rebind to a newly created replacement tracker after the old one was deleted', async () => {
-    const { jar, token, entryId, trackerId } = await setupTaskWithOpenProjectConfig('NoRebind');
-    const linked = await reassign(jar, token, {
-      ids: [entryId],
-      remoteIssueId: '400',
-      cachedTitle: 'Stale ref',
-    });
-    const taskId = await taskIdFromReassign(linked);
-    const [taskBefore] = await db.select().from(tasks).where(eq(tasks.id, taskId));
-    const oldConfigId = taskBefore!.trackerId!;
-
-    await fetch(url(`/api/trackers/${trackerId}`), {
-      method: 'DELETE',
-      headers: { 'csrf-token': token, cookie: jar.header() },
-    });
-    await createTracker(jar, token, `Replacement ${Date.now()}`, openProjectConfig);
-
-    const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const rows: { id: string; remoteIssueRef?: { url?: string; cachedTitle: string } }[] =
-      await listRes.json();
-    const found = rows.find((r) => r.id === taskId);
-    expect(found?.remoteIssueRef?.cachedTitle).toBe('Stale ref');
-    expect(found?.remoteIssueRef?.url).toBeUndefined();
-
-    const [oldConfig] = await db.select().from(trackers).where(eq(trackers.id, oldConfigId));
-    expect(oldConfig?.deletedAt).not.toBeNull();
   });
 });

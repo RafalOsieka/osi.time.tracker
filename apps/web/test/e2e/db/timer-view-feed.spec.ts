@@ -2,10 +2,15 @@ import { expect, it, afterAll } from 'vitest';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
-import { seedUser } from '../helpers/seed';
+import {
+  insertEntry,
+  insertProject,
+  insertTask,
+  insertTracker,
+  insertUser,
+} from '../helpers/db-seed';
 import { createDatabaseClient } from '../../../server/db/client';
 import * as schema from '../../../server/db/schema';
-import { projects, tasks, timeEntries, trackers } from '../../../server/db/schema';
 import { readTimerViewFeed } from '../../../server/utils/timer-view-feed';
 import type { TimerViewFeedQuery } from '../../../shared/types/time-entry';
 
@@ -21,23 +26,14 @@ describeFeed('readTimerViewFeed', async () => {
 
   type User = { id: string; timezone: string };
 
-  async function newUser(timezone = 'UTC'): Promise<User> {
-    return seedUser(dbUrl, { timezone });
+  function newUser(timezone = 'UTC'): Promise<User> {
+    return insertUser(db, { timezone });
   }
 
   /** A stopped 30-minute entry starting at `startedAt`, in a new Task named `name`. */
   async function track(user: User, startedAt: string, name: string) {
-    const [task] = await db
-      .insert(tasks)
-      .values({ userId: user.id, name })
-      .returning({ id: tasks.id });
-    const start = new Date(startedAt);
-    await db.insert(timeEntries).values({
-      userId: user.id,
-      taskId: task!.id,
-      startedAt: start,
-      stoppedAt: new Date(start.getTime() + 30 * 60 * 1000),
-    });
+    const task = await insertTask(db, user.id, { name });
+    await insertEntry(db, user.id, { taskId: task.id, startedAt });
   }
 
   /** One entry at 10:00 UTC on each listed calendar day, in a Task named after the day. */
@@ -134,6 +130,43 @@ describeFeed('readTimerViewFeed', async () => {
     expect(second).toMatchObject({ hasMore: false, nextBefore: null });
   });
 
+  it('starts a day without a local midnight at its first local instant', async () => {
+    // Santiago: clocks jump from 00:00 (-04:00) to 01:00 (-03:00) on 2026-09-06.
+    const user = await newUser('America/Santiago');
+    await track(user, '2026-09-05T12:00:00Z', 'Sep 5');
+    await track(user, '2026-09-06T04:30:00Z', 'Sep 6 early'); // 01:30 local
+    const laterDays = daysBack('2026-09-12', 6);
+    await trackDays(user, laterDays);
+
+    const first = await read(user);
+    expect(first.entries.map((entry) => entry.taskName)).toEqual([...laterDays, 'Sep 6 early']);
+    expect(first.nextBefore).toBe('2026-09-06T04:00:00Z');
+
+    const second = await read(user, { before: first.nextBefore! });
+    expect(second.entries.map((entry) => entry.taskName)).toEqual(['Sep 5']);
+  });
+
+  it('starts a day whose midnight happens twice at the first one', async () => {
+    // Azores: clocks fall back from 01:00 (+00:00) to 00:00 (-01:00) on 2026-10-25.
+    const user = await newUser('Atlantic/Azores');
+    await track(user, '2026-10-24T12:00:00Z', 'Oct 24');
+    await track(user, '2026-10-25T00:15:00Z', 'Oct 25 first midnight'); // 00:15 +00:00
+    await track(user, '2026-10-25T01:15:00Z', 'Oct 25 second midnight'); // 00:15 -01:00
+    const laterDays = daysBack('2026-10-31', 6);
+    await trackDays(user, laterDays);
+
+    const first = await read(user);
+    expect(first.entries.map((entry) => entry.taskName)).toEqual([
+      ...laterDays,
+      'Oct 25 second midnight',
+      'Oct 25 first midnight',
+    ]);
+    expect(first.nextBefore).toBe('2026-10-25T00:00:00Z');
+
+    const second = await read(user, { before: first.nextBefore! });
+    expect(second.entries.map((entry) => entry.taskName)).toEqual(['Oct 24']);
+  });
+
   it('refreshes a loaded window from its oldest day, with no upper bound', async () => {
     const user = await newUser();
     const days = daysBack('2024-06-12', 12);
@@ -157,53 +190,27 @@ describeFeed('readTimerViewFeed', async () => {
 
   it('maps entries with their Task, Project and Remote issue', async () => {
     const user = await newUser();
-    const [tracker] = await db
-      .insert(trackers)
-      .values({
-        userId: user.id,
-        name: 'OP',
-        systemType: 'openproject',
-        baseUrl: 'https://op.example.com',
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      })
-      .returning({ id: trackers.id });
-    const [project] = await db
-      .insert(projects)
-      .values({ userId: user.id, trackerId: tracker!.id, name: 'Client' })
-      .returning({ id: projects.id });
-    const linkedAt = new Date('2024-06-01T08:00:00Z');
-    const [task] = await db
-      .insert(tasks)
-      .values({
-        userId: user.id,
-        projectId: project!.id,
-        name: 'Linked',
-        trackerId: tracker!.id,
-        remoteIssueId: '42',
-        remoteIssueCachedTitle: 'Issue 42',
-        remoteIssueCreatedAt: linkedAt,
-        remoteIssueUpdatedAt: linkedAt,
-      })
-      .returning({ id: tasks.id });
-    const [linked] = await db
-      .insert(timeEntries)
-      .values({
-        userId: user.id,
-        taskId: task!.id,
-        startedAt: new Date('2024-06-01T09:00:00Z'),
-        stoppedAt: new Date('2024-06-01T09:30:00Z'),
-      })
-      .returning({ id: timeEntries.id });
-    const [running] = await db
-      .insert(timeEntries)
-      .values({ userId: user.id, startedAt: new Date('2024-06-01T10:00:00Z') })
-      .returning({ id: timeEntries.id });
+    const tracker = await insertTracker(db, user.id, { name: 'OP' });
+    const project = await insertProject(db, user.id, { trackerId: tracker.id, name: 'Client' });
+    const task = await insertTask(db, user.id, {
+      name: 'Linked',
+      projectId: project.id,
+      trackerId: tracker.id,
+      remoteIssueId: '42',
+    });
+    const linked = await insertEntry(db, user.id, {
+      taskId: task.id,
+      startedAt: '2024-06-01T09:00:00Z',
+    });
+    const running = await insertEntry(db, user.id, {
+      startedAt: '2024-06-01T10:00:00Z',
+      stoppedAt: null,
+    });
 
     const page = await read(user);
     expect(page.entries).toEqual([
       {
-        id: running!.id,
+        id: running.id,
         taskId: null,
         taskName: null,
         projectId: null,
@@ -213,15 +220,15 @@ describeFeed('readTimerViewFeed', async () => {
         remoteIssueRef: undefined,
       },
       {
-        id: linked!.id,
-        taskId: task!.id,
+        id: linked.id,
+        taskId: task.id,
         taskName: 'Linked',
-        projectId: project!.id,
+        projectId: project.id,
         projectName: 'Client',
         startedAt: '2024-06-01T09:00:00.000Z',
         stoppedAt: '2024-06-01T09:30:00.000Z',
         remoteIssueRef: expect.objectContaining({
-          taskId: task!.id,
+          taskId: task.id,
           remoteIssueId: '42',
           cachedTitle: 'Issue 42',
           url: 'https://op.example.com/work_packages/42',

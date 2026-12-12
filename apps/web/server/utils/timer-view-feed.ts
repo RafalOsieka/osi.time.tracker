@@ -9,6 +9,7 @@ import {
 import type { Db } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
 import { timeEntryRowToDto, timeEntryTaskColumns } from './time-entries';
+import type { TimezonedUser } from '../types/timezoned-user';
 
 export function localDayKey(iso: string, timeZone: string): string {
   return Temporal.Instant.from(iso).toZonedDateTimeISO(timeZone).toPlainDate().toString();
@@ -25,12 +26,16 @@ export function localDayStartInstant(dayKey: string, timeZone: string): string {
  */
 export async function readTimerViewFeed(
   db: Db,
-  user: { id: string; timezone: string },
+  user: TimezonedUser,
   query: TimerViewFeedQuery,
 ): Promise<TimerViewFeedDto> {
   const ownEntry = eq(timeEntries.userId, user.id);
+  // A local day starts right after the previous day's last instant. Postgres resolves an ambiguous
+  // local midnight to the later instant, so cutting there would disagree with the server day
+  // boundary (`computeDayBoundary`, ADR-0006) on days whose midnight happens twice.
   const dayStart = (instant: SQL | typeof timeEntries.startedAt) =>
-    sql`date_trunc('day', ${instant}, ${user.timezone})`;
+    sql`(date_trunc('day', ${instant} at time zone ${user.timezone}) - interval '1 microsecond')
+      at time zone ${user.timezone} + interval '1 microsecond'`;
 
   // One row: where the page starts (`lower`) and the start of its oldest local day.
   const page = db.$with('page').as(

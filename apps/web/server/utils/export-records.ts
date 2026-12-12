@@ -1,14 +1,10 @@
 import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
-import type { PgDatabase } from 'drizzle-orm/pg-core';
-import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
-import { createError } from 'nuxt/server';
 import type {
   FinalizeRemoteExportDto,
   FinalizeRemoteExportResultDto,
   LinkRemoteEntryDto,
 } from '../../shared/types/remote-export';
-import type { Db } from '../db/index';
-import type * as schema from '../db/schema';
+import type { Db, DbExecutor, DbTransaction } from '../db/index';
 import {
   projects,
   remoteExportEntries,
@@ -17,9 +13,10 @@ import {
   timeEntries,
   trackers,
 } from '../db/schema';
-import type { ApiMessage } from '../types/api-message';
 import { computeDayBoundary } from './day-boundary';
 import { isUniqueViolation } from './is-unique-violation';
+import { reject } from './reject';
+import type { TimezonedUser } from '../types/timezoned-user';
 
 /**
  * Export records: the only writer of `remote_exports` rows for Export, matching a Remote log and
@@ -28,16 +25,7 @@ import { isUniqueViolation } from './is-unique-violation';
  * Task whose Remote issue is in its Project's Tracker.
  */
 
-/** The pool or a transaction on it. */
-type Executor = PgDatabase<PostgresJsQueryResultHKT, typeof schema>;
-type Savepoint = Parameters<Parameters<Executor['transaction']>[0]>[0];
 type ExportRecordRow = typeof remoteExports.$inferSelect;
-
-/** The user a write is for; their timezone decides which Time entries a day covers. */
-export interface ExportRecordOwner {
-  id: string;
-  timezone: string;
-}
 
 /** One Remote log of a Tracker, as Import received it. */
 export interface ImportedRemoteLog {
@@ -66,17 +54,13 @@ interface RecordValues {
   exportRequestKey?: string;
 }
 
-function reject(status: number, messageKey: string): never {
-  throw createError({ status, data: { messageKey } satisfies ApiMessage });
-}
-
 /**
  * The user's Task with its Remote issue: 404 when it is not the user's own, `unlinkedKey` when it
  * has no Remote issue, and a Tracker mismatch when its Remote issue is not in its Project's
  * Tracker.
  */
 async function requireLinkedTask(
-  db: Executor,
+  db: DbExecutor,
   userId: string,
   taskId: string,
   unlinkedKey: string,
@@ -98,7 +82,7 @@ async function requireLinkedTask(
 }
 
 async function findByRequestKey(
-  db: Executor,
+  db: DbExecutor,
   userId: string,
   exportRequestKey: string,
 ): Promise<ExportRecordRow | undefined> {
@@ -113,7 +97,7 @@ async function findByRequestKey(
 }
 
 async function findByRemoteLog(
-  db: Executor,
+  db: DbExecutor,
   userId: string,
   trackerId: string,
   remoteLogId: string,
@@ -134,7 +118,7 @@ async function findByRemoteLog(
 
 /** Writes the record and the Time entries it covers; call it inside a transaction. */
 async function insertRecord(
-  tx: Executor,
+  tx: DbExecutor,
   userId: string,
   values: RecordValues,
   entryIds: string[],
@@ -151,7 +135,7 @@ async function insertRecord(
 }
 
 async function toResult(
-  db: Executor,
+  db: DbExecutor,
   record: ExportRecordRow,
   replayed: boolean,
   entryIds?: string[],
@@ -189,7 +173,7 @@ async function toResult(
  */
 export async function finalizeExport(
   db: Db,
-  user: ExportRecordOwner,
+  user: TimezonedUser,
   input: FinalizeRemoteExportDto,
 ): Promise<FinalizeRemoteExportResultDto> {
   const entryIds = [...new Set(input.entryIds)];
@@ -270,7 +254,7 @@ export async function finalizeExport(
  */
 export async function matchRemoteLog(
   db: Db,
-  user: ExportRecordOwner,
+  user: TimezonedUser,
   input: LinkRemoteEntryDto,
 ): Promise<FinalizeRemoteExportResultDto> {
   if (input.spentOn !== input.localDate) reject(422, 'error.remoteExportLinkMismatch');
@@ -347,7 +331,7 @@ export async function matchRemoteLog(
 
 /** The ids among `remoteLogIds` of the Tracker's Remote logs that already have a record. */
 export async function recordedRemoteLogIds(
-  db: Executor,
+  db: DbExecutor,
   userId: string,
   trackerId: string,
   remoteLogIds: string[],
@@ -372,10 +356,10 @@ export async function recordedRemoteLogIds(
  * already has a record (a concurrent Import or match stored it first).
  */
 export async function recordImportedLog(
-  tx: Executor,
+  tx: DbExecutor,
   userId: string,
   log: ImportedRemoteLog,
-  placeEntry: (savepoint: Savepoint) => Promise<PlacedImportEntry>,
+  placeEntry: (savepoint: DbTransaction) => Promise<PlacedImportEntry>,
 ): Promise<boolean> {
   try {
     await tx.transaction(async (savepoint) => {

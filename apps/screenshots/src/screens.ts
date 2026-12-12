@@ -75,8 +75,8 @@ async function showSidebar(page: Page): Promise<void> {
   await page.locator('[data-testid="app-user-footer"]:visible').waitFor();
 }
 
-/** The web app's browser store of unsettled Export attempts (`pending-creates.ts`). */
-const PENDING_CREATES_KEY = 'osi:pending-creates';
+/** The web app's browser store of unsettled Export attempts (`export-attempts.ts`). */
+const EXPORT_ATTEMPTS_KEY = 'osi:pending-creates';
 
 /**
  * Turns the day's first Ready row into an Unverified Export: records a lost Export attempt for
@@ -135,7 +135,7 @@ async function loseFirstExport(page: Page): Promise<void> {
       };
       window.localStorage.setItem(key, JSON.stringify([marker]));
     },
-    { day: syncDay(), key: PENDING_CREATES_KEY },
+    { day: syncDay(), key: EXPORT_ATTEMPTS_KEY },
   );
   await page.reload();
   await hydrated(page);

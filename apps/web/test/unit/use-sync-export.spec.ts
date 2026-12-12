@@ -6,10 +6,10 @@ import type { TrackerDto } from '../../shared/types/tracker';
 import { buildExportRequestKey } from '../../shared/utils/export-request-key';
 import {
   ExportRecoveryStorageError,
-  pendingCreateIdentity,
-  type PendingCreateMarker,
-  type PendingCreateStore,
-} from '../../app/utils/remote/pending-creates';
+  exportAttemptIdentity,
+  type ExportAttempt,
+  type ExportAttemptStore,
+} from '../../app/utils/remote/export-attempts';
 
 const config: TrackerDto = {
   id: 'cfg-1',
@@ -50,29 +50,29 @@ function row(taskId = 'task-1', taskName = 'Ship it'): RemoteSyncDayRowDto {
 
 const extensionConfig: TrackerDto = { ...config, directBrowserAccess: false };
 
-function memoryPendingCreates(): PendingCreateStore & {
-  markers: Map<string, PendingCreateMarker>;
-  add: (marker: PendingCreateMarker) => void;
+function memoryExportAttempts(): ExportAttemptStore & {
+  markers: Map<string, ExportAttempt>;
+  add: (marker: ExportAttempt) => void;
 } {
-  const markers = new Map<string, PendingCreateMarker>();
+  const markers = new Map<string, ExportAttempt>();
   return {
     markers,
     list: () => [...markers.values()],
     add: (marker) => {
-      markers.set(pendingCreateIdentity(marker), marker);
+      markers.set(exportAttemptIdentity(marker), marker);
     },
     async transaction(update) {
       const next = structuredClone([...markers.values()]);
       const result = update(next);
       markers.clear();
-      for (const marker of next) markers.set(pendingCreateIdentity(marker), marker);
+      for (const marker of next) markers.set(exportAttemptIdentity(marker), marker);
       return result;
     },
   };
 }
 
 function useSyncExport(options: Parameters<typeof createSyncExport>[0]) {
-  return createSyncExport({ pendingCreates: memoryPendingCreates(), ...options });
+  return createSyncExport({ exportAttempts: memoryExportAttempts(), ...options });
 }
 
 function extensionTask(taskId: string, entryIds = ['e1']) {
@@ -104,7 +104,7 @@ function taskInput(
 
 describe('useSyncExport', () => {
   it('gives exporting again its own attempt and request key, keeping the lost one', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const sync = useSyncExport({
       createTimeEntry: vi
         .fn()
@@ -112,44 +112,44 @@ describe('useSyncExport', () => {
           new ExtensionProtocolError('unknown-create', 'error.extensionUnknownCreate'),
         ),
       finalizeExport: vi.fn(),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await sync.runExport([extensionTask('attempts')]);
     await sync.exportAgain(extensionTask('attempts'));
     expect(pending.list()).toHaveLength(2);
-    expect(new Set(pending.list().map(pendingCreateIdentity)).size).toBe(2);
+    expect(new Set(pending.list().map(exportAttemptIdentity)).size).toBe(2);
     expect(new Set(pending.list().map((marker) => marker.exportRequestKey)).size).toBe(2);
   });
 
   it('does not discard a received ID when finalization replays a different remote log', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const sync = useSyncExport({
       createTimeEntry: vi.fn().mockResolvedValue({ remoteLogId: 'received' }),
       finalizeExport: vi.fn().mockResolvedValue({ remoteLogId: 'different', exportId: 'saved' }),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await sync.runExport([extensionTask('collision')]);
     expect(sync.outcomes.value.collision).toMatchObject({
-      status: 'uncertain_finalization',
+      status: 'unverified',
       remoteLogId: 'received',
     });
     expect(pending.list()[0]?.recovery).toMatchObject({ status: 'known', remoteLogId: 'received' });
   });
   it('retains recovery if removing a finalized record fails, then replays finalization only', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const transaction = pending.transaction;
     const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: 'saved' });
     const finalizeExport = vi.fn().mockImplementation(async () => {
       vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
       return { remoteLogId: 'saved', exportId: 'export' };
     });
-    const sync = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const sync = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     await sync.runExport([extensionTask('cleanup')]);
-    expect(sync.outcomes.value.cleanup?.status).toBe('uncertain_finalization');
+    expect(sync.outcomes.value.cleanup?.status).toBe('unverified');
     expect(pending.list()[0]?.recovery).toMatchObject({ status: 'known', remoteLogId: 'saved' });
     pending.transaction = transaction;
     finalizeExport.mockResolvedValue({ remoteLogId: 'saved', exportId: 'export' });
-    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     await reloaded.runExport([extensionTask('cleanup')]);
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
     expect(finalizeExport).toHaveBeenCalledTimes(2);
@@ -165,18 +165,18 @@ describe('useSyncExport', () => {
   });
 
   it('resumes known-ID finalization in a new composable using the original payload', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: 'durable' });
     const finalizeExport = vi
       .fn()
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue({ remoteLogId: 'durable', exportId: 'saved' });
     const original = extensionTask('reload');
-    await useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending }).runExport([
+    await useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending }).runExport([
       original,
     ]);
     expect(pending.list()[0]?.recovery).toMatchObject({ status: 'known', remoteLogId: 'durable' });
-    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     await reloaded.runExport([
       {
         ...original,
@@ -193,7 +193,7 @@ describe('useSyncExport', () => {
   });
 
   it('preserves the lost attempt when exporting again definitively fails', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi
       .fn()
       .mockRejectedValueOnce(
@@ -205,7 +205,7 @@ describe('useSyncExport', () => {
     const sync = useSyncExport({
       createTimeEntry,
       finalizeExport: vi.fn(),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await sync.runExport([extensionTask('unknown')]);
     const original = structuredClone(pending.list());
@@ -213,17 +213,17 @@ describe('useSyncExport', () => {
     expect(pending.list()).toEqual(original);
     await sync.runExport([extensionTask('unknown')]);
     expect(createTimeEntry).toHaveBeenCalledTimes(2);
-    expect(sync.progress.value.unknown).toBe('uncertain');
+    expect(sync.progress.value.unknown).toBe('unverified');
   });
 
   it('does not dispatch if reservation storage fails and always releases isRunning', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
     const createTimeEntry = vi.fn();
     const sync = useSyncExport({
       createTimeEntry,
       finalizeExport: vi.fn(),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await sync.runExport([extensionTask('storage')]);
     expect(createTimeEntry).not.toHaveBeenCalled();
@@ -232,7 +232,7 @@ describe('useSyncExport', () => {
   });
 
   it('keeps the received ID in memory when persistence fails', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const transaction = pending.transaction;
     const createTimeEntry = vi.fn().mockImplementation(async () => {
       vi.spyOn(pending, 'transaction').mockRejectedValue(new ExportRecoveryStorageError());
@@ -241,7 +241,7 @@ describe('useSyncExport', () => {
     const finalizeExport = vi
       .fn()
       .mockResolvedValue({ remoteLogId: 'never-lose', exportId: 'saved' });
-    const sync = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const sync = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     await sync.runExport([extensionTask('storage')]);
     expect(sync.outcomes.value.storage?.remoteLogId).toBe('never-lose');
     expect(pending.list()[0]?.recovery?.status).toBe('unknown');
@@ -256,11 +256,11 @@ describe('useSyncExport', () => {
   });
 
   it('releases isRunning when onTaskFinalized rejects without changing success', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const sync = useSyncExport({
       createTimeEntry: vi.fn().mockResolvedValue({ remoteLogId: 'saved' }),
       finalizeExport: vi.fn().mockResolvedValue({ remoteLogId: 'saved', exportId: 'saved' }),
-      pendingCreates: pending,
+      exportAttempts: pending,
       onTaskFinalized: async () => {
         throw new Error('callback failed');
       },
@@ -272,12 +272,12 @@ describe('useSyncExport', () => {
   });
 
   it('atomically reserves overlapping exports from two composables', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const gate = Promise.withResolvers<{ remoteLogId: string }>();
     const createTimeEntry = vi.fn().mockReturnValue(gate.promise);
     const finalizeExport = vi.fn().mockResolvedValue({ remoteLogId: 'one', exportId: 'saved' });
-    const first = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
-    const second = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const first = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
+    const second = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     const runs = [
       first.runExport([extensionTask('first')]),
       second.runExport([extensionTask('second')]),
@@ -287,7 +287,7 @@ describe('useSyncExport', () => {
     await Promise.all(runs);
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
     expect(finalizeExport).toHaveBeenCalledTimes(1);
-    expect(second.progress.value.second).toBe('uncertain');
+    expect(second.progress.value.second).toBe('unverified');
   });
   it('reports success outcomes per task and runs at most one create per task', async () => {
     const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: '9001' });
@@ -313,7 +313,7 @@ describe('useSyncExport', () => {
     expect(isRunning.value).toBe(false);
   });
 
-  it('maps remote create failures and uncertain finalization separately', async () => {
+  it('maps remote create failures and unverified finalization separately', async () => {
     const createTimeEntry = vi
       .fn()
       .mockRejectedValueOnce(new Error('remote down'))
@@ -330,13 +330,13 @@ describe('useSyncExport', () => {
 
     expect(outcomes.value['task-a']?.status).toBe('remote_failure');
     expect(progress.value['task-a']).toBe('failed');
-    expect(outcomes.value['task-b']?.status).toBe('uncertain_finalization');
-    expect(progress.value['task-b']).toBe('uncertain');
+    expect(outcomes.value['task-b']?.status).toBe('unverified');
+    expect(progress.value['task-b']).toBe('unverified');
     expect(onTaskFinalized.mock.calls).toEqual([[config.id]]);
   });
 
   it('finishes a known Remote log id under its key without creating another', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi.fn().mockResolvedValue({ remoteLogId: 'keep-me' });
     const finalizeExport = vi
       .fn()
@@ -345,11 +345,11 @@ describe('useSyncExport', () => {
     const { runExport, finishKnown, outcomes, progress } = useSyncExport({
       createTimeEntry,
       finalizeExport,
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
 
     await runExport([taskInput('task-u', { entryIds: ['e-u'] })]);
-    expect(outcomes.value['task-u']?.status).toBe('uncertain_finalization');
+    expect(outcomes.value['task-u']?.status).toBe('unverified');
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
     expect(pending.list()).toHaveLength(1);
 
@@ -380,8 +380,8 @@ describe('useSyncExport', () => {
     });
 
     await runExport([taskInput('task-reuse', { entryIds: ['e1'] })]);
-    expect(outcomes.value['task-reuse']?.status).toBe('uncertain_finalization');
-    expect(progress.value['task-reuse']).toBe('uncertain');
+    expect(outcomes.value['task-reuse']?.status).toBe('unverified');
+    expect(progress.value['task-reuse']).toBe('unverified');
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
 
     await runExport([
@@ -431,8 +431,8 @@ describe('useSyncExport', () => {
     );
   });
 
-  it('reports a lost create as uncertain and keeps its attempt', async () => {
-    const pending = memoryPendingCreates();
+  it('reports a lost create as an Unverified Export and keeps its attempt', async () => {
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi
       .fn()
       .mockRejectedValueOnce(
@@ -441,12 +441,12 @@ describe('useSyncExport', () => {
     const { runExport, outcomes, progress } = useSyncExport({
       createTimeEntry,
       finalizeExport: vi.fn(),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
 
     await runExport([extensionTask('task-ext')]);
 
-    expect(progress.value['task-ext']).toBe('uncertain');
+    expect(progress.value['task-ext']).toBe('unverified');
     expect(outcomes.value['task-ext']).toEqual({
       taskId: 'task-ext',
       status: 'remote_failure',
@@ -456,7 +456,7 @@ describe('useSyncExport', () => {
   });
 
   it('drops the attempt of a definite failure before the Remote log was created', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const { runExport, progress } = useSyncExport({
       createTimeEntry: vi
         .fn()
@@ -464,7 +464,7 @@ describe('useSyncExport', () => {
           new ExtensionProtocolError('unavailable', 'error.extensionUnavailable'),
         ),
       finalizeExport: vi.fn(),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await runExport([extensionTask('task-fail')]);
     expect(progress.value['task-fail']).toBe('failed');
@@ -484,7 +484,7 @@ describe('useSyncExport', () => {
     },
     { name: 'entry moved to another Task', task: taskInput('task-moved') },
   ])('blocks $name after a lost create until exported again', async ({ task }) => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi
       .fn()
       .mockRejectedValueOnce(
@@ -492,14 +492,14 @@ describe('useSyncExport', () => {
       )
       .mockResolvedValue({ remoteLogId: 'confirmed' });
     const finalizeExport = vi.fn().mockResolvedValue({ remoteLogId: 'confirmed', exportId: 'exp' });
-    await useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending }).runExport([
+    await useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending }).runExport([
       extensionTask('task-ext'),
     ]);
-    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const reloaded = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
 
     await reloaded.runExport([task]);
     expect(createTimeEntry).toHaveBeenCalledTimes(1);
-    expect(reloaded.progress.value[task.row.taskId]).toBe('uncertain');
+    expect(reloaded.progress.value[task.row.taskId]).toBe('unverified');
 
     await reloaded.exportAgain(task);
     expect(createTimeEntry).toHaveBeenCalledTimes(2);
@@ -515,7 +515,7 @@ describe('useSyncExport', () => {
     },
     { name: 'another day', task: taskInput('task-ext', { spentOn: '2026-03-16' }) },
   ])('leaves a Task day in $name to export', async ({ task }) => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const createTimeEntry = vi
       .fn()
       .mockRejectedValueOnce(
@@ -523,7 +523,7 @@ describe('useSyncExport', () => {
       )
       .mockResolvedValue({ remoteLogId: 'other' });
     const finalizeExport = vi.fn().mockResolvedValue({ remoteLogId: 'other', exportId: 'exp' });
-    const sync = useSyncExport({ createTimeEntry, finalizeExport, pendingCreates: pending });
+    const sync = useSyncExport({ createTimeEntry, finalizeExport, exportAttempts: pending });
     await sync.runExport([taskInput('task-ext')]);
 
     await sync.runExport([task]);
@@ -533,7 +533,7 @@ describe('useSyncExport', () => {
   });
 
   it('forgets only lost attempts of a Sent Task day', async () => {
-    const pending = memoryPendingCreates();
+    const pending = memoryExportAttempts();
     const sync = useSyncExport({
       createTimeEntry: vi
         .fn()
@@ -542,7 +542,7 @@ describe('useSyncExport', () => {
         )
         .mockResolvedValue({ remoteLogId: 'known' }),
       finalizeExport: vi.fn().mockRejectedValue(new Error('offline')),
-      pendingCreates: pending,
+      exportAttempts: pending,
     });
     await sync.runExport([taskInput('lost'), taskInput('known', { entryIds: ['e2'] })]);
 
