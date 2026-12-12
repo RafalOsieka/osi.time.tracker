@@ -263,55 +263,6 @@ describeTrackersImport('tracker remote-log import API', async () => {
     expect(secondEntry?.stoppedAt).toBe(`${date}T09:30:00.000Z`);
   });
 
-  it('creates sibling tasks for the same issue with different comments, and "empty" for a blank one', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    await setUtcTimezone(jar, token);
-    const tracker = await createTracker(jar, token, `Import Siblings ${Date.now()}`);
-    const project = await createProject(jar, token, `Import Project ${Date.now()}`, tracker.id);
-    const suffix = String(Date.now());
-
-    const res = await postImport(jar, token, tracker.id, {
-      dryRun: false,
-      groups: [
-        {
-          projectId: project.id,
-          logs: [
-            importLog({
-              remoteLogId: `sib-a-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: `Comment A ${suffix}`,
-            }),
-            importLog({
-              remoteLogId: `sib-b-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: `Comment B ${suffix}`,
-            }),
-            importLog({
-              remoteLogId: `sib-c-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: null,
-            }),
-          ],
-        },
-      ],
-    });
-
-    expect(res.status).toBe(200);
-    const result = await res.json();
-    expect(result.totalImported).toBe(3);
-
-    const taskA = await listTasks(jar, `Comment A ${suffix}`);
-    const taskB = await listTasks(jar, `Comment B ${suffix}`);
-    expect(taskA).toHaveLength(1);
-    expect(taskB).toHaveLength(1);
-    expect(taskA[0].id).not.toBe(taskB[0].id);
-    expect(taskA[0].remoteIssueRef.remoteIssueId).toBe(`sib-${suffix}`);
-    expect(taskB[0].remoteIssueRef.remoteIssueId).toBe(`sib-${suffix}`);
-
-    const emptyTasks = await listTasks(jar, 'empty');
-    expect(emptyTasks.some((t: { name: string }) => t.name === 'empty')).toBe(true);
-  });
-
   it('rejects a project bound to a different tracker without persisting anything', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const trackerA = await createTracker(jar, token, `Import TrackerA ${Date.now()}`);

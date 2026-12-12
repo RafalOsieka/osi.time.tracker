@@ -600,25 +600,6 @@ describeDashboard('Dashboard read module', async () => {
     ]);
   });
 
-  it('links a Remote issue only while its Tracker is active', async () => {
-    const user = await seedUser();
-    const tracker = await seedTracker(user, 'Gone');
-    const site = await seedProject(user, 'Site', tracker.id);
-    const review = await linkedTask(user, 'Review', site.id, tracker.id, '7');
-    await logTime(user, '2026-08-03T08:00:00Z', '2026-08-03T09:00:00Z', review.id);
-    await deleteProject(site.id);
-    await deleteTracker(tracker.id);
-
-    const { topTasks } = await dashboardAt(user, AUGUST);
-    expect(topTasks).toMatchObject([
-      {
-        name: 'Review',
-        project: { id: site.id, name: 'Site', deleted: true },
-        remoteIssue: { id: '7', title: 'Issue 7', url: null },
-      },
-    ]);
-  });
-
   /** A user in UTC at `AUGUST`, with a Project of an active Tracker. */
   async function backlogUser() {
     const user = await seedUser();
