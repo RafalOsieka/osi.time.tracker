@@ -192,7 +192,7 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     await page.close();
   });
 
-  it('treats a lost create reply as uncertain, keeps a secret-free marker, and warns on retry', async () => {
+  it('leaves an Export whose result was lost Unverified after a reload, and exports it again only after a warning', async () => {
     const user = await seedUser(dbUrl, { displayName: 'extensionlostcreate' });
     const { jar, token } = await apiLogin(user.email, user.password);
     await setTimezone(jar, token);
@@ -298,6 +298,31 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     );
     expect(markersAfterReload).toBe(markersRaw);
     expect(markersAfterReload).not.toContain(TRACKER_SECRET);
+
+    // The row says the Export is Unverified and is left out of Export; nothing was sent again.
+    const exportAgain = page.locator(`[data-testid="remote-sync-export-again-${taskId}"]`);
+    await exportAgain.waitFor();
+    await expect
+      .poll(() => page.locator(`[data-testid="remote-sync-notice-${taskId}"]`).textContent())
+      .toMatch(/result was lost|nie dotarł/i);
+    expect(await page.locator('[data-testid="remote-sync-export-button"]').isDisabled()).toBe(true);
+    // The fake extension's counter restarts with the page; the Tracker route keeps counting.
+    expect(trackerPosts).toHaveLength(1);
+
+    // Export again warns about a duplicate first; cancelling sends nothing.
+    await exportAgain.click();
+    await page.waitForSelector('[data-testid="confirm-modal"]');
+    expect(await page.locator('[data-testid="confirm-description"]').textContent()).toMatch(
+      /duplicate|duplikat/i,
+    );
+    await page.click('[data-testid="confirm-reject"]');
+    await page.waitForSelector('[data-testid="confirm-modal"]', { state: 'hidden' });
+    expect(trackerPosts).toHaveLength(1);
+
+    await exportAgain.click();
+    await page.click('[data-testid="confirm-accept"]');
+    await expect.poll(() => trackerPosts.length).toBe(2);
+    expect(trackerPosts[1]).not.toContain(TRACKER_SECRET);
 
     await page.close();
   });

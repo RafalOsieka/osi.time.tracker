@@ -36,16 +36,18 @@ export const pendingCreateMarkerSchema = z.object({
   taskId: z.string().min(1),
   spentOn: z.string().min(1),
   exportRequestKey: z.string().min(1),
-  // Older markers still protect their tracker/task/day without entry IDs.
-  entryIds: z.array(z.string().min(1)).optional(),
-  recovery: z
-    .discriminatedUnion('status', [
-      recoveryAttemptSchema.extend({ status: z.literal('unknown') }),
-      recoveryAttemptSchema.extend({ status: z.literal('known'), remoteLogId: z.string().min(1) }),
-    ])
-    .optional(),
+  entryIds: z.array(z.string().min(1)),
+  recovery: z.discriminatedUnion('status', [
+    recoveryAttemptSchema.extend({ status: z.literal('unknown') }),
+    recoveryAttemptSchema.extend({ status: z.literal('known'), remoteLogId: z.string().min(1) }),
+  ]),
 });
 
+/**
+ * An Export attempt this browser started and has not settled: `unknown` while the Remote log is
+ * being created or after its result was lost (an Unverified Export), `known` once the Remote log
+ * id arrived but its Export record is not saved yet.
+ */
 export type PendingCreateMarker = z.infer<typeof pendingCreateMarkerSchema>;
 export type ExportRecoveryPayload = z.infer<typeof exportRecoveryPayloadSchema>;
 
@@ -62,38 +64,66 @@ export class ExportRecoveryStorageError extends Error {
 }
 
 export function pendingCreateIdentity(marker: PendingCreateMarker): string {
-  return marker.recovery?.attemptId ?? marker.exportRequestKey;
+  return marker.recovery.attemptId;
 }
 
-function readAll(): PendingCreateMarker[] {
-  try {
-    if (!import.meta.client) throw new ExportRecoveryStorageError();
-    const raw = window.localStorage.getItem(PENDING_CREATE_STORAGE_KEY);
-    if (!raw) return [];
-    return pendingCreateListSchema.parse(JSON.parse(raw));
-  } catch (cause) {
-    throw new ExportRecoveryStorageError('Cannot read export recovery', { cause });
-  }
+/**
+ * Whether a marker concerns a Task's day in a Tracker: the same Task, or one that now holds any
+ * of the attempt's Time entries (they can move to another Task after the attempt).
+ */
+export function pendingCreateConcerns(
+  marker: PendingCreateMarker,
+  taskDay: { trackerId: string; taskId: string; spentOn: string; entryIds: readonly string[] },
+): boolean {
+  return (
+    marker.trackerId === taskDay.trackerId &&
+    marker.spentOn === taskDay.spentOn &&
+    (marker.taskId === taskDay.taskId ||
+      marker.entryIds.some((id) => taskDay.entryIds.includes(id)))
+  );
+}
+
+/** The browser facilities the store needs; null where there are none (server rendering). */
+export interface PendingCreateEnvironment {
+  storage: Storage;
+  locks: LockManager;
+}
+
+function browserEnvironment(): PendingCreateEnvironment | null {
+  if (!import.meta.client || !navigator.locks) return null;
+  return { storage: window.localStorage, locks: navigator.locks };
 }
 
 /**
  * Browser-only durable recovery. Every mutation, including reservations, shares a Web Lock
  * across tabs. Missing locks/storage and corrupt records fail closed, including during SSR.
  */
-export function createPendingCreateStore(): PendingCreateStore {
+export function createPendingCreateStore(
+  environment: PendingCreateEnvironment | null = browserEnvironment(),
+): PendingCreateStore {
+  function readAll(): PendingCreateMarker[] {
+    try {
+      if (!environment) throw new ExportRecoveryStorageError();
+      const raw = environment.storage.getItem(PENDING_CREATE_STORAGE_KEY);
+      if (!raw) return [];
+      return pendingCreateListSchema.parse(JSON.parse(raw));
+    } catch (cause) {
+      throw new ExportRecoveryStorageError('Cannot read export recovery', { cause });
+    }
+  }
+
   return {
     list: readAll,
     async transaction(update) {
       try {
-        if (!import.meta.client || !navigator.locks) {
-          throw new ExportRecoveryStorageError();
-        }
-        return await navigator.locks.request(PENDING_CREATE_STORAGE_KEY, async () => {
+        if (!environment) throw new ExportRecoveryStorageError();
+        const { storage, locks } = environment;
+        return await locks.request(PENDING_CREATE_STORAGE_KEY, async () => {
           const markers = readAll();
           const before = JSON.stringify(markers);
           const result = update(markers);
           const after = JSON.stringify(pendingCreateListSchema.parse(markers));
-          if (after !== before) window.localStorage.setItem(PENDING_CREATE_STORAGE_KEY, after);
+          if (after !== before) storage.setItem(PENDING_CREATE_STORAGE_KEY, after);
           return result;
         });
       } catch (cause) {
