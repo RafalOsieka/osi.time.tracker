@@ -785,6 +785,7 @@
     "remoteIssueIdRequired": "Remote issue id is required.",
     "remoteIssueTitleRequired": "Remote issue title is required.",
     "remoteIssueTaskNoConfig": "This task has no active tracker to link against.",
+    "remoteIssueTaskLinkedInOtherTracker": "A task with this name is still linked to this issue number in the project's previous tracker. Rename or unlink that task first.",
     "remoteIssueSearchTitleTooShort": "Enter at least 3 characters to search.",
     "remoteIssueSearchIdInvalid": "Enter a valid issue id.",
     "remoteIssueSearchNotFound": "No issue was found with that id.",

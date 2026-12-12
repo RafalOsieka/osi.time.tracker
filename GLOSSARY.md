@@ -36,7 +36,7 @@ Every term carries its canonical Polish word (`_Polish_`, singular nominative), 
 
 ### Remote work
 
-**Remote issue**: An issue in a Tracker (an OpenProject work package, a Redmine issue) that a Task's time is exported against. A Task is linked to at most one; two Tasks with the same name and different Remote issues are different Tasks. _Polish_: Zgłoszenie _Avoid_: Work package, ticket _Polish avoid_: Pakiet roboczy
+**Remote issue**: An issue in a Tracker (an OpenProject work package, a Redmine issue) that a Task's time is exported against. A Task is linked to at most one, in its Project's Tracker, so moving a linked Task to a Project with another Tracker, a Local project or no Project unlinks it; two Tasks with the same name and different Remote issues are different Tasks. _Polish_: Zgłoszenie _Avoid_: Work package, ticket _Polish avoid_: Pakiet roboczy
 
 **Link**: Connecting a Task to a Remote issue for one day: that day's Time entries move to the Task with that issue, found or created. Unlinking moves them to the same-named Task without an issue. _Polish_: Połączenie (verb: połączyć) _Avoid_: Assign, bind, attach
 

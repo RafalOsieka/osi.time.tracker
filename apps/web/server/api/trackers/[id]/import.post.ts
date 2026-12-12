@@ -13,7 +13,7 @@ import { computeDayBoundary } from '../../../utils/day-boundary';
 import { recordImportedLog, recordedRemoteLogIds } from '../../../utils/export-records';
 import { placeImportedEntries, type PlaceableLog } from '../../../utils/import-placement';
 import { taskNameFromComment } from '../../../utils/task-name-from-comment';
-import { resolveTaskId } from '../../../utils/tasks';
+import { assignTask } from '../../../utils/task-assignment';
 import { readZodBody } from '../../../utils/zod-input';
 import type { ApiMessage } from '../../../types/api-message';
 
@@ -158,12 +158,13 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
             activityId: log.activityId,
           },
           async (savepoint) => {
-            const taskName = taskNameFromComment(log.comment);
-            const taskId = await resolveTaskId(savepoint, user.id, taskName, projectId, {
+            // The Project is bound to this Tracker (checked above), so the link lands in it.
+            const taskId = await assignTask(savepoint, user.id, 'new-entry', {
+              title: taskNameFromComment(log.comment),
+              projectId,
               remoteIssueId: log.remoteIssueId,
-              trackerId: trackerId!,
-              cachedTitle: log.remoteIssueTitle ?? null,
-              cachedRemoteProjectTitle: log.remoteProjectTitle ?? null,
+              cachedTitle: log.remoteIssueTitle,
+              cachedRemoteProjectTitle: log.remoteProjectTitle,
             });
             if (!taskId) reject(500, 'error.unknown');
 
