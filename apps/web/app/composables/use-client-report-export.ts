@@ -16,7 +16,6 @@ import { clientReportFileName, createClientReportFormatters } from '~/utils/clie
 import { loadPdfMake } from '~/utils/client-report/load-pdf-make';
 import { createRemoteAdapter } from '~/utils/remote/create-remote-adapter';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
-import { mapRemoteSyncClientError } from '~/composables/use-remote-sync-client';
 
 export interface ClientReportExportRequest {
   input: ReportPresetInput;
@@ -112,7 +111,7 @@ export function useClientReportExport() {
     const logsByTracker: Record<string, RemoteTimeLogDto[]> = {};
     for (const result of results) {
       if (!result.ok) {
-        const reasonKey = mapRemoteSyncClientError(result.err, 'error.remoteTimeLogsFetchFailed');
+        const reasonKey = extractCaughtMessageKey(result.err, 'error.remoteTimeLogsFetchFailed');
         return {
           ok: false,
           outcome: {

@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { requireBrowser } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
-import { loginAs as fillLogin, reloadHydrated } from '../helpers/ui';
+import { loginAs as fillLogin, reloadHydrated, seedApiKey } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin, type CookieJar } from '../helpers/auth';
 import {
@@ -163,6 +163,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     await page.waitForFunction(pageIncludesText, 'Geometry Edited Task');
     expect(await columnWidths(headers)).toEqual(widthsBefore);
 
+    await seedApiKey(page, tracker.id);
     await page.route('https://geometry.example.com/**', async (route) => {
       await route.fulfill({
         status: 200,

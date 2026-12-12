@@ -5,27 +5,23 @@ import type { TrackerDto } from '../../../shared/types/tracker';
 import { clientFetchTransport } from './client-fetch-transport';
 import { ExtensionExecutionAdapter } from './extension-execution-adapter';
 
-/**
- * Selects and builds the `RemoteTrackerAdapter` for one call from the
- * tracker's persisted capability: `directBrowserAccess: true` returns the
- * provider adapter matched by `systemType` over the browser-direct
- * transport; `false` returns `ExtensionExecutionAdapter` and never falls
- * back to client execution. `secret` is resolved by the caller for this call.
- */
-export function createRemoteAdapter(
-  config: TrackerDto,
-  secret: string | null,
-): RemoteTrackerAdapter {
-  if (!config.directBrowserAccess) {
-    return new ExtensionExecutionAdapter(config, secret);
-  }
-
-  switch (config.systemType) {
+/** Direct browser access: the provider adapter for the Tracker's `systemType`. */
+export function createDirectAdapter(tracker: TrackerDto, apiKey: string): RemoteTrackerAdapter {
+  switch (tracker.systemType) {
     case 'openproject':
-      return new OpenProjectAdapter(clientFetchTransport, config.baseUrl, secret);
+      return new OpenProjectAdapter(clientFetchTransport, tracker.baseUrl, apiKey);
     case 'redmine':
-      return new RedmineAdapter(clientFetchTransport, config.baseUrl, secret);
-    default:
-      throw { data: { data: { messageKey: 'remoteSync.state.systemNotImplemented' } } };
+      return new RedmineAdapter(clientFetchTransport, tracker.baseUrl, apiKey);
   }
+}
+
+/**
+ * Builds the adapter for one call from the Tracker's stored Direct browser access, with no
+ * fallback. The Monthly timesheet and the Client report still use it with an API key they looked
+ * up themselves; everything else connects through `useTrackerConnection()`.
+ */
+export function createRemoteAdapter(config: TrackerDto, secret: string): RemoteTrackerAdapter {
+  return config.directBrowserAccess
+    ? createDirectAdapter(config, secret)
+    : new ExtensionExecutionAdapter(config, secret);
 }

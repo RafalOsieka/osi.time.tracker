@@ -5,6 +5,8 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import TrackersPage from '../../app/pages/trackers.vue';
 import RowActions from '../../app/components/RowActions.vue';
 import type { TrackerDto } from '../../shared/types/tracker';
+import { FakeTracker } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const fetchMock = vi.hoisted(() => vi.fn());
@@ -12,24 +14,9 @@ const confirmMock = vi.hoisted(() => vi.fn(async () => true));
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 const getSecretMock = vi.hoisted(() => vi.fn(() => ''));
-const createRemoteAdapterMock = vi.hoisted(() => vi.fn());
 const clearSecretMock = vi.hoisted(() => vi.fn());
 const dropTrackerMock = vi.hoisted(() => vi.fn());
 const refreshTrackersMock = vi.hoisted(() => vi.fn());
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- remote client factory is not injectable here
-vi.mock('../../app/utils/remote/create-remote-adapter', () => ({
-  createRemoteAdapter: (
-    config: { id: string; systemType: string; baseUrl: string },
-    secret: string | null,
-  ) => {
-    createRemoteAdapterMock(config, secret);
-    return {
-      listProjects: vi.fn().mockResolvedValue([]),
-      fetchTimeLogsInRange: vi.fn().mockResolvedValue([]),
-    };
-  },
-}));
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
@@ -433,7 +420,7 @@ describe('trackers page import action', () => {
     expect(wrapper.find('[data-testid="tracker-import-dialog"]').exists()).toBe(true);
   });
 
-  it("scans with the correct tracker's adapter after switching trackers, not a stale reused instance", async () => {
+  it('scans the Tracker whose import was opened after switching, not a stale reused instance', async () => {
     // Regression: the dialog used to stay mounted across tracker switches
     // (`v-if` alone never toggles false->true between two truthy trackers),
     // so `useRemoteLogImport`'s `config` — captured once at setup — stayed
@@ -441,6 +428,9 @@ describe('trackers page import action', () => {
     // dialog usage in pages/trackers.vue, forcing a fresh instance per tracker.
     getSecretMock.mockReturnValue('secret');
     fetchMock.mockResolvedValue([tracker, trackerB]);
+    const remoteA = new FakeTracker();
+    const remoteB = new FakeTracker();
+    installFakeTracker({ [tracker.id]: remoteA, [trackerB.id]: remoteB });
     const wrapper = await mountSuspended(TrackersPage, { global: { stubs: stubsWithActions } });
     await flushPromises();
 
@@ -448,19 +438,15 @@ describe('trackers page import action', () => {
     await flushPromises();
     await wrapper.find('[data-testid="tracker-import-scan"]').trigger('click');
     await flushPromises();
-    expect(createRemoteAdapterMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: tracker.id, systemType: 'openproject' }),
-      'secret',
-    );
+    expect(remoteA.callsOf('listProjects')).toHaveLength(1);
+    expect(remoteB.calls).toEqual([]);
 
     await wrapper.find(`[data-testid="import-tracker-${trackerB.id}"]`).trigger('click');
     await flushPromises();
     await wrapper.find('[data-testid="tracker-import-scan"]').trigger('click');
     await flushPromises();
-    expect(createRemoteAdapterMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: trackerB.id, systemType: 'redmine' }),
-      'secret',
-    );
+    expect(remoteA.callsOf('listProjects')).toHaveLength(1);
+    expect(remoteB.callsOf('listProjects')).toHaveLength(1);
   });
 
   describe('delete', () => {

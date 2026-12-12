@@ -16,7 +16,7 @@ import {
   type OperationSuccess,
   type SafeWireError,
 } from '@osi/time-tracker-extension-protocol';
-import { RemoteAdapterError, type JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
+import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 import {
   openExtensionBridge,
   probeExtensionAvailability,
@@ -553,19 +553,6 @@ describe('ExtensionExecutionAdapter', () => {
       status: 401,
     });
     expect(host.portMessages.at(-1)).toEqual({ type: 'osi-extension-disconnect' });
-  });
-
-  it('does not post an operation when the secret is missing after handshake', async () => {
-    const host = createFakeHost();
-    const adapter = new ExtensionExecutionAdapter(config, null, {
-      isClient: true,
-      openBridge: host.openBridge,
-    });
-    await expect(adapter.searchIssues('login')).rejects.toBeInstanceOf(RemoteAdapterError);
-    expect(host.portMessages.at(-1)).toEqual({ type: 'osi-extension-disconnect' });
-    expect(
-      host.portMessages.some((message) => operationRequestSchema.safeParse(message).success),
-    ).toBe(false);
   });
 
   it('does not execute on SSR', async () => {

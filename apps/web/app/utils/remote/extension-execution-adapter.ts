@@ -5,26 +5,31 @@ import {
   type ExtensionOperationName,
   type OperationRequest,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  RemoteAdapterError,
-  type RemoteAccount,
-  type RemoteFieldOption,
-  type RemoteIssueLookup,
-  type RemoteIssueScope,
-  type RemoteIssueSearchResult,
-  type RemoteProjectDto,
-  type RemoteTimeEntryDeleteOutcome,
-  type RemoteTimeLogDto,
-  type RemoteTrackerAdapter,
-  type TrackerSystemType,
+import type {
+  RemoteAccount,
+  RemoteFieldOption,
+  RemoteIssueLookup,
+  RemoteIssueScope,
+  RemoteIssueSearchResult,
+  RemoteProjectDto,
+  RemoteTimeEntryDeleteOutcome,
+  RemoteTimeLogDto,
+  RemoteTrackerAdapter,
+  TrackerSystemType,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ExtensionBridgeOptions, ExtensionDocumentBridge } from './extension-bridge';
 import { openExtensionBridge } from './extension-availability';
 import { extensionOperationGate, type ExtensionOperationGate } from './extension-operation-gate';
 
+/** What an operation needs from the document bridge; tests pass a fake Browser extension. */
+export type ExtensionOperationBridge = Pick<
+  ExtensionDocumentBridge,
+  'handshake' | 'request' | 'close'
+>;
+
 export interface ExtensionExecutionAdapterOptions {
   isClient?: boolean;
-  openBridge?: (options?: Partial<ExtensionBridgeOptions>) => ExtensionDocumentBridge;
+  openBridge?: (options?: Partial<ExtensionBridgeOptions>) => ExtensionOperationBridge;
   bridgeOptions?: Partial<ExtensionBridgeOptions>;
   /** Overrides the shared page-wide admission gate (tests only). */
   gate?: ExtensionOperationGate;
@@ -39,13 +44,15 @@ function permissionError(messageKey = EXTENSION_ERROR_MESSAGE_KEYS.destinationUn
 }
 
 /**
- * `extension` execution-mode adapter: handshakes without a secret, then
- * forwards the nine contract operations through the document bridge.
+ * `extension` execution-mode adapter: handshakes without a secret, refuses an
+ * operation the handshake does not advertise, then forwards the nine contract
+ * operations through the document bridge. The Tracker connection makes sure an
+ * API key exists before it builds one.
  */
 export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
   constructor(
     private readonly config: { systemType: TrackerSystemType; baseUrl: string },
-    private readonly secret: string | null,
+    private readonly secret: string,
     private readonly options: ExtensionExecutionAdapterOptions = {},
   ) {}
 
@@ -125,8 +132,6 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
             EXTENSION_ERROR_MESSAGE_KEYS.incompatible,
           );
         }
-        if (!this.secret) throw new RemoteAdapterError('error.remoteTrackerSecretRequired');
-
         const result = await bridge.request({
           operation,
           provider: this.config.systemType,

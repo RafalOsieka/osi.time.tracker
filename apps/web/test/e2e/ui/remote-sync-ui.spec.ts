@@ -23,7 +23,11 @@ const OPENPROJECT_BASE_URL = 'https://op.remote-sync-ui.example.com';
 
 describeRemoteSyncUI('remote sync page UI flow', async () => {
   const dbUrl = await provisionDatabase();
-  await seedUsers(dbUrl, [{ email: 'remotesyncui@example.com', displayName: 'Remote Sync UI' }]);
+  await seedUsers(dbUrl, [
+    { email: 'remotesyncui@example.com', displayName: 'Remote Sync UI' },
+    // Its own user, so the day holds no other test's Tracker without an API key in this browser.
+    { email: 'remotesynclink@example.com', displayName: 'Remote Sync Link' },
+  ]);
   await setupServer({ databaseUrl: dbUrl, browser: true });
 
   async function createTracker(
@@ -476,7 +480,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
   });
 
   it('links an unlinked remote log and deletes the linked entry', async () => {
-    const { jar, token } = await apiLogin('remotesyncui@example.com');
+    const { jar, token } = await apiLogin('remotesynclink@example.com');
     await patchTimezone(jar, token, 'UTC');
     const tracker = await createTracker(jar, token, 'Link Tracker ' + Date.now(), {
       baseUrl: OPENPROJECT_BASE_URL,
@@ -505,7 +509,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     const linkedEntries = await linkRes.json();
     const taskId = linkedEntries[0]?.taskId ?? entry.taskId;
 
-    const page = await loginPage('remotesyncui@example.com');
+    const page = await loginPage('remotesynclink@example.com');
     await seedBrowserSecret(page, tracker.id);
     await mockOpenProjectActivities(page);
     await page.route(`${OPENPROJECT_BASE_URL}/api/v3/users/me**`, async (route) => {
