@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, index, uniqueIndex, unique } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 import { trackers } from './trackers';
@@ -32,5 +32,7 @@ export const projects = pgTable(
       .on(table.userId, table.trackerId, table.name)
       .where(sql`${table.deletedAt} IS NULL`),
     index('projects_userId_trackerId_idx').on(table.userId, table.trackerId),
+    // Target of the composite foreign keys that keep references inside one user's workspace.
+    unique('projects_userId_id_unique').on(table.userId, table.id),
   ],
 );
