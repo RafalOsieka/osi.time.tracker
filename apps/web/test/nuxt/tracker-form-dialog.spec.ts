@@ -292,6 +292,21 @@ describe('TrackerFormDialog save', () => {
     expect(wrapper.emitted('saved')).toBeUndefined();
   });
 
+  it('shows the translated error under an invalid base URL from form validation', async () => {
+    const { UForm: _form, UFormField: _field, ...withRealForm } = stubs;
+    const wrapper = await mountSuspended(TrackerFormDialog, {
+      props: { open: true, tracker: null },
+      global: { stubs: withRealForm },
+    });
+
+    await fillAndSubmit(wrapper, { name: 'New Tracker', baseUrl: 'not a url' });
+
+    expect(csrfFetchMock).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('error.trackerBaseUrlInvalid');
+    expect(wrapper.find('[data-testid="tracker-dialog"]').exists()).toBe(true);
+    expect(wrapper.emitted('saved')).toBeUndefined();
+  });
+
   it('never calls the server when the re-parsed form is invalid', async () => {
     const wrapper = await openDialog(null);
 

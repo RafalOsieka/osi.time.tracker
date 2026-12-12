@@ -101,35 +101,6 @@ describeTrackersUI('trackers UI flow', async () => {
     await page.close();
   });
 
-  it('shows a translated validation error for an invalid base URL', async () => {
-    const page = await openAuthed();
-    await page.click('[data-testid="app-sidebar"] a[href="/trackers"]');
-    await page.waitForSelector('[data-testid="trackers-page"]');
-
-    await page.click('[data-testid="new-tracker-button"]');
-    await page.waitForSelector('[data-testid="tracker-dialog"]');
-    await page
-      .locator('[data-testid="tracker-name-input"] input, [data-testid="tracker-name-input"]')
-      .first()
-      .fill('Invalid URL Tracker ' + Date.now());
-    await page
-      .locator(
-        '[data-testid="tracker-base-url-input"] input, [data-testid="tracker-base-url-input"]',
-      )
-      .first()
-      .fill('not-a-url');
-    await page.click('[data-testid="save-button"]');
-
-    await page.waitForFunction(() =>
-      /Base URL must be a valid URL|Bazowy adres URL musi być prawidłowym adresem URL/.test(
-        document.body.textContent ?? '',
-      ),
-    );
-    expect(await page.locator('[data-testid="tracker-dialog"]').count()).toBeGreaterThan(0);
-
-    await page.close();
-  });
-
   it('saves nearest_15m rounding and reloads the persisted selection', async () => {
     const page = await openAuthed();
     await page.click('[data-testid="app-sidebar"] a[href="/trackers"]');
