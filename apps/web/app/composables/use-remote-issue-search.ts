@@ -1,5 +1,4 @@
 import { ref } from 'vue';
-import { createRemoteAdapter } from '../utils/remote/create-remote-adapter';
 import type {
   RemoteIssueScope,
   RemoteIssueSearchMode,
@@ -7,7 +6,7 @@ import type {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
 import { extractCaughtMessageKey } from '../utils/extract-message-key';
-import { useTrackerSecret } from './use-tracker-secret';
+import { useTrackerConnection } from './use-tracker-connection';
 
 export const REMOTE_ISSUE_SEARCH_MIN_TITLE_LENGTH = 3;
 
@@ -17,11 +16,10 @@ export interface RemoteIssueSearchInput {
 }
 
 /**
- * State-only issue search over the `RemoteTrackerAdapter` selected for
- * `config.directBrowserAccess`: loading/results/error state and
- * stale-response suppression live here; all I/O and provider quirks are
- * delegated to the adapter, which behaves identically regardless of
- * transport.
+ * State-only issue search over the Tracker connection: loading/results/error
+ * state and stale-response suppression live here; all I/O and provider quirks
+ * are delegated to the connected adapter, which behaves identically regardless
+ * of route.
  *
  * `scope` is an optional getter for the owning project's remote project
  * scope. When `search` is called with `applyScope: true`
@@ -33,7 +31,7 @@ export function useRemoteIssueSearch(
   config: TrackerDto,
   scope?: () => RemoteIssueScope | null | undefined,
 ) {
-  const { get: getSecret } = useTrackerSecret();
+  const remote = useTrackerConnection().connect(config);
 
   const results = ref<RemoteIssueSearchResult[]>([]);
   const loading = ref(false);
@@ -75,12 +73,9 @@ export function useRemoteIssueSearch(
     loading.value = true;
     errorKey.value = null;
 
-    const secret = getSecret(config.id);
-    const adapter = createRemoteAdapter(config, secret);
-
     try {
       if (input.mode === 'id') {
-        const lookup = await adapter.getIssueById(value, effectiveScope);
+        const lookup = await remote.getIssueById(value, effectiveScope);
 
         // A superseded request must never overwrite newer results/errors.
         if (token !== requestToken) return;
@@ -96,7 +91,7 @@ export function useRemoteIssueSearch(
         return;
       }
 
-      const searchResults = await adapter.searchIssues(value, effectiveScope);
+      const searchResults = await remote.searchIssues(value, effectiveScope);
 
       if (token !== requestToken) return;
 

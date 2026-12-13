@@ -1,30 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
+import { useRemoteLogImport } from '../../app/composables/use-remote-log-import';
 import type { TrackerDto } from '../../shared/types/tracker';
 import type { ProjectDto } from '../../shared/types/project';
 import {
   importRemoteLogSchema,
   type ImportRemoteLogsResultDto,
 } from '../../shared/types/remote-log-import';
-
-const listProjects = vi.fn();
-const fetchTimeLogsInRange = vi.fn();
-const getSecret = vi.fn(() => 'secret');
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- remote client factory is not injectable here
-vi.mock('../../app/utils/remote/create-remote-adapter', () => ({
-  createRemoteAdapter: () => ({
-    listProjects,
-    fetchTimeLogsInRange,
-  }),
-}));
-
-// oxlint-disable-next-line anti-slop/no-module-mocking -- cookie secret composable has no test seam
-vi.mock('../../app/composables/use-tracker-secret', () => ({
-  useTrackerSecret: () => ({ get: getSecret, set: vi.fn(), clear: vi.fn() }),
-}));
-
-const { useRemoteLogImport } = await import('../../app/composables/use-remote-log-import');
+import { FakeTracker, connectionFailures } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 const config: TrackerDto = {
   id: 'cfg-1',
@@ -48,6 +32,16 @@ const project: ProjectDto = {
   recentTrackedSeconds: 0,
   createdAt: '',
 };
+
+/** Installs a fake Tracker holding `logs` and the catalog with the Project's remote project. */
+function trackerWith(logs: RemoteTimeLogDto[]): FakeTracker {
+  const tracker = new FakeTracker({
+    projects: [{ remoteProjectId: 'R1', title: 'Remote Project' }],
+    logs,
+  });
+  installFakeTracker(tracker);
+  return tracker;
+}
 
 function log(remoteLogId: string, overrides: Partial<RemoteTimeLogDto> = {}): RemoteTimeLogDto {
   return {
@@ -99,17 +93,13 @@ function makeImportLogs(alreadyImportedIds: Set<string> = new Set()) {
 }
 
 describe('useRemoteLogImport', () => {
-  beforeEach(() => {
-    listProjects.mockReset();
-    fetchTimeLogsInRange.mockReset();
-    listProjects.mockResolvedValue([{ remoteProjectId: 'R1', title: 'Remote Project' }]);
-  });
-
   it('scans two months, lands on mapping with the scope default, and imports end to end after advancing', async () => {
-    fetchTimeLogsInRange.mockImplementation(async ({ from }: { from: string }) => {
-      if (from === '2026-04-15') return [log('a'), log('b')];
-      return [log('c')];
-    });
+    const tracker = trackerWith([
+      log('a', { spentOn: '2026-04-20' }),
+      log('b', { spentOn: '2026-04-30' }),
+      log('c', { spentOn: '2026-05-10' }),
+      log('outside', { spentOn: '2026-05-11' }),
+    ]);
     const importLogs = makeImportLogs();
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
@@ -118,6 +108,10 @@ describe('useRemoteLogImport', () => {
     expect(composable.phase.value).toBe('mapping');
     expect(composable.totalMonths.value).toBe(2);
     expect(composable.scannedMonths.value).toBe(2);
+    expect(tracker.callsOf('fetchTimeLogsInRange').map((call) => call.args[0])).toEqual([
+      { from: '2026-04-15', to: '2026-04-30' },
+      { from: '2026-05-01', to: '2026-05-10' },
+    ]);
     expect(importLogs).not.toHaveBeenCalled();
     expect(composable.mappingRows.value).toEqual([
       {
@@ -157,7 +151,7 @@ describe('useRemoteLogImport', () => {
   });
 
   it('omits an undisclosed (null) issue title and forwards a resolved one in an accepted body', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([
+    trackerWith([
       log('hidden'),
       log('redmine', { remoteIssueId: '7', remoteIssueTitle: 'Fix rounding' }),
     ]);
@@ -176,10 +170,8 @@ describe('useRemoteLogImport', () => {
   });
 
   it('stops at a failing month during scan and lets retry continue to mapping', async () => {
-    fetchTimeLogsInRange
-      .mockResolvedValueOnce([log('a')])
-      .mockRejectedValueOnce(new Error('network down'))
-      .mockResolvedValueOnce([log('a')]); // retry re-fetches month 2 successfully
+    const tracker = trackerWith([log('a')]);
+    tracker.failNext('fetchTimeLogsInRange', new Error('network down'), { after: 1 });
 
     const importLogs = makeImportLogs();
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
@@ -198,7 +190,7 @@ describe('useRemoteLogImport', () => {
   });
 
   it('reports nothing to import once advanced to preview when every log is already linked', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a'), log('b')]);
+    trackerWith([log('a'), log('b')]);
     const importLogs = makeImportLogs(new Set(['a', 'b']));
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
@@ -217,7 +209,7 @@ describe('useRemoteLogImport', () => {
   });
 
   it('flags logs with no remote project id and defaults their row to unassigned', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a', { remoteProjectId: undefined })]);
+    trackerWith([log('a', { remoteProjectId: undefined })]);
     const importLogs = makeImportLogs();
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
@@ -234,20 +226,23 @@ describe('useRemoteLogImport', () => {
   });
 
   it('cancels a running scan and returns to the range phase', async () => {
-    fetchTimeLogsInRange.mockImplementation(async () => {
-      composable.cancelScan();
-      return [log('a')];
+    const tracker = trackerWith([log('a')]);
+    const composable = useRemoteLogImport({
+      config,
+      projects: [project],
+      importLogs: makeImportLogs(),
     });
-    const importLogs = makeImportLogs();
-    const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
-    await composable.startScan({ from: '2026-04-01', to: '2026-05-31' });
+    const scan = composable.startScan({ from: '2026-04-01', to: '2026-05-31' });
+    composable.cancelScan();
+    await scan;
 
     expect(composable.phase.value).toBe('range');
+    expect(tracker.callsOf('fetchTimeLogsInRange')).toEqual([]);
   });
 
   it('excludes a row left unassigned from the preview and re-grouping reflects a later selection change', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([
+    trackerWith([
       log('a', { remoteProjectId: 'R1' }),
       log('b', { remoteProjectId: 'R2', remoteProjectTitle: 'Two' }),
     ]);
@@ -288,22 +283,22 @@ describe('useRemoteLogImport', () => {
   });
 
   it('backToMapping then advanceToPreview re-dry-runs without re-fetching remote logs', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a')]);
+    const tracker = trackerWith([log('a')]);
     const importLogs = makeImportLogs();
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
     await composable.startScan({ from: '2026-04-01', to: '2026-04-30' });
     await composable.advanceToPreview();
-    const fetchCallsAfterFirstPreview = fetchTimeLogsInRange.mock.calls.length;
+    const callsAfterFirstPreview = tracker.calls.length;
 
     composable.backToMapping();
     await composable.advanceToPreview();
 
-    expect(fetchTimeLogsInRange.mock.calls.length).toBe(fetchCallsAfterFirstPreview);
+    expect(tracker.calls).toHaveLength(callsAfterFirstPreview);
   });
 
   it('reset() after reaching mapping clears the selection and returns to range', async () => {
-    fetchTimeLogsInRange.mockResolvedValue([log('a')]);
+    trackerWith([log('a')]);
     const importLogs = makeImportLogs();
     const composable = useRemoteLogImport({ config, projects: [project], importLogs });
 
@@ -316,4 +311,23 @@ describe('useRemoteLogImport', () => {
     expect(composable.mappingRows.value).toEqual([]);
     expect(composable.getMapping('R1')).toBeNull();
   });
+
+  it.each(connectionFailures)(
+    'stops the scan on $name with the connection error',
+    async ({ arrange, messageKey }) => {
+      const tracker = trackerWith([log('a')]);
+      arrange(tracker);
+      const composable = useRemoteLogImport({
+        config: { ...config, directBrowserAccess: false },
+        projects: [project],
+        importLogs: makeImportLogs(),
+      });
+
+      await composable.startScan({ from: '2026-04-01', to: '2026-04-30' });
+
+      expect(composable.phase.value).toBe('error');
+      expect(composable.errorState.value).toMatchObject({ messageKey, stage: 'scan' });
+      expect(tracker.calls).toEqual([]);
+    },
+  );
 });

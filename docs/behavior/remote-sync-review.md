@@ -32,7 +32,17 @@ The application SHALL provide a private Remote Sync page for one day, reached fr
 
 ### Requirement: Explicit per-row state with stated reason
 
-Each task row SHALL have exactly one state: **Sent** with a finalized export for the date; **read-only with a translated reason** when there is no project, no tracker, a missing or soft-deleted tracker, an unsupported system type, or no activity in a successful fetch; **read-only but linkable** with a usable tracker but no linked issue; **temporarily unavailable**, retryable, when required remote data failed to load; else **Ready**. The "(no task)" bucket SHALL always be read-only.
+Each task row SHALL have exactly one state: **Sent** with a finalized export for the date; **needs attention** for an Unverified Export or a remote log whose export was not saved ("A lost Export result leaves an Unverified Export" in `remote-sync-export`); **read-only with a translated reason** when there is no project, no tracker, a missing or soft-deleted tracker, an unsupported system type, a Remote issue in another Tracker than the Project's, or no activity in a successful fetch; **read-only but linkable** with a usable tracker but no linked issue; **temporarily unavailable**, retryable, when required remote data failed to load; else **Ready**. The "(no task)" bucket SHALL always be read-only.
+
+#### Scenario: An Unverified Export needs attention
+
+- **WHEN** a row's last Export result was lost in this browser
+- **THEN** its state SHALL be "Needs attention" with the reason, and a line under the row, shown while the row is collapsed too, SHALL repeat the reason with the Export again action; the row keeps its editors, so the user sees what Export again sends
+
+#### Scenario: An unsaved export needs attention
+
+- **WHEN** a row's remote log is known but its export could not be saved
+- **THEN** its state SHALL be "Needs attention" with the reason naming the remote log, without editors, and the line under the row SHALL offer Retry
 
 #### Scenario: Task without a Project is read-only
 
@@ -54,9 +64,14 @@ Each task row SHALL have exactly one state: **Sent** with a finalized export for
 - **WHEN** a listed Task's tracker has a system type without an implemented adapter
 - **THEN** its row SHALL be read-only and display a translated reason indicating the system is not supported yet
 
+#### Scenario: Task linked in another Tracker is read-only
+
+- **WHEN** a listed Task is linked to a Remote issue in another Tracker than its Project's, such as after the Project's Tracker changed
+- **THEN** its row SHALL be read-only, SHALL NOT show that issue or load anything for it, SHALL display a translated reason asking to link it again in the Project's Tracker, and SHALL be counted among the Tasks left out of the export
+
 #### Scenario: Short reason fills the issue cell
 
-- **WHEN** a row is read-only for a missing Project or tracker, or an unsupported system
+- **WHEN** a row is read-only for a missing Project or tracker, an unsupported system, or an issue in another Tracker
 - **THEN** its issue cell SHALL show a short translated reason (for example "Local project") instead of an empty value
 
 #### Scenario: Unlinked task is read-only but linkable
@@ -654,7 +669,7 @@ While any tracker's logs for the day are loading, the in-tracker summary SHALL s
 
 ### Requirement: Needs-attention state for fixable rows
 
-A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind: no Project, a missing Tracker, no linked issue, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. It SHALL show the warning-colored icon, except where the row's own field shows the gap, an unlinked row with a usable tracker (its link action) and a Ready row awaiting an activity (its empty activity field), and where the page's alert covers its failed activity load. A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
+A row that cannot be exported because of something the user can act on SHALL use a **needs attention** state kind: no Project, a missing Tracker, no linked issue, an issue in another Tracker than the Project's, activities that failed to load, or a Ready row with a non-zero export duration and no activity chosen yet. It SHALL show the warning-colored icon, except where the row's own field shows the gap, an unlinked row with a usable tracker (its link action) and a Ready row awaiting an activity (its empty activity field), and where the page's alert covers its failed activity load. A row excluded by design (a local Project, an unsupported system, no activity offered by the tracker) SHALL use the neutral **not exportable** kind.
 
 #### Scenario: Fixable rows need attention
 

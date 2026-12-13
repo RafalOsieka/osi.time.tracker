@@ -1,22 +1,13 @@
 <script setup lang="ts">
-import { EXTENSION_ERROR_MESSAGE_KEYS } from '@osi/time-tracker-extension-protocol';
-import type {
-  RemoteSyncConfigSurfaceDto,
-  RemoteSyncDayDto,
-  RemoteSyncDayRowDto,
-  RemoteSyncRowState,
-} from '~~/shared/types/remote-sync-day';
-import type { TrackerDto } from '~~/shared/types/tracker';
+import type { RemoteSyncDayDto } from '~~/shared/types/remote-sync-day';
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
-import { resolveDefaultExportComment, resolveExportComment } from '~~/shared/utils/export-comment';
-import { computeInTrackerSummary } from '~~/shared/utils/compute-in-tracker-summary';
 import type { ColumnDefinition } from '~/components/ColumnList.vue';
-import type { SyncRowKind } from '~/components/sync/SyncDayRow.vue';
+import type { ExportDialogExcluded } from '~/components/sync/SyncExportDialog.vue';
 import type {
-  ExportDialogExcluded,
-  ExportDialogIncludedRow,
-} from '~/components/sync/SyncExportDialog.vue';
-import type { ActivityByTask, ExportCommentsByTask, IssueRefByTask } from '~/types/sync-ui-maps';
+  ExclusionReason,
+  RemoteSyncCommandResult,
+  RemoteSyncRowView,
+} from '~/composables/use-remote-sync-day';
 
 const route = useRoute();
 const router = useRouter();
@@ -32,28 +23,41 @@ const requestFetch = useRequestFetch();
 const date = computed(() => String(route.params.date));
 usePageTitle(() => t('remoteSync.pageTitle'));
 
+const session = useRemoteSyncDay({
+  date,
+  server: {
+    loadDay: (day) => requestFetch<RemoteSyncDayDto>('/api/sync/day', { query: { date: day } }),
+    reassignEntries: (body) => $csrfFetch('/api/time-entries/reassign', { method: 'POST', body }),
+    finalizeExport: (body) => $csrfFetch('/api/sync/export', { method: 'POST', body }),
+    linkRemoteLog: (body) => $csrfFetch('/api/sync/link', { method: 'POST', body }),
+    deleteExport: (exportId) =>
+      $csrfFetch('/api/sync/export', { method: 'DELETE', body: { exportId } }),
+  },
+});
 const {
-  data,
+  rows,
   pending,
-  error: fetchError,
-  refresh,
-} = useAsyncData<RemoteSyncDayDto & { fetchedAt: number }>(
-  () => `sync-day-${date.value}`,
-  async () => ({
-    ...(await requestFetch<RemoteSyncDayDto>('/api/sync/day', {
-      query: { date: date.value },
-    })),
-    // When the server measured a running entry, so its part of the untitled bucket can be told
-    // apart from the completed time there.
-    fetchedAt: Date.now(),
-  }),
-  { watch: [date] },
-);
+  error,
+  inTrackerSummary,
+  trackerOutage,
+  exporting,
+  exportPlan,
+  exportBlock,
+  exportWaitsForTrackers,
+  dayTotal,
+  runningInDay,
+  completedSeconds,
+  runningSeconds,
+  readyToSendSeconds,
+  awaitingActivitySeconds,
+  untitledSeconds,
+  exportCompletedCount,
+  exportTotalCount,
+  reconciling,
+} = session;
 
-const rows = computed(() => data.value?.rows ?? []);
-const untitledTotal = computed(() => data.value?.untitledTotalSeconds ?? 0);
 const isEmpty = computed(
-  () => !pending.value && !fetchError.value && rows.value.length === 0 && untitledTotal.value === 0,
+  () => !pending.value && !error.value && rows.value.length === 0 && untitledSeconds.value === 0,
 );
 
 /**
@@ -88,48 +92,20 @@ function refreshDayLabels() {
 watch([date, locale], refreshDayLabels);
 onMounted(refreshDayLabels);
 
-// The running Time entry counts in the day total while it runs, as in the Timer view's total.
-const { running, elapsedSeconds } = useTimer();
-const runningInDay = computed(
-  () =>
-    !!running.value &&
-    localDayKeyFromInstant(running.value.startedAt, effective.value.timeZone) === date.value,
-);
-/**
- * Completed untitled time. The server counts a running untitled entry into the bucket up to the
- * moment it answered; that part is taken back out, since the running time is shown live.
- */
-const untitledCompleted = computed(() => {
-  const entry = running.value;
-  if (!entry || entry.taskId || !runningInDay.value || !data.value) return untitledTotal.value;
-  const runningAtFetch = Math.floor((data.value.fetchedAt - Date.parse(entry.startedAt)) / 1000);
-  return Math.max(0, untitledTotal.value - Math.max(0, runningAtFetch));
-});
-const runningSeconds = computed(() => (runningInDay.value ? elapsedSeconds.value : 0));
-
-function toPickerConfig(config: RemoteSyncConfigSurfaceDto): TrackerDto {
-  return {
-    id: config.id,
-    name: '',
-    systemType: config.systemType,
-    baseUrl: config.baseUrl,
-    directBrowserAccess: config.directBrowserAccess,
-    roundingRule: config.roundingRule,
-    createdAt: '',
-    updatedAt: '',
-  };
-}
-
-// --- Local page orchestration state (parallel named task-keyed maps) ---
-const activitySelections = ref<ActivityByTask>({});
-const localIssueRefs = ref<IssueRefByTask>({});
-const expanded = ref<Record<string, boolean>>({});
-const exportComments = ref<ExportCommentsByTask>({});
+// --- Local page state: what is expanded and edited in place ---
+const expanded = ref<Partial<Record<string, boolean>>>({});
 const editingTitleTaskId = ref<string | null>(null);
 const titleEditSnapshot = ref<Record<string, string>>({});
 const editingToSendTaskId = ref<string | null>(null);
 const exportDialogOpen = ref(false);
-const reconciling = ref(false);
+
+watch(date, () => {
+  expanded.value = {};
+  editingTitleTaskId.value = null;
+  titleEditSnapshot.value = {};
+  editingToSendTaskId.value = null;
+  exportDialogOpen.value = false;
+});
 
 /**
  * Narrow layout (`SYNC_NARROW`): the chevron (and the state mark under it), the text, the durations,
@@ -211,108 +187,25 @@ const columns = computed(
     ] satisfies ColumnDefinition[],
 );
 
-const {
-  ensureLoaded: ensureActivitiesLoaded,
-  retry: retryActivitiesLoaded,
-  stateFor: activitiesStateFor,
-} = useRemoteActivities();
-
-const {
-  ensureLoaded: ensureRemoteLogsLoaded,
-  retry: retryRemoteLogsLoaded,
-  logsFor: remoteLogsStateFor,
-  clientFor,
-} = useRemoteDayLogs(date);
-
-const {
-  computedSeconds: roundedComputedSeconds,
-  displayedInput: roundedDisplayedInput,
-  setInput: setRoundedInput,
-  commit: commitRoundedDuration,
-  overrides: roundedOverrides,
-  inputText: roundedInputText,
-} = useRoundedDurations();
-
-const {
-  progress: exportProgress,
-  isRunning: exporting,
-  completedCount: exportCompletedCount,
-  totalCount: exportTotalCount,
-  runExport,
-} = useSyncExport({
-  createTimeEntry: (config, input) => clientFor(config).createTimeEntry(input),
-  finalizeExport: (body) =>
-    $csrfFetch('/api/sync/export', {
-      method: 'POST',
-      body,
-    }),
-  onTaskFinalized: async (row) => {
-    await retryRemoteLogs(row);
-  },
-});
-
-function resetUiState() {
-  activitySelections.value = {};
-  localIssueRefs.value = {};
-  expanded.value = {};
-  exportComments.value = {};
-  editingTitleTaskId.value = null;
-  titleEditSnapshot.value = {};
-  editingToSendTaskId.value = null;
-  roundedOverrides.value = {};
-  roundedInputText.value = {};
-  exportDialogOpen.value = false;
-}
-
-watch(date, () => {
-  resetUiState();
-});
-
-function issueRefFor(row: RemoteSyncDayRowDto) {
-  return localIssueRefs.value[row.taskId] ?? row.issueRef ?? null;
-}
-
-function selectedIdsFor(row: RemoteSyncDayRowDto): string[] {
-  return row.entries.map((entry) => entry.id);
-}
-
-function selectedSecondsFor(row: RemoteSyncDayRowDto): number {
-  return row.entries.reduce((sum, entry) => sum + entry.durationSeconds, 0);
-}
-
-function activityStatusFor(
-  row: RemoteSyncDayRowDto,
-): 'loading' | 'error' | 'empty' | 'available' | undefined {
-  if (!issueRefFor(row) || !row.config) return undefined;
-  const state = activitiesFor(row);
-  if (state.loading || !state.loaded) return 'loading';
-  if (state.errorKey) return 'error';
-  if (state.options.length === 0) return 'empty';
-  return 'available';
-}
-
-function stateFor(row: RemoteSyncDayRowDto): RemoteSyncRowState {
-  return deriveRemoteSyncRowState({
-    hasProject: !!row.projectName,
-    hasTracker: !!row.config || !!row.trackerName,
-    config: row.config ? { systemType: row.config.systemType } : null,
-    hasIssueRef: !!issueRefFor(row),
-    hasExports: row.exports.length > 0,
-    activityStatus: activityStatusFor(row),
-  });
-}
-
-function reasonKeyFor(row: RemoteSyncDayRowDto): string {
-  const state = stateFor(row);
-  switch (state) {
+function reasonFor(view: RemoteSyncRowView): string {
+  const recovery = view.exportRecovery;
+  if (recovery?.status === 'unverified') return t('remoteSync.state.unverified');
+  if (recovery?.status === 'unsaved') {
+    return t('remoteSync.state.unsaved', { id: recovery.remoteLogId });
+  }
+  switch (view.state) {
     case 'no_project':
       return t('remoteSync.state.noProject');
     case 'no_tracker':
       return t('remoteSync.state.noTracker');
     case 'system_not_implemented':
-      return t('remoteSync.state.systemNotImplemented', { systemType: row.config?.systemType });
+      return t('remoteSync.state.systemNotImplemented', {
+        systemType: view.row.config?.systemType,
+      });
     case 'unlinked':
       return t('remoteSync.state.unlinked');
+    case 'issue_in_other_tracker':
+      return t('remoteSync.state.issueInOtherTracker');
     case 'activity_loading':
       return t('remoteSync.state.activityLoading');
     case 'activity_error':
@@ -322,343 +215,54 @@ function reasonKeyFor(row: RemoteSyncDayRowDto): string {
     case 'sent':
       return t('remoteSync.state.sent');
     default:
-      return awaitsActivity(row)
+      return view.awaitsActivity
         ? t('remoteSync.state.needsActivity')
         : t('remoteSync.state.manageable');
   }
 }
 
 /**
- * A short read-only reason for a row that has no issue and cannot be linked, shown quietly in
+ * A short read-only reason for a row that shows no issue and cannot be linked, shown quietly in
  * its issue cell; the full reason stays on the state indicator.
  */
-function issueReasonFor(row: RemoteSyncDayRowDto): string | null {
-  switch (stateFor(row)) {
+function issueReasonFor(view: RemoteSyncRowView): string | null {
+  switch (view.state) {
     case 'no_project':
       return t('remoteSync.shortReason.noProject');
     case 'no_tracker':
       return t(
-        row.trackerName
+        view.row.trackerName
           ? 'remoteSync.shortReason.noTracker'
           : 'remoteSync.shortReason.localProject',
       );
     case 'system_not_implemented':
       return t('remoteSync.shortReason.systemNotImplemented');
+    case 'issue_in_other_tracker':
+      return t('remoteSync.shortReason.issueInOtherTracker');
     default:
       return null;
   }
 }
 
-/**
- * Rows that are not exportable by design, with nothing to fix on this page: a local Project (no
- * Tracker at all), an unsupported system, or an issue whose tracker offers no activity.
- */
-function isExcluded(row: RemoteSyncDayRowDto): boolean {
-  const state = stateFor(row);
-  return (
-    state === 'system_not_implemented' ||
-    state === 'no_activity' ||
-    (state === 'no_tracker' && !row.trackerName)
-  );
-}
-
-/**
- * The row's state indicator kind. A row the user can fix (no Project, a missing Tracker, a failed
- * load) needs attention, in amber; a deliberate exclusion is neutral. A gap the row's own field
- * shows (the "Link issue" picker, an empty Activity) is pending, with no mark of its own: the
- * header's reason line counts it.
- */
-function stateKindFor(row: RemoteSyncDayRowDto): SyncRowKind {
-  switch (stateFor(row)) {
-    case 'manageable':
-      return awaitsActivity(row) ? 'pending' : 'ready';
-    case 'sent':
-      return 'sent';
-    case 'activity_loading':
-      return 'loading';
-    case 'unlinked':
-      return row.config ? 'pending' : 'blocked';
-    case 'activity_error':
-      return activityFailureCovered(row) ? 'pending' : 'blocked';
-    default:
-      return isExcluded(row) ? 'excluded' : 'blocked';
-  }
-}
-
 /** The short label of the row's state kind, the first part of its tooltip and name. */
-function kindLabelFor(row: RemoteSyncDayRowDto): string {
-  const state = stateFor(row);
-  if (state === 'manageable' && !awaitsActivity(row)) return t('remoteSync.kind.ready');
-  if (state === 'sent') return t('remoteSync.kind.sent');
-  if (state === 'activity_loading') return t('remoteSync.kind.loading');
-  return t(isExcluded(row) ? 'remoteSync.kind.excluded' : 'remoteSync.kind.blocked');
-}
-
-function canEditRow(row: RemoteSyncDayRowDto): boolean {
-  return stateFor(row) === 'manageable';
-}
-
-/**
- * A Ready row with time to send but no activity chosen yet: a fixable gap its empty Activity field
- * shows, like a row without an issue shows its "Link issue" picker.
- */
-function awaitsActivity(row: RemoteSyncDayRowDto): boolean {
-  return canEditRow(row) && !isZeroDuration(row) && !selectedActivity(row);
-}
-
-function showEditorsFor(row: RemoteSyncDayRowDto): boolean {
-  const state = stateFor(row);
-  return state === 'manageable' || state === 'activity_loading';
-}
-
-function roundedSecondsFor(row: RemoteSyncDayRowDto): number {
-  if (!row.config) return selectedSecondsFor(row);
-  return roundedComputedSeconds(row.taskId, selectedSecondsFor(row), row.config.roundingRule);
-}
-
-function displayedRoundedInput(row: RemoteSyncDayRowDto): string {
-  if (!row.config) return formatDurationValue(selectedSecondsFor(row));
-  return roundedDisplayedInput(row.taskId, selectedSecondsFor(row), row.config.roundingRule);
-}
-
-function onRoundedInputChange(row: RemoteSyncDayRowDto, value: string | undefined) {
-  setRoundedInput(row.taskId, value);
-}
-
-function commitRounded(row: RemoteSyncDayRowDto) {
-  if (!row.config) return;
-  commitRoundedDuration(row.taskId, selectedSecondsFor(row), row.config.roundingRule);
-}
-
-async function startEditToSend(row: RemoteSyncDayRowDto) {
-  if (!canEditRow(row) || !row.config) return;
-  editingToSendTaskId.value = row.taskId;
-  await nextTick();
-  const input = document.querySelector<HTMLInputElement>(
-    `[data-testid="remote-sync-to-send-input-${row.taskId}"]`,
-  );
-  input?.focus();
-  input?.select();
-}
-
-function commitEditToSend(row: RemoteSyncDayRowDto) {
-  if (editingToSendTaskId.value !== row.taskId) return;
-  commitRounded(row);
-  editingToSendTaskId.value = null;
-}
-
-function cancelEditToSend(row: RemoteSyncDayRowDto) {
-  if (editingToSendTaskId.value !== row.taskId) return;
-  if (row.config) {
-    setRoundedInput(
-      row.taskId,
-      formatDurationValue(
-        roundedComputedSeconds(row.taskId, selectedSecondsFor(row), row.config.roundingRule),
-      ),
-    );
-  }
-  editingToSendTaskId.value = null;
-}
-
-function isZeroDuration(row: RemoteSyncDayRowDto): boolean {
-  return roundedSecondsFor(row) === 0;
-}
-
-watch(
-  rows,
-  (list) => {
-    for (const row of list) {
-      const remoteIssueId = issueRefFor(row)?.remoteIssueId;
-      if (row.config && remoteIssueId) {
-        const staticState = deriveRemoteSyncRowState({
-          hasProject: !!row.projectName,
-          hasTracker: true,
-          config: { systemType: row.config.systemType },
-          hasIssueRef: true,
-        });
-        if (staticState === 'manageable') {
-          void ensureActivitiesLoaded(toPickerConfig(row.config), remoteIssueId);
-        }
-      }
-    }
-  },
-  { immediate: true },
-);
-
-function activitiesFor(row: RemoteSyncDayRowDto) {
-  return activitiesStateFor(row.config, issueRefFor(row)?.remoteIssueId);
-}
-
-function selectedActivity(row: RemoteSyncDayRowDto): string | undefined {
-  const explicit = activitySelections.value[row.taskId];
-  if (explicit !== undefined) return explicit ?? undefined;
-  const options = activitiesFor(row).options;
-  const previous = row.exports[0]?.requiredFieldValues?.activity;
-  if (previous && options.some((option) => option.id === previous)) return previous;
-  return undefined;
-}
-
-function onActivityChange(row: RemoteSyncDayRowDto, value: string | null | undefined) {
-  activitySelections.value = { ...activitySelections.value, [row.taskId]: value ?? null };
-}
-
-async function retryActivities(row: RemoteSyncDayRowDto) {
-  const remoteIssueId = issueRefFor(row)?.remoteIssueId;
-  if (!row.config || !remoteIssueId) return;
-  await retryActivitiesLoaded(toPickerConfig(row.config), remoteIssueId);
-}
-
-watch(
-  rows,
-  (list) => {
-    const byConfig = new Map<
-      string,
-      { config: RemoteSyncConfigSurfaceDto; issueIds: Set<string> }
-    >();
-    for (const row of list) {
-      const issueId = issueRefFor(row)?.remoteIssueId;
-      if (!row.config || !issueId || !isImplementedTrackerSystemType(row.config.systemType)) {
-        continue;
-      }
-      const bucket = byConfig.get(row.config.id) ?? {
-        config: row.config,
-        issueIds: new Set<string>(),
-      };
-      bucket.issueIds.add(issueId);
-      byConfig.set(row.config.id, bucket);
-    }
-    for (const bucket of byConfig.values()) {
-      void ensureRemoteLogsLoaded(toPickerConfig(bucket.config), [...bucket.issueIds]);
-    }
-  },
-  { immediate: true },
-);
-
-function remoteLogsFor(row: RemoteSyncDayRowDto) {
-  return remoteLogsStateFor(row.config?.id, issueRefFor(row)?.remoteIssueId);
-}
-
-async function retryRemoteLogs(row: RemoteSyncDayRowDto) {
-  if (!row.config) return;
-  const issueIds = rows.value
-    .filter((candidate) => candidate.config?.id === row.config?.id)
-    .map((candidate) => issueRefFor(candidate)?.remoteIssueId)
-    .filter((id): id is string => !!id);
-  await retryRemoteLogsLoaded(toPickerConfig(row.config), [...new Set(issueIds)]);
-}
-
-async function linkRemoteIssue(
-  row: RemoteSyncDayRowDto,
-  payload: {
-    remoteIssueId: string;
-    cachedTitle: string;
-    cachedRemoteProjectTitle?: string;
-  },
-) {
-  const ids = row.entries.map((entry) => entry.id);
-  if (ids.length === 0) return;
-  try {
-    // Day-scoped: move this date's entries onto the find-or-create linked task.
-    await $csrfFetch('/api/time-entries/reassign', {
-      method: 'POST',
-      body: {
-        ids,
-        remoteIssueId: payload.remoteIssueId,
-        cachedTitle: payload.cachedTitle,
-        cachedRemoteProjectTitle: payload.cachedRemoteProjectTitle,
-      },
-    });
-    // Refresh so the row key (taskId) and issue ref flip in place after the move.
-    await refresh();
-    if (row.config) {
-      void ensureActivitiesLoaded(toPickerConfig(row.config), payload.remoteIssueId);
-      void ensureRemoteLogsLoaded(toPickerConfig(row.config), [payload.remoteIssueId], true);
-    }
-  } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
+function kindLabelFor(view: RemoteSyncRowView): string {
+  switch (view.kind) {
+    case 'ready':
+      return t('remoteSync.kind.ready');
+    case 'sent':
+      return t('remoteSync.kind.sent');
+    case 'loading':
+      return t('remoteSync.kind.loading');
+    case 'excluded':
+      return t('remoteSync.kind.excluded');
+    default:
+      return t('remoteSync.kind.blocked');
   }
 }
 
-function isPushable(row: RemoteSyncDayRowDto): boolean {
-  return stateFor(row) === 'manageable' && !isZeroDuration(row) && !!selectedActivity(row);
-}
-
-function pushableRows(): RemoteSyncDayRowDto[] {
-  return rows.value.filter((row) => isPushable(row));
-}
-
-/** `dayTotal` here is the completed time only; the running entry is added on top for display. */
-const dayTotalsSafe = computed(() =>
-  computeRemoteSyncDayTotals(
-    rows.value.map((row) => ({
-      totalSeconds: selectedSecondsFor(row),
-      toSendSeconds: toSendSecondsFor(row),
-      isSent: stateFor(row) === 'sent',
-    })),
-    untitledCompleted.value,
-  ),
-);
-
-/** The day total as shown: completed time plus the running entry of this day, live. */
-const liveDayTotal = computed(() => dayTotalsSafe.value.dayTotal + runningSeconds.value);
-/**
- * The last live total, held while the day reloads after its running entry stopped or was
- * replaced: the timer drops the running time at once, the reloaded rows hold it only later.
- */
-const heldDayTotal = ref<number | null>(null);
-const dayTotalShown = computed(() => heldDayTotal.value ?? liveDayTotal.value);
-
-// The running entry is not part of the loaded rows' completed time: reload once it stops or
-// another one starts, so the rows and totals follow. The watcher sees the total from before the
-// stop as its previous value.
-watch(
-  [() => running.value?.id ?? null, liveDayTotal],
-  async ([id, total], [previousId, previousTotal]) => {
-    if (id === previousId) return;
-    heldDayTotal.value = previousId ? Math.max(total, previousTotal) : null;
-    try {
-      await refresh();
-    } finally {
-      heldDayTotal.value = null;
-    }
-  },
-);
-
-const inTrackerSummary = computed(() =>
-  computeInTrackerSummary(
-    rows.value
-      .filter((row) => !!row.config && !!issueRefFor(row))
-      .map((row) => {
-        const state = remoteLogsFor(row);
-        return {
-          trackerId: row.config!.id,
-          name: row.trackerName ?? row.config!.baseUrl,
-          loading: state.loading,
-          loaded: state.loaded,
-          errorKey: state.errorKey,
-          logs: state.logs,
-        };
-      }),
-    dayTotalsSafe.value.toSend,
-  ),
-);
-
-/**
- * Whether a Tracker (by its shown name, as the in-tracker summary names it) also failed to load
- * activities for one of the day's rows.
- */
 /** A message continuing after "Trackers:", lower-case as a sentence continues after a colon. */
 function lowerFirst(text: string): string {
   return text.charAt(0).toLocaleLowerCase(locale.value) + text.slice(1);
-}
-
-function activitiesFailedFor(trackerName: string): boolean {
-  return rows.value.some(
-    (row) =>
-      !!row.config &&
-      (row.trackerName ?? row.config.baseUrl) === trackerName &&
-      stateFor(row) === 'activity_error',
-  );
 }
 
 /**
@@ -669,97 +273,43 @@ function activitiesFailedFor(trackerName: string): boolean {
  * says "try again".
  */
 const inTrackerAlert = computed(() => {
-  const summary = inTrackerSummary.value;
-  if (summary.status !== 'unavailable') return null;
-  const silent: string[] = [];
-  let activitiesToo = false;
-  const byReason = new Map<string, string[]>();
-  for (const tracker of summary.trackers) {
-    if (tracker.messageKey === 'error.remoteTimeLogsFetchFailed') {
-      silent.push(tracker.name);
-      activitiesToo ||= activitiesFailedFor(tracker.name);
-    } else {
-      byReason.set(tracker.messageKey, [...(byReason.get(tracker.messageKey) ?? []), tracker.name]);
-    }
-  }
+  const outage = trackerOutage.value;
+  if (!outage) return null;
   const list = new Intl.ListFormat(locale.value, { type: 'conjunction' });
-  const silentLine = activitiesToo
+  const { unanswered } = outage;
+  const unansweredLine = outage.activitiesToo
     ? 'remoteSync.trackersNoAnswerHelp'
     : 'remoteSync.trackersNoAnswerLogsHelp';
   return {
-    title: silent.length
-      ? t('remoteSync.trackersNoAnswer', { trackers: list.format(silent) }, silent.length)
+    title: unanswered.length
+      ? t('remoteSync.trackersNoAnswer', { trackers: list.format(unanswered) }, unanswered.length)
       : undefined,
     lines: [
-      ...(silent.length ? [{ key: silentLine, names: null, text: t(silentLine) }] : []),
-      ...[...byReason].map(([key, names]) => ({
-        key,
-        names: list.format(names),
-        text: lowerFirst(t(key)),
+      ...(unanswered.length ? [{ key: unansweredLine, names: null, text: t(unansweredLine) }] : []),
+      ...outage.byReason.map(({ messageKey, trackers }) => ({
+        key: messageKey,
+        names: list.format(trackers),
+        text: lowerFirst(t(messageKey)),
       })),
     ],
   };
 });
 
-/**
- * A row's failed activity load that the page's alert already tells (its Tracker's remote logs
- * failed too, and the alert's one retry reloads both): the row shows no amber mark and no retry
- * of its own. An extension failure keeps its own guidance under the row.
- */
-function activityFailureCovered(row: RemoteSyncDayRowDto): boolean {
-  const errorKey = activitiesFor(row).errorKey;
-  return (
-    !!errorKey &&
-    !Object.values(EXTENSION_ERROR_MESSAGE_KEYS).some((key) => key === errorKey) &&
-    inTrackerSummary.value.status === 'unavailable' &&
-    !!remoteLogsFor(row).errorKey
-  );
-}
-
-/**
- * Whether Export waits for Trackers whose activities did not load: the page's alert or the row's
- * own mark tells that problem in amber, so the line under Export stays quiet.
- */
-const exportWaitsForTrackers = computed(() =>
-  rows.value.some((row) => stateFor(row) === 'activity_error'),
-);
-
-/**
- * Why Export is disabled, under it and in its tooltip: the Trackers cannot be reached (their
- * activities failed to load), the Ready rows with time still need an activity, or nothing is
- * ready. Null while exporting or when Export is available.
- */
+/** Why Export is disabled, under it and in its tooltip; null while exporting or when available. */
 const exportDisabledReason = computed(() => {
-  if (exporting.value || pushableRows().length > 0) return null;
-  if (exportWaitsForTrackers.value) return t('remoteSync.exportTrackersUnreachable');
-  const awaiting = awaitingActivityCount.value;
-  return awaiting > 0
-    ? t('remoteSync.exportNeedsActivity', { count: awaiting }, awaiting)
-    : t('remoteSync.exportNothingReady');
+  const block = exportBlock.value;
+  switch (block?.reason) {
+    case 'trackersUnreachable':
+      return t('remoteSync.exportTrackersUnreachable');
+    case 'needsActivity':
+      return t('remoteSync.exportNeedsActivity', { count: block.count }, block.count);
+    case 'nothingReady':
+      return t('remoteSync.exportNothingReady');
+    default:
+      return null;
+  }
 });
 
-/**
- * The alert's one retry: every failed remote log load and every failed activity load. A retried
- * activity scope turns to loading at once, so rows sharing it are retried only once.
- */
-function retryFailedLoads() {
-  for (const row of rows.value) {
-    if (remoteLogsFor(row).errorKey) void retryRemoteLogs(row);
-  }
-  for (const row of rows.value) {
-    if (activitiesFor(row).errorKey) void retryActivities(row);
-  }
-}
-
-/** Ready rows whose to-send time waits for an activity, which the forecast still counts. */
-const awaitingActivityCount = computed(() => rows.value.filter(awaitsActivity).length);
-/** The export duration of Ready rows still waiting for an activity, and of the rest. */
-const awaitingActivitySeconds = computed(() =>
-  rows.value.filter(awaitsActivity).reduce((sum, row) => sum + toSendSecondsFor(row), 0),
-);
-const readyToSendSeconds = computed(() =>
-  Math.max(0, dayTotalsSafe.value.toSend - awaitingActivitySeconds.value),
-);
 /**
  * One fact of the In trackers forecast, never broken, behind its "·" separator: a 15px box with
  * the dot centred, the width of the app's padded separator (6px each side of the dot), so the line
@@ -770,203 +320,80 @@ const readyToSendSeconds = computed(() =>
 const FORECAST_FACT =
   "whitespace-nowrap before:inline-block before:w-3.75 before:text-center before:text-dimmed before:content-['·'] max-sm:block max-sm:ps-3 max-sm:-indent-3 max-sm:whitespace-normal max-sm:before:hidden";
 
-function trackedSecondsFor(row: RemoteSyncDayRowDto): number {
-  return selectedSecondsFor(row);
-}
-
-function lastExportDuration(row: RemoteSyncDayRowDto): number {
-  let latest = row.exports[0];
-  for (const record of row.exports) {
-    if (!latest || record.createdAt > latest.createdAt) latest = record;
-  }
-  return latest?.exportDurationSeconds ?? 0;
-}
-
-function toSendSecondsFor(row: RemoteSyncDayRowDto): number {
-  if (stateFor(row) === 'sent') {
-    return lastExportDuration(row);
-  }
-  if (!showEditorsFor(row)) return 0;
-  if (isZeroDuration(row)) return 0;
-  return roundedSecondsFor(row);
-}
-
-/**
- * Whether a row's Export duration shows read-only although the row cannot export now: its
- * activities failed to load, but the duration comes from local time and the Tracker's Rounding
- * rule alone, so it stays true. A zero one stays a dash, since it would not export anyway.
- */
-function showsReadOnlyToSend(row: RemoteSyncDayRowDto): boolean {
-  return stateFor(row) === 'activity_error' && roundedSecondsFor(row) > 0;
-}
-
-/** The Export duration a row shows: what it exports, or its read-only one in an outage. */
-function shownToSendSeconds(row: RemoteSyncDayRowDto): number {
-  return showsReadOnlyToSend(row) ? roundedSecondsFor(row) : toSendSecondsFor(row);
-}
-
-function rowDeltaSeconds(row: RemoteSyncDayRowDto): number {
-  return shownToSendSeconds(row) - trackedSecondsFor(row);
-}
-
-function ensureDefaultComment(row: RemoteSyncDayRowDto) {
-  if (row.taskId in exportComments.value) return;
-  const logs = remoteLogsFor(row).logs;
-  exportComments.value = {
-    ...exportComments.value,
-    [row.taskId]: resolveDefaultExportComment(
-      row.taskName,
-      logs.map((log) => log.comment),
-    ),
-  };
-}
-
-watch(
-  rows,
-  (list) => {
-    for (const row of list) {
-      ensureDefaultComment(row);
-    }
-  },
-  { immediate: true },
-);
-
-// Re-apply default when remote logs first load and the user has not edited.
-watch(
-  () =>
-    rows.value.map((row) => ({
-      taskId: row.taskId,
-      loaded: remoteLogsFor(row).loaded,
-      comments: remoteLogsFor(row)
-        .logs.map((log) => log.comment)
-        .join('\0'),
-    })),
-  () => {
-    for (const row of rows.value) {
-      const logsState = remoteLogsFor(row);
-      if (!logsState.loaded) continue;
-      const current = exportComments.value[row.taskId];
-      // Only fill when still at the bare task-name default (no user edit / no prior log default).
-      if (current === undefined || current === row.taskName) {
-        const next = resolveDefaultExportComment(
-          row.taskName,
-          logsState.logs.map((log) => log.comment),
-        );
-        if (next !== current) {
-          exportComments.value = { ...exportComments.value, [row.taskId]: next };
-        }
-      }
-    }
-  },
-  { deep: true },
-);
-
-function commentFor(row: RemoteSyncDayRowDto): string {
-  ensureDefaultComment(row);
-  return exportComments.value[row.taskId] ?? row.taskName;
-}
-
-function setComment(row: RemoteSyncDayRowDto, value: string | undefined) {
-  exportComments.value = { ...exportComments.value, [row.taskId]: value ?? '' };
-}
-
-const exportIncludedRows = computed(() =>
-  pushableRows().map((row): ExportDialogIncludedRow => ({
-    taskId: row.taskId,
-    comment: resolveExportComment(commentFor(row), row.taskName),
-    toSendSeconds: toSendSecondsFor(row),
-    trackerName: row.trackerName ?? row.config?.baseUrl ?? null,
-    issueId: issueRefFor(row)?.remoteIssueId ?? null,
-    activityName:
-      activitiesFor(row).options.find((option) => option.id === selectedActivity(row))?.name ??
-      null,
-  })),
-);
-
-/** The counted phrase for each reason a Task stays out of the export, in the order they are told. */
+/** The counted phrase for each reason a Task stays out of the export. */
 const EXCLUSION_I18N = {
+  needsAttention: 'remoteSync.exportDialog.excluded.needsAttention',
   noActivityChosen: 'remoteSync.exportDialog.excluded.noActivityChosen',
   zeroDuration: 'remoteSync.exportDialog.excluded.zeroDuration',
   unlinked: 'remoteSync.exportDialog.excluded.unlinked',
+  issueInOtherTracker: 'remoteSync.exportDialog.excluded.issueInOtherTracker',
   activityUnavailable: 'remoteSync.exportDialog.excluded.activityUnavailable',
   noProject: 'remoteSync.exportDialog.excluded.noProject',
   noTracker: 'remoteSync.exportDialog.excluded.noTracker',
   localProject: 'remoteSync.exportDialog.excluded.localProject',
   unsupported: 'remoteSync.exportDialog.excluded.unsupported',
   noActivityAvailable: 'remoteSync.exportDialog.excluded.noActivityAvailable',
-} as const;
-type ExclusionReason = keyof typeof EXCLUSION_I18N;
-
-/** Why a Task of the day is neither in this export nor Sent; null when it is one of those. */
-function exclusionReasonFor(row: RemoteSyncDayRowDto): ExclusionReason | null {
-  switch (stateFor(row)) {
-    case 'sent':
-      return null;
-    case 'manageable':
-      if (isPushable(row)) return null;
-      return isZeroDuration(row) ? 'zeroDuration' : 'noActivityChosen';
-    case 'no_project':
-      return 'noProject';
-    case 'no_tracker':
-      return row.trackerName ? 'noTracker' : 'localProject';
-    case 'system_not_implemented':
-      return 'unsupported';
-    case 'unlinked':
-      return 'unlinked';
-    case 'no_activity':
-      return 'noActivityAvailable';
-    default:
-      return 'activityUnavailable';
-  }
-}
+} satisfies Record<ExclusionReason, string>;
 
 /**
  * The review's one line about the Tasks left out, counted by reason without listing
- * them: "3 bez czynności, 1 projekt lokalny, 1 bez zgłoszenia". Empty when none is left out.
+ * them: "3 bez czynności, 1 projekt lokalny, 1 bez zgłoszenia".
  */
-/** The day's Tasks left out of the export, counted by reason in the order they are told. */
-const exportExcluded = computed((): ExportDialogExcluded => {
-  const counts = new Map<ExclusionReason, number>();
-  for (const row of rows.value) {
-    const reason = exclusionReasonFor(row);
-    if (reason) counts.set(reason, (counts.get(reason) ?? 0) + 1);
-  }
-  // SAFETY: EXCLUSION_I18N is a literal object, so its keys are exactly ExclusionReason.
-  const reasons = (Object.keys(EXCLUSION_I18N) as ExclusionReason[]).flatMap((reason) => {
-    const count = counts.get(reason);
-    return count ? [t(EXCLUSION_I18N[reason], { count }, count)] : [];
-  });
-  return { count: [...counts.values()].reduce((sum, count) => sum + count, 0), reasons };
-});
+const exportExcluded = computed((): ExportDialogExcluded => ({
+  count: exportPlan.value.excluded.reduce((sum, { count }) => sum + count, 0),
+  reasons: exportPlan.value.excluded.map(({ reason, count }) =>
+    t(EXCLUSION_I18N[reason], { count }, count),
+  ),
+}));
 
-const exportIncludedTotalSeconds = computed(() =>
-  exportIncludedRows.value.reduce((sum, row) => sum + row.toSendSeconds, 0),
-);
+function toastFailure(result: RemoteSyncCommandResult): boolean {
+  if (!result.ok) toast.error(t(result.messageKey));
+  return result.ok;
+}
+
+async function linkRemoteIssue(
+  view: RemoteSyncRowView,
+  issue: { remoteIssueId: string; cachedTitle: string; cachedRemoteProjectTitle?: string },
+) {
+  toastFailure(await session.linkIssue(view.row.taskId, issue));
+}
+
+/**
+ * Exports an Unverified Export again after warning that its lost Export may already have created
+ * the Remote log, so this one may be a duplicate.
+ */
+async function exportAgain(view: RemoteSyncRowView) {
+  await confirm({
+    title: t('remoteSync.exportAgainConfirmTitle'),
+    description: t('remoteSync.exportAgainConfirmMessage', {
+      tracker: view.row.trackerName ?? view.row.config?.baseUrl ?? '',
+    }),
+    confirmLabel: t('remoteSync.exportAgain'),
+    cancelLabel: t('common.cancel'),
+    onConfirm: async () => {
+      if (toastFailure(await session.exportAgain(view.row.taskId))) {
+        toast.success(t('remoteSync.exportAgainSuccessToast'));
+      }
+    },
+  });
+}
+
+async function retryExportRecord(view: RemoteSyncRowView) {
+  if (toastFailure(await session.retryExportRecord(view.row.taskId))) {
+    toast.success(t('remoteSync.exportRecordSavedToast'));
+  }
+}
 
 function openExportDialog() {
-  if (pushableRows().length === 0) return;
+  if (exportPlan.value.included.length === 0) return;
   exportDialogOpen.value = true;
 }
 
 async function confirmExportDialog() {
-  const candidates = pushableRows();
-  if (candidates.length === 0) return;
-  await runExport(
-    candidates.map((row) => ({
-      row,
-      config: toPickerConfig(row.config!),
-      remoteIssueId: issueRefFor(row)!.remoteIssueId,
-      activityId: selectedActivity(row)!,
-      durationSeconds: roundedSecondsFor(row),
-      entryIds: selectedIdsFor(row),
-      spentOn: date.value,
-      comment: commentFor(row),
-    })),
-  );
-  await refresh();
+  const result = await session.exportReady();
+  if (!result) return;
   exportDialogOpen.value = false;
-  const allSucceeded = candidates.every((row) => exportProgress.value[row.taskId] === 'done');
-  if (allSucceeded) {
+  if (result.allSucceeded) {
     toast.success(t('remoteSync.exportSuccessToast'));
   } else {
     toast.warning(t('remoteSync.exportWarningToast'));
@@ -978,82 +405,40 @@ function cancelExportDialog() {
   exportDialogOpen.value = false;
 }
 
-async function linkDiscoveredEntry(row: RemoteSyncDayRowDto, log: RemoteTimeLogDto) {
-  if (!row.config) return;
+async function matchRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto) {
+  if (!view.row.config) return;
   const accepted = await confirm({
     title: t('remoteSync.linkConfirmTitle'),
     description: t('remoteSync.linkConfirmMessage', {
       duration: formatReportDuration(log.durationSeconds),
       comment: log.comment?.trim() || t('remoteSync.remoteLogNoComment'),
-      task: row.taskName,
-      count: row.entries.length,
+      task: view.row.taskName,
+      count: view.row.entries.length,
     }),
     confirmLabel: t('remoteSync.linkRemoteEntry'),
     cancelLabel: t('common.cancel'),
   });
   if (!accepted) return;
-  reconciling.value = true;
-  try {
-    await $csrfFetch('/api/sync/link', {
-      method: 'POST',
-      body: {
-        taskId: row.taskId,
-        trackerId: row.config.id,
-        localDate: date.value,
-        spentOn: log.spentOn,
-        remoteIssueId: log.remoteIssueId,
-        remoteLogId: log.remoteLogId,
-        exportDurationSeconds: log.durationSeconds,
-        requiredFieldValues: log.activityId ? { activity: log.activityId } : {},
-      },
-    });
-    await refresh();
-    await retryRemoteLogs(row);
+  if (toastFailure(await session.matchRemoteLog(view.row.taskId, log))) {
     toast.success(t('remoteSync.linkSuccessToast'));
-  } catch (err) {
-    toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
-  } finally {
-    reconciling.value = false;
   }
 }
 
-async function deleteLinkedEntry(
-  row: RemoteSyncDayRowDto,
-  log: RemoteTimeLogDto,
-  exportId: string,
-) {
-  const config = row.config;
-  if (!config) return;
+async function deleteRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto, exportId: string) {
+  if (!view.row.config) return;
   await confirm({
     title: t('remoteSync.deleteConfirmTitle'),
     description: t('remoteSync.deleteConfirmMessage', {
       id: log.remoteLogId,
       duration: formatReportDuration(log.durationSeconds),
-      issue: issueRefFor(row)?.remoteIssueId ?? log.remoteIssueId,
+      issue: view.issueRef?.remoteIssueId ?? log.remoteIssueId,
     }),
     confirmLabel: t('remoteSync.deleteRemoteEntry'),
     cancelLabel: t('common.cancel'),
     confirmColor: 'error',
     onConfirm: async () => {
-      reconciling.value = true;
-      try {
-        const outcome = await clientFor(toPickerConfig(config)).deleteTimeEntry(log.remoteLogId);
-        if (outcome.status === 'deleted' || outcome.status === 'not_found') {
-          await $csrfFetch('/api/sync/export', {
-            method: 'DELETE',
-            body: { exportId },
-          });
-          await refresh();
-          await retryRemoteLogs(row);
-          toast.success(t('remoteSync.deleteSuccessToast'));
-          return;
-        }
-        toast.error(t(outcome.messageKey));
-      } catch (err) {
-        toast.error(t(extractCaughtMessageKey(err, 'error.unexpected')));
-      } finally {
-        reconciling.value = false;
-      }
+      const result = await session.deleteRemoteLog(view.row.taskId, log.remoteLogId, exportId);
+      if (toastFailure(result)) toast.success(t('remoteSync.deleteSuccessToast'));
     },
   });
 }
@@ -1073,37 +458,57 @@ function navigateToDate(iso: string) {
   void router.push(`/sync/${iso}`);
 }
 
-function isExpanded(taskId: string): boolean {
-  return !!expanded.value[taskId];
+/** An Unverified Export opens expanded, on the Remote logs it can be matched to. */
+function isExpanded(view: RemoteSyncRowView): boolean {
+  return expanded.value[view.row.taskId] ?? view.exportRecovery?.status === 'unverified';
 }
 
-function toggleExpanded(taskId: string) {
-  expanded.value = { ...expanded.value, [taskId]: !expanded.value[taskId] };
+function toggleExpanded(view: RemoteSyncRowView) {
+  expanded.value = { ...expanded.value, [view.row.taskId]: !isExpanded(view) };
 }
 
-async function startEditTitle(row: RemoteSyncDayRowDto) {
-  if (!canEditRow(row)) return;
-  titleEditSnapshot.value = { ...titleEditSnapshot.value, [row.taskId]: commentFor(row) };
-  editingTitleTaskId.value = row.taskId;
+/** Focuses and selects the row's field once it renders in place of its text. */
+async function focusField(testId: string) {
   await nextTick();
-  const input = document.querySelector<HTMLInputElement>(
-    `[data-testid="remote-sync-comment-${row.taskId}"]`,
-  );
+  const input = document.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`);
   input?.focus();
   input?.select();
 }
 
-function commitEditTitle(row: RemoteSyncDayRowDto) {
-  if (editingTitleTaskId.value !== row.taskId) return;
+async function startEditToSend(view: RemoteSyncRowView) {
+  if (!view.canEdit || !view.row.config) return;
+  editingToSendTaskId.value = view.row.taskId;
+  await focusField(`remote-sync-to-send-input-${view.row.taskId}`);
+}
+
+function commitEditToSend(view: RemoteSyncRowView) {
+  if (editingToSendTaskId.value !== view.row.taskId) return;
+  session.commitExportDuration(view.row.taskId);
+  editingToSendTaskId.value = null;
+}
+
+function cancelEditToSend(view: RemoteSyncRowView) {
+  if (editingToSendTaskId.value !== view.row.taskId) return;
+  session.cancelExportDurationInput(view.row.taskId);
+  editingToSendTaskId.value = null;
+}
+
+async function startEditTitle(view: RemoteSyncRowView) {
+  if (!view.canEdit) return;
+  titleEditSnapshot.value = { ...titleEditSnapshot.value, [view.row.taskId]: view.comment };
+  editingTitleTaskId.value = view.row.taskId;
+  await focusField(`remote-sync-comment-${view.row.taskId}`);
+}
+
+function commitEditTitle(view: RemoteSyncRowView) {
+  if (editingTitleTaskId.value !== view.row.taskId) return;
   editingTitleTaskId.value = null;
 }
 
-function cancelEditTitle(row: RemoteSyncDayRowDto) {
-  if (editingTitleTaskId.value !== row.taskId) return;
-  const snapshot = titleEditSnapshot.value[row.taskId];
-  if (snapshot !== undefined) {
-    exportComments.value = { ...exportComments.value, [row.taskId]: snapshot };
-  }
+function cancelEditTitle(view: RemoteSyncRowView) {
+  if (editingTitleTaskId.value !== view.row.taskId) return;
+  const snapshot = titleEditSnapshot.value[view.row.taskId];
+  if (snapshot !== undefined) session.setComment(view.row.taskId, snapshot);
   editingTitleTaskId.value = null;
 }
 </script>
@@ -1115,7 +520,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
       :date-label="dayLabels.long"
       :date-label-short="dayLabels.short"
       :export-label="exporting ? t('remoteSync.exporting') : t('remoteSync.exportButton')"
-      :export-disabled="exporting || pushableRows().length === 0"
+      :export-disabled="exporting || exportPlan.included.length === 0"
       :export-disabled-reason="exportDisabledReason"
       :export-reason-quiet="exportWaitsForTrackers"
       :export-open="exportDialogOpen"
@@ -1134,14 +539,14 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
         icon="i-lucide-clock"
         data-testid="remote-sync-total-day"
       >
-        {{ formatReportDuration(dayTotalShown) }}
+        {{ formatReportDuration(dayTotal) }}
         <template #caption>
           <!-- While a Time entry runs, the total (like the Timer's) includes it: the caption splits
                it into the completed part, which the rows add up to, and the running part, in the
                in-tracker card's "value word + value word" form. -->
           <span v-if="runningInDay" data-testid="remote-sync-total-day-parts">
             <span class="tabular-nums">
-              {{ formatReportDuration(dayTotalsSafe.dayTotal) }}
+              {{ formatReportDuration(completedSeconds) }}
             </span>
             {{ t('remoteSync.dayTotalCompleted') }}
             <span class="me-1 text-dimmed">+</span>
@@ -1265,7 +670,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           {{ line.text }}
         </p>
       </template>
-      <template v-if="inTrackerSummary.trackers.some((tracker) => tracker.retryable)" #actions>
+      <template v-if="trackerOutage?.retryable" #actions>
         <!-- The page's one retry: it reloads every failed load, remote logs and activities. -->
         <UButton
           color="neutral"
@@ -1273,7 +678,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           :label="t('common.retry')"
           :class="TOUCH_PILL_CLASS"
           data-testid="remote-sync-retry-failed"
-          @click="retryFailedLoads"
+          @click="session.retryFailedLoads()"
         />
       </template>
     </UAlert>
@@ -1284,85 +689,127 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
 
     <ColumnList v-else :columns="columns" :narrow="narrowColumns" data-testid="remote-sync-list">
       <SyncDayRow
-        v-for="row in rows"
-        :key="row.taskId"
+        v-for="view in rows"
+        :key="view.row.taskId"
         :columns="columns"
-        :row="row"
-        :expanded="isExpanded(row.taskId)"
-        :can-edit="canEditRow(row)"
-        :show-editors="showEditorsFor(row)"
-        :kind-label="kindLabelFor(row)"
-        :kind="stateKindFor(row)"
-        :reason="reasonKeyFor(row)"
-        :issue-title="issueRefFor(row)?.cachedTitle ?? null"
-        :issue-id="issueRefFor(row)?.remoteIssueId ?? null"
-        :issue-reason="issueReasonFor(row)"
-        :show-link-picker="stateFor(row) === 'unlinked' && !!row.config"
-        :picker-config="row.config ? toPickerConfig(row.config) : null"
+        :row="view.row"
+        :expanded="isExpanded(view)"
+        :can-edit="view.canEdit"
+        :show-editors="view.showEditors"
+        :kind-label="kindLabelFor(view)"
+        :kind="view.kind"
+        :reason="reasonFor(view)"
+        :issue-title="view.issueRef?.cachedTitle ?? null"
+        :issue-id="view.issueRef?.remoteIssueId ?? null"
+        :issue-reason="issueReasonFor(view)"
+        :show-link-picker="view.linkable"
+        :picker-config="view.tracker"
         :picker-scope="
-          row.remoteProjectId && row.remoteProjectTitle
-            ? { remoteProjectId: row.remoteProjectId, remoteProjectTitle: row.remoteProjectTitle }
+          view.row.remoteProjectId && view.row.remoteProjectTitle
+            ? {
+                remoteProjectId: view.row.remoteProjectId,
+                remoteProjectTitle: view.row.remoteProjectTitle,
+              }
             : null
         "
         :day-label="dayLabels.plain"
-        :comment="commentFor(row)"
-        :editing-title="editingTitleTaskId === row.taskId"
-        :tracked-label="formatReportDuration(trackedSecondsFor(row))"
+        :comment="view.comment"
+        :editing-title="editingTitleTaskId === view.row.taskId"
+        :tracked-label="formatReportDuration(view.trackedSeconds)"
         :to-send-label="
-          showEditorsFor(row)
-            ? formatDurationValue(toSendSecondsFor(row))
-            : formatReportDuration(shownToSendSeconds(row))
+          view.showEditors
+            ? formatDurationValue(view.exportSeconds)
+            : formatReportDuration(view.shownToSendSeconds)
         "
-        :read-only-to-send="showsReadOnlyToSend(row)"
-        :delta-label="formatSignedDuration(rowDeltaSeconds(row))"
-        :editing-to-send="editingToSendTaskId === row.taskId"
-        :to-send-input="displayedRoundedInput(row)"
-        :activity-loading="stateFor(row) === 'activity_loading'"
-        :activity-error="!!activitiesFor(row).errorKey"
-        :activity-error-key="activitiesFor(row).errorKey"
-        :activity-error-covered="activityFailureCovered(row)"
-        :activity-options="activitiesFor(row).options"
-        :selected-activity-id="selectedActivity(row)"
-        :no-activity="stateFor(row) === 'no_activity'"
-        @toggle="toggleExpanded(row.taskId)"
-        @link="(payload) => linkRemoteIssue(row, payload)"
-        @edit-title="startEditTitle(row)"
-        @update:comment="(value) => setComment(row, value)"
-        @commit-title="commitEditTitle(row)"
-        @cancel-title="cancelEditTitle(row)"
-        @edit-to-send="startEditToSend(row)"
-        @update:to-send="(value) => onRoundedInputChange(row, value)"
-        @commit-to-send="commitEditToSend(row)"
-        @cancel-to-send="cancelEditToSend(row)"
-        @update:activity="(value) => onActivityChange(row, value)"
-        @retry-activity="retryActivities(row)"
+        :read-only-to-send="view.readOnlyToSend"
+        :delta-label="formatSignedDuration(view.deltaSeconds)"
+        :editing-to-send="editingToSendTaskId === view.row.taskId"
+        :to-send-input="view.toSendInput"
+        :activity-loading="view.state === 'activity_loading'"
+        :activity-error="!!view.activities.errorKey"
+        :activity-error-key="view.activities.errorKey"
+        :activity-error-covered="view.activityFailureCovered"
+        :activity-options="view.activities.options"
+        :selected-activity-id="view.selectedActivityId"
+        :no-activity="view.state === 'no_activity'"
+        @toggle="toggleExpanded(view)"
+        @link="(issue) => linkRemoteIssue(view, issue)"
+        @edit-title="startEditTitle(view)"
+        @update:comment="(value) => session.setComment(view.row.taskId, value)"
+        @commit-title="commitEditTitle(view)"
+        @cancel-title="cancelEditTitle(view)"
+        @edit-to-send="startEditToSend(view)"
+        @update:to-send="(value) => session.setExportDurationInput(view.row.taskId, value)"
+        @commit-to-send="commitEditToSend(view)"
+        @cancel-to-send="cancelEditToSend(view)"
+        @update:activity="(value) => session.selectActivity(view.row.taskId, value)"
+        @retry-activity="session.retryActivities(view.row.taskId)"
       >
+        <!-- What the row needs before it can be exported, with the one action that settles it;
+             matching a Remote log is in the expanded Remote logs. -->
+        <template v-if="view.exportRecovery" #notice>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span :data-testid="`remote-sync-notice-text-${view.row.taskId}`">
+              {{ reasonFor(view) }}
+            </span>
+            <UTooltip
+              v-if="view.exportRecovery.status === 'unverified'"
+              :text="t('remoteSync.state.needsActivity')"
+              :disabled="view.canExportAgain || exporting"
+              :content="{ side: 'top' }"
+            >
+              <UButton
+                color="neutral"
+                variant="soft"
+                size="xs"
+                :class="TOUCH_PILL_CLASS"
+                :label="t('remoteSync.exportAgain')"
+                :disabled="!view.canExportAgain || exporting"
+                :data-testid="`remote-sync-export-again-${view.row.taskId}`"
+                @click="exportAgain(view)"
+              />
+            </UTooltip>
+            <UButton
+              v-else
+              color="neutral"
+              variant="soft"
+              size="xs"
+              :class="TOUCH_PILL_CLASS"
+              :label="t('common.retry')"
+              :disabled="exporting"
+              :data-testid="`remote-sync-retry-export-record-${view.row.taskId}`"
+              @click="retryExportRecord(view)"
+            />
+          </div>
+        </template>
         <template #detail>
           <SyncRowDetail
             :columns="columns"
-            :task-id="row.taskId"
-            :entries="row.entries"
-            :export-records="row.exports"
-            :tracker-id="row.config?.id ?? null"
+            :task-id="view.row.taskId"
+            :entries="view.row.entries"
+            :export-records="view.row.exports"
+            :tracker-id="view.row.config?.id ?? null"
             :tracker-destination="
-              row.config ? { provider: row.config.systemType, baseUrl: row.config.baseUrl } : null
+              view.row.config
+                ? { provider: view.row.config.systemType, baseUrl: view.row.config.baseUrl }
+                : null
             "
-            :show-remote-logs="!!issueRefFor(row) && !!row.config"
-            :remote-logs="remoteLogsFor(row).logs"
-            :remote-logs-loading="remoteLogsFor(row).loading"
-            :remote-logs-error-key="remoteLogsFor(row).errorKey"
-            :remote-logs-loaded="remoteLogsFor(row).loaded"
-            :can-reconcile="!!issueRefFor(row) && !!row.config"
+            :show-remote-logs="!!view.issueRef && !!view.row.config"
+            :remote-logs="view.remoteLogs.logs"
+            :remote-logs-loading="view.remoteLogs.loading"
+            :remote-logs-error-key="view.remoteLogs.errorKey"
+            :remote-logs-loaded="view.remoteLogs.loaded"
+            :can-reconcile="!!view.issueRef && !!view.row.config"
             :busy="reconciling"
             :format-entry-start="formatEntryTime"
             :format-entry-stop="formatEntryTime"
-            @retry-remote-logs="retryRemoteLogs(row)"
-            @link="(log) => linkDiscoveredEntry(row, log)"
-            @delete="(log, exportId) => deleteLinkedEntry(row, log, exportId)"
+            @retry-remote-logs="session.retryRemoteLogs(view.row.taskId)"
+            @link="(log) => matchRemoteLog(view, log)"
+            @delete="(log, exportId) => deleteRemoteLog(view, log, exportId)"
           />
         </template>
       </SyncDayRow>
-      <ColumnRow v-if="untitledTotal > 0" data-testid="remote-sync-untitled-row">
+      <ColumnRow v-if="untitledSeconds > 0" data-testid="remote-sync-untitled-row">
         <ColumnCell
           :columns="columns"
           col="title"
@@ -1379,7 +826,7 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
           class="text-sm tabular-nums text-muted"
           data-testid="remote-sync-untitled-duration"
         >
-          {{ formatReportDuration(untitledCompleted) }}
+          {{ formatReportDuration(untitledSeconds) }}
         </ColumnCell>
       </ColumnRow>
     </ColumnList>
@@ -1387,8 +834,8 @@ function cancelEditTitle(row: RemoteSyncDayRowDto) {
     <SyncExportDialog
       v-model:open="exportDialogOpen"
       :date-label="dayLabels.plain"
-      :included="exportIncludedRows"
-      :to-send-seconds="exportIncludedTotalSeconds"
+      :included="exportPlan.included"
+      :to-send-seconds="exportPlan.totalSeconds"
       :excluded="exportExcluded"
       :completed-count="exportCompletedCount"
       :total-count="exportTotalCount"

@@ -4,7 +4,7 @@ import { tasks, projects } from '../../db/schema';
 import { eq, isNull, asc, and, ilike, sql } from 'drizzle-orm';
 import { listTasksQuerySchema, type TaskDto } from '../../../shared/types/task';
 import { getRemoteIssueRefsForTasks } from '../../utils/remote-issue-refs';
-import { taskLastUsedAt } from '../../utils/tasks';
+import { taskLastUsedAt } from '../../utils/task-assignment';
 import { getZodQuery } from '../../utils/zod-input';
 
 export default defineEventHandler(async (event): Promise<TaskDto[]> => {

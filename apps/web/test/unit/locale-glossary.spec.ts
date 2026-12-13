@@ -58,7 +58,6 @@ const WEB_PLAIN_SENSE = new Set([
   'trackers.secretHelp: serwer', // OSI's own server
   'trackerImport.unscopedHelp: strona', // a page of the app
   'clientReport.contractorDetailsHint: strona', // a page of the PDF
-  'clientReport.missingSecret: strona',
   'clientReport.pdf.pageOf: strona',
   'error.exportRecoveryUnavailable: strona',
   'error.extensionIncompatible: strona',

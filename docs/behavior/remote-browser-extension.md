@@ -53,6 +53,11 @@ The boundary between the Time Tracker App and the extension SHALL expose only th
 - **WHEN** the installed extension cannot support the Time Tracker App's protocol version or requested operation
 - **THEN** the Time Tracker App SHALL display an incompatibility/update state without transmitting the tracker secret or invoking the operation
 
+#### Scenario: Operation the extension does not advertise
+
+- **WHEN** a page asks for an operation missing from the handshake's `supportedOperations`
+- **THEN** it SHALL fail with the same incompatibility error on every page (Remote Sync, issue search, the Project form, Import), without sending the operation or the API key
+
 #### Scenario: Forged or malformed request
 
 - **WHEN** a request originates from an unapproved document/frame, supplies an unsupported operation, or fails input validation
@@ -70,7 +75,7 @@ The boundary between the Time Tracker App and the extension SHALL expose only th
 
 ### Requirement: Bridge carries the catalog operation and scoped search inputs
 
-The bridge SHALL carry the catalog operation, advertised in the handshake's `supportedOperations`. Title search and exact lookup SHALL take `{ query or issueId, scope? }` with scope `{ remoteProjectId }`; lookup returns the nullable `{ result, inScope }`. Without it the Time Tracker App SHALL NOT offer the remote project select for an extension tracker; an extension rejecting a scoped input SHALL be the incompatibility state, never an unscoped retry. A scope SHALL NOT change the approved Tracker URL.
+The bridge SHALL carry the catalog operation, advertised in the handshake's `supportedOperations`. Title search and exact lookup SHALL take `{ query or issueId, scope? }` with scope `{ remoteProjectId }`; lookup returns the nullable `{ result, inScope }`. Without it the Time Tracker App SHALL NOT offer the remote project select for an extension tracker and SHALL show the incompatibility error instead; an extension rejecting a scoped input SHALL be the incompatibility state, never an unscoped retry. A scope SHALL NOT change the approved Tracker URL.
 
 #### Scenario: Catalog through the extension
 
@@ -85,7 +90,7 @@ The bridge SHALL carry the catalog operation, advertised in the handshake's `sup
 #### Scenario: Older extension lacks the catalog
 
 - **WHEN** the handshake's `supportedOperations` omits the catalog operation
-- **THEN** the Time Tracker App SHALL disable the remote project select with the incompatibility hint and SHALL NOT send the operation
+- **THEN** the Project form SHALL show the incompatibility error in place of the remote project select and SHALL NOT send the operation
 
 #### Scenario: Older extension rejects the widened input
 
@@ -99,7 +104,7 @@ The bridge SHALL carry the catalog operation, advertised in the handshake's `sup
 
 ### Requirement: Tracker network confinement
 
-Every extension tracker request SHALL be built by the bundled provider code and confined to the approved Tracker URL, including paths taken from tracker responses. Arbitrary URL, method or header instructions, URL credentials, unsupported schemes and traversal outside the base path SHALL be rejected, and redirects not followed. Only provider-supplied auth SHALL be sent: no ambient cookies, never OSI session credentials. Duration, response size and concurrency SHALL be bounded.
+Every extension tracker request SHALL be built by the bundled provider code and confined to the approved Tracker URL, including paths taken from tracker responses. Arbitrary URL, method or header instructions, URL credentials, unsupported schemes, fragments, backslashes, encoded path separators, dot segments and paths outside the base path SHALL be rejected, and redirects not followed. Only provider-supplied auth SHALL be sent: no ambient cookies, never OSI session credentials. Duration, response size and concurrency SHALL be bounded.
 
 #### Scenario: Response-derived URL escapes the Tracker URL
 
@@ -142,12 +147,12 @@ The web app SHALL pick the transport from the tracker's `directBrowserAccess`: `
 
 ### Requirement: Ambiguous creates are never automatically replayed
 
-If a creation's result is lost after dispatch, the outcome SHALL be unknown, not proof that nothing was created, and the creation SHALL NOT be resent automatically after a timeout, disconnection, closed document or worker restart. The user SHALL be warned before an explicit retry that could duplicate a remote log. A known remote log id SHALL go through local finalization or replay without recreating the remote log.
+If a creation's result is lost after dispatch, the outcome SHALL be unknown, not proof that nothing was created, and the creation SHALL NOT be resent automatically after a timeout, disconnection, closed document or worker restart. The task becomes an Unverified Export, and exporting it again SHALL first warn that it may duplicate a remote log ("An Unverified Export is matched or exported again" in `remote-sync-export`). A known remote log id SHALL go through local finalization or replay without recreating the remote log.
 
 #### Scenario: Tracker creates but response is lost
 
 - **WHEN** a tracker accepts a time entry but the extension connection closes before delivering the result
-- **THEN** no automatic second create SHALL occur and the web app SHALL warn that the remote log may exist
+- **THEN** no automatic second create SHALL occur and the task's row SHALL be an Unverified Export, saying that the remote log may already exist
 
 #### Scenario: Failure before dispatch
 
@@ -157,7 +162,7 @@ If a creation's result is lost after dispatch, the outcome SHALL be unknown, not
 #### Scenario: Known remote success and local finalization failure
 
 - **WHEN** the web app receives a remote log ID but local finalization fails
-- **THEN** the existing uncertain-finalization handling SHALL retain the known ID and SHALL NOT recreate the remote log to retry local finalization
+- **THEN** the known ID SHALL be kept and finalized when the day opens again ("A known remote log id is recorded when the day opens" in `remote-sync-export`), and the remote log SHALL NOT be recreated
 
 ### Requirement: Extension setup is localized and accessible
 
@@ -442,7 +447,7 @@ The bridge SHALL accept a credential-free suggestion message from an approved Ti
 
 #### Scenario: Invalid Tracker URL
 
-- **WHEN** the suggested base URL carries credentials, a query, a fragment, a traversal path or an unsupported scheme
+- **WHEN** the suggested base URL carries credentials, a query, a fragment, a backslash, a traversal path or an unsupported scheme
 - **THEN** the extension SHALL reject it as malformed and SHALL NOT queue it
 
 #### Scenario: Forged Time Tracker App field

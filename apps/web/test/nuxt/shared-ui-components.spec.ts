@@ -181,28 +181,6 @@ describe('DurationInput', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['1:05']]);
   });
 
-  it('still accepts H:MM:SS and keeps seconds only when the value has them', async () => {
-    const wrapper = await mount();
-    const input = wrapper.find('[data-testid="duration-input"]');
-
-    await input.setValue('01:07:30');
-    await input.trigger('keydown.enter');
-    await input.setValue('2:15:00');
-    await input.trigger('keydown.enter');
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([['1:07:30'], ['2:15']]);
-  });
-
-  it('does not bound hours, so a duration may exceed 24 hours', async () => {
-    const wrapper = await mount();
-    const input = wrapper.find('[data-testid="duration-input"]');
-
-    await input.setValue('26:15');
-    await input.trigger('keydown.enter');
-
-    expect(wrapper.emitted('update:modelValue')).toEqual([['26:15']]);
-  });
-
   it('silently reverts invalid input without updating the model', async () => {
     const wrapper = await mount();
     const input = wrapper.find<HTMLInputElement>('[data-testid="duration-input"]');

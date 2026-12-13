@@ -6,18 +6,14 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
-import type { TitleProject, TitleTask } from '../utils/title-mention';
+import { titleDraftOf, type TitleDraft } from '../utils/title-draft';
 
 const { t } = useI18n();
 const { running, elapsedSeconds, loading, start, stop, updateTitle, updateStartedAt } = useTimer();
 const { effective } = useProfile();
 
-const title = ref('');
-const editedTitle = ref('');
-/** Suggestion bound to the title text, if any. */
-const boundTask = ref<TitleTask | null>(null);
-/** Project chip. */
-const chipProject = ref<TitleProject | null>(null);
+/** The running entry's title while a timer runs, the title of the next one otherwise. */
+const draft = ref<TitleDraft>(titleDraftOf(null));
 const titleInput = useTemplateRef('titleInput');
 const starting = ref(false);
 const stopping = ref(false);
@@ -37,36 +33,11 @@ const startEditorOffset = shallowRef(START_EDITOR_GAP_PX);
 const isRunning = computed(() => running.value !== null);
 const isLoading = computed(() => loading.value);
 
-/** The running entry's title while a timer runs, the draft otherwise. */
-const inputText = computed({
-  get: () => (isRunning.value ? editedTitle.value : title.value),
-  set: (value: string) => {
-    if (isRunning.value) {
-      editedTitle.value = value;
-    } else {
-      title.value = value;
-    }
-  },
-});
-
-watch(
-  () => running.value?.taskName ?? null,
-  (taskName) => {
-    editedTitle.value = taskName ?? '';
-    const taskId = running.value?.taskId;
-    boundTask.value = taskId && taskName ? { id: taskId, name: taskName } : null;
-  },
-  { immediate: true },
-);
-
-// The chip follows the running entry's project and resets when the timer stops.
+// The draft follows the running entry on every refresh and empties when the timer stops.
 watch(
   () => running.value,
   (entry) => {
-    chipProject.value =
-      entry?.projectId && entry.projectName
-        ? { id: entry.projectId, name: entry.projectName }
-        : null;
+    draft.value = titleDraftOf(entry);
   },
   { immediate: true },
 );
@@ -78,24 +49,22 @@ watch(isRunning, (running) => {
   }
 });
 
-function onPickProject(project: TitleProject, strippedText: string) {
-  // Untitled entries cannot carry a project: keep the chip locally.
-  if (isRunning.value && strippedText.trim()) {
-    void updateTitle(strippedText, null, project.id);
-  }
+/** Retitles the running entry with what the title field holds. */
+async function renameRunning() {
+  const payload = titleInput.value?.commit('rename');
+  if (payload) await updateTitle(payload);
 }
 
-function onRemoveProject() {
-  if (isRunning.value && editedTitle.value.trim()) {
-    boundTask.value = null;
-    void updateTitle(editedTitle.value, null, null);
-  }
+/**
+ * A picked or removed Project is sent at once. Untitled entries cannot carry a Project, so for
+ * one the chip stays local until a title is committed.
+ */
+function onProjectChange() {
+  if (isRunning.value && draft.value.text.trim()) void renameRunning();
 }
 
-function onPickTask(task: TitleTask) {
-  if (isRunning.value) {
-    void updateTitle(task.name, task.id);
-  }
+function onPickTask() {
+  if (isRunning.value) void renameRunning();
 }
 
 const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
@@ -123,40 +92,24 @@ async function onToggle() {
   } else {
     starting.value = true;
     try {
-      const commit = titleInput.value?.resolveCommit();
-      if (!commit) return;
-      await start(commit.title || undefined, commit.projectId, commit.taskId);
-      title.value = '';
+      const payload = titleInput.value?.commit('new');
+      if (!payload) return;
+      await start(payload);
     } finally {
       starting.value = false;
     }
   }
 }
 
-/** Commits the running entry's title with the chip's project, sent explicitly. */
-async function commitRunningTitle() {
-  const commit = titleInput.value?.resolveCommit();
-  if (!commit) return;
-  if (commit.taskId) {
-    await updateTitle(editedTitle.value, commit.taskId);
-    return;
-  }
-  if (commit.resolved) {
-    chipProject.value = commit.resolved;
-    editedTitle.value = commit.title;
-  }
-  await updateTitle(commit.title, null, commit.title ? (commit.projectId ?? null) : undefined);
-}
-
 async function onBlur() {
   if (isRunning.value) {
-    await commitRunningTitle();
+    await renameRunning();
   }
 }
 
 async function onEnter() {
   if (isRunning.value) {
-    await commitRunningTitle();
+    await renameRunning();
   } else if (!loading.value) {
     await onToggle();
   }
@@ -260,9 +213,7 @@ async function onSaveStartedAt() {
     <div class="flex min-w-0 flex-1 self-stretch">
       <TaskTitleInput
         ref="titleInput"
-        v-model:text="inputText"
-        v-model:project="chipProject"
-        v-model:task="boundTask"
+        v-model="draft"
         :disabled="isLoading"
         :placeholder="isRunning ? undefined : idlePlaceholder"
         :aria-label="t('timer.titleLabel')"
@@ -270,8 +221,8 @@ async function onSaveStartedAt() {
         :strong="isRunning"
         chip-testid="timer-project"
         data-testid="timer-title-input"
-        @pick-project="onPickProject"
-        @remove-project="onRemoveProject"
+        @pick-project="onProjectChange"
+        @remove-project="onProjectChange"
         @pick-task="onPickTask"
         @blur="onBlur"
         @enter="onEnter"

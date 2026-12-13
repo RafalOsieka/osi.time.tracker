@@ -1,5 +1,5 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
-import { getDb, type Db } from '../db/index';
+import type { Db } from '../db/index';
 import { tasks, timeEntries } from '../db/schema';
 
 const RECENT_WINDOW_DAYS = 30;
@@ -33,8 +33,11 @@ export function recentTrackedSecondsSubquery(db: Db, userId: string) {
 }
 
 /** Recent tracked seconds for one project (used by single-project responses). */
-export async function getRecentTrackedSeconds(userId: string, projectId: string): Promise<number> {
-  const db = getDb();
+export async function getRecentTrackedSeconds(
+  db: Db,
+  userId: string,
+  projectId: string,
+): Promise<number> {
   const recent = recentTrackedSecondsSubquery(db, userId);
   const [row] = await db
     .select({ seconds: recent.seconds })

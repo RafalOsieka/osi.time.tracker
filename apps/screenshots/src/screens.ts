@@ -75,6 +75,73 @@ async function showSidebar(page: Page): Promise<void> {
   await page.locator('[data-testid="app-user-footer"]:visible').waitFor();
 }
 
+/** The web app's browser store of unsettled Export attempts (`export-attempts.ts`). */
+const EXPORT_ATTEMPTS_KEY = 'osi:pending-creates';
+
+/**
+ * Turns the day's first Ready row into an Unverified Export: records a lost Export attempt for
+ * it in this browser, the way a lost Export leaves one, and reloads the day.
+ */
+async function loseFirstExport(page: Page): Promise<void> {
+  await page.evaluate(
+    async ({ day, key }) => {
+      type Row = {
+        taskId: string;
+        taskName: string;
+        config: { id: string; systemType: string; baseUrl: string; roundingRule: string } | null;
+        issueRef: { remoteIssueId: string } | null;
+        entries: { id: string; durationSeconds: number }[];
+        exports: unknown[];
+      };
+      const response = await fetch(`/api/sync/day?date=${day}`);
+      // SAFETY: the day route answers with the Remote sync day's rows.
+      const { rows } = (await response.json()) as { rows: Row[] };
+      const row = rows.find(
+        (candidate) => candidate.config && candidate.issueRef && !candidate.exports.length,
+      );
+      if (!row?.config || !row.issueRef) throw new Error('No Ready row to lose an Export of');
+      const entryIds = row.entries.map((entry) => entry.id);
+      const exportRequestKey = `screenshot-${row.taskId}`;
+      const marker = {
+        trackerId: row.config.id,
+        taskId: row.taskId,
+        spentOn: day,
+        exportRequestKey,
+        entryIds,
+        recovery: {
+          attemptId: crypto.randomUUID(),
+          status: 'unknown',
+          config: {
+            ...row.config,
+            name: 'Tracker',
+            directBrowserAccess: true,
+            createdAt: '',
+            updatedAt: '',
+          },
+          payload: {
+            taskId: row.taskId,
+            localDate: day,
+            remoteIssueId: row.issueRef.remoteIssueId,
+            exportDurationSeconds: row.entries.reduce(
+              (sum, entry) => sum + entry.durationSeconds,
+              0,
+            ),
+            requiredFieldValues: { activity: '1' },
+            entryIds,
+            exportRequestKey,
+            comment: row.taskName,
+          },
+        },
+      };
+      window.localStorage.setItem(key, JSON.stringify([marker]));
+    },
+    { day: syncDay(), key: EXPORT_ATTEMPTS_KEY },
+  );
+  await page.reload();
+  await hydrated(page);
+  await page.locator('[data-testid^="remote-sync-export-again-"]').first().waitFor();
+}
+
 /** Picks the first offered activity on the first Remote sync row. */
 async function chooseFirstActivity(page: Page): Promise<void> {
   await page.locator('[data-testid^="remote-sync-activity-select-"]').first().click();
@@ -414,6 +481,17 @@ const FEATURES: Screen[] = [
       await expand.click();
       await page.waitForSelector('[data-testid^="remote-sync-expand-"][aria-expanded="true"]');
     },
+  },
+  {
+    id: 'f24-sync-unverified-export',
+    title: 'Remote sync, Unverified Export',
+    themes: 'light',
+    shows:
+      'A Remote sync row whose last Export result was lost: it needs attention, says why under the row with Export again, and opens on the remote logs it can be matched to.',
+    as: 'busy',
+    path: `/sync/${syncDay()}`,
+    ready: '[data-testid^="remote-sync-expand-"]',
+    prepare: loseFirstExport,
   },
   {
     id: 'f15-navigation',

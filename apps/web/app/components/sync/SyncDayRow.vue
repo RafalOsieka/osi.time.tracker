@@ -10,9 +10,9 @@ import type { ColumnDefinition } from '../ColumnList.vue';
 
 /**
  * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
- * can fix (no Project, a failed load), excluded by design (a local Project), or pending: a gap its
- * own field already shows (the "Link issue" picker, an empty Activity) or the page's alert tells
- * (a failed load it retries), which needs no state mark.
+ * can fix (no Project, a failed load, an Unverified Export), excluded by design (a local Project),
+ * or pending: a gap its own field already shows (the "Link issue" picker, an empty Activity) or
+ * the page's alert tells (a failed load it retries), which needs no state mark.
  */
 export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
 
@@ -458,7 +458,7 @@ function onEditToSend() {
        Activity whatever the Issue's height. -->
   <ColumnRow
     :data-testid="`remote-sync-row-${row.taskId}`"
-    :joined="expanded || hasGuidance"
+    :joined="expanded || hasGuidance || !!$slots.notice"
     class="@max-[52rem]/list:gap-y-2 @max-[52rem]/list:py-2"
   >
     <ColumnCell
@@ -942,7 +942,7 @@ function onEditToSend() {
   <ColumnRow
     v-if="hasGuidance"
     kind="sub"
-    :class="!expanded && 'border-b border-default pb-2'"
+    :class="!expanded && !$slots.notice && 'border-b border-default pb-2'"
     :data-testid="`remote-sync-activity-guidance-${row.taskId}`"
   >
     <ColumnCell
@@ -959,6 +959,24 @@ function onEditToSend() {
         :test-id="`remote-sync-activity-request-${row.taskId}`"
         @request="suggestion.request(unapprovedDestination)"
       />
+    </ColumnCell>
+  </ColumnRow>
+  <!-- The `notice` slot: what the row needs before it can be exported (an Unverified Export)
+       and its action, full width under the row like the extension guidance, collapsed too. -->
+  <ColumnRow
+    v-if="$slots.notice"
+    kind="sub"
+    :class="!expanded && 'border-b border-default pb-2'"
+    :data-testid="`remote-sync-notice-${row.taskId}`"
+  >
+    <ColumnCell
+      :columns="columns"
+      col="title"
+      to="actions"
+      :narrow="{ col: [2, 5], row: 1 }"
+      class="text-xs text-muted"
+    >
+      <slot name="notice" />
     </ColumnCell>
   </ColumnRow>
   <slot v-if="expanded" name="detail" />

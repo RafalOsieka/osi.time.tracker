@@ -4,11 +4,10 @@ import type { TableColumn, TableProps } from '@nuxt/ui';
 import type { MonthlyReportDto } from '~~/shared/types/report';
 import type { TrackerDto } from '~~/shared/types/tracker';
 import type { AttentionReason } from '~~/shared/utils/monthly-report-attention';
-import { addCalendarMonths, monthDateRange } from '~~/shared/utils/report-month';
+import { addCalendarMonths } from '~~/shared/utils/report-month';
 import { formatReportDuration } from '~/utils/format-report-duration';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
-import { mapRemoteSyncClientError } from '~/composables/use-remote-sync-client';
-import { createRemoteAdapter } from '~/utils/remote/create-remote-adapter';
+import { loadMonthRemoteLogs } from '~/utils/remote/month-remote-logs';
 import {
   buildTimesheetRows,
   cellWarning,
@@ -25,7 +24,7 @@ usePageTitle(() => t('reports.monthly.pageTitle'));
 const route = useRoute();
 const router = useRouter();
 const requestFetch = useRequestFetch();
-const { get: getSecret } = useTrackerSecret();
+const connection = useTrackerConnection();
 
 function firstQueryString(
   value: string | null | undefined | Array<string | null>,
@@ -79,47 +78,15 @@ const remotesReady = ref(false);
 
 async function loadRemoteHours(report: MonthlyReportDto, configs: TrackerDto[]): Promise<void> {
   remotesReady.value = false;
-  const range = monthDateRange(report.month);
-  const byId = new Map(configs.map((config) => [config.id, config]));
-  const next: RemoteStateByTracker = {};
-  await Promise.all(
-    report.trackers.map(async (tracker) => {
-      const config = byId.get(tracker.id);
-      const secret = config ? getSecret(config.id) : null;
-      if (!config || !secret) {
-        next[tracker.id] = {
-          status: 'error',
-          logs: [],
-          errorKey: 'error.remoteTrackerSecretRequired',
-        };
-        return;
-      }
-      try {
-        const adapter = createRemoteAdapter(config, secret);
-        // The range fetch is already scoped to the current account
-        // server-side; no preceding account-resolution call is needed.
-        const logs = await adapter.fetchTimeLogsInRange({
-          from: range.from,
-          to: range.to,
-        });
-        next[tracker.id] = { status: 'ok', logs, errorKey: null };
-      } catch (err) {
-        next[tracker.id] = {
-          status: 'error',
-          logs: [],
-          errorKey: mapRemoteSyncClientError(err, 'error.remoteTimeLogsFetchFailed'),
-        };
-      }
-    }),
-  );
-  remoteByTracker.value = next;
+  const trackerIds = report.trackers.map((tracker) => tracker.id);
+  remoteByTracker.value = await loadMonthRemoteLogs(connection, report.month, trackerIds, configs);
   remotesReady.value = true;
 }
 
 watch(
   [reportData, trackersData, trackersStatus],
   ([report, configs, configsStatus]) => {
-    // Wait for the tracker configs too, or every tracker would briefly report a missing secret.
+    // Wait for the Trackers too, or every Tracker of the report would briefly fail as unknown.
     if (!import.meta.client || !report || configsStatus === 'pending') return;
     void loadRemoteHours(report, configs ?? []);
   },

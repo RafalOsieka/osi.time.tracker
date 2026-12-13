@@ -6,26 +6,9 @@ import RemoteIssuePicker from '../../app/components/RemoteIssuePicker.vue';
 import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
-
-const fetchMock = vi.fn();
-vi.stubGlobal('fetch', fetchMock);
-
-/**
- * Node's own global `localStorage` shadows `window.localStorage` in this
- * test environment; replace it with a minimal in-memory implementation.
- */
-function installFakeLocalStorage() {
-  const store = new Map<string, string>();
-  Object.defineProperty(window, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => store.set(k, v),
-      removeItem: (k: string) => store.delete(k),
-      clear: () => store.clear(),
-    },
-  });
-}
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import { FakeTracker } from '../support/fake-tracker';
+import { installFakeTracker } from '../support/install-fake-tracker';
 
 const ButtonStub = {
   template: `
@@ -149,10 +132,37 @@ function mount(props: PickerMountProps = {}) {
   });
 }
 
+const scope = { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' };
+
 describe('RemoteIssuePicker', () => {
+  let remote: FakeTracker;
+
   beforeEach(() => {
-    fetchMock.mockReset();
-    installFakeLocalStorage();
+    remote = new FakeTracker({
+      projects: [
+        { remoteProjectId: '3', title: 'Spike Root' },
+        { remoteProjectId: '4', title: 'Spike Child', parentId: '3' },
+        { remoteProjectId: '9', title: 'Elsewhere' },
+      ],
+      issues: [
+        { remoteIssueId: '42', title: 'Fix login bug', remoteProjectTitle: 'Acme Intranet' },
+        { remoteIssueId: '7', title: 'Closed issue' },
+        {
+          remoteIssueId: '1',
+          title: 'Root issue',
+          remoteProjectId: '3',
+          remoteProjectTitle: 'Spike Root',
+        },
+        {
+          remoteIssueId: '2',
+          title: 'Child issue',
+          remoteProjectId: '4',
+          remoteProjectTitle: 'Spike Child',
+        },
+        { remoteIssueId: '39', title: 'Unrelated wp', remoteProjectId: '9' },
+      ],
+    });
+    installFakeTracker(remote);
   });
 
   it('shows a remote-issue link and keeps the edit trigger when a reference exists', async () => {
@@ -261,21 +271,6 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('opens the popover and emits link on selecting a title-search result', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        _embedded: {
-          elements: [
-            {
-              id: 42,
-              subject: 'Fix login bug',
-              _links: { project: { title: 'Acme Intranet' } },
-            },
-          ],
-        },
-      }),
-    });
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
@@ -285,7 +280,7 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(remote.calls).toEqual([{ operation: 'searchIssues', args: ['login bug', undefined] }]);
     const result = wrapper.find('[data-testid="remote-issue-picker-result-42"]');
     expect(result.text()).toContain('Fix login bug');
     expect(result.text()).toContain('Acme Intranet');
@@ -308,11 +303,6 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('selects a result via keyboard (Enter)', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ id: 7, subject: 'Closed issue' }),
-    });
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
@@ -333,11 +323,6 @@ describe('RemoteIssuePicker', () => {
       const list = matchMedia(query);
       Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
       return list;
-    });
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ id: 7, subject: 'Closed issue' }),
     });
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
@@ -457,11 +442,6 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('marks the first result active and picks it on Enter for the unchanged query', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ id: 7, subject: 'Closed issue' }),
-    });
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
@@ -475,7 +455,7 @@ describe('RemoteIssuePicker', () => {
     // Enter again (the form submits) on the same query picks it instead of searching again.
     await wrapper.find('form').trigger('submit');
     await flushPromises();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(remote.calls).toHaveLength(1);
     expect(wrapper.emitted('link')?.[0]?.[0]).toMatchObject({ remoteIssueId: '7' });
 
     // An edited query searches again.
@@ -484,21 +464,26 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('8');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(remote.calls).toHaveLength(2);
   });
 
-  it('does not call fetch for a too-short title query and shows a validation message', async () => {
+  it.each([
+    ['a too-short title', 1, 'ab', 'error.remoteIssueSearchTitleTooShort', []],
+    ['an empty id', 0, '', 'error.remoteIssueSearchIdInvalid', []],
+    ['an unknown id', 0, '12345', 'error.remoteIssueSearchNotFound', ['getIssueById']],
+  ])('shows no result and its message for %s', async (_case, mode, query, key, operations) => {
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
     const modeButtons = wrapper.find('[data-testid="remote-issue-picker-mode"]').findAll('button');
-    await modeButtons[1]?.trigger('click');
-    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('ab');
+    await modeButtons[mode]?.trigger('click');
+    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue(query);
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain('error.remoteIssueSearchTitleTooShort');
+    expect(remote.calls.map((call) => call.operation)).toEqual(operations);
+    expect(wrapper.find('[data-testid^="remote-issue-picker-result-"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain(key);
   });
 
   it('puts unlink in the linked dropdown and not in the popover', async () => {
@@ -532,33 +517,20 @@ describe('RemoteIssuePicker', () => {
     ).toBe(false);
   });
 
-  it('exposes extension-unavailable on a mobile-sized viewport and does not fall back to direct search', async () => {
-    const previousWidth = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
-    vi.useFakeTimers();
-    window.localStorage.setItem('rsc:config-1', 'secret');
-    try {
-      const wrapper = await mount({
-        config: { ...config, directBrowserAccess: false },
-      });
-      await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
-      await flushPromises();
-      const modeButtons = wrapper
-        .find('[data-testid="remote-issue-picker-mode"]')
-        .findAll('button');
-      await modeButtons[1]?.trigger('click');
-      await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('login bug');
-      await wrapper.find('form').trigger('submit');
-      await vi.advanceTimersByTimeAsync(2_000);
-      await flushPromises();
+  it('shows extension-unavailable in place, without setup status, when the extension is missing', async () => {
+    remote.extensionAvailable = false;
+    const wrapper = await mount({ config: { ...config, directBrowserAccess: false } });
+    await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
+    await flushPromises();
+    const modeButtons = wrapper.find('[data-testid="remote-issue-picker-mode"]').findAll('button');
+    await modeButtons[1]?.trigger('click');
+    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('login bug');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
 
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(wrapper.find('[data-testid="tracker-extension-status"]').exists()).toBe(false);
-      expect(wrapper.text()).toContain('error.extensionUnavailable');
-    } finally {
-      vi.useRealTimers();
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth });
-    }
+    expect(remote.calls).toEqual([]);
+    expect(wrapper.find('[data-testid="tracker-extension-status"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('error.extensionUnavailable');
   });
 
   it('hides the scope toggle when the project has no scope', async () => {
@@ -569,14 +541,7 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('shows the scope toggle on by default and applies scope on submit', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ _embedded: { elements: [] } }),
-    });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
 
@@ -593,26 +558,16 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    const [requestUrl] = fetchMock.mock.calls[0]!;
-    expect(String(requestUrl)).toContain('/api/v3/projects/3/work_packages');
+    expect(remote.calls).toEqual([
+      {
+        operation: 'searchIssues',
+        args: ['login bug', expect.objectContaining({ remoteProjectId: '3' })],
+      },
+    ]);
   });
 
   it('names only subprojects in a scoped search, keeping the scope in the accessible name', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        _embedded: {
-          elements: [
-            { id: 1, subject: 'Root issue', _links: { project: { title: 'Spike Root' } } },
-            { id: 2, subject: 'Child issue', _links: { project: { title: 'Spike Child' } } },
-          ],
-        },
-      }),
-    });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
     const modeButtons = wrapper.find('[data-testid="remote-issue-picker-mode"]').findAll('button');
@@ -630,14 +585,7 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('resets the scope toggle to on when the popover reopens after being turned off', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ _embedded: { elements: [] } }),
-    });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
 
@@ -653,14 +601,7 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('widening the toggle off searches the whole tracker', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ _embedded: { elements: [] } }),
-    });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
     await wrapper.find('[data-testid="remote-issue-picker-scope-toggle"] input').setValue(false);
@@ -671,26 +612,11 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    const [requestUrl] = fetchMock.mock.calls[0]!;
-    expect(String(requestUrl)).not.toContain('/projects/3/');
-    expect(String(requestUrl)).toContain('/api/v3/work_packages');
+    expect(remote.calls).toEqual([{ operation: 'searchIssues', args: ['login bug', undefined] }]);
   });
 
   it('shows the outside-scope hint on an out-of-scope id-mode result and keeps it selectable', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ _embedded: { elements: [] } }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ id: 39, subject: 'Unrelated wp' }),
-      });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
     await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('39');
@@ -711,29 +637,21 @@ describe('RemoteIssuePicker', () => {
   });
 
   it('shows no outside-scope hint for an in-scope id-mode result', async () => {
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({ _embedded: { elements: [{ id: 38, subject: 'Child wp' }] } }),
-    });
-    const wrapper = await mount({
-      scope: { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' },
-    });
+    const wrapper = await mount({ scope });
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
-    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('38');
+    await wrapper.find('[data-testid="remote-issue-picker-query"]').setValue('2');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="remote-issue-picker-result-38"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="remote-issue-picker-result-2"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="remote-issue-picker-out-of-scope-hint"]').exists()).toBe(
       false,
     );
   });
 
-  it('maps a direct-mode connection failure without calling an OSI remote route', async () => {
-    window.localStorage.setItem('rsc:config-1', 'secret');
-    fetchMock.mockRejectedValue(new Error('network down'));
+  it("shows a Tracker failure's translated message", async () => {
+    remote.failNext('searchIssues', new RemoteAdapterError('error.remoteTrackerConnectionFailed'));
     const wrapper = await mount();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();
@@ -743,7 +661,6 @@ describe('RemoteIssuePicker', () => {
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
-    expect(fetchMock).toHaveBeenCalled();
     expect(wrapper.text()).toContain('error.remoteTrackerConnectionFailed');
   });
 });

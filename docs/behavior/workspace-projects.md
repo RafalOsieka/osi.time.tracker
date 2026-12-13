@@ -96,12 +96,17 @@ The system SHALL let a user create a project via `POST /api/projects` with a `na
 
 ### Requirement: Edit a project
 
-The system SHALL let a user update the `name` and optional `trackerId` of their own project via `PATCH /api/projects/[id]`, with the same validation as creation and the tracker rules of "Tracker relationship and ownership". Setting `trackerId` to `null` SHALL detach the project (local), even when its tasks hold historical remote issue references; new linking and export stay blocked until an active tracker is assigned. Detaching or attaching in a way that changes remote eligibility SHALL require confirmation in the UI first.
+The system SHALL let a user update the `name` and optional `trackerId` of their own project via `PATCH /api/projects/[id]`, with the same validation as creation and the tracker rules of "Tracker relationship and ownership". A `trackerId` or remote project scope left out of the request SHALL keep its stored value, and `null` SHALL clear it. Setting `trackerId` to `null` SHALL detach the project (local), even when its tasks hold historical remote issue references; new linking and export stay blocked until an active tracker is assigned. Detaching or attaching in a way that changes remote eligibility SHALL require confirmation in the UI first.
 
 #### Scenario: Successful edit
 
 - **WHEN** an authenticated user submits a valid new name and an owned `trackerId` (or null) for their own project
 - **THEN** the system SHALL update the project, return it (including resolved `trackerName` when applicable), and the row SHALL reflect the change
+
+#### Scenario: Edit without the binding fields keeps them
+
+- **WHEN** an authenticated user renames a tracker-bound, scoped project with a body that leaves out `trackerId`, `remoteProjectId` and `remoteProjectTitle`
+- **THEN** the system SHALL keep the project's tracker and remote project scope
 
 #### Scenario: Edit modal shows a soft-deleted tracker
 
@@ -206,12 +211,17 @@ A local project (`trackerId` null) SHALL have no scope. `POST` SHALL reject a sc
 
 ### Requirement: Changing the tracker clears the scope
 
-When a `PATCH` changes `trackerId` to another tracker or to null, the system SHALL clear `remoteProjectId` and `remoteProjectTitle` whatever the body says, because a remote project id is meaningful only for its tracker; this SHALL succeed even when the body still carries the old scope. A `PATCH` that keeps `trackerId` SHALL apply the body's scope fields (set, replace or clear), subject to "A local project has no remote project scope".
+When a `PATCH` changes `trackerId` to another tracker or to null, the system SHALL clear `remoteProjectId` and `remoteProjectTitle` whatever the body says, because a remote project id is meaningful only for its tracker; this SHALL succeed even when the body still carries the old scope. The project's tasks SHALL keep their remote issue links as history ("Task linked in another Tracker is read-only" in `remote-sync-review`). A `PATCH` that keeps `trackerId` SHALL apply the body's scope fields: a pair sets or replaces the scope, `null` clears it and a left-out scope stays, subject to "A local project has no remote project scope".
 
 #### Scenario: Reassigning to another tracker drops the scope
 
 - **WHEN** an authenticated user changes a scoped project's `trackerId` to another owned tracker while the body still carries the old scope
 - **THEN** the system SHALL persist the new tracker with both scope fields null
+
+#### Scenario: Reassigning to another tracker keeps the tasks' links
+
+- **WHEN** an authenticated user changes the `trackerId` of a project whose task is linked to a remote issue
+- **THEN** the task SHALL keep its remote issue link unchanged
 
 #### Scenario: Detaching drops the scope
 
@@ -302,11 +312,11 @@ The project dialog SHALL load the active tracker options only when it opens, sho
 
 ### Requirement: Project form remote project select
 
-With a tracker selected, the project dialog SHALL show a keyboard-operable remote project select labelled "Remote project scope" from that tracker's catalog (`remote-adapter-contract`), fetched with the browser-held secret, as an indented hierarchy with a "whole tracker" choice and a loading indicator. Choosing a project SHALL submit its id and title as the scope; changing the tracker SHALL clear the pending scope first. Strings SHALL have `en`/`pl` parity.
+With a tracker selected, the project dialog SHALL show a keyboard-operable remote project select labelled "Remote project scope" from that tracker's catalog (`remote-adapter-contract`), fetched the same way as every other Tracker call ("Every Tracker call needs the browser's API key" in `workspace-trackers`), as an indented hierarchy with a "whole tracker" choice and a loading indicator. Choosing a project SHALL submit its id and title as the scope; changing the tracker SHALL clear the pending scope first. Strings SHALL have `en`/`pl` parity.
 
-#### Scenario: Tracker selected with a browser secret
+#### Scenario: Tracker selected
 
-- **WHEN** the user selects a tracker for which a secret is stored in the browser
+- **WHEN** the user selects a tracker whose catalog this browser can load
 - **THEN** the dialog SHALL load that tracker's catalog, show a loading indicator meanwhile, and enable the remote project select
 
 #### Scenario: Catalog renders hierarchy
@@ -326,22 +336,22 @@ With a tracker selected, the project dialog SHALL show a keyboard-operable remot
 
 ### Requirement: Remote project select without a catalog
 
-When the catalog cannot be loaded, the remote project select SHALL degrade without blocking the project. Without a browser secret, or with an extension that does not offer the catalog operation, it SHALL be disabled with a translated hint, still show the cached `remoteProjectTitle`, and allow clearing it. A failed fetch SHALL show an accessible translated error with a retry action, and the project SHALL stay saveable without a scope.
+When the catalog cannot be loaded, for any reason (no API key in this browser, an extension that does not offer the catalog operation, a failed request), the select SHALL give way to the cached `remoteProjectTitle`, which stays clearable, with the same accessible translated error the failure shows on every other page and a retry action. The project SHALL stay saveable without a scope.
 
-#### Scenario: No secret in the browser
+#### Scenario: No API key in the browser
 
-- **WHEN** the user opens the dialog for a scoped project whose tracker has no stored secret
-- **THEN** the select SHALL be disabled, SHALL display the cached remote project title, SHALL allow clearing it, and SHALL show the tracker-settings hint
+- **WHEN** the user opens the dialog for a scoped project whose tracker has no API key in this browser
+- **THEN** the dialog SHALL show the cached remote project title with a clear action and the missing-key error with a retry action, without contacting the tracker
 
 #### Scenario: Catalog fetch fails
 
 - **WHEN** the catalog request fails
-- **THEN** the dialog SHALL show a translated error with a retry action and the project SHALL remain saveable without a scope
+- **THEN** the dialog SHALL show the translated error with a retry action, and a successful retry SHALL show the select
 
 #### Scenario: Extension mode without catalog support
 
 - **WHEN** the tracker requires the desktop extension and the installed extension does not advertise the catalog operation
-- **THEN** the select SHALL be disabled with a translated incompatibility hint, and the cached title (if any) SHALL remain clearable
+- **THEN** the dialog SHALL show the extension's incompatibility error in place of the select, and the cached title (if any) SHALL remain clearable
 
 ### Requirement: Recent tracked time per project
 

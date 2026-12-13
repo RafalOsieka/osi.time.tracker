@@ -21,9 +21,9 @@ flags:
       - apps/web/server/
       - apps/web/shared/
       - packages/remote-trackers/src/
+  # The Nitro bundle lists every line of client files as coverable, so app/ is left to unit-nuxt.
   e2e-api:
     paths:
-      - apps/web/app/
       - apps/web/server/
       - apps/web/shared/
   e2e-db:

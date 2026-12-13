@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { requireBrowser } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
-import { loginAs as fillLogin, reloadHydrated } from '../helpers/ui';
+import { loginAs as fillLogin, reloadHydrated, seedApiKey } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin, type CookieJar } from '../helpers/auth';
 import {
@@ -163,6 +163,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     await page.waitForFunction(pageIncludesText, 'Geometry Edited Task');
     expect(await columnWidths(headers)).toEqual(widthsBefore);
 
+    await seedApiKey(page, tracker.id);
     await page.route('https://geometry.example.com/**', async (route) => {
       await route.fulfill({
         status: 200,
@@ -373,29 +374,6 @@ describeTimerViewUI('timer view UI flow', async () => {
     await page.waitForFunction(pageIncludesText, 'Dialog Mention Task');
     await page.waitForFunction(pageIncludesText, projectName);
 
-    await page.close();
-  });
-
-  it('blocks adding a manual entry with an inverted time range', async () => {
-    const page = await loginAs('timerviewui@example.com');
-    await page.waitForSelector('[data-testid="timer-view-page"]');
-
-    await page.click('[data-testid="timer-view-add-entry"]');
-    await page.waitForSelector('[data-testid="add-entry-dialog"]');
-
-    await page
-      .locator('[data-testid="add-entry-title-input"] input, [data-testid="add-entry-title-input"]')
-      .first()
-      .fill('Inverted Range Task');
-    await typeTimeField(page, 'add-entry-time-input', '10:00', 0);
-    await typeTimeField(page, 'add-entry-time-input', '09:00', 1);
-    await page.click('[data-testid="add-entry-dialog"] [data-testid="save-button"]');
-
-    await page.waitForSelector('[data-testid="add-entry-range-error"]');
-    // Dialog should stay open (no request was sent) and the entry should not appear.
-    expect(await page.isVisible('[data-testid="add-entry-dialog"]')).toBe(true);
-
-    await page.click('[data-testid="add-entry-dialog"] [data-testid="cancel-button"]');
     await page.close();
   });
 

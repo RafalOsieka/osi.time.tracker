@@ -31,11 +31,7 @@ function rejectEncodedSeparators(pathname: string): void {
 
 function normalizePathname(pathname: string): string {
   rejectEncodedSeparators(pathname);
-  const decoded = decodeURIComponent(pathname);
-  if (decoded.includes('\\')) {
-    throw new CanonicalizationError('error.extensionDestinationUnapproved');
-  }
-  const segments = decoded.split('/');
+  const segments = decodeURIComponent(pathname).split('/');
   const normalized: string[] = [];
   for (const segment of segments) {
     if (segment === '' || segment === '.') continue;
@@ -47,7 +43,14 @@ function normalizePathname(pathname: string): string {
   return normalized.length === 0 ? '' : `/${normalized.join('/')}`;
 }
 
-function rejectRawTraversal(raw: string): void {
+/**
+ * Checks the URL as written, before the parser rewrites `\` to `/`, resolves `.` and `..`
+ * segments and drops an empty `#`.
+ */
+function rejectUnsafeRaw(raw: string): void {
+  if (/[\\#]/.test(raw)) {
+    throw new CanonicalizationError('error.extensionDestinationUnapproved');
+  }
   const pathAndRest = raw.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^/?#]*/, '');
   const pathname = pathAndRest.split(/[?#]/, 1)[0] ?? '';
   if (/(^|\/)\.\.?(\/|$)/.test(pathname) || /%2e/i.test(pathname)) {
@@ -56,7 +59,7 @@ function rejectRawTraversal(raw: string): void {
 }
 
 function parseHttpUrl(raw: string): URL {
-  rejectRawTraversal(raw);
+  rejectUnsafeRaw(raw);
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -69,15 +72,15 @@ function parseHttpUrl(raw: string): URL {
   if (parsed.username !== '' || parsed.password !== '') {
     throw new CanonicalizationError('error.extensionDestinationUnapproved');
   }
-  if (parsed.search !== '' || parsed.hash !== '') {
+  if (parsed.search !== '') {
     throw new CanonicalizationError('error.extensionDestinationUnapproved');
   }
   return parsed;
 }
 
-/** Request URLs may include a query string; fragments and credentials still fail. */
+/** Request URLs may include a query string; fragments, backslashes and credentials still fail. */
 export function canonicalizeRequestUrl(raw: string): CanonicalOrigin {
-  rejectRawTraversal(raw);
+  rejectUnsafeRaw(raw);
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -88,9 +91,6 @@ export function canonicalizeRequestUrl(raw: string): CanonicalOrigin {
     throw new CanonicalizationError('error.extensionDestinationUnapproved');
   }
   if (parsed.username !== '' || parsed.password !== '') {
-    throw new CanonicalizationError('error.extensionDestinationUnapproved');
-  }
-  if (parsed.hash !== '') {
     throw new CanonicalizationError('error.extensionDestinationUnapproved');
   }
   return toCanonical(parsed);

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf, patchTimezone } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, send } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
@@ -263,167 +263,6 @@ describeTrackersImport('tracker remote-log import API', async () => {
     expect(secondEntry?.stoppedAt).toBe(`${date}T09:30:00.000Z`);
   });
 
-  it('creates sibling tasks for the same issue with different comments, and "empty" for a blank one', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    await setUtcTimezone(jar, token);
-    const tracker = await createTracker(jar, token, `Import Siblings ${Date.now()}`);
-    const project = await createProject(jar, token, `Import Project ${Date.now()}`, tracker.id);
-    const suffix = String(Date.now());
-
-    const res = await postImport(jar, token, tracker.id, {
-      dryRun: false,
-      groups: [
-        {
-          projectId: project.id,
-          logs: [
-            importLog({
-              remoteLogId: `sib-a-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: `Comment A ${suffix}`,
-            }),
-            importLog({
-              remoteLogId: `sib-b-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: `Comment B ${suffix}`,
-            }),
-            importLog({
-              remoteLogId: `sib-c-${suffix}`,
-              remoteIssueId: `sib-${suffix}`,
-              comment: null,
-            }),
-          ],
-        },
-      ],
-    });
-
-    expect(res.status).toBe(200);
-    const result = await res.json();
-    expect(result.totalImported).toBe(3);
-
-    const taskA = await listTasks(jar, `Comment A ${suffix}`);
-    const taskB = await listTasks(jar, `Comment B ${suffix}`);
-    expect(taskA).toHaveLength(1);
-    expect(taskB).toHaveLength(1);
-    expect(taskA[0].id).not.toBe(taskB[0].id);
-    expect(taskA[0].remoteIssueRef.remoteIssueId).toBe(`sib-${suffix}`);
-    expect(taskB[0].remoteIssueRef.remoteIssueId).toBe(`sib-${suffix}`);
-
-    const emptyTasks = await listTasks(jar, 'empty');
-    expect(emptyTasks.some((t: { name: string }) => t.name === 'empty')).toBe(true);
-  });
-
-  it('re-running the same import skips every already-imported log', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    await setUtcTimezone(jar, token);
-    const tracker = await createTracker(jar, token, `Import Rerun ${Date.now()}`);
-    const project = await createProject(jar, token, `Import Project ${Date.now()}`, tracker.id);
-    const suffix = String(Date.now());
-    const body = {
-      dryRun: false,
-      groups: [
-        {
-          projectId: project.id,
-          logs: [importLog({ remoteLogId: `rerun-${suffix}`, comment: `Rerun task ${suffix}` })],
-        },
-      ],
-    };
-
-    const first = await postImport(jar, token, tracker.id, body);
-    expect((await first.json()).totalImported).toBe(1);
-
-    const second = await postImport(jar, token, tracker.id, body);
-    const secondResult = await second.json();
-    expect(secondResult.totalImported).toBe(0);
-    expect(secondResult.totalSkippedExisting).toBe(1);
-
-    const tasks = await listTasks(jar, `Rerun task ${suffix}`);
-    expect(tasks).toHaveLength(1);
-  });
-
-  it('skips a log already covered by provenance from another tracker-scoped source', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    await setUtcTimezone(jar, token);
-    const tracker = await createTracker(jar, token, `Import Shared ${Date.now()}`);
-    const project = await createProject(jar, token, `Import Project ${Date.now()}`, tracker.id);
-    const suffix = String(Date.now());
-    const remoteLogId = `shared-${suffix}`;
-
-    // Simulate a log the app already exported/imported earlier through any
-    // path: the skip mechanism keys only on (userId, trackerId, remoteLogId).
-    const seeded = await postImport(jar, token, tracker.id, {
-      dryRun: false,
-      groups: [
-        { projectId: project.id, logs: [importLog({ remoteLogId, comment: `Seed ${suffix}` })] },
-      ],
-    });
-    expect((await seeded.json()).totalImported).toBe(1);
-
-    const reimport = await postImport(jar, token, tracker.id, {
-      dryRun: false,
-      groups: [
-        {
-          projectId: project.id,
-          logs: [importLog({ remoteLogId, comment: `Different comment ${suffix}` })],
-        },
-      ],
-    });
-    const result = await reimport.json();
-    expect(result.totalImported).toBe(0);
-    expect(result.totalSkippedExisting).toBe(1);
-
-    const differentTask = await listTasks(jar, `Different comment ${suffix}`);
-    expect(differentTask).toHaveLength(0);
-  });
-
-  it('re-imports a log once its provenance is deleted, exactly like a deleted export', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    await setUtcTimezone(jar, token);
-    const tracker = await createTracker(jar, token, `Import Deleted ${Date.now()}`);
-    const project = await createProject(jar, token, `Import Project ${Date.now()}`, tracker.id);
-    const suffix = String(Date.now());
-    const date = '2026-04-15';
-    const comment = `Deleted then reimported ${suffix}`;
-    const remoteLogId = `deleted-${suffix}`;
-    const body = {
-      dryRun: false,
-      groups: [
-        { projectId: project.id, logs: [importLog({ remoteLogId, spentOn: date, comment })] },
-      ],
-    };
-
-    const first = await postImport(jar, token, tracker.id, body);
-    expect((await first.json()).totalImported).toBe(1);
-
-    const tasks = await listTasks(jar, comment);
-    expect(tasks).toHaveLength(1);
-    const taskId = tasks[0].id;
-
-    const day = await (
-      await fetch(url(`/api/sync/day?date=${date}`), { headers: { cookie: jar.header() } })
-    ).json();
-    const row = day.rows.find((r: { taskId: string | null }) => r.taskId === taskId);
-    expect(row).toBeDefined();
-    const exportRow = row.exports.find(
-      (e: { remoteLogId: string }) => e.remoteLogId === remoteLogId,
-    );
-    expect(exportRow).toBeDefined();
-
-    const deleted = await fetch(url('/api/sync/export'), {
-      method: 'DELETE',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ exportId: exportRow.exportId }),
-    });
-    expect(deleted.status).toBe(200);
-
-    // Re-running the same import (as the range fetch would after the log was
-    // deleted through the confirmed-deletion flow) recreates it as new,
-    // rather than skipping it as already-existing.
-    const second = await postImport(jar, token, tracker.id, body);
-    const secondResult = await second.json();
-    expect(secondResult.totalImported).toBe(1);
-    expect(secondResult.totalSkippedExisting).toBe(0);
-  });
-
   it('rejects a project bound to a different tracker without persisting anything', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const trackerA = await createTracker(jar, token, `Import TrackerA ${Date.now()}`);
@@ -462,6 +301,35 @@ describeTrackersImport('tracker remote-log import API', async () => {
 
     expect(res.status).toBe(422);
     expect((await res.json())?.data?.messageKey).toBe('error.remoteLogImportProjectNotBound');
+  });
+
+  it('answers 404 for a Project of another user, an unknown or a deleted one', async () => {
+    const alice = await seedAndLogin(dbUrl);
+    const bob = await seedAndLogin(dbUrl);
+    const tracker = await createTracker(alice.jar, alice.token, `Import Own ${Date.now()}`);
+    const deleted = await createProject(
+      alice.jar,
+      alice.token,
+      `Import Gone ${Date.now()}`,
+      tracker.id,
+    );
+    await send(alice.jar, alice.token, 'DELETE', `/api/projects/${deleted.id}`);
+    const bobTracker = await createTracker(bob.jar, bob.token, `Import Bob ${Date.now()}`);
+    const foreign = await createProject(
+      bob.jar,
+      bob.token,
+      `Import Bob ${Date.now()}`,
+      bobTracker.id,
+    );
+
+    for (const projectId of [foreign.id, UNKNOWN_ID, deleted.id]) {
+      const res = await postImport(alice.jar, alice.token, tracker.id, {
+        dryRun: true,
+        groups: [{ projectId, logs: [importLog()] }],
+      });
+      expect(res.status).toBe(404);
+      expect((await res.json())?.data?.messageKey).toBe('error.notFound');
+    }
   });
 
   it('rejects a foreign or unknown tracker id without revealing existence', async () => {

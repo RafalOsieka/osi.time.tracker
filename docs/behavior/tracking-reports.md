@@ -166,7 +166,7 @@ After the monthly data loads, the client SHALL fetch date-range logs once per ac
 
 #### Scenario: Fetch failure is not zero
 
-- **WHEN** a tracker range fetch fails or lacks a secret
+- **WHEN** a tracker range fetch fails or this browser has no API key for the tracker
 - **THEN** its report group SHALL show an unavailable state rather than zero hours
 
 ### Requirement: Attention indicators

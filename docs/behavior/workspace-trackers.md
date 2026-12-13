@@ -181,6 +181,20 @@ The API key SHALL be entered and kept only in the user's browser, keyed by track
 - **WHEN** a user changes `directBrowserAccess`
 - **THEN** the existing browser-held secret SHALL remain the credential source and SHALL NOT migrate to extension or server storage
 
+### Requirement: Every Tracker call needs the browser's API key
+
+Every call to a tracker, with direct browser access or through the extension, SHALL first look up the tracker's API key in this browser. Without one the call SHALL fail with one translated error that says to enter the key in the tracker's settings, the same on every page (Remote Sync, issue search, the Project form, Import, the Monthly timesheet, the Client report), before anything reaches the tracker or the extension. The call SHALL then go the way `directBrowserAccess` says, with no fallback (`remote-browser-extension`).
+
+#### Scenario: No API key in this browser
+
+- **WHEN** a page calls a tracker for which this browser holds no API key
+- **THEN** the call SHALL fail with the missing-key error without contacting the tracker or the extension
+
+#### Scenario: Key entered while a page is open
+
+- **WHEN** the user enters the API key after a call failed for want of it
+- **THEN** the next call from the open page SHALL use the key without a reload
+
 ### Requirement: Accessible, tokenized Trackers UI
 
 The Trackers page SHALL meet WCAG 2.1 AA: labelled fields, accessible and keyboard-operable create/edit and confirm dialogs, and invalid fields exposing `aria-invalid` with an associated error. Colors SHALL come from theme tokens, never inline colors, and all strings SHALL exist in `en` and `pl` in parity. One create/edit form SHALL hold the name, every connection field and the browser-only secret input.

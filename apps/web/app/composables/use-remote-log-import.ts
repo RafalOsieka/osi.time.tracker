@@ -6,7 +6,6 @@ import type {
   ImportRemoteLogsDto,
   ImportRemoteLogsResultDto,
 } from '../../shared/types/remote-log-import';
-import { createRemoteAdapter } from '../utils/remote/create-remote-adapter';
 import { extractCaughtMessageKey } from '../utils/extract-message-key';
 import {
   bucketKey,
@@ -21,8 +20,8 @@ import {
   splitIntoMonthChunks,
   type DateRange,
 } from '../utils/month-range';
-import { mapRemoteSyncClientError, useRemoteSyncClient } from './use-remote-sync-client';
-import { useTrackerSecret } from './use-tracker-secret';
+import { createRemoteSyncClient } from '../utils/remote/remote-sync-client';
+import { useTrackerConnection } from './use-tracker-connection';
 
 export type ImportPhase =
   | 'range'
@@ -126,8 +125,8 @@ export function useRemoteLogImport(options: {
   projects: ProjectDto[];
   importLogs: (body: ImportRemoteLogsDto) => Promise<ImportRemoteLogsResultDto>;
 }) {
-  const { get: getSecret } = useTrackerSecret();
-  const syncClient = useRemoteSyncClient(options.config);
+  const remote = useTrackerConnection().connect(options.config);
+  const syncClient = createRemoteSyncClient(remote);
 
   const phase = ref<ImportPhase>('range');
   const scannedMonths = ref(0);
@@ -221,10 +220,9 @@ export function useRemoteLogImport(options: {
     errorState.value = null;
     bucketsByMonth = [];
 
-    const secret = getSecret(options.config.id);
     let catalog;
     try {
-      catalog = await createRemoteAdapter(options.config, secret).listProjects();
+      catalog = await remote.listProjects();
     } catch (err) {
       errorState.value = {
         messageKey: extractCaughtMessageKey(err, 'error.remoteProjectsFetchFailed'),
@@ -250,7 +248,7 @@ export function useRemoteLogImport(options: {
         logs = await syncClient.fetchTimeLogsInRange({ from: month.from, to: month.to });
       } catch (err) {
         errorState.value = {
-          messageKey: mapRemoteSyncClientError(err, 'error.remoteTimeLogsFetchFailed'),
+          messageKey: extractCaughtMessageKey(err, 'error.remoteTimeLogsFetchFailed'),
           monthsCompleted: scannedMonths.value,
           totalMonths: totalMonths.value,
           stage: 'scan',

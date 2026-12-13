@@ -151,12 +151,17 @@ Before persisting, the system SHALL skip every submitted log whose `(user, track
 
 ### Requirement: Import endpoint validation and dry run
 
-`POST /api/trackers/[id]/import` SHALL validate: `dryRun`; non-empty `groups` of `{ projectId, logs }`, each log with `remoteLogId`, `remoteIssueId`, `spentOn` (ISO date), positive integer `durationSeconds`, nullable `activityId` and `comment`, optional `remoteIssueTitle`/`remoteProjectTitle`; at most 500 logs with unique ids. An unknown, foreign or deleted tracker SHALL give 404; a `projectId` not the user's live Project on it, `422` `{ messageKey, params }`, persisting nothing.
+`POST /api/trackers/[id]/import` SHALL validate: `dryRun`; non-empty `groups` of `{ projectId, logs }`, each log with `remoteLogId`, `remoteIssueId`, `spentOn` (ISO date), positive integer `durationSeconds`, nullable `activityId` and `comment`, optional `remoteIssueTitle`/`remoteProjectTitle`; at most 500 logs with unique ids. An unknown, foreign or deleted tracker SHALL give 404. A `projectId` that is not one of the user's Projects or is deleted SHALL give 404 `error.notFound` without revealing whether it exists; one of the user's live Projects not bound to the tracker, `422` `{ messageKey, params }`. Either way nothing SHALL persist.
 
 #### Scenario: Project not bound to the tracker
 
-- **WHEN** a group's `projectId` belongs to the user but is bound to a different tracker, is local, or is soft-deleted
+- **WHEN** a group's `projectId` is one of the user's live Projects but is bound to a different tracker or is local
 - **THEN** the endpoint SHALL respond 422 with a translated `messageKey` and persist nothing
+
+#### Scenario: Foreign, unknown or deleted Project
+
+- **WHEN** a group's `projectId` belongs to another user, is unknown, or is one of the user's soft-deleted Projects
+- **THEN** the endpoint SHALL respond 404 with `error.notFound` and persist nothing
 
 #### Scenario: Foreign or deleted tracker
 

@@ -22,7 +22,7 @@ export function isImplementedTrackerSystemType(
  * Pure, precedence-ordered mapping from a Task's resolvable Project/tracker
  * state to its explicit Remote Sync row state:
  * `no_project` → `no_tracker` → `system_not_implemented` → `unlinked` →
- * `sent` → optional activity outcome (`activity_loading` / `activity_error` /
+ * `issue_in_other_tracker` → `sent` → optional activity outcome (`activity_loading` / `activity_error` /
  * `no_activity`) → `manageable`.
  */
 export function deriveRemoteSyncRowState(input: RemoteSyncRowStateInput): RemoteSyncRowState {
@@ -35,8 +35,11 @@ export function deriveRemoteSyncRowState(input: RemoteSyncRowStateInput): Remote
   if (!IMPLEMENTED_SYSTEM_TYPES.has(input.config.systemType)) {
     return 'system_not_implemented';
   }
-  if (!input.hasIssueRef) {
+  if (input.issueTrackerId === null) {
     return 'unlinked';
+  }
+  if (input.issueTrackerId !== input.config.id) {
+    return 'issue_in_other_tracker';
   }
   if (input.hasExports) {
     return 'sent';

@@ -11,7 +11,7 @@ How the end-to-end suites under `apps/web/test/e2e` are organized and run, and h
 | `apps/web/test/e2e/ui/` | `e2e-ui` | Playwright + Nuxt + Postgres | Journeys, SSR, production wiring |
 | `apps/web/test/nuxt/` | `nuxt` | happy-dom, mocked fetch | Component behavior for given data (not e2e) |
 
-Shared code lives in `apps/web/test/e2e/harness/` (global setup, database provisioning, server boot, coverage) and `apps/web/test/e2e/helpers/` (seeding, login and similar).
+Shared code lives in `apps/web/test/e2e/harness/` (global setup, database provisioning, server boot, coverage) and `apps/web/test/e2e/helpers/` (seeding, login and similar). e2e-db specs insert their rows with `helpers/db-seed.ts`; users who log in over HTTP or in the browser come from `helpers/seed.ts`.
 
 When a UI behavior fails, pick the suite by what is wrong: rendering for given data belongs to `nuxt`, the HTTP contract to `api`, the end-to-end wiring to `ui`.
 

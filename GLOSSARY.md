@@ -36,7 +36,7 @@ Every term carries its canonical Polish word (`_Polish_`, singular nominative), 
 
 ### Remote work
 
-**Remote issue**: An issue in a Tracker (an OpenProject work package, a Redmine issue) that a Task's time is exported against. A Task is linked to at most one; two Tasks with the same name and different Remote issues are different Tasks. _Polish_: Zgłoszenie _Avoid_: Work package, ticket _Polish avoid_: Pakiet roboczy
+**Remote issue**: An issue in a Tracker (an OpenProject work package, a Redmine issue) that a Task's time is exported against. A Task is linked to at most one, in its Project's Tracker, so moving a linked Task to a Project with another Tracker, a Local project or no Project unlinks it; two Tasks with the same name and different Remote issues are different Tasks. _Polish_: Zgłoszenie _Avoid_: Work package, ticket _Polish avoid_: Pakiet roboczy
 
 **Link**: Connecting a Task to a Remote issue for one day: that day's Time entries move to the Task with that issue, found or created. Unlinking moves them to the same-named Task without an issue. _Polish_: Połączenie (verb: połączyć) _Avoid_: Assign, bind, attach
 
@@ -53,6 +53,8 @@ Every term carries its canonical Polish word (`_Polish_`, singular nominative), 
 **Export**: Sending a Task's whole day of completed Time entries to its Tracker as one Remote log on the Task's Remote issue. It never locks those entries or the Task, and a day already exported is not exported again. _Polish_: Eksport (verb: eksportować) _Avoid_: Push, upload, sync _Polish avoid_: Wypchnięcie
 
 **Export record**: The local record that a Task's day is in its Tracker as a given Remote log, made by Export, by matching a Remote log, or by Import. A Task's day with one is Sent. _Polish_: Zapis eksportu (a term for code and docs only; the UI shows the state, Wysłane) _Avoid_: Provenance, export provenance, lock
+
+**Unverified Export**: An Export whose result was lost, so its Remote log may or may not be in the Tracker. It is never resolved automatically: the user matches the Remote log or exports again. _Polish_: Niezweryfikowany eksport _Avoid_: Uncertain export, unknown create, pending create
 
 **Matched remote log**: A Remote log of the day that has an Export record. An Unmatched remote log has none; the user can match it to a Task's day or leave it alone. _Polish_: Powiązany zdalny wpis (verb: powiązać) _Avoid_: Linked remote log
 

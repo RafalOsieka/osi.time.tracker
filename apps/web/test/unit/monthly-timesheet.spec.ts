@@ -36,8 +36,8 @@ function report(overrides: Partial<MonthlyReportDto> = {}): MonthlyReportDto {
   };
 }
 
-const ok = (logs: RemoteTimeLogDto[]) => ({ status: 'ok' as const, logs, errorKey: null });
-const failed = { status: 'error' as const, logs: [], errorKey: 'error.remoteTimeLogsFetchFailed' };
+const ok = (logs: RemoteTimeLogDto[]) => ({ status: 'ok' as const, logs });
+const failed = { status: 'error' as const, errorKey: 'error.remoteTimeLogsFetchFailed' };
 
 describe('buildTimesheetRows', () => {
   it('lists local and remote-only days together, sorted, then a totals row', () => {

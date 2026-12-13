@@ -81,9 +81,9 @@ async function waitForReady(): Promise<void> {
   throw new Error(`Postgres did not become ready in time: ${String(lastError)}`);
 }
 
-/** Stops and removes the disposable Postgres container. */
+/** Stops and removes the disposable Postgres container with its anonymous data volume. */
 export function stopPostgres(): void {
-  dockerSilent(['rm', '-f', CONTAINER_NAME]);
+  dockerSilent(['rm', '-f', '-v', CONTAINER_NAME]);
 }
 
 interface JournalEntry {

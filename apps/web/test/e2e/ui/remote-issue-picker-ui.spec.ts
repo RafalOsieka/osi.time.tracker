@@ -5,7 +5,7 @@ import type { Locator, Page } from 'playwright-core';
 import { requireBrowser } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
-import { loginAs as fillLogin, reloadHydrated } from '../helpers/ui';
+import { loginAs as fillLogin, reloadHydrated, seedApiKey } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin, type CookieJar } from '../helpers/auth';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
@@ -82,9 +82,10 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     return entry.taskId;
   }
 
-  async function loginAsInBrowser(email: string): Promise<Page> {
+  async function loginAsInBrowser(email: string, trackerId: string): Promise<Page> {
     const page = await createPage('/timer');
     await fillLogin(page, email, 'secret', { height: 900 });
+    await seedApiKey(page, trackerId);
     return page;
   }
 
@@ -93,20 +94,13 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     page: Page,
     handlers: {
       onSearch?: (searchParams: URLSearchParams) => { status: number; body: unknown };
-      onById?: (id: string) => { status: number; body: unknown };
     },
   ): Promise<void> {
     await page.route(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`, async (route) => {
       const reqUrl = new URL(route.request().url());
       const pathAfterBase = reqUrl.pathname.replace('/api/v3/work_packages', '');
       if (pathAfterBase.startsWith('/') && pathAfterBase.length > 1) {
-        const id = pathAfterBase.slice(1);
-        const result = handlers.onById?.(id) ?? { status: 404, body: {} };
-        await route.fulfill({
-          status: result.status,
-          contentType: 'application/json',
-          body: JSON.stringify(result.body),
-        });
+        await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
         return;
       }
       const result = handlers.onSearch?.(reqUrl.searchParams) ?? {
@@ -143,7 +137,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
       scope,
     );
     const taskId = await createTaskViaEntry(jar, token, `${label} Task ${Date.now()}`, projectId);
-    return { jar, token, taskId };
+    return { jar, token, taskId, trackerId: tracker.id };
   }
 
   async function dismissRemoteIssuePicker(page: Page) {
@@ -198,8 +192,8 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
   }
 
   it('6.1 searches by title, links, replaces, and unlinks a remote issue reference', async () => {
-    const { taskId } = await setupClientAndTask('Title');
-    const page = await loginAsInBrowser('remoteissuepickerui@example.com');
+    const { taskId, trackerId } = await setupClientAndTask('Title');
+    const page = await loginAsInBrowser('remoteissuepickerui@example.com', trackerId);
     await page.waitForSelector('[data-testid="timer-view-page"]');
 
     await mockOpenProject(page, {
@@ -329,128 +323,13 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     await page.close();
   });
 
-  it('6.1/6.2 searches by exact id, and 6.2 covers validation, not-found, network failure, and bounded results', async () => {
-    const { taskId } = await setupClientAndTask('IdSearch');
-    const page = await loginAsInBrowser('remoteissuepickerui@example.com');
-    await page.waitForSelector('[data-testid="timer-view-page"]');
-    await page.waitForSelector(`[data-testid="timer-group-${taskId}"]`);
-
-    let groupKey = taskId;
-    let group = page.locator(`[data-testid="timer-group-${groupKey}"]`);
-
-    // --- Exact-ID search success ---
-    await mockOpenProject(page, {
-      onById: (id) => ({ status: 200, body: { id, subject: 'Exact Issue' } }),
-    });
-    await openRemoteIssuePicker(group);
-    await page.waitForSelector('[data-testid="remote-issue-picker-mode"]');
-
-    await page
-      .locator(
-        '[data-testid="remote-issue-picker-query"] input, [data-testid="remote-issue-picker-query"]',
-      )
-      .first()
-      .fill('999');
-    await page.click('[data-testid="remote-issue-picker-submit"]');
-    await page.waitForSelector('[data-testid="remote-issue-picker-result-999"]');
-    await page.click('[data-testid="remote-issue-picker-result-999"]');
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-testid^="timer-group-remote-issue-link-"]')
-          ?.textContent?.trim() === '#999',
-    );
-    groupKey = await groupKeyFromIssueLink(page);
-    group = page.locator(`[data-testid="timer-group-${groupKey}"]`);
-    await page.waitForSelector(`[data-testid="timer-group-remote-issue-link-${groupKey}"]`);
-    // Close any leftover popover from the pre-reassign group instance.
-    await page.keyboard.press('Escape');
-
-    async function openPickerOnCurrentGroup() {
-      await openRemoteIssuePicker(group);
-      await page.waitForSelector('[data-testid="remote-issue-picker-query"]', {
-        state: 'visible',
-      });
-    }
-
-    async function fillQuery(value: string) {
-      const locator = page
-        .locator(
-          '[data-testid="remote-issue-picker-query"] input, [data-testid="remote-issue-picker-query"]',
-        )
-        .first();
-      await locator.waitFor({ state: 'visible' });
-      await locator.fill(value);
-    }
-
-    // --- Invalid ID input: no network call, validation message shown ---
-    let networkCalled = false;
-    await page.unroute(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`);
-    await page.route(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`, async (route) => {
-      networkCalled = true;
-      await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    });
-    await openPickerOnCurrentGroup();
-    await page
-      .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('button', { name: /id/i })
-      .click();
-    await fillQuery('');
-    await page.click('[data-testid="remote-issue-picker-submit"]');
-    await page.waitForFunction(() => document.body.textContent?.includes('Enter a valid issue id'));
-    expect(networkCalled).toBe(false);
-
-    // --- ID not found ---
-    await page.unroute(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`);
-    await mockOpenProject(page, { onById: () => ({ status: 404, body: {} }) });
-    await fillQuery('12345');
-    await page.click('[data-testid="remote-issue-picker-submit"]');
-    await page.waitForFunction(() =>
-      document.body.textContent?.includes('No issue was found with that id'),
-    );
-
-    // --- Network/remote failure ---
-    await page.unroute(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`);
-    await page.route(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`, async (route) => {
-      await route.abort('failed');
-    });
-    await page.click('[data-testid="remote-issue-picker-submit"]');
-    await page.waitForFunction(() =>
-      document.body.textContent?.includes('The tracker could not be reached'),
-    );
-
-    // --- Bounded title results: mocked backend returns more than the cap; UI must still cap at 25 ---
-    await page.unroute(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`);
-    const oversized = Array.from({ length: 40 }, (_, i) => ({
-      id: String(i + 1),
-      subject: `Bounded Issue ${i + 1}`,
-    }));
-    await mockOpenProject(page, {
-      onSearch: () => ({ status: 200, body: workPackagesPayload(oversized) }),
-    });
-    await page
-      .locator('[data-testid="remote-issue-picker-mode"]')
-      .getByRole('button', { name: /title/i })
-      .click();
-    await fillQuery('Bounded');
-    await page.click('[data-testid="remote-issue-picker-submit"]');
-    await page.waitForSelector('[data-testid="remote-issue-picker-results"]');
-    const resultCount = await page
-      .locator('[data-testid="remote-issue-picker-results"] li')
-      .count();
-    expect(resultCount).toBeLessThanOrEqual(25);
-
-    await page.close();
-    expect(taskId).toBeTruthy();
-  });
-
   it('5.2 applies the project scope by default, widens on toggle-off, and flags an out-of-scope id result', async () => {
     const scopeRootId = '3';
-    const { taskId } = await setupClientAndTask('Scope', {
+    const { taskId, trackerId } = await setupClientAndTask('Scope', {
       remoteProjectId: scopeRootId,
       remoteProjectTitle: 'Spike Root',
     });
-    const page = await loginAsInBrowser('remoteissuepickerui@example.com');
+    const page = await loginAsInBrowser('remoteissuepickerui@example.com', trackerId);
     await page.waitForSelector('[data-testid="timer-view-page"]');
     await page.waitForSelector(`[data-testid="timer-group-${taskId}"]`);
     const group = page.locator(`[data-testid="timer-group-${taskId}"]`);

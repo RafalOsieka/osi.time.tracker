@@ -39,6 +39,16 @@ For a linked task, the Remote Sync details SHALL label fetched current-account r
 - **WHEN** the tracker, issue, account, or local date does not match the target task/day
 - **THEN** linking SHALL be rejected without creating an export record
 
+#### Scenario: Task day is already Sent
+
+- **WHEN** the user matches an Unmatched remote log to a task/day that already has an export record
+- **THEN** the match SHALL be rejected without creating a second export record, unlike a finalized export of a Sent day, which is recorded ("Finalization records an export of a day that is already Sent" in `remote-sync-export`)
+
+#### Scenario: Task linked in another tracker than its Project
+
+- **WHEN** the task's remote issue is in another tracker than the task's Project, or the Project has no tracker
+- **THEN** the match SHALL be rejected with a 422 `{ messageKey }` error without creating an export record
+
 ### Requirement: Matched remote log can be deleted with its export record
 
 The user SHALL be able to confirm deletion of a Matched remote log after seeing its remote ID, duration, issue, and comment. The application SHALL delete the remote log first and then atomically remove the export record and covered-entry associations. A remote not-found response SHALL count as confirmed absence and permit local cleanup. Any ambiguous remote result SHALL retain the export record.

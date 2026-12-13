@@ -102,6 +102,30 @@ An entry's title SHALL be its task's name; entries store no title. A title SHALL
 - **WHEN** an existing entry that has a task is patched with a new title and no `taskId`
 - **THEN** resolution SHALL find-or-create `(userId, name, projectId, remoteIssueId)` using the current task's remote issue and SHALL NOT apply the bare-title most-recently-used tie-break
 
+### Requirement: A Project named in a request is the user's own
+
+A `projectId` value sent to start, manual create, entry patch, bulk assign or reassignment SHALL name one of the user's Projects that is not deleted. A foreign, unknown or deleted Project SHALL fail the whole request with HTTP 404, changing nothing and not revealing whether it exists, also when the title is blank and the entries would stay untitled. A Project carried over from the entry's current task because `projectId` was left out MAY be deleted.
+
+#### Scenario: Another user's Project is not found
+
+- **WHEN** a start, patch, bulk assign or reassignment request names a Project of another user or an unknown id
+- **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
+
+#### Scenario: A deleted Project is not found
+
+- **WHEN** a request names one of the user's own Projects that is soft-deleted
+- **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
+
+#### Scenario: A blank title does not skip the Project check
+
+- **WHEN** a request with a blank or missing title names a Project of another user, an unknown id or a soft-deleted Project
+- **THEN** the system SHALL respond with HTTP 404 and no entry or task SHALL change
+
+#### Scenario: Retitle in a deleted Project
+
+- **WHEN** an entry whose task is in a soft-deleted Project is retitled without a `projectId`
+- **THEN** the entry SHALL move to the task of the new name in that same Project
+
 ### Requirement: Stop or retitle a running time entry
 
 `PATCH /api/time-entries/[id]` SHALL stop the user's entry (set or request `stoppedAt`), move its `startedAt`, or retitle it. Validation SHALL use the post-patch state: a stopped entry needs `stoppedAt` ≥ `startedAt`, and a still-running time entry SHALL NOT start in the future beyond a small clock-skew tolerance. Overlap with the user's other entries SHALL be allowed. A foreign or unknown id SHALL get HTTP 404 without confirming existence. The updated `TimeEntryDto` SHALL be returned.
@@ -218,10 +242,24 @@ When an entry that has a task is retitled without a `taskId`, the system SHALL f
 - **WHEN** the user commits a free-form new title on the running top-bar widget (title-only PATCH, no `taskId`)
 - **THEN** the running time entry SHALL keep its current project and remote issue on the re-resolved task
 
-#### Scenario: Project-less move of a linked entry keeps the remote issue
+### Requirement: A linked entry stays in its Tracker
 
-- **WHEN** an authenticated user patches a linked entry's `title` with an explicit `projectId` of `null` and no `taskId`
-- **THEN** the target SHALL be the project-less task of that name carrying the source remote issue
+A linked task's remote issue is in its Project's Tracker. When an entry is moved without a remote issue field, its remote issue SHALL be kept only while it stays in its Project or moves to another Project of the same Tracker; a move to a Project with another Tracker, a Local project or no Project SHALL target the unlinked task of that name in the target scope. This holds for entry patch and reassignment alike.
+
+#### Scenario: Moving a linked entry to a Project of the same Tracker keeps the remote issue
+
+- **WHEN** an authenticated user moves a linked entry to another of their Projects bound to the same Tracker
+- **THEN** the target SHALL be the task of that name in that Project carrying the source remote issue
+
+#### Scenario: Moving a linked entry out of its Tracker unlinks it
+
+- **WHEN** an authenticated user moves a linked entry to a Project with another Tracker, to a Local project, or to no Project (`projectId` `null`)
+- **THEN** the target SHALL be the unlinked task of that name in the target scope
+
+#### Scenario: Retitle after the Project changed Tracker keeps the old link
+
+- **WHEN** a linked entry whose Project has since been bound to another Tracker is retitled without a `projectId`
+- **THEN** the target SHALL carry the entry's previous remote issue and Tracker as history
 
 ### Requirement: Read the running time entry
 
@@ -334,7 +372,7 @@ The system SHALL always derive a time entry's duration from `stoppedAt − start
 
 ### Requirement: Reassignment target follows field presence
 
-The target scope SHALL start from the listed entries' current task. **Omitting** `projectId` SHALL keep its project, an explicit **`null`** SHALL target no project, and an id SHALL target that owned, non-deleted project. **Omitting** `remoteIssueId` SHALL keep its remote issue, an explicit **`null`** SHALL target the unlinked task, and a value SHALL target the task carrying that issue. Unlinking SHALL make no remote request.
+The target scope SHALL start from the listed entries' current task. **Omitting** `projectId` SHALL keep its project, an explicit **`null`** SHALL target no project, and an id SHALL target that owned, non-deleted project. **Omitting** `remoteIssueId` SHALL keep its remote issue while the target stays in the task's Tracker ("A linked entry stays in its Tracker"), an explicit **`null`** SHALL target the unlinked task, and a value SHALL target the task carrying that issue. Unlinking SHALL make no remote request.
 
 #### Scenario: Reassign keeps the source project and remote issue by default
 
@@ -344,7 +382,7 @@ The target scope SHALL start from the listed entries' current task. **Omitting**
 #### Scenario: Day-scoped project change
 
 - **WHEN** the user reassigns a day's entries with a `projectId` (or explicit `null`) and no `name`
-- **THEN** the entries SHALL move to the find-or-create task of the same name and remote issue in that project scope, leaving other days' entries on the original task
+- **THEN** the entries SHALL move to the find-or-create task of the same name in that project scope, with the same remote issue when that project has the task's Tracker and unlinked otherwise, leaving other days' entries on the original task
 
 #### Scenario: Day-scoped remote issue unlink
 
@@ -372,7 +410,7 @@ When a `remoteIssueId` value is supplied, the server SHALL take the tracker from
 
 ### Requirement: Timer view feed API
 
-`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone (`workspace-settings`). `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
+`GET /api/time-entries/feed` SHALL return `{ entries, hasMore, nextBefore }`: entries shaped as in "List time entries by instant range"; `hasMore` true when an entry exists on a local day older than the oldest returned; `nextBefore` the next-page cursor or `null`. Day boundaries SHALL use the user's stored timezone and start each day at its first local instant (`workspace-settings`), also on a day without a midnight or with two. `before` and `from` SHALL be mutually exclusive; both together, or a malformed or offset-less value, SHALL be rejected with `422` `{ messageKey, params }`. The timer view SHALL load only through the feed.
 
 #### Scenario: Both cursors rejected
 

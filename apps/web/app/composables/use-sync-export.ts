@@ -11,14 +11,15 @@ import { buildExportRequestKey } from '~~/shared/utils/export-request-key';
 import { resolveExportComment } from '~~/shared/utils/export-comment';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import {
-  createPendingCreateStore,
+  createExportAttemptStore,
   ExportRecoveryStorageError,
-  pendingCreateIdentity,
+  exportAttemptConcerns,
+  exportAttemptIdentity,
   recoveryTrackerSchema,
   type ExportRecoveryPayload,
-  type PendingCreateMarker,
-  type PendingCreateStore,
-} from '~/utils/remote/pending-creates';
+  type ExportAttempt,
+  type ExportAttemptStore,
+} from '~/utils/remote/export-attempts';
 
 export type SyncExportProgressStatus =
   | 'queued'
@@ -26,8 +27,7 @@ export type SyncExportProgressStatus =
   | 'finalizing'
   | 'done'
   | 'failed'
-  | 'uncertain'
-  | 'not_attempted';
+  | 'unverified';
 
 export interface SyncExportTaskInput {
   row: RemoteSyncDayRowDto;
@@ -46,7 +46,10 @@ export interface FinalizeExportBody extends ExportRecoveryPayload {
 }
 
 /**
- * Batch export orchestration with per-task progress and outcomes.
+ * Export of Task days with per-Task progress and outcomes. Each attempt is recorded in the
+ * browser's Export attempt store before its Remote log is created and stays there until its
+ * Export record is saved, so a lost result is never sent again without the user asking
+ * (`exportAgain`) and a known Remote log id is only finalized again (`finishKnown`).
  */
 export function useSyncExport(options: {
   createTimeEntry: (
@@ -60,33 +63,22 @@ export function useSyncExport(options: {
     },
   ) => Promise<{ remoteLogId: string }>;
   finalizeExport: (body: FinalizeExportBody) => Promise<FinalizeRemoteExportResultDto>;
-  onTaskFinalized?: (row: RemoteSyncDayRowDto) => Promise<void> | void;
-  refresh?: () => Promise<void> | void;
-  pendingCreates?: PendingCreateStore;
-  confirmUnknownCreateRetry?: () => Promise<boolean>;
-  validateExistingRemoteLog?: (task: SyncExportTaskInput, remoteLogId: string) => Promise<void>;
+  /** Runs after each Export record is saved or fails to save, for the attempt's Tracker. */
+  onTaskFinalized?: (trackerId: string) => Promise<void> | void;
+  exportAttempts?: ExportAttemptStore;
 }) {
-  const pendingCreates = options.pendingCreates ?? createPendingCreateStore();
+  const exportAttempts = options.exportAttempts ?? createExportAttemptStore();
   const outcomes = ref<ExportOutcomesByTask<RemoteExportTaskOutcomeDto>>({});
   const progress = ref<ExportProgressByTask<SyncExportProgressStatus>>({});
   const isRunning = ref(false);
-  const stopRequested = ref(false);
   const totalCount = ref(0);
-  const lastBatch = ref<SyncExportTaskInput[]>([]);
   // Retain a received ID even when persisting it fails. Never clear this at batch boundaries.
-  const receivedCreates = new Map<string, PendingCreateMarker>();
+  const receivedCreates = new Map<string, ExportAttempt>();
 
   const completedCount = computed(() => {
     let count = 0;
     for (const status of Object.values(progress.value)) {
-      if (
-        status === 'done' ||
-        status === 'failed' ||
-        status === 'uncertain' ||
-        status === 'not_attempted'
-      ) {
-        count += 1;
-      }
+      if (status === 'done' || status === 'failed' || status === 'unverified') count += 1;
     }
     return count;
   });
@@ -99,12 +91,6 @@ export function useSyncExport(options: {
     outcomes.value = { ...outcomes.value, [outcome.taskId]: outcome };
   }
 
-  function requestStop() {
-    if (isRunning.value) {
-      stopRequested.value = true;
-    }
-  }
-
   function buildKey(task: SyncExportTaskInput): string {
     return buildExportRequestKey({
       taskId: task.row.taskId,
@@ -114,81 +100,54 @@ export function useSyncExport(options: {
     });
   }
 
-  function matchesTask(marker: PendingCreateMarker, task: SyncExportTaskInput) {
-    return (
-      marker.trackerId === task.config.id &&
-      ((marker.taskId === task.row.taskId &&
-        (marker.spentOn === task.spentOn || marker.recovery?.status === 'known')) ||
-        marker.entryIds?.some((id) => task.entryIds.includes(id)))
-    );
+  function matchesTask(marker: ExportAttempt, task: SyncExportTaskInput) {
+    return exportAttemptConcerns(marker, {
+      trackerId: task.config.id,
+      taskId: task.row.taskId,
+      spentOn: task.spentOn,
+      entryIds: task.entryIds,
+    });
   }
 
   function reportRecoveryFailure(taskId: string, messageKey: string, remoteLogId?: string) {
-    setProgress(taskId, 'uncertain');
+    setProgress(taskId, 'unverified');
     setOutcome({
       taskId,
-      status: remoteLogId ? 'uncertain_finalization' : 'remote_failure',
+      status: remoteLogId ? 'unverified' : 'remote_failure',
       remoteLogId,
       messageKey,
     });
   }
 
-  async function saveMarker(marker: PendingCreateMarker) {
-    return await pendingCreates.transaction((markers) => {
+  async function saveMarker(marker: ExportAttempt) {
+    await exportAttempts.transaction((markers) => {
       const index = markers.findIndex(
-        (item) => pendingCreateIdentity(item) === pendingCreateIdentity(marker),
+        (item) => exportAttemptIdentity(item) === exportAttemptIdentity(marker),
       );
-      const existing = markers[index]?.recovery;
-      const incoming = marker.recovery;
-      // A late create reply can disagree with a log selected in another tab. Keep both IDs.
-      if (
-        existing?.status === 'known' &&
-        incoming?.status === 'known' &&
-        existing.remoteLogId !== incoming.remoteLogId
-      ) {
-        const separate: PendingCreateMarker = {
-          ...marker,
-          recovery: { ...incoming, attemptId: crypto.randomUUID() },
-        };
-        markers.push(separate);
-        return separate;
-      }
       if (index < 0) markers.push(marker);
       else markers[index] = marker;
-      return marker;
     });
   }
 
-  async function removeMarker(marker: PendingCreateMarker) {
-    await pendingCreates.transaction((markers) => {
+  async function removeMarker(marker: ExportAttempt) {
+    await exportAttempts.transaction((markers) => {
       const index = markers.findIndex(
-        (item) => pendingCreateIdentity(item) === pendingCreateIdentity(marker),
+        (item) => exportAttemptIdentity(item) === exportAttemptIdentity(marker),
       );
-      const existing = markers[index]?.recovery;
-      const expected = marker.recovery;
-      if (
-        index >= 0 &&
-        (existing?.status !== 'known' ||
-          (expected?.status === 'known' && existing.remoteLogId === expected.remoteLogId))
-      ) {
-        markers.splice(index, 1);
-      }
+      if (index >= 0) markers.splice(index, 1);
     });
-    receivedCreates.delete(pendingCreateIdentity(marker));
+    receivedCreates.delete(exportAttemptIdentity(marker));
   }
 
-  async function finalizeMarker(task: SyncExportTaskInput, marker: PendingCreateMarker) {
+  /** Saves the Export record of a known Remote log id, under the attempt's original key. */
+  async function finalizeMarker(taskId: string, marker: ExportAttempt) {
     const recovery = marker.recovery;
-    if (recovery?.status !== 'known') return;
+    if (recovery.status !== 'known') return;
     const { remoteLogId, payload } = recovery;
-    const taskId = task.row.taskId;
     setProgress(taskId, 'finalizing');
     let finalized: FinalizeRemoteExportResultDto;
     try {
-      const saved = await saveMarker(marker);
-      receivedCreates.delete(pendingCreateIdentity(marker));
-      receivedCreates.set(pendingCreateIdentity(saved), saved);
-      marker = saved;
+      await saveMarker(marker);
       finalized = await options.finalizeExport({ ...payload, remoteLogId });
       if (finalized.remoteLogId !== remoteLogId) {
         throw new Error('Finalization returned a different remote log');
@@ -197,10 +156,10 @@ export function useSyncExport(options: {
     } catch (err) {
       reportRecoveryFailure(
         taskId,
-        err instanceof ExportRecoveryStorageError ? err.messageKey : 'remoteSync.outcomeUncertain',
+        err instanceof ExportRecoveryStorageError ? err.messageKey : 'remoteSync.outcomeUnverified',
         remoteLogId,
       );
-      await options.onTaskFinalized?.(task.row);
+      await options.onTaskFinalized?.(marker.trackerId);
       return;
     }
     setProgress(taskId, 'done');
@@ -213,9 +172,14 @@ export function useSyncExport(options: {
       messageParams: { remoteLogId: finalized.remoteLogId },
     });
     // Notification failures must not turn a successfully finalized export into a retry.
-    await options.onTaskFinalized?.(task.row);
+    await options.onTaskFinalized?.(marker.trackerId);
   }
 
+  /**
+   * Exports one Task day. An unsettled attempt for it blocks a new Remote log: a known id is
+   * finalized instead, an unknown one is reported, unless it is one of `allowedAttempts` (the
+   * user chose to export again; those attempts stay recorded).
+   */
   async function runSingleTask(
     task: SyncExportTaskInput,
     allowedAttempts: string[] = [],
@@ -225,22 +189,21 @@ export function useSyncExport(options: {
     const logicalKey = buildKey(task);
     const received = [...receivedCreates.values()].find((marker) => matchesTask(marker, task));
     if (received) {
-      await finalizeMarker(task, received);
+      await finalizeMarker(row.taskId, received);
       return;
     }
-    let reservation: { marker: PendingCreateMarker; create: boolean };
+    let reservation: { marker: ExportAttempt; create: boolean };
     try {
-      reservation = await pendingCreates.transaction((markers) => {
+      reservation = await exportAttempts.transaction((markers) => {
         const matching = markers.filter((marker) => matchesTask(marker, task));
-        const known = matching.find((marker) => marker.recovery?.status === 'known');
         const blocking =
-          known ??
-          matching.find((marker) => !allowedAttempts.includes(pendingCreateIdentity(marker)));
+          matching.find((marker) => marker.recovery.status === 'known') ??
+          matching.find((marker) => !allowedAttempts.includes(exportAttemptIdentity(marker)));
         if (blocking) return { marker: blocking, create: false };
         const attemptId = crypto.randomUUID();
-        // A confirmed new create is not an idempotent replay of the older UNKNOWN attempt.
+        // Exporting again is a new Export, not an idempotent replay of the lost attempt.
         const exportRequestKey = allowedAttempts.length > 0 ? `er2|${attemptId}` : logicalKey;
-        const marker: PendingCreateMarker = {
+        const marker: ExportAttempt = {
           trackerId: config.id,
           taskId: row.taskId,
           spentOn,
@@ -271,13 +234,12 @@ export function useSyncExport(options: {
     }
     const { marker } = reservation;
     if (!reservation.create) {
-      if (marker.recovery?.status === 'known') await finalizeMarker(task, marker);
+      if (marker.recovery.status === 'known') await finalizeMarker(row.taskId, marker);
       else reportRecoveryFailure(row.taskId, 'error.extensionUnknownCreate');
       return;
     }
     setProgress(row.taskId, 'creating');
     const recovery = marker.recovery;
-    if (!recovery) return;
     const { payload } = recovery;
     let remoteLogId: string;
     try {
@@ -308,136 +270,99 @@ export function useSyncExport(options: {
       });
       return;
     }
-    const known: PendingCreateMarker = {
+    const known: ExportAttempt = {
       ...marker,
       recovery: { ...recovery, status: 'known', remoteLogId },
     };
-    receivedCreates.set(pendingCreateIdentity(known), known);
-    await finalizeMarker(task, known);
+    receivedCreates.set(exportAttemptIdentity(known), known);
+    await finalizeMarker(row.taskId, known);
+  }
+
+  /** Runs `work` as the one operation in progress; does nothing while another one runs. */
+  async function exclusively(work: () => Promise<void>): Promise<void> {
+    if (isRunning.value) return;
+    isRunning.value = true;
+    try {
+      await work();
+    } finally {
+      isRunning.value = false;
+    }
   }
 
   async function runExport(tasks: SyncExportTaskInput[]): Promise<void> {
-    if (isRunning.value) return;
-    isRunning.value = true;
-    stopRequested.value = false;
-    lastBatch.value = tasks;
-    totalCount.value = tasks.length;
-    outcomes.value = {};
-
-    const initialProgress: Record<string, SyncExportProgressStatus> = {};
-    for (const task of tasks) {
-      initialProgress[task.row.taskId] = 'queued';
-    }
-    progress.value = initialProgress;
-
-    try {
-      for (const task of tasks) {
-        if (stopRequested.value) {
-          setProgress(task.row.taskId, 'not_attempted');
-          setOutcome({
-            taskId: task.row.taskId,
-            status: 'excluded',
-            messageKey: 'remoteSync.exportNotAttempted',
-          });
-          continue;
-        }
-        await runSingleTask(task);
-      }
-
-      await options.refresh?.();
-    } finally {
-      isRunning.value = false;
-      stopRequested.value = false;
-    }
+    await exclusively(async () => {
+      totalCount.value = tasks.length;
+      outcomes.value = {};
+      progress.value = Object.fromEntries(tasks.map((task) => [task.row.taskId, 'queued']));
+      for (const task of tasks) await runSingleTask(task);
+    });
   }
 
-  async function retryTask(taskId: string): Promise<void> {
-    const task = lastBatch.value.find((candidate) => candidate.row.taskId === taskId);
-    if (!task || isRunning.value) return;
-
-    isRunning.value = true;
-    stopRequested.value = false;
-    try {
-      let unresolvedCreates: PendingCreateMarker[];
+  /**
+   * Exports a Task day again after the user accepted that its lost attempts may have created a
+   * Remote log already. Those attempts stay recorded until the day is Sent.
+   */
+  async function exportAgain(task: SyncExportTaskInput): Promise<void> {
+    await exclusively(async () => {
+      let lost: ExportAttempt[];
       try {
-        unresolvedCreates = pendingCreates.list().filter((marker) => matchesTask(marker, task));
+        lost = exportAttempts
+          .list()
+          .filter((marker) => marker.recovery.status === 'unknown' && matchesTask(marker, task));
       } catch {
-        reportRecoveryFailure(taskId, 'error.exportRecoveryUnavailable');
+        reportRecoveryFailure(task.row.taskId, 'error.exportRecoveryUnavailable');
         return;
       }
-      const received = [...receivedCreates.values()].some((marker) => matchesTask(marker, task));
-      const known = unresolvedCreates.some((marker) => marker.recovery?.status === 'known');
-      let allowedAttempts: string[] = [];
-      if (!received && !known && unresolvedCreates.length > 0) {
-        if (!(await options.confirmUnknownCreateRetry?.())) return;
-        // Confirmation authorizes a new attempt, not deletion of an earlier uncertain create.
-        allowedAttempts = unresolvedCreates.map(pendingCreateIdentity);
-      }
-      await runSingleTask(task, allowedAttempts);
-      await options.refresh?.();
-    } finally {
-      isRunning.value = false;
-      stopRequested.value = false;
-    }
+      await runSingleTask(task, lost.map(exportAttemptIdentity));
+    });
   }
 
-  /** Validate an existing remote log against the original attempt before recording its ID. */
-  async function reconcileTask(taskId: string, remoteLogId: string): Promise<void> {
-    const task = lastBatch.value.find((candidate) => candidate.row.taskId === taskId);
-    if (!task || isRunning.value) return;
-    isRunning.value = true;
+  /**
+   * Every attempt not settled yet: those in the store and ids received in this page whose
+   * marker could not be saved. Empty when the store cannot be read (Export then fails closed).
+   */
+  function unresolved(): ExportAttempt[] {
+    const byIdentity = new Map<string, ExportAttempt>();
     try {
-      if (!options.validateExistingRemoteLog) {
-        reportRecoveryFailure(taskId, 'error.exportRecoveryUnavailable');
-        return;
+      for (const marker of exportAttempts.list()) {
+        byIdentity.set(exportAttemptIdentity(marker), marker);
       }
-      const marker = pendingCreates.list().find((candidate) => matchesTask(candidate, task));
-      const recovery = marker?.recovery;
-      if (!marker || !recovery || recovery.status !== 'unknown' || !remoteLogId.trim()) {
-        reportRecoveryFailure(taskId, 'error.extensionUnknownCreate');
-        return;
-      }
-      const { payload } = recovery;
-      await options.validateExistingRemoteLog(
-        {
-          ...task,
-          config: recovery.config,
-          row: { ...task.row, taskId: payload.taskId },
-          remoteIssueId: payload.remoteIssueId,
-          activityId: payload.requiredFieldValues.activity,
-          durationSeconds: payload.exportDurationSeconds,
-          entryIds: [...payload.entryIds],
-          spentOn: payload.localDate,
-          comment: payload.comment,
-        },
-        remoteLogId.trim(),
+    } catch {
+      // Nothing to show; Export reports the storage failure itself.
+    }
+    for (const [identity, marker] of receivedCreates) byIdentity.set(identity, marker);
+    return [...byIdentity.values()];
+  }
+
+  /**
+   * Saves the Export records of the known Remote log ids `select` picks, with no Tracker call.
+   * True when each one was saved.
+   */
+  async function finishKnown(select: (marker: ExportAttempt) => boolean): Promise<boolean> {
+    let finished = true;
+    await exclusively(async () => {
+      const known = unresolved().filter(
+        (marker) => marker.recovery.status === 'known' && select(marker),
       );
-      const known: PendingCreateMarker = {
-        ...marker,
-        recovery: { ...recovery, status: 'known', remoteLogId: remoteLogId.trim() },
-      };
-      // Recheck after validation: a different tab may have reconciled this attempt meanwhile.
-      const accepted = await pendingCreates.transaction((markers) => {
-        const index = markers.findIndex(
-          (item) => pendingCreateIdentity(item) === recovery.attemptId,
-        );
-        if (index < 0 || markers[index]?.recovery?.status !== 'unknown') return false;
-        markers[index] = known;
-        receivedCreates.set(recovery.attemptId, known);
-        return true;
-      });
-      if (!accepted) {
-        reportRecoveryFailure(taskId, 'error.extensionUnknownCreate');
-        return;
+      for (const marker of known) {
+        await finalizeMarker(marker.taskId, marker);
+        finished &&= progress.value[marker.taskId] === 'done';
       }
-      await finalizeMarker(task, known);
-      await options.refresh?.();
-    } catch (err) {
-      if (!(err instanceof ExportRecoveryStorageError)) throw err;
-      reportRecoveryFailure(taskId, err.messageKey);
-    } finally {
-      isRunning.value = false;
-      stopRequested.value = false;
+    });
+    return finished;
+  }
+
+  /** Forgets lost attempts whose Task day is Sent now, by whichever route it was recorded. */
+  async function forgetSent(isSent: (marker: ExportAttempt) => boolean): Promise<void> {
+    try {
+      await exportAttempts.transaction((markers) => {
+        const kept = markers.filter(
+          (marker) => marker.recovery.status !== 'unknown' || !isSent(marker),
+        );
+        markers.splice(0, markers.length, ...kept);
+      });
+    } catch {
+      // The store is unavailable; the markers stay until it can be written.
     }
   }
 
@@ -448,8 +373,9 @@ export function useSyncExport(options: {
     completedCount,
     totalCount,
     runExport,
-    requestStop,
-    retryTask,
-    reconcileTask,
+    exportAgain,
+    finishKnown,
+    forgetSent,
+    unresolved,
   };
 }

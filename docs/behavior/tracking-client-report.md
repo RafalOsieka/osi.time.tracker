@@ -129,7 +129,7 @@ The inline preset form SHALL hold a multiline contractor details field directly 
 
 ### Requirement: Export assembles the report only from remote logs
 
-Export SHALL save the form (`workspace-report-presets`), then fetch each preset tracker's own-account logs for the month with the browser secret, directly or via the extension. The report SHALL use only those logs, tracker name, type and URL, the preset, and the user's name and email — never OSI entries, tasks or export records. While exporting, the action SHALL show a busy state and SHALL NOT start a second export.
+Export SHALL save the form (`workspace-report-presets`), then fetch each preset tracker's own-account logs for the month, all in parallel, through the browser's API key, directly or via the extension ("Every Tracker call needs the browser's API key" in `workspace-trackers`). The report SHALL use only those logs, tracker name, type and URL, the preset, and the user's name and email, never OSI entries, tasks or export records. While exporting, the action SHALL show a busy state and SHALL NOT start a second export.
 
 #### Scenario: Two trackers are combined
 
@@ -143,17 +143,17 @@ Export SHALL save the form (`workspace-report-presets`), then fetch each preset 
 
 ### Requirement: Export fails without a file
 
-If saving fails, a tracker has no secret, the extension is unavailable or incompatible, or any fetch fails, the export SHALL stop with a translated error naming the affected tracker and SHALL NOT produce a file. If every fetch succeeds but returns no logs, the page SHALL show a translated "nothing logged" message and SHALL NOT produce a file.
+If saving fails, a tracker has no API key in this browser, the extension is unavailable or incompatible, or any fetch fails, the export SHALL stop with a translated error naming the affected tracker, the first in preset order, with the tracker's reason, and SHALL NOT produce a file. If every fetch succeeds but returns no logs, the page SHALL show a translated "nothing logged" message and SHALL NOT produce a file.
 
 #### Scenario: One tracker fails
 
 - **WHEN** one tracker's fetch fails and the other succeeds
 - **THEN** no file SHALL be produced and the page SHALL show a translated error naming the failed tracker
 
-#### Scenario: Missing secret
+#### Scenario: Missing API key
 
-- **WHEN** a preset tracker has no secret stored in this browser
-- **THEN** the export SHALL stop before any tracker request and SHALL name that tracker
+- **WHEN** a preset tracker has no API key in this browser
+- **THEN** the export SHALL stop without contacting that tracker and SHALL name it with the missing-key error
 
 #### Scenario: Empty month
 

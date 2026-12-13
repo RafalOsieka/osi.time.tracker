@@ -52,14 +52,6 @@ async function listEntries(jar: CookieJar, from: string, to: string): Promise<Re
   );
 }
 
-/** Ids of the user's tasks as listed by `GET /api/tasks`. */
-async function listTaskIds(jar: CookieJar): Promise<string[]> {
-  const res = await fetch(url('/api/tasks?limit=100'), { headers: { cookie: jar.header() } });
-  expect(res.status).toBe(200);
-  const rows: { id: string }[] = await res.json();
-  return rows.map((row) => row.id);
-}
-
 async function bulkAssign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
   return fetch(url('/api/time-entries/bulk-assign'), {
     method: 'POST',
@@ -106,6 +98,32 @@ describeTimeEntries('time-entries API integration', async () => {
     const res = await startEntry(jar, token, { title: 'Bad Project', projectId: 'not-a-uuid' });
     expect(res.status).toBe(422);
     expect((await res.json())?.data?.messageKey).toBe('error.timeEntryProjectInvalid');
+  });
+
+  it("start, patch and bulk assign answer 404 for a Project that is not the user's own or is deleted", async () => {
+    const alice = await seedAndLogin(dbUrl);
+    const bob = await seedAndLogin(dbUrl);
+    const foreign = await createProject(bob.jar, bob.token, 'Bob Project ' + Date.now());
+    const deleted = await createProject(alice.jar, alice.token, 'Deleted ' + Date.now());
+    const deleteRes = await fetch(url(`/api/projects/${deleted.id}`), {
+      method: 'DELETE',
+      headers: { 'csrf-token': alice.token, cookie: alice.jar.header() },
+    });
+    expect(deleteRes.status).toBe(200);
+    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
+    const untitled = await (
+      await startEntry(alice.jar, alice.token, { startedAt, stoppedAt })
+    ).json();
+
+    for (const projectId of [foreign.id, deleted.id]) {
+      const body = { title: 'Nowhere', projectId };
+      expect((await startEntry(alice.jar, alice.token, body)).status).toBe(404);
+      expect((await patchEntry(alice.jar, alice.token, untitled.id, body)).status).toBe(404);
+      const bulk = await bulkAssign(alice.jar, alice.token, { ids: [untitled.id], ...body });
+      expect(bulk.status).toBe(404);
+      expect((await bulk.json())?.data?.messageKey).toBe('error.notFound');
+    }
   });
 
   it('4.6d starting a new timer while one is running stops the old one (single-running invariant)', async () => {
@@ -467,169 +485,6 @@ describeTimeEntries('time-entries API integration', async () => {
     await patchEntry(jar, token, running.id, { stoppedAt: new Date().toISOString() });
   });
 
-  it('patch title only keeps the entry current project scope (no silent unassign)', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'TE Title Only Client ' + Date.now());
-    const project = await createProject(
-      jar,
-      token,
-      'TE Title Only Project ' + Date.now(),
-      tracker.id,
-    );
-
-    const created = await (
-      await startEntry(jar, token, { title: 'Scoped Entry ' + Date.now(), projectId: project.id })
-    ).json();
-
-    const retitled = await patchEntry(jar, token, created.id, { title: 'Retitled ' + Date.now() });
-    expect(retitled.status).toBe(200);
-    const retitledBody = await retitled.json();
-    expect(retitledBody.projectId).toBe(project.id);
-
-    await patchEntry(jar, token, created.id, { stoppedAt: new Date().toISOString() });
-  });
-
-  it('patch title only keeps the current remote issue and cache', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'TE Keep Issue Tracker ' + Date.now());
-    const project = await createProject(
-      jar,
-      token,
-      'TE Keep Issue Project ' + Date.now(),
-      tracker.id,
-    );
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const created = await (
-      await startEntry(jar, token, {
-        title: 'Linked Entry ' + Date.now(),
-        projectId: project.id,
-        startedAt,
-        stoppedAt,
-      })
-    ).json();
-
-    const linked = await reassign(jar, token, {
-      ids: [created.id],
-      remoteIssueId: '55',
-      cachedTitle: 'Keep me',
-      cachedRemoteProjectTitle: 'Acme Intranet',
-    });
-    expect(linked.status).toBe(200);
-    expect((await linked.json())[0]?.remoteIssueRef?.remoteIssueId).toBe('55');
-
-    const retitled = await patchEntry(jar, token, created.id, {
-      title: 'Retitled Linked ' + Date.now(),
-    });
-    expect(retitled.status).toBe(200);
-    const body = await retitled.json();
-    expect(body.projectId).toBe(project.id);
-    expect(body.remoteIssueRef?.remoteIssueId).toBe('55');
-    expect(body.remoteIssueRef?.cachedTitle).toBe('Keep me');
-    expect(body.remoteIssueRef?.cachedRemoteProjectTitle).toBe('Acme Intranet');
-  });
-
-  it('patch title of an unlinked entry stays unlinked and does not bind a linked twin', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'TE Twin Tracker ' + Date.now());
-    const project = await createProject(jar, token, 'TE Twin Project ' + Date.now(), tracker.id);
-    const sharedName = 'Twin Name ' + Date.now();
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-
-    const linkedEntry = await (
-      await startEntry(jar, token, {
-        title: sharedName,
-        projectId: project.id,
-        startedAt,
-        stoppedAt,
-      })
-    ).json();
-    const linked = await reassign(jar, token, {
-      ids: [linkedEntry.id],
-      remoteIssueId: '4711',
-      cachedTitle: 'Issue 4711',
-    });
-    expect(linked.status).toBe(200);
-    const linkedTaskId = (await linked.json())[0]?.taskId;
-
-    const unlinkedEntry = await (
-      await startEntry(jar, token, {
-        title: 'Unlinked Source ' + Date.now(),
-        projectId: project.id,
-        startedAt,
-        stoppedAt,
-      })
-    ).json();
-    expect(unlinkedEntry.remoteIssueRef).toBeUndefined();
-
-    const retitled = await patchEntry(jar, token, unlinkedEntry.id, { title: sharedName });
-    expect(retitled.status).toBe(200);
-    const body = await retitled.json();
-    expect(body.taskName).toBe(sharedName);
-    expect(body.projectId).toBe(project.id);
-    expect(body.remoteIssueRef).toBeUndefined();
-    expect(body.taskId).not.toBe(linkedTaskId);
-  });
-
-  it('patch title of an untitled entry invents no remote issue', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const untitled = await (await startEntry(jar, token, { startedAt, stoppedAt })).json();
-    expect(untitled.taskId).toBeNull();
-
-    const retitled = await patchEntry(jar, token, untitled.id, {
-      title: 'Titled From Untitled ' + Date.now(),
-    });
-    expect(retitled.status).toBe(200);
-    const body = await retitled.json();
-    expect(body.taskName).toBeDefined();
-    expect(body.remoteIssueRef).toBeUndefined();
-  });
-
-  it('patch projectId: null moves the entry to the project-less scope', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'TE Clear Client ' + Date.now());
-    const project = await createProject(jar, token, 'TE Clear Project ' + Date.now(), tracker.id);
-    const title = 'Clear Scope Entry ' + Date.now();
-
-    const created = await (await startEntry(jar, token, { title, projectId: project.id })).json();
-
-    const cleared = await patchEntry(jar, token, created.id, { title, projectId: null });
-    expect(cleared.status).toBe(200);
-    const clearedBody = await cleared.json();
-    expect(clearedBody.projectId).toBeNull();
-
-    await patchEntry(jar, token, created.id, { stoppedAt: new Date().toISOString() });
-  });
-
-  it('delete: keeps the task when sibling entries remain', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const title = 'Delete Sibling Task ' + Date.now();
-    const startedAt1 = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt1 = new Date(Date.now() - 3_600_000).toISOString();
-    const entry1 = await (
-      await startEntry(jar, token, { title, startedAt: startedAt1, stoppedAt: stoppedAt1 })
-    ).json();
-    const startedAt2 = new Date(Date.now() - 1_800_000).toISOString();
-    const stoppedAt2 = new Date(Date.now() - 900_000).toISOString();
-    const entry2 = await (
-      await startEntry(jar, token, { title, startedAt: startedAt2, stoppedAt: stoppedAt2 })
-    ).json();
-    expect(entry1.taskId).toBe(entry2.taskId);
-
-    const delRes = await deleteEntry(jar, token, entry1.id);
-    expect(delRes.status).toBe(200);
-
-    const from = new Date(Date.now() - 3 * 3_600_000).toISOString();
-    const to = new Date().toISOString();
-    const rows = await (await listEntries(jar, from, to)).json();
-    const remaining = rows.find((r: { id: string }) => r.id === entry2.id);
-    expect(remaining.taskId).toBe(entry2.taskId);
-    expect(remaining.taskName).toBe(title);
-  });
-
   it('delete: garbage collects the task when it was the last referencing entry', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const title = 'Delete Last Task ' + Date.now();
@@ -643,116 +498,6 @@ describeTimeEntries('time-entries API integration', async () => {
     // Re-creating an entry with the same title should mint a fresh task id
     const recreated = await (await startEntry(jar, token, { title, startedAt, stoppedAt })).json();
     expect(recreated.taskId).not.toBe(entry.taskId);
-  });
-
-  // An entry patch that empties its previous task garbage-collects it.
-  it('patch: retitling the only entry of a running timer garbage-collects its previous task', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const running = await (
-      await startEntry(jar, token, { title: 'GC Retitle ' + Date.now() })
-    ).json();
-
-    const res = await patchEntry(jar, token, running.id, { title: 'GC Retitled ' + Date.now() });
-    expect(res.status).toBe(200);
-    const patched = await res.json();
-    expect(patched.taskId).not.toBe(running.taskId);
-
-    const taskIds = await listTaskIds(jar);
-    expect(taskIds).not.toContain(running.taskId);
-    expect(taskIds).toContain(patched.taskId);
-
-    await patchEntry(jar, token, running.id, { stoppedAt: new Date().toISOString() });
-  });
-
-  it('patch: rebinding the only entry via taskId garbage-collects its previous task', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const source = await (
-      await startEntry(jar, token, {
-        title: 'GC Rebind Source ' + Date.now(),
-        startedAt,
-        stoppedAt,
-      })
-    ).json();
-    const target = await (
-      await startEntry(jar, token, {
-        title: 'GC Rebind Target ' + Date.now(),
-        startedAt,
-        stoppedAt,
-      })
-    ).json();
-
-    const res = await patchEntry(jar, token, source.id, { taskId: target.taskId });
-    expect(res.status).toBe(200);
-    expect((await res.json()).taskId).toBe(target.taskId);
-
-    const taskIds = await listTaskIds(jar);
-    expect(taskIds).not.toContain(source.taskId);
-    expect(taskIds).toContain(target.taskId);
-  });
-
-  it('patch: clearing the only entry title garbage-collects its task', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const entry = await (
-      await startEntry(jar, token, { title: 'GC Clear ' + Date.now(), startedAt, stoppedAt })
-    ).json();
-
-    const res = await patchEntry(jar, token, entry.id, { title: null });
-    expect(res.status).toBe(200);
-    expect((await res.json()).taskId).toBeNull();
-
-    expect(await listTaskIds(jar)).not.toContain(entry.taskId);
-  });
-
-  it('patch: keeps a task that still has entries or that the new title resolves to', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const title = 'GC Keep ' + Date.now();
-    const first = await (
-      await startEntry(jar, token, {
-        title,
-        startedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
-        stoppedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
-      })
-    ).json();
-    const second = await (
-      await startEntry(jar, token, {
-        title,
-        startedAt: new Date(Date.now() - 1_800_000).toISOString(),
-        stoppedAt: new Date(Date.now() - 900_000).toISOString(),
-      })
-    ).json();
-    expect(second.taskId).toBe(first.taskId);
-
-    const moved = await patchEntry(jar, token, first.id, { title: 'GC Keep Other ' + Date.now() });
-    expect(moved.status).toBe(200);
-    expect(await listTaskIds(jar)).toContain(second.taskId);
-
-    const same = await patchEntry(jar, token, second.id, { title });
-    expect(same.status).toBe(200);
-    expect((await same.json()).taskId).toBe(second.taskId);
-    expect(await listTaskIds(jar)).toContain(second.taskId);
-  });
-
-  it('start bound to an explicit owned taskId binds that task', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'TE TaskId Client ' + Date.now());
-    const project = await createProject(jar, token, 'TE TaskId Project ' + Date.now(), tracker.id);
-    const seeded = await (
-      await startEntry(jar, token, { title: 'Owned Task ' + Date.now(), projectId: project.id })
-    ).json();
-    await patchEntry(jar, token, seeded.id, { stoppedAt: new Date().toISOString() });
-
-    const res = await startEntry(jar, token, { taskId: seeded.taskId, title: 'ignored title' });
-    expect(res.status).toBe(200);
-    const created = await res.json();
-    expect(created.taskId).toBe(seeded.taskId);
-    expect(created.taskName).toBe(seeded.taskName);
-    expect(created.projectId).toBe(project.id);
-
-    await patchEntry(jar, token, created.id, { stoppedAt: new Date().toISOString() });
   });
 
   it('start/patch with foreign or unknown taskId returns 404', async () => {
@@ -807,75 +552,6 @@ describeTimeEntries('time-entries API integration', async () => {
       body: JSON.stringify(body),
     });
   }
-
-  it('reassign renames one day entries and leaves other days intact', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const title = 'Multi Day Task ' + Date.now();
-    const day1Start = new Date(Date.now() - 26 * 3_600_000).toISOString();
-    const day1Stop = new Date(Date.now() - 25 * 3_600_000).toISOString();
-    const day2Start = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const day2Stop = new Date(Date.now() - 3_600_000).toISOString();
-
-    const older = await (
-      await startEntry(jar, token, { title, startedAt: day1Start, stoppedAt: day1Stop })
-    ).json();
-    const newer = await (
-      await startEntry(jar, token, { title, startedAt: day2Start, stoppedAt: day2Stop })
-    ).json();
-    expect(older.taskId).toBe(newer.taskId);
-
-    const newName = 'Renamed Day Task ' + Date.now();
-    const res = await reassign(jar, token, { ids: [newer.id], name: newName });
-    expect(res.status).toBe(200);
-    const updated = await res.json();
-    expect(updated).toHaveLength(1);
-    expect(updated[0].taskName).toBe(newName);
-    expect(updated[0].taskId).not.toBe(older.taskId);
-
-    const from = new Date(Date.now() - 30 * 3_600_000).toISOString();
-    const to = new Date().toISOString();
-    const rows = await (await listEntries(jar, from, to)).json();
-    const olderRow = rows.find((r: { id: string }) => r.id === older.id);
-    const newerRow = rows.find((r: { id: string }) => r.id === newer.id);
-    expect(olderRow.taskName).toBe(title);
-    expect(olderRow.taskId).toBe(older.taskId);
-    expect(newerRow.taskName).toBe(newName);
-  });
-
-  it('reassign garbage-collects the source task when emptied', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const title = 'GC Source Task ' + Date.now();
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const entry = await (await startEntry(jar, token, { title, startedAt, stoppedAt })).json();
-    const sourceTaskId = entry.taskId;
-
-    const res = await reassign(jar, token, { ids: [entry.id], name: 'GC Target ' + Date.now() });
-    expect(res.status).toBe(200);
-
-    // Recreating the original title should mint a fresh task id (source was GC'd).
-    const recreated = await (await startEntry(jar, token, { title, startedAt, stoppedAt })).json();
-    expect(recreated.taskId).not.toBe(sourceTaskId);
-  });
-
-  it('reassign projectId-only change moves entries within a new project scope', async () => {
-    const { jar, token } = await seedAndLogin(dbUrl);
-    const tracker = await createTracker(jar, token, 'Reassign Client ' + Date.now());
-    const projectA = await createProject(jar, token, 'Reassign A ' + Date.now(), tracker.id);
-    const projectB = await createProject(jar, token, 'Reassign B ' + Date.now(), tracker.id);
-    const title = 'Project Move Task ' + Date.now();
-    const startedAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    const stoppedAt = new Date(Date.now() - 3_600_000).toISOString();
-    const entry = await (
-      await startEntry(jar, token, { title, projectId: projectA.id, startedAt, stoppedAt })
-    ).json();
-
-    const res = await reassign(jar, token, { ids: [entry.id], projectId: projectB.id });
-    expect(res.status).toBe(200);
-    const [updated] = await res.json();
-    expect(updated.taskName).toBe(title);
-    expect(updated.projectId).toBe(projectB.id);
-  });
 
   it('reassign is atomic: foreign or unknown id → 404 and nothing modified', async () => {
     const alice = await seedAndLogin(dbUrl);

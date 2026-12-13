@@ -1,4 +1,5 @@
-import type { TimeEntryDto, UpdateTimeEntryDto } from '../../shared/types/time-entry';
+import type { TimeEntryDto } from '../../shared/types/time-entry';
+import type { EntryRename, NewEntryTitle } from '../utils/title-draft';
 
 /**
  * Shared running-timer state and actions. Uses `useState` so the running
@@ -78,12 +79,8 @@ export function useTimer() {
     }
   }
 
-  async function start(
-    title?: string | null,
-    projectId?: string | null,
-    taskId?: string | null,
-  ): Promise<void> {
-    const body = taskId ? { taskId } : { title, projectId };
+  /** Starts a timer with the title fields of a new entry (`commitTitleDraft`). */
+  async function start(body: NewEntryTitle): Promise<void> {
     const entry = await $csrfFetch<TimeEntryDto>('/api/time-entries', {
       method: 'POST',
       body,
@@ -114,25 +111,9 @@ export function useTimer() {
     return true;
   }
 
-  /**
-   * Retitle / re-project the running entry. A `taskId` binds to that task
-   * (its project comes with it). Otherwise `projectId` is sent explicitly:
-   * `null` makes the entry project-less, `undefined` keeps the current
-   * project.
-   */
-  async function updateTitle(
-    title: string | null,
-    taskId?: string | null,
-    projectId?: string | null,
-  ): Promise<void> {
+  /** Retitles or re-projects the running entry (`commitTitleDraft` builds the fields). */
+  async function updateTitle(body: EntryRename): Promise<void> {
     if (!running.value) return;
-    const body: UpdateTimeEntryDto = {};
-    if (taskId) {
-      body.taskId = taskId;
-    } else {
-      body.title = title && title.trim().length > 0 ? title : null;
-      if (projectId !== undefined) body.projectId = projectId;
-    }
     const entry = await $csrfFetch<TimeEntryDto>(`/api/time-entries/${running.value.id}`, {
       method: 'PATCH',
       body,

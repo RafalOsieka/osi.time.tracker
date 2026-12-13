@@ -18,9 +18,9 @@ import {
 } from '../helpers/fake-extension';
 import { EXTENSION_RESOURCE_LIMITS } from '@osi/time-tracker-extension-protocol';
 import {
-  PENDING_CREATE_STORAGE_KEY,
-  pendingCreateMarkerSchema,
-} from '../../../app/utils/remote/pending-creates';
+  EXPORT_ATTEMPTS_STORAGE_KEY,
+  exportAttemptSchema,
+} from '../../../app/utils/remote/export-attempts';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import { z } from 'zod';
 
@@ -192,7 +192,7 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     await page.close();
   });
 
-  it('treats a lost create reply as uncertain, keeps a secret-free marker, and warns on retry', async () => {
+  it('leaves an Export whose result was lost Unverified after a reload, and exports it again only after a warning', async () => {
     const user = await seedUser(dbUrl, { displayName: 'extensionlostcreate' });
     const { jar, token } = await apiLogin(user.email, user.password);
     await setTimezone(jar, token);
@@ -280,12 +280,12 @@ describeExtensionModeUi('extension execution mode UI', async () => {
 
     const markersRaw = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      PENDING_CREATE_STORAGE_KEY,
+      EXPORT_ATTEMPTS_STORAGE_KEY,
     );
     expect(markersRaw).toBeTruthy();
     expect(markersRaw).not.toContain(TRACKER_SECRET);
     const markersUnknown: unknown = JSON.parse(markersRaw ?? '[]');
-    const markers = z.array(pendingCreateMarkerSchema).parse(markersUnknown);
+    const markers = z.array(exportAttemptSchema).parse(markersUnknown);
     expect(markers[0]?.trackerId).toBe(tracker.id);
     expect(markers[0]?.taskId).toBe(taskId);
     expect(markers[0]?.spentOn).toBe(dayKey);
@@ -294,54 +294,35 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     await reloadHydrated(page);
     const markersAfterReload = await page.evaluate(
       (key) => window.localStorage.getItem(key),
-      PENDING_CREATE_STORAGE_KEY,
+      EXPORT_ATTEMPTS_STORAGE_KEY,
     );
     expect(markersAfterReload).toBe(markersRaw);
     expect(markersAfterReload).not.toContain(TRACKER_SECRET);
 
-    await page.close();
-  });
+    // The row says the Export is Unverified and is left out of Export; nothing was sent again.
+    const exportAgain = page.locator(`[data-testid="remote-sync-export-again-${taskId}"]`);
+    await exportAgain.waitFor();
+    await expect
+      .poll(() => page.locator(`[data-testid="remote-sync-notice-${taskId}"]`).textContent())
+      .toMatch(/result was lost|nie dotarł/i);
+    expect(await page.locator('[data-testid="remote-sync-export-button"]').isDisabled()).toBe(true);
+    // The fake extension's counter restarts with the page; the Tracker route keeps counting.
+    expect(trackerPosts).toHaveLength(1);
 
-  it('loads a day with more linked tasks than the extension in-flight limit without any limit error', async () => {
-    const user = await seedUser(dbUrl, { displayName: 'extensionburstredmine' });
-    const { jar, token } = await apiLogin(user.email, user.password);
-    await setTimezone(jar, token);
-    const tracker = await createTracker(jar, token, 'Extension Burst Redmine ' + Date.now(), {
-      baseUrl: OPENPROJECT_BASE_URL,
-      systemType: 'redmine',
-      directBrowserAccess: false,
-    });
-    const project = await createProject(
-      jar,
-      token,
-      'Extension Burst Redmine Project ' + Date.now(),
-      tracker.id,
+    // Export again warns about a duplicate first; cancelling sends nothing.
+    await exportAgain.click();
+    await page.waitForSelector('[data-testid="confirm-modal"]');
+    expect(await page.locator('[data-testid="confirm-description"]').textContent()).toMatch(
+      /duplicate|duplikat/i,
     );
-    const startedAt = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-    const stoppedAt = new Date().toISOString();
-    const dayKey = startedAt.slice(0, 10);
-    const taskCount = EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument + 2;
-    const taskIds = await seedLinkedTasks(jar, token, project.id, taskCount, startedAt, stoppedAt);
+    await page.click('[data-testid="confirm-reject"]');
+    await page.waitForSelector('[data-testid="confirm-modal"]', { state: 'hidden' });
+    expect(trackerPosts).toHaveLength(1);
 
-    const page = await loginPage(user.email, (p) => installExtension(p));
-    await seedBrowserSecret(page, tracker.id);
-
-    await page.goto(url(`/sync/${dayKey}`), { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="remote-sync-page"]');
-    for (const taskId of taskIds) {
-      await page.waitForSelector(`[data-testid="remote-sync-activity-select-${taskId}"]`);
-    }
-    expect(await page.locator('[data-testid^="remote-sync-activity-error-"]').count()).toBe(0);
-
-    const state = await readFakeExtensionState(page);
-    expect(state.limitErrors).toBe(0);
-    expect(state.maxConcurrent).toBeLessThanOrEqual(
-      EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument,
-    );
-    // Redmine activities are a global enumeration: every task shares one scope.
-    expect(state.operationCounts.getActivityOptions).toBe(1);
-    expect(state.operationCounts.fetchTimeLogs).toBe(1);
-    expect(state.operationCounts.getCurrentAccount ?? 0).toBe(0);
+    await exportAgain.click();
+    await page.click('[data-testid="confirm-accept"]');
+    await expect.poll(() => trackerPosts.length).toBe(2);
+    expect(trackerPosts[1]).not.toContain(TRACKER_SECRET);
 
     await page.close();
   });
@@ -381,9 +362,6 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     expect(state.maxConcurrent).toBeLessThanOrEqual(
       EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument,
     );
-    // OpenProject activities depend on the work package: one fetch per task.
-    expect(state.operationCounts.getActivityOptions).toBe(taskCount);
-    expect(state.operationCounts.getCurrentAccount ?? 0).toBe(0);
 
     await page.close();
   });

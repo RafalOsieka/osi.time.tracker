@@ -36,12 +36,9 @@ export const createProjectSchema = z
     error: 'error.projectRemoteScopeIncomplete',
     path: ['remoteProjectId'],
   });
-// "Scope requires a tracker" is enforced per-route rather than here:
-// on create there is no existing tracker to fall back on, so `trackerId: null`
-// with a scope is always invalid. On update, a request that also changes or
-// clears trackerId force-nulls the scope instead of rejecting it —
-// the shared schema cannot tell those two update shapes apart from the body
-// alone, since it never sees the project's current trackerId.
+// "Scope requires a tracker" and the edit rules (a left-out field keeps its value, a Tracker
+// change clears the scope) live in the server's Project binding module, which knows the
+// Project's current binding; this schema sees only the body.
 
 export type CreateProjectDto = z.infer<typeof createProjectSchema>;
 
