@@ -33,4 +33,5 @@ What is planned for OSI Time Tracker. Items are grouped by area, not ordered by 
 
 - More tracker adapters (Jira, GitLab, …).
 - PWA: installable app and push notifications.
+- **Agent access on the account:** the Agent tools a user turned on, shared across their browsers instead of set per browser.
 - Email notifications.

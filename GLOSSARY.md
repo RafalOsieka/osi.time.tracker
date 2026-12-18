@@ -83,3 +83,9 @@ Every term carries its canonical Polish word (`_Polish_`, singular nominative), 
 **Report preset**: A saved setup for a Client report: the client's name, its Trackers, the hours format, the PDF language and the Contractor details. _Polish_: Szablon raportu _Avoid_: Template, profile _Polish avoid_: Preset
 
 **Contractor details**: The user's own details (such as company name and tax ID) printed on a Client report's title page. _Polish_: Dane wykonawcy _Avoid_: Company info, seller details _Polish avoid_: Dane firmy, dane sprzedawcy
+
+### Agents
+
+**Agent tool**: An action the Time Tracker App offers to AI agents in the user's browser, each one an action the user can already take in the app. It acts as the user, in the user's own workspace. _Polish_: Narzędzie agenta _Avoid_: MCP tool, integration, API _Polish avoid_: Integracja, wtyczka
+
+**Agent access**: The Agent tools a user has turned on in one browser. It starts empty, so agents can do nothing until the user turns tools on. _Polish_: Dostęp agentów _Avoid_: Agent permissions, agent mode
