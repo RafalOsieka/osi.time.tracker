@@ -55,6 +55,19 @@ const selectedLocale = computed({
   },
 });
 
+// PROTOTYPE (wayfinder #253): which Agent access variant renders.
+const AGENT_ACCESS_VARIANTS = [
+  { key: 'A', name: 'Settings row' },
+  { key: 'B', name: 'Tool table' },
+  { key: 'C', name: 'Status first' },
+] as const;
+const prototypeRoute = useRoute();
+const agentAccessVariant = computed(() =>
+  AGENT_ACCESS_VARIANTS.some((variant) => variant.key === prototypeRoute.query.variant)
+    ? prototypeRoute.query.variant
+    : 'A',
+);
+
 /** Latest-write-wins: only the most recent PATCH may revert its control or toast. */
 let patchGeneration = 0;
 
@@ -232,6 +245,12 @@ function onTimezoneChange(value: string | undefined) {
           </UFormField>
         </UCard>
       </section>
+
+      <!-- PROTOTYPE (wayfinder #253): Agent access variants, switched by ?variant=. -->
+      <PrototypeAgentAccessA v-if="agentAccessVariant === 'A'" />
+      <PrototypeAgentAccessB v-else-if="agentAccessVariant === 'B'" />
+      <PrototypeAgentAccessC v-else />
     </div>
+    <PrototypeSwitcher :variants="AGENT_ACCESS_VARIANTS" />
   </div>
 </template>
