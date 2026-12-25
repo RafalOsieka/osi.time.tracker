@@ -170,7 +170,6 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as { start: ReturnType<typeof instantToZonedDateTime> };
     await emitFrom(stub, 'update:modelValue', {
       ...seeded,
@@ -221,7 +220,6 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as {
       start: ReturnType<typeof instantToZonedDateTime>;
       end: ReturnType<typeof instantToZonedDateTime>;
@@ -334,7 +332,6 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as { start: ReturnType<typeof instantToZonedDateTime> };
     await emitFrom(stub, 'update:modelValue', {
       ...seeded,

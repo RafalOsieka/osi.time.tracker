@@ -219,7 +219,6 @@ describe('TimerAddEntryDialog', () => {
       );
       await emitFrom(findTimesStub(wrapper), 'update:modelValue', times);
       const menu = wrapper.findComponent(InputMenuStub);
-      // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
       const rows = () =>
         menu.props('items') as Array<{
           id: string;

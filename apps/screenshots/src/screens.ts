@@ -96,7 +96,6 @@ async function loseFirstExport(page: Page): Promise<void> {
         exports: Array<unknown>;
       };
       const response = await fetch(`/api/sync/day?date=${day}`);
-      // SAFETY: the day route answers with the Remote sync day's rows.
       const { rows } = (await response.json()) as { rows: Array<Row> };
       const row = rows.find(
         (candidate) => candidate.config && candidate.issueRef && !candidate.exports.length,

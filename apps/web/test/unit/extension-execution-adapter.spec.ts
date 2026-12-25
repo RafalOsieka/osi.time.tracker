@@ -513,7 +513,6 @@ describe('ExtensionExecutionAdapter', () => {
     await adapter.getIssueById('42');
     await adapter.getIssueById('42', { remoteProjectId: '3' });
 
-    // SAFETY: the filter above keeps only messages that just parsed as OperationRequest.
     const operations = host.portMessages.filter(
       (message) => operationRequestSchema.safeParse(message).success,
     ) as Array<OperationRequest>;

@@ -87,7 +87,6 @@ function hintFor(wrapper: { find: (selector: string) => { element: Element } }, 
 }
 
 function isChecked(wrapper: { find: (selector: string) => { element: Element } }, testid: string) {
-  // SAFETY: the CheckboxStub template always renders `input type="checkbox"` for this testid.
   return (wrapper.find(`[data-testid="${testid}"] input`).element as HTMLInputElement).checked;
 }
 

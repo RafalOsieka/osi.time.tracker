@@ -149,7 +149,6 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
           secret: this.secret,
           payload,
         });
-        // SAFETY: protocol result schema for `operation` matches T at each call site.
         return result as T;
       } finally {
         bridge.close();

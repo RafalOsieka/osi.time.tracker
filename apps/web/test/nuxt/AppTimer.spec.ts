@@ -687,7 +687,6 @@ describe('AppTimer', () => {
       const menu = wrapper.findComponent(InputMenuStub);
       await emitFrom(menu, 'focus');
       await flushPromises();
-      // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
       const rows = () => menu.props('items') as Array<TimerMenuItem & { type?: string }>;
       return { wrapper, menu, rows, input: wrapper.find('[data-testid="timer-title-input"]') };
     }

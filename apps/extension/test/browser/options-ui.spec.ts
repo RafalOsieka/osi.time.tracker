@@ -482,7 +482,6 @@ describeChromium('extension options UI', () => {
     // The worker also registers scripts on approval changes, so both contexts
     // must fail or the options page skips register after a successful worker run.
     await harness!.worker.evaluate(() => {
-      // SAFETY: test-only stash of the native register function on the worker global.
       const g = globalThis as typeof globalThis & {
         __osiRegisterContentScripts?: typeof chrome.scripting.registerContentScripts;
       };
@@ -509,7 +508,6 @@ describeChromium('extension options UI', () => {
       .poll(() => page.getByTestId('setup-error').textContent())
       .toMatch(/could not be connected to the extension/);
     await harness!.worker.evaluate(() => {
-      // SAFETY: restore the native register function stashed for this test.
       const g = globalThis as typeof globalThis & {
         __osiRegisterContentScripts?: typeof chrome.scripting.registerContentScripts;
       };

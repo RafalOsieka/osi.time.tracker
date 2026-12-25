@@ -34,7 +34,6 @@ export function createChromeApprovalStore(
     },
     save: async (state) => {
       const payload = approvalStateSchema.parse(state);
-      // SAFETY: validated approval state is JSON-serializable storage payload.
       await storage.set({
         [APPROVAL_STORAGE_KEY]: JSON.parse(JSON.stringify(payload)) as ChromeJson,
       });

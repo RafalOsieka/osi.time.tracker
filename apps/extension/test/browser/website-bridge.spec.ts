@@ -67,7 +67,6 @@ async function runOnPage(page: Page, message: JsonValue): Promise<JsonValue> {
     }
     return run(payload);
   }, message);
-  // SAFETY: the fixture JSON-clones protocol envelopes onto the page.
   return JSON.parse(JSON.stringify(result)) as JsonValue;
 }
 

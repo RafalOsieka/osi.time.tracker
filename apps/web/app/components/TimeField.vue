@@ -140,10 +140,6 @@ function isSameMinute(a: TimeValue, b: TimeValue): boolean {
 }
 
 function withSecondAndMillisecond(value: TimeValue, from: TimeValue): TimeValue {
-  // SAFETY: `.set()` exists identically on `Time`, `CalendarDateTime`, and
-  // `ZonedDateTime` (all fields optional), but TypeScript synthesizes an
-  // unusable intersection for a call through their union — this narrow cast
-  // is a no-op at runtime.
   const setter = value.set as (fields: { second: number; millisecond: number }) => TimeValue;
   return setter.call(value, { second: from.second, millisecond: from.millisecond });
 }

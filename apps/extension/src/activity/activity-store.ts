@@ -74,7 +74,6 @@ export function createChromeActivityStore(
     read: async () =>
       parseActivity((await storage.get(ACTIVITY_STORAGE_KEY))[ACTIVITY_STORAGE_KEY]),
     write: async (activity) => {
-      // SAFETY: the map was built from parsed records, which hold only JSON primitives.
       await storage.set({ [ACTIVITY_STORAGE_KEY]: activity });
     },
     subscribe: (listener) => {

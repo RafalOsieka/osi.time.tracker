@@ -293,11 +293,8 @@ describe('trackers page import action', () => {
   type ActionsCellRenderer = (context: { row: { original: TrackerDto } }) => VNode;
   const TableWithActionsStub = defineComponent({
     props: {
-      // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
-      // prop; the runtime `type: Array` check is unaffected by the cast.
       data: { type: Array as PropType<Array<TrackerDto>>, default: () => [] },
       columns: {
-        // SAFETY: same `PropType` cast pattern as `data` above.
         type: Array as PropType<
           Array<{ id?: string; accessorKey?: string; cell?: ActionsCellRenderer }>
         >,

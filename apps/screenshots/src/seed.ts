@@ -144,13 +144,11 @@ export async function seedData(
   }
 
   const trackers = { acme: '', globex: '' };
-  // SAFETY: TRACKERS is a literal object, so its keys are exactly TrackerKey.
   for (const key of Object.keys(TRACKERS) as Array<TrackerKey>) {
     trackers[key] = await create('/api/trackers', { ...TRACKERS[key], directBrowserAccess: true });
   }
 
   const projects = { portal: '', mobile: '', billing: '', internal: '' };
-  // SAFETY: PROJECTS is a literal object, so its keys are exactly ProjectKey.
   for (const key of Object.keys(PROJECTS) as Array<ProjectKey>) {
     const { name, tracker } = PROJECTS[key];
     projects[key] = await create('/api/projects', {

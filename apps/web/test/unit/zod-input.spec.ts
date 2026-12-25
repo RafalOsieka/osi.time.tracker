@@ -28,7 +28,6 @@ const schema = z.object({
     .min(1, { error: 'error.trackerNameRequired' }),
 });
 
-// SAFETY: readBody/getQuery are mocked; the event object is only forwarded.
 const event = {} as Parameters<typeof readZodBody>[0];
 
 describe('readZodBody', () => {

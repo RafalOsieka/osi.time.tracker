@@ -90,7 +90,6 @@ interface PendingSuggestion {
 
 function cloneJson(value: ExtensionPortPayload): JsonValue | undefined {
   try {
-    // SAFETY: JSON.parse of JSON.stringify always yields a JSON value.
     return JSON.parse(JSON.stringify(value)) as JsonValue;
   } catch {
     return undefined;

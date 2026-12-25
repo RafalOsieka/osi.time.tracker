@@ -168,7 +168,6 @@ describe('ProjectFormDialog remote project scope', () => {
     await flushPromises();
 
     const select = wrapper.find('[data-testid="project-remote-project-select"]');
-    // SAFETY: the SelectStub template always renders a native `<select>` for this testid.
     expect((select.element as HTMLSelectElement).value).toBe('3');
 
     await select.setValue('');

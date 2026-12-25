@@ -113,7 +113,6 @@ async function mountInput(tasks: Array<unknown> = [], projects = [helios, nordwi
   const menu = wrapper.findComponent(InputMenuStub);
   await emitFrom(menu, 'focus');
   await flushPromises();
-  // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
   const rows = () => menu.props('items') as Array<MenuRow>;
   const type = async (value: string) => {
     await wrapper.find('input').setValue(value);
@@ -268,7 +267,6 @@ describe('TaskTitleInput', () => {
     await wrapper.find('input').setValue('fix @helios');
     await flushPromises();
 
-    // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
     const rows = menu.props('items') as Array<MenuRow>;
     expect(rows.some((r) => r.type === 'label')).toBe(false);
   });

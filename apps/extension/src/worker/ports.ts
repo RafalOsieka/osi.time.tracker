@@ -33,7 +33,6 @@ export interface WorkerPortOptions {
 
 function cloneJson(value: JsonValue): JsonValue | undefined {
   try {
-    // SAFETY: port messages are untyped; JSON round-trip is the validation boundary.
     return JSON.parse(JSON.stringify(value)) as JsonValue;
   } catch {
     return undefined;

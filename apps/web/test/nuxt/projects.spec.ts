@@ -192,10 +192,7 @@ const commonStubs = {
 type ActionsCellRenderer = (context: { row: { original: Project } }) => VNode;
 const TableWithActionsStub = defineComponent({
   props: {
-    // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
-    // prop; the runtime `type: Array` check is unaffected by the cast.
     data: { type: Array as PropType<Array<Project>>, default: () => [] },
-    // SAFETY: same `PropType` cast pattern as `data` above.
     columns: {
       type: Array as PropType<Array<{ id?: string; cell?: ActionsCellRenderer }>>,
       default: () => [],

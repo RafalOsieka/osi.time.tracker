@@ -51,7 +51,6 @@ export async function installUnavailableExtension(page: Page): Promise<void> {
         if (event.source !== window) {
           return;
         }
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
         const data = event.data as { channel?: string; type?: string };
         if (data.channel !== channel || data.type !== 'connect') {
           return;
@@ -62,7 +61,6 @@ export async function installUnavailableExtension(page: Page): Promise<void> {
         }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: handshake requests are `{ type: 'handshake' }`.
           const payload = message.data as { type?: string };
           if (payload.type === 'handshake') {
             port.postMessage({
@@ -94,7 +92,6 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
         if (event.source !== window) {
           return;
         }
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
         const data = event.data as { channel?: string; type?: string };
         if (data.channel !== channel || data.type !== 'connect') {
           return;
@@ -105,7 +102,6 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
         }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with type/operation fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;
@@ -289,7 +285,6 @@ export async function installExtension(
         if (event.source !== window) {
           return;
         }
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
         const data = event.data as { channel?: string; type?: string };
         if (data.channel !== channel || data.type !== 'connect') {
           return;
@@ -300,7 +295,6 @@ export async function installExtension(
         }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with type/operation fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;
@@ -461,7 +455,6 @@ export async function installSuggestingExtension(page: Page): Promise<void> {
         if (event.source !== window) {
           return;
         }
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
         const data = event.data as { channel?: string; type?: string };
         if (data.channel !== channel || data.type !== 'connect') {
           return;
@@ -472,7 +465,6 @@ export async function installSuggestingExtension(page: Page): Promise<void> {
         }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with these optional fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;

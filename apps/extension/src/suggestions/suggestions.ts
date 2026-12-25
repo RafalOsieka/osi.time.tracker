@@ -51,7 +51,6 @@ export function createChromeSuggestionStore(
       parseSuggestions((await storage.get(SUGGESTION_STORAGE_KEY))[SUGGESTION_STORAGE_KEY]),
     save: async (suggestions) => {
       const payload = suggestionListSchema.parse(suggestions);
-      // SAFETY: parsed suggestions hold only strings, so they are a JSON storage payload.
       await storage.set({ [SUGGESTION_STORAGE_KEY]: payload });
     },
     subscribe: (listener) => {

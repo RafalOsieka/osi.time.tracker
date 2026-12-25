@@ -15,8 +15,6 @@ function fakeError(opts: {
   unhandled?: boolean;
   fatal?: boolean;
 }): H3Error {
-  // SAFETY: a plain Error is widened to H3Error only for this test fixture; every
-  // field describeRequestError reads is set explicitly below.
   const err = new Error('request failed') as H3Error;
   err.statusCode = opts.statusCode ?? 0;
   err.data = opts.data;

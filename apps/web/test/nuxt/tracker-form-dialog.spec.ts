@@ -341,7 +341,6 @@ describe('TrackerFormDialog first focus', () => {
       attachTo: dialog,
     });
     await flushPromises();
-    // SAFETY: the modal stub declares `content`, which the dialog passes as its UModal content props.
     const content = wrapper.findComponent(stubs.UModal).props('content') as AutoFocusContent;
     const event = new CustomEvent('focusScope.autoFocusOnMount', { cancelable: true });
     dialog.addEventListener('focusScope.autoFocusOnMount', content.onOpenAutoFocus);

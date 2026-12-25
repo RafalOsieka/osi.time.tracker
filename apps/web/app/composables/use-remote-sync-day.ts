@@ -905,7 +905,6 @@ export function useRemoteSyncDay(options: {
   function exportInputOf(view: RemoteSyncRowView): SyncExportTaskInput {
     return {
       row: view.row,
-      // SAFETY: only manageable rows with an Activity export, so a Tracker and a Remote issue exist.
       config: view.tracker!,
       remoteIssueId: view.issueRef!.remoteIssueId,
       activityId: view.selectedActivityId!,

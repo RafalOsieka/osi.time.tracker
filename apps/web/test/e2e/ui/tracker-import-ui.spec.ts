@@ -108,7 +108,6 @@ async function mockRangeLogsByMonth(
       return;
     }
     const requestUrl = new URL(route.request().url());
-    // SAFETY: this test always sends a well-formed `filters` array it built itself.
     const filters = JSON.parse(requestUrl.searchParams.get('filters') ?? '[]') as Array<{
       spent_on?: { values?: Array<string> };
     }>;
@@ -429,7 +428,6 @@ describeTrackerImportUi('tracker remote-log import UI flow', async () => {
     // reaches the real server unchanged.
     let failedSeptemberOnce = false;
     await page.route(`**/api/trackers/${tracker.id}/import`, async (route) => {
-      // SAFETY: this route only ever sees this test's own import request body.
       const body = route.request().postDataJSON() as {
         dryRun: boolean;
         groups: Array<{ logs: Array<{ spentOn: string }> }>;
@@ -531,7 +529,6 @@ describeTrackerImportUi('tracker remote-log import UI flow', async () => {
       url(`/api/tasks?projectId=${projectWeb.id}&search=${encodeURIComponent(commentSales)}`),
       { headers: { cookie: jar.header() } },
     );
-    // SAFETY: this route only ever returns this test's own `/api/tasks` response shape.
     const taskRows = (await tasksRes.json()) as Array<{ name: string; projectId: string | null }>;
     expect(taskRows).toHaveLength(1);
     expect(taskRows[0]?.name).toBe(commentSales);

@@ -6,7 +6,6 @@ const windowRef = globalThis.window;
 
 function cloneEventData(data: JsonValue): JsonValue | undefined {
   try {
-    // SAFETY: JSON.parse of JSON.stringify always yields a JSON value.
     return JSON.parse(JSON.stringify(data)) as JsonValue;
   } catch {
     return undefined;

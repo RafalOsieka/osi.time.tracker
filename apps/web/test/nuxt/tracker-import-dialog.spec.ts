@@ -167,7 +167,6 @@ function selectValue(
   wrapper: { find: (selector: string) => { element: Element } },
   testid: string,
 ) {
-  // SAFETY: the USelect stub above always renders a plain `<select>` for this testid.
   return (wrapper.find(`[data-testid="${testid}"]`).element as HTMLSelectElement).value;
 }
 
@@ -213,7 +212,6 @@ describe('TrackerImportDialog', () => {
     });
     await flushPromises();
 
-    // SAFETY: the InputDateStub above always receives the range's `{ start, end }` shape.
     const range = wrapper.findComponent(InputDateStub).props('modelValue') as {
       start?: { toString(): string };
       end?: { toString(): string };
@@ -238,7 +236,6 @@ describe('TrackerImportDialog', () => {
 
     await wrapper.find('[data-testid="tracker-import-scan"]').trigger('click');
     expect(startScanMock).toHaveBeenCalledTimes(1);
-    // SAFETY: the dialog calls startScan(range) with exactly one { from, to } argument.
     const call = startScanMock.mock.calls[0]![0] as { from: string; to: string };
     expect(call.from < call.to).toBe(true);
   });
