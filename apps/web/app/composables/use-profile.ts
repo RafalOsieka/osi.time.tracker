@@ -23,7 +23,9 @@ export function useProfile() {
       method: 'PATCH',
       body: update,
     });
-    if (user.value) Object.assign(user.value, updated);
+    if (user.value) {
+      Object.assign(user.value, updated);
+    }
     return updated;
   }
 

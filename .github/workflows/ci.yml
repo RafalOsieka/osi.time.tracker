@@ -124,11 +124,12 @@ jobs:
       - name: Install extension dependencies without Nuxt prepare
         run: vp install --filter "@osi/time-tracker-extension..." --ignore-scripts --frozen-lockfile
 
-      - name: Run independent extension lint
-        run: vp run --filter @osi/time-tracker-extension lint
-
+      # Type-aware lint reads the built types of the workspace libraries.
       - name: Build extension workspace dependencies
         run: vp run build:packages
+
+      - name: Run independent extension lint
+        run: vp run --filter @osi/time-tracker-extension lint
 
       - name: Run independent extension type check
         run: vp run --filter @osi/time-tracker-extension type-check

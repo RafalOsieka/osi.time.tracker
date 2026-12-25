@@ -4,6 +4,10 @@ const STORAGE_KEY_PREFIX = 'rsc:';
 
 type SecretStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+function key(trackerId: string) {
+  return `${STORAGE_KEY_PREFIX}${trackerId}`;
+}
+
 /**
  * Manages the browser-held API secret for a tracker.
  *
@@ -23,10 +27,6 @@ type SecretStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export function useTrackerSecret(storage?: SecretStorage) {
   function browserStorage(): SecretStorage | undefined {
     return storage ?? (import.meta.client ? window.localStorage : undefined);
-  }
-
-  function key(trackerId: string) {
-    return `${STORAGE_KEY_PREFIX}${trackerId}`;
   }
 
   function get(trackerId: string): string | null {

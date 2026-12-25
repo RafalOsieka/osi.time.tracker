@@ -27,14 +27,14 @@ const {
   data: trackersData,
   pending: trackersPending,
   refresh: fetchTrackerOptions,
-} = useAsyncData('trackers-for-projects', () => requestFetch<TrackerDto[]>('/api/trackers'), {
+} = useAsyncData('trackers-for-projects', () => requestFetch<Array<TrackerDto>>('/api/trackers'), {
   server: false,
   immediate: false,
 });
 
 /** A soft-deleted Tracker the edited Project still points at, seeded from the Project. */
 const extraTrackerOptions = ref<
-  { id: string; name: string; systemType: ProjectDto['trackerSystemType'] }[]
+  Array<{ id: string; name: string; systemType: ProjectDto['trackerSystemType'] }>
 >([]);
 const trackerOptions = computed(() => {
   const active = trackersData.value ?? [];
@@ -90,7 +90,7 @@ const saving = ref(false);
 // field falls back to a clearable display of the cached title with the
 // connection's error and a retry - the project remains saveable without a scope.
 const trackerConnection = useTrackerConnection();
-const remoteProjectCatalog = ref<RemoteProjectDto[]>([]);
+const remoteProjectCatalog = ref<Array<RemoteProjectDto>>([]);
 const catalogLoading = ref(false);
 const catalogErrorKey = ref<string | null>(null);
 /** Seeded cached title, shown when the catalog cannot be browsed. */
@@ -111,19 +111,21 @@ const canBrowseCatalog = computed(() => !!selectedTracker.value && !catalogError
 const WHOLE_TRACKER_VALUE = '__whole-tracker__';
 
 const remoteProjectItems = computed(() => {
-  const byParent = new Map<string | undefined, RemoteProjectDto[]>();
+  const byParent = new Map<string | undefined, Array<RemoteProjectDto>>();
   for (const entry of remoteProjectCatalog.value) {
     const list = byParent.get(entry.parentId) ?? [];
     list.push(entry);
     byParent.set(entry.parentId, list);
   }
-  const items: { label: string; value: string }[] = [
+  const items: Array<{ label: string; value: string }> = [
     { label: t('projects.remoteProjectPlaceholder'), value: WHOLE_TRACKER_VALUE },
   ];
   const visited = new Set<string>();
   function walk(parentId: string | undefined, depth: number) {
     for (const entry of byParent.get(parentId) ?? []) {
-      if (visited.has(entry.remoteProjectId)) continue; // defensive: ignore a malformed cycle
+      if (visited.has(entry.remoteProjectId)) {
+        continue;
+      } // defensive: ignore a malformed cycle
       visited.add(entry.remoteProjectId);
       items.push({
         label: `${' '.repeat(depth)}${entry.title}`,
@@ -140,7 +142,9 @@ async function loadRemoteProjectCatalog() {
   remoteProjectCatalog.value = [];
   catalogErrorKey.value = null;
   const tracker = selectedTracker.value;
-  if (!tracker) return;
+  if (!tracker) {
+    return;
+  }
 
   catalogLoading.value = true;
   try {
@@ -219,7 +223,9 @@ function seedForm(project: ProjectDto | null) {
 watch(
   () => open,
   (isOpen) => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     seedForm(project);
     void fetchTrackerOptions().then(() => void loadRemoteProjectCatalog());
   },
@@ -235,7 +241,7 @@ function closeDialog() {
 }
 
 /** Translate Zod message keys at validation time so UFormField never shows raw keys. */
-function validate(formState: ProjectFormState): Promise<FormError[]> {
+function validate(formState: ProjectFormState): Promise<Array<FormError>> {
   return validateSchemaWithI18n(formState, createProjectSchema, t);
 }
 
@@ -249,9 +255,13 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const key = issue.message;
-      if (issue.path[0] === 'name') nameServerError.value = t(key);
-      else if (issue.path[0] === 'trackerId') trackerServerError.value = t(key);
-      else if (issue.path[0] === 'remoteProjectId') remoteProjectServerError.value = t(key);
+      if (issue.path[0] === 'name') {
+        nameServerError.value = t(key);
+      } else if (issue.path[0] === 'trackerId') {
+        trackerServerError.value = t(key);
+      } else if (issue.path[0] === 'remoteProjectId') {
+        remoteProjectServerError.value = t(key);
+      }
     }
     return;
   }
@@ -265,7 +275,9 @@ async function onSave(_event: FormSubmitEvent<ProjectFormState>) {
       confirmLabel: t('projects.detachConfirmAccept'),
       cancelLabel: t('common.cancel'),
     });
-    if (!accepted) return;
+    if (!accepted) {
+      return;
+    }
   }
 
   saving.value = true;

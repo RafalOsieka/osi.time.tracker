@@ -16,12 +16,14 @@ export interface DateRange {
  * chunks, so the import dialog can scan and import one month at a time.
  * The first and last chunk may be partial months.
  */
-export function splitIntoMonthChunks(from: string, to: string): DateRange[] {
+export function splitIntoMonthChunks(from: string, to: string): Array<DateRange> {
   const start = Temporal.PlainDate.from(from);
   const end = Temporal.PlainDate.from(to);
-  if (Temporal.PlainDate.compare(start, end) > 0) return [];
+  if (Temporal.PlainDate.compare(start, end) > 0) {
+    return [];
+  }
 
-  const chunks: DateRange[] = [];
+  const chunks: Array<DateRange> = [];
   let cursor = start;
   while (Temporal.PlainDate.compare(cursor, end) <= 0) {
     const monthEnd = cursor.with({ day: cursor.daysInMonth });
@@ -39,15 +41,17 @@ export function splitIntoMonthChunks(from: string, to: string): DateRange[] {
  * across consecutive batches under the same `projectId`.
  */
 export function splitGroupsIntoRequestBatches(
-  groups: RouteLogsByScopeGroup[],
+  groups: Array<RouteLogsByScopeGroup>,
   maxLogs: number = IMPORT_REQUEST_MAX_LOGS,
-): RouteLogsByScopeGroup[][] {
-  const batches: RouteLogsByScopeGroup[][] = [];
-  let current: RouteLogsByScopeGroup[] = [];
+): Array<Array<RouteLogsByScopeGroup>> {
+  const batches: Array<Array<RouteLogsByScopeGroup>> = [];
+  let current: Array<RouteLogsByScopeGroup> = [];
   let currentCount = 0;
 
   function flush(): void {
-    if (current.length > 0) batches.push(current);
+    if (current.length > 0) {
+      batches.push(current);
+    }
     current = [];
     currentCount = 0;
   }

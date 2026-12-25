@@ -8,15 +8,13 @@ import { addCalendarMonths } from '~~/shared/utils/report-month';
 import { formatReportDuration } from '~/utils/format-report-duration';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import { loadMonthRemoteLogs } from '~/utils/remote/month-remote-logs';
-import {
-  buildTimesheetRows,
-  cellWarning,
-  summarizeRemoteHours,
-  type RemoteHoursSummary,
-  type RemoteStateByTracker,
-  type TimesheetCellKind,
-  type TimesheetRow,
-  type TrackerCell,
+import { buildTimesheetRows, cellWarning, summarizeRemoteHours } from '~/utils/monthly-timesheet';
+import type {
+  RemoteHoursSummary,
+  RemoteStateByTracker,
+  TimesheetCellKind,
+  TimesheetRow,
+  TrackerCell,
 } from '~/utils/monthly-timesheet';
 
 const { t, locale } = useI18n();
@@ -29,7 +27,9 @@ const connection = useTrackerConnection();
 function firstQueryString(
   value: string | null | undefined | Array<string | null>,
 ): string | undefined {
-  if (value == null || Array.isArray(value)) return undefined;
+  if (value === null || value === undefined || Array.isArray(value)) {
+    return undefined;
+  }
   return value;
 }
 
@@ -54,14 +54,16 @@ const {
 
 const { data: trackersData, status: trackersStatus } = await useAsyncData(
   'trackers',
-  () => requestFetch<TrackerDto[]>('/api/trackers'),
+  () => requestFetch<Array<TrackerDto>>('/api/trackers'),
   { lazy: true },
 );
 
 watch(
   () => reportData.value?.month,
   (month) => {
-    if (!month || monthQuery.value === month) return;
+    if (!month || monthQuery.value === month) {
+      return;
+    }
     void router.replace({ path: '/reports/monthly', query: { month } });
   },
   { immediate: true },
@@ -76,7 +78,10 @@ const reportErrorKey = computed(() =>
 const remoteByTracker = ref<RemoteStateByTracker>({});
 const remotesReady = ref(false);
 
-async function loadRemoteHours(report: MonthlyReportDto, configs: TrackerDto[]): Promise<void> {
+async function loadRemoteHours(
+  report: MonthlyReportDto,
+  configs: Array<TrackerDto>,
+): Promise<void> {
   remotesReady.value = false;
   const trackerIds = report.trackers.map((tracker) => tracker.id);
   remoteByTracker.value = await loadMonthRemoteLogs(connection, report.month, trackerIds, configs);
@@ -87,7 +92,9 @@ watch(
   [reportData, trackersData, trackersStatus],
   ([report, configs, configsStatus]) => {
     // Wait for the Trackers too, or every Tracker of the report would briefly fail as unknown.
-    if (!import.meta.client || !report || configsStatus === 'pending') return;
+    if (!import.meta.client || !report || configsStatus === 'pending') {
+      return;
+    }
     void loadRemoteHours(report, configs ?? []);
   },
   { immediate: true },
@@ -95,9 +102,13 @@ watch(
 
 const monthLabel = computed(() => {
   const month = reportData.value?.month ?? monthQuery.value;
-  if (!month) return '';
+  if (!month) {
+    return '';
+  }
   const [year, monthNum] = month.split('-').map(Number);
-  if (!year || !monthNum) return month;
+  if (!year || !monthNum) {
+    return month;
+  }
   return standaloneDate(
     new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString(locale.value, {
       month: 'long',
@@ -110,7 +121,9 @@ const monthLabel = computed(() => {
 
 function goMonth(delta: number) {
   const month = reportData.value?.month ?? monthQuery.value;
-  if (!month) return;
+  if (!month) {
+    return;
+  }
   void router.push({ path: '/reports/monthly', query: { month: addCalendarMonths(month, delta) } });
 }
 
@@ -131,7 +144,7 @@ const ATTENTION_I18N = {
   },
 } as const satisfies Record<AttentionReason, { title: string; reason: string }>;
 
-const rows = computed<TimesheetRow[]>(() =>
+const rows = computed<Array<TimesheetRow>>(() =>
   reportData.value
     ? buildTimesheetRows(reportData.value, remoteByTracker.value, remotesReady.value)
     : [],
@@ -162,8 +175,12 @@ const localSummaryText = computed(() =>
 
 const remoteSummaryText = computed(() => {
   const summary = remoteHoursSummary.value;
-  if (summary.kind === 'pending') return SUMMARY_PENDING;
-  if (summary.kind === 'failed') return t('reports.monthly.trackerError');
+  if (summary.kind === 'pending') {
+    return SUMMARY_PENDING;
+  }
+  if (summary.kind === 'failed') {
+    return t('reports.monthly.trackerError');
+  }
   return formatReportDuration(summary.seconds);
 });
 
@@ -255,11 +272,15 @@ function measureTableOverflow() {
 watch(timesheetTable, (table) => {
   tableResize?.disconnect();
   const scroller = table?.$el;
-  if (!(scroller instanceof HTMLElement) || !('ResizeObserver' in globalThis)) return;
+  if (!(scroller instanceof HTMLElement) || !('ResizeObserver' in globalThis)) {
+    return;
+  }
   tableResize = new ResizeObserver(measureTableOverflow);
   tableResize.observe(scroller);
   const element = scroller.querySelector('table');
-  if (element) tableResize.observe(element);
+  if (element) {
+    tableResize.observe(element);
+  }
   measureTableOverflow();
 });
 
@@ -397,7 +418,7 @@ function durationCell(
   });
 }
 
-const columns = computed<TableColumn<TimesheetRow>[]>(() => {
+const columns = computed<Array<TableColumn<TimesheetRow>>>(() => {
   const report = reportData.value;
   const trackers = report?.trackers ?? [];
   const dateCol: TableColumn<TimesheetRow> = {
@@ -459,7 +480,7 @@ const columns = computed<TableColumn<TimesheetRow>[]>(() => {
       });
     },
   };
-  const trackerCols: TableColumn<TimesheetRow>[] = trackers.map((tracker, index) => {
+  const trackerCols: Array<TableColumn<TimesheetRow>> = trackers.map((tracker, index) => {
     // On a phone the pinned Tracked time draws the first group's divider.
     const divider = index === 0 ? `${GROUP_DIVIDER} max-sm:border-s-0` : GROUP_DIVIDER;
     return {

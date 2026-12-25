@@ -1,13 +1,23 @@
 import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker, reassignEntries, send, startEntry } from '../helpers/http';
+import {
+  createProject,
+  createTracker,
+  jsonBody,
+  reassignEntries,
+  send,
+  startEntry,
+} from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { MALFORMED_ID, UNKNOWN_ID } from '../helpers/fixtures';
+import type { ProjectDto } from '../../../shared/types/project';
 
 const describeProjects = requireDocker();
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 describeProjects('projects API integration', async () => {
   const dbUrl = await provisionDatabase();
@@ -40,7 +50,7 @@ describeProjects('projects API integration', async () => {
 
     const list = await fetch(url('/api/projects'), { headers: { cookie: jar.header() } });
     expect(list.status).toBe(200);
-    const rows = await list.json();
+    const rows = await jsonBody<Array<ProjectDto>>(list);
     expect(rows).toHaveLength(3);
     expect(rows.map((r: { name: string }) => r.name)).toEqual([
       'Acme Project',
@@ -66,12 +76,12 @@ describeProjects('projects API integration', async () => {
       const localOnly = await fetch(url(`/api/projects?trackerId=${localFilter}`), {
         headers: { cookie: jar.header() },
       });
-      expect((await localOnly.json()).map((r: { name: string }) => r.name)).toEqual([
-        'Local Project',
-      ]);
+      expect(
+        (await jsonBody<Array<ProjectDto>>(localOnly)).map((r: { name: string }) => r.name),
+      ).toEqual(['Local Project']);
     }
 
-    const deleteRes = await fetch(url(`/api/projects/${rows[0].id}`), {
+    const deleteRes = await fetch(url(`/api/projects/${rows[0]!.id}`), {
       method: 'DELETE',
       headers: { 'csrf-token': token, cookie: jar.header() },
     });
@@ -342,12 +352,12 @@ describeProjects('projects API integration', async () => {
     const listRes = await fetch(url(`/api/projects?trackerId=${tracker.id}`), {
       headers: { cookie: jar.header() },
     });
-    const rows = await listRes.json();
+    const rows = await jsonBody<Array<ProjectDto>>(listRes);
     const found = rows.find((r: { id: string }) => r.id === project.id);
     expect(found).toBeDefined();
-    expect(found.trackerId).toBe(tracker.id);
-    expect(found.trackerName).toBe(tracker.name);
-    expect(found.trackerSystemType).toBe('openproject');
+    expect(found?.trackerId).toBe(tracker.id);
+    expect(found?.trackerName).toBe(tracker.name);
+    expect(found?.trackerSystemType).toBe('openproject');
   });
 
   it('delete soft-deletes (row retained) + foreign id → 404', async () => {
@@ -368,7 +378,7 @@ describeProjects('projects API integration', async () => {
     expect(delRes.status).toBe(200);
 
     const listRes = await fetch(url('/api/projects'), { headers: { cookie: jar.header() } });
-    const rows = await listRes.json();
+    const rows = await jsonBody<Array<ProjectDto>>(listRes);
     expect(rows.find((r: { id: string }) => r.id === project.id)).toBeUndefined();
 
     const again = await fetch(url(`/api/projects/${project.id}`), {
@@ -405,7 +415,7 @@ describeProjects('projects API integration', async () => {
     const aliceProject = await createRes.json();
 
     const bobList = await fetch(url('/api/projects'), { headers: { cookie: bob.jar.header() } });
-    const bobRows = await bobList.json();
+    const bobRows = await jsonBody<Array<ProjectDto>>(bobList);
     expect(bobRows.find((r: { id: string }) => r.id === aliceProject.id)).toBeUndefined();
 
     const bobPatch = await fetch(url(`/api/projects/${aliceProject.id}`), {
@@ -611,10 +621,10 @@ describeProjects('projects API integration', async () => {
     expect(unscopedRow?.remoteProjectId).toBeNull();
     expect(unscopedRow?.remoteProjectTitle).toBeNull();
   });
+
   it("list and update report each Project's recent time", async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const helios = await createProject(jar, token, 'Helios');
-    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
     const started = await startEntry(jar, token, {
       title: 'Work',
       projectId: helios.id,

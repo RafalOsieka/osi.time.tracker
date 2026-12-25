@@ -3,7 +3,8 @@ import type { RemoteTrackerAdapter } from '@osi/time-tracker-remote-trackers/con
 import type { TrackerSeeder } from '../executor.js';
 import type { ClientFixture } from '../fixture/types.js';
 import type { JsonHttp } from '../http.js';
-import { normalizeComment, type RemoteState } from '../planner.js';
+import { normalizeComment } from '../planner.js';
+import type { RemoteState } from '../planner.js';
 
 const PAGE = 100;
 
@@ -42,6 +43,25 @@ export interface RedmineSeederDeps {
   fixture: ClientFixture;
 }
 
+const issueKey = (projectIdentifier: string, subject: string) => `${projectIdentifier}|${subject}`;
+
+async function listAll<T>(
+  fetchPage: (offset: number) => Promise<{ items: Array<T>; total: number } | null>,
+): Promise<Array<T>> {
+  const items: Array<T> = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await fetchPage(offset);
+    if (!page) {
+      break;
+    }
+    items.push(...page.items);
+    if (items.length >= page.total || page.items.length === 0) {
+      break;
+    }
+  }
+  return items;
+}
+
 /**
  * Redmine side of the seed. Projects, issues and status changes go through
  * the JSON API directly (OSI never creates those); time logs go through the
@@ -54,24 +74,8 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
   const projectIds = new Map<string, number>();
   const issueIds = new Map<string, number>();
   const activityIds = new Map<string, string>();
-  let trackerIds: number[] = [];
+  let trackerIds: Array<number> = [];
   let closedStatusId: number | null = null;
-
-  const issueKey = (projectIdentifier: string, subject: string) =>
-    `${projectIdentifier}|${subject}`;
-
-  async function listAll<T>(
-    fetchPage: (offset: number) => Promise<{ items: T[]; total: number } | null>,
-  ): Promise<T[]> {
-    const items: T[] = [];
-    for (let offset = 0; ; offset += PAGE) {
-      const page = await fetchPage(offset);
-      if (!page) break;
-      items.push(...page.items);
-      if (items.length >= page.total || page.items.length === 0) break;
-    }
-    return items;
-  }
 
   async function loadEnumerations(): Promise<void> {
     const trackers = await http.request('GET', `${baseUrl}/trackers.json`, trackersSchema);
@@ -97,7 +101,9 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
 
   function projectIdFor(identifier: string): number {
     const id = projectIds.get(identifier);
-    if (id === undefined) throw new Error(`project ${identifier} has no remote id yet`);
+    if (id === undefined) {
+      throw new Error(`project ${identifier} has no remote id yet`);
+    }
     return id;
   }
 
@@ -117,7 +123,9 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
         return payload ? { items: payload.projects, total: payload.total_count } : null;
       });
       projectIds.clear();
-      for (const project of projects) projectIds.set(project.identifier, project.id);
+      for (const project of projects) {
+        projectIds.set(project.identifier, project.id);
+      }
 
       const state: RemoteState = { projects: [], issues: [], logs: [], demoProjects: [] };
       for (const project of projects) {
@@ -127,7 +135,9 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
       issueIds.clear();
       const fixtureIdentifiers = new Set(fixture.projects.map((project) => project.identifier));
       for (const project of projects) {
-        if (!fixtureIdentifiers.has(project.identifier)) continue;
+        if (!fixtureIdentifiers.has(project.identifier)) {
+          continue;
+        }
         const issues = await listAll(async (offset) => {
           const params = new URLSearchParams({
             project_id: String(project.id),
@@ -186,13 +196,17 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
             },
           },
         );
-        if (!payload) throw new Error('project creation returned no id');
+        if (!payload) {
+          throw new Error('project creation returned no id');
+        }
         projectIds.set(project.identifier, payload.project.id);
       },
 
       async createIssue(projectIdentifier, issue, close) {
         const trackerId = trackerIds[1] ?? trackerIds[0];
-        if (trackerId === undefined) throw new Error('Redmine has no issue trackers configured');
+        if (trackerId === undefined) {
+          throw new Error('Redmine has no issue trackers configured');
+        }
         const { payload } = await http.request(
           'POST',
           `${baseUrl}/issues.json`,
@@ -205,10 +219,14 @@ export function createRedmineSeeder(deps: RedmineSeederDeps): TrackerSeeder {
             },
           },
         );
-        if (!payload) throw new Error('issue creation returned no id');
+        if (!payload) {
+          throw new Error('issue creation returned no id');
+        }
         issueIds.set(issueKey(projectIdentifier, issue.subject), payload.issue.id);
         if (close) {
-          if (closedStatusId === null) throw new Error('Redmine has no closed issue status');
+          if (closedStatusId === null) {
+            throw new Error('Redmine has no closed issue status');
+          }
           await http.request('PUT', `${baseUrl}/issues/${payload.issue.id}.json`, emptySchema, {
             issue: { status_id: closedStatusId },
           });

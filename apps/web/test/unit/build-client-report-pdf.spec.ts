@@ -3,16 +3,16 @@ import type { Content, ContentTable, TDocumentDefinitions } from 'pdfmake/interf
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import en from '../../i18n/locales/en.json';
 import pl from '../../i18n/locales/pl.json';
-import {
-  buildClientReport,
-  type BuildClientReportInput,
-  type ClientReportTracker,
+import { buildClientReport } from '../../app/utils/client-report/build-client-report';
+import type {
+  BuildClientReportInput,
+  ClientReportTracker,
 } from '../../app/utils/client-report/build-client-report';
 import {
   buildClientReportPdf,
   MAX_UNBREAKABLE_DAY_ROWS,
-  type ClientReportTranslate,
 } from '../../app/utils/client-report/build-client-report-pdf';
+import type { ClientReportTranslate } from '../../app/utils/client-report/build-client-report-pdf';
 import { createClientReportFormatters } from '../../app/utils/client-report/format';
 import appMark from '../../app/assets/icons/app-mark.svg?raw';
 import type { ReportLocale } from '../../shared/types/report-preset';
@@ -32,8 +32,11 @@ const redmine: ClientReportTracker = {
 
 type CatalogNode = string | { readonly [key: string]: CatalogNode };
 
-function flatten(node: { readonly [key: string]: CatalogNode }, prefix = ''): [string, string][] {
-  return Object.entries(node).flatMap(([key, value]): [string, string][] =>
+function flatten(
+  node: { readonly [key: string]: CatalogNode },
+  prefix = '',
+): Array<[string, string]> {
+  return Object.entries(node).flatMap(([key, value]): Array<[string, string]> =>
     value instanceof Object ? flatten(value, `${prefix}${key}.`) : [[`${prefix}${key}`, value]],
   );
 }
@@ -47,8 +50,10 @@ const catalogs = { en: new Map(flatten(en)), pl: new Map(flatten(pl)) };
 function translator(locale: ReportLocale): ClientReportTranslate {
   return (key, params = {}) => {
     const message = catalogs[locale].get(key);
-    if (message === undefined) throw new Error(`missing ${locale} message ${key}`);
-    return message.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
+    if (message === undefined) {
+      throw new Error(`missing ${locale} message ${key}`);
+    }
+    return message.replaceAll(/\{(\w+)\}/g, (_, name: string) => String(params[name]));
   };
 }
 
@@ -70,7 +75,7 @@ function log(overrides: Partial<RemoteTimeLogDto> = {}): RemoteTimeLogDto {
 }
 
 function pdf(
-  logsByTracker: Record<string, RemoteTimeLogDto[]>,
+  logsByTracker: Record<string, Array<RemoteTimeLogDto>>,
   overrides: Partial<BuildClientReportInput> = {},
   locale: ReportLocale = 'pl',
 ): TDocumentDefinitions {
@@ -96,7 +101,7 @@ function contentText(doc: TDocumentDefinitions): string {
   return JSON.stringify(doc.content);
 }
 
-function links(doc: TDocumentDefinitions): string[] {
+function links(doc: TDocumentDefinitions): Array<string> {
   return [...contentText(doc).matchAll(/"link":"([^"]+)"/g)].map((match) => match[1]!);
 }
 
@@ -106,24 +111,30 @@ function isTable(node: Content): node is ContentTable {
 
 /** Body rows (without the repeated header) of the timesheet table. */
 function timesheetRows(doc: TDocumentDefinitions) {
-  const contents: Content[] = Array.isArray(doc.content) ? doc.content : [doc.content];
+  const contents: Array<Content> = Array.isArray(doc.content) ? doc.content : [doc.content];
   const timesheet = contents.find(
     (node): node is ContentTable => isTable(node) && node.table.headerRows === 1,
   );
-  if (!timesheet) throw new Error('timesheet table not found');
+  if (!timesheet) {
+    throw new Error('timesheet table not found');
+  }
   expect(timesheet.table.dontBreakRows).toBe(true);
   return timesheet.table.body.slice(1);
 }
 
 /** The title page's contractor column: label, name, email, then the optional details. */
-function contractorStack(doc: TDocumentDefinitions): Content[] {
-  const contents: Content[] = Array.isArray(doc.content) ? doc.content : [doc.content];
+function contractorStack(doc: TDocumentDefinitions): Array<Content> {
+  const contents: Array<Content> = Array.isArray(doc.content) ? doc.content : [doc.content];
   for (const node of contents) {
-    if (!(node instanceof Object) || !('columns' in node)) continue;
+    if (!(node instanceof Object) || !('columns' in node)) {
+      continue;
+    }
     const column = node.columns?.[0];
     const stack = column instanceof Object && 'stack' in column ? column.stack : undefined;
     const label = JSON.stringify(stack?.[0] ?? null);
-    if (stack && (label.includes('WYKONAWCA') || label.includes('CONTRACTOR'))) return stack;
+    if (stack && (label.includes('WYKONAWCA') || label.includes('CONTRACTOR'))) {
+      return stack;
+    }
   }
   throw new Error('contractor column not found');
 }
@@ -133,7 +144,9 @@ function headerOrFooter(
   currentPage: number,
   pageCount: number,
 ): string {
-  if (!(part instanceof Function)) throw new Error('expected a callback');
+  if (!(part instanceof Function)) {
+    throw new Error('expected a callback');
+  }
   return JSON.stringify(
     part(currentPage, pageCount, { width: 595, height: 842, orientation: 'portrait' }) ?? null,
   );
@@ -171,7 +184,9 @@ describe('buildClientReportPdf title page', () => {
     expect(logo).toBeDefined();
     const glyphPaths = [...appMark.matchAll(/\sd="([^"]+)"/g)].map((match) => match[1]!);
     expect(glyphPaths.length).toBeGreaterThan(0);
-    for (const d of glyphPaths) expect(logo).toContain(d);
+    for (const d of glyphPaths) {
+      expect(logo).toContain(d);
+    }
     expect(logo).not.toContain('currentColor');
   });
 
@@ -268,7 +283,7 @@ describe('buildClientReportPdf table pages', () => {
     expect(wrapper![0]).toMatchObject({
       colSpan: 3,
       table: {
-        body: Array.from({ length: MAX_UNBREAKABLE_DAY_ROWS + 1 }, () => expect.anything()),
+        body: Array.from<unknown>({ length: MAX_UNBREAKABLE_DAY_ROWS + 1 }).fill(expect.anything()),
       },
     });
     expect(rows[1]![0]).toMatchObject({ rowSpan: MAX_UNBREAKABLE_DAY_ROWS + 1 });

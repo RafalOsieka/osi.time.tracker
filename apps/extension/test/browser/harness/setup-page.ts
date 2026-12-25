@@ -22,6 +22,8 @@ export async function openAddForm(page: Page, form: 'website' | 'destination'): 
   const field = page.getByTestId(form === 'website' ? 'website-origin' : 'destination-url');
   const opener = page.getByTestId(`new-${form}`);
   await field.or(opener).first().waitFor({ timeout: 15_000 });
-  if (!(await field.isVisible()) && (await opener.isVisible())) await opener.click();
+  if (!(await field.isVisible()) && (await opener.isVisible())) {
+    await opener.click();
+  }
   await field.waitFor();
 }

@@ -1,7 +1,5 @@
-import {
-  RemoteAdapterError,
-  type RemoteTrackerAdapter,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteTrackerAdapter } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../../shared/types/tracker';
 
 /** Where a Tracker connection finds the API key and how it reaches a Tracker on each route. */
@@ -16,7 +14,7 @@ export interface TrackerRoutes {
 
 /** Turns a Tracker into a connected Remote adapter. Get it with `useTrackerConnection()`. */
 export interface TrackerConnection {
-  connect(tracker: TrackerDto): RemoteTrackerAdapter;
+  connect: (tracker: TrackerDto) => RemoteTrackerAdapter;
 }
 
 /**
@@ -29,7 +27,9 @@ export interface TrackerConnection {
 export function createTrackerConnection(routes: TrackerRoutes): TrackerConnection {
   function route(tracker: TrackerDto): RemoteTrackerAdapter {
     const apiKey = routes.apiKey(tracker.id);
-    if (!apiKey) throw new RemoteAdapterError('error.remoteTrackerSecretRequired');
+    if (!apiKey) {
+      throw new RemoteAdapterError('error.remoteTrackerSecretRequired');
+    }
     return tracker.directBrowserAccess
       ? routes.direct(tracker, apiKey)
       : routes.extension(tracker, apiKey);

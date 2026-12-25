@@ -4,7 +4,9 @@
  */
 export function pageIncludesTextScript(): (text: string) => boolean {
   return (text: string) => {
-    if (document.body.textContent?.includes(text)) return true;
+    if (document.body.textContent?.includes(text)) {
+      return true;
+    }
     for (const el of document.querySelectorAll('input, textarea')) {
       if (
         (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) &&
@@ -20,7 +22,9 @@ export function pageIncludesTextScript(): (text: string) => boolean {
 /** Inverse of {@link pageIncludesTextScript}. */
 export function pageExcludesTextScript(): (text: string) => boolean {
   return (text: string) => {
-    if (document.body.textContent?.includes(text)) return false;
+    if (document.body.textContent?.includes(text)) {
+      return false;
+    }
     for (const el of document.querySelectorAll('input, textarea')) {
       if (
         (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) &&
@@ -48,7 +52,9 @@ export function groupKeyForTitleScript(): (title: string) => string | null {
       const input = node instanceof HTMLInputElement ? node : node.querySelector('input');
       return input instanceof HTMLInputElement && input.value === title;
     });
-    if (!titleNode) return null;
+    if (!titleNode) {
+      return null;
+    }
     let node: Element | null = titleNode;
     while (node) {
       const tid = node.getAttribute('data-testid');

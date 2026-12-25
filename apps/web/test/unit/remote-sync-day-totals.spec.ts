@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  computeRemoteSyncDayTotals,
-  type RemoteSyncDayTotalsRow,
-} from '../../shared/utils/remote-sync-day-totals';
+import { computeRemoteSyncDayTotals } from '../../shared/utils/remote-sync-day-totals';
+import type { RemoteSyncDayTotalsRow } from '../../shared/utils/remote-sync-day-totals';
 
 function row(
   partial: Partial<RemoteSyncDayTotalsRow> & Pick<RemoteSyncDayTotalsRow, 'totalSeconds'>,
@@ -33,6 +31,6 @@ describe('computeRemoteSyncDayTotals', () => {
         ],
         300,
       ),
-    ).toEqual({ dayTotal: 10600, toSend: 4500 });
+    ).toEqual({ dayTotal: 10_600, toSend: 4500 });
   });
 });

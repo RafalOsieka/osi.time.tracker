@@ -25,7 +25,9 @@ export function isDockerAvailable(): boolean {
  * `.launch({ channel })` actually does. Opt-in only; unset in CI.
  */
 export function isBrowserAvailable(): boolean {
-  if (process.env.PLAYWRIGHT_CHROMIUM_CHANNEL) return true;
+  if (process.env.PLAYWRIGHT_CHROMIUM_CHANNEL) {
+    return true;
+  }
   try {
     const path = chromium.executablePath();
     return Boolean(path) && existsSync(path);
@@ -38,10 +40,13 @@ export function isCi(): boolean {
   return Boolean(process.env.CI);
 }
 
+/** A suite body. Vitest awaits an async one, which e2e suites use to provision their database. */
+type SuiteBody = () => void | Promise<void>;
+
 /** Minimal suite function the skip-guard needs — real Vitest `describe` or a unit fake. */
 export type DescribeSelection = {
-  (name: string, fn: () => void): void;
-  skip: (name: string, fn: () => void) => void;
+  (name: string, fn: SuiteBody): void;
+  skip: (name: string, fn: SuiteBody) => void;
 };
 
 /**
@@ -57,8 +62,10 @@ export function describeOrSkip({
   missing: string;
   isCiEnv?: boolean;
   describeFn?: DescribeSelection;
-}): (name: string, fn: () => void) => void {
-  if (available) return describeFn;
+}): (name: string, fn: SuiteBody) => void {
+  if (available) {
+    return describeFn;
+  }
   if (isCiEnv) {
     throw new Error(`${missing} is required in CI (skipping is only allowed locally)`);
   }

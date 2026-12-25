@@ -11,15 +11,14 @@ import {
   bucketKey,
   groupLogsBySelection,
   routeLogsByScope,
-  type RemoteProjectBucket,
-  type RouteLogsByScopeGroup,
-  type ScopedProjectLike,
 } from '../utils/remote/route-logs-by-scope';
-import {
-  splitGroupsIntoRequestBatches,
-  splitIntoMonthChunks,
-  type DateRange,
-} from '../utils/month-range';
+import type {
+  RemoteProjectBucket,
+  RouteLogsByScopeGroup,
+  ScopedProjectLike,
+} from '../utils/remote/route-logs-by-scope';
+import { splitGroupsIntoRequestBatches, splitIntoMonthChunks } from '../utils/month-range';
+import type { DateRange } from '../utils/month-range';
 import { createRemoteSyncClient } from '../utils/remote/remote-sync-client';
 import { useTrackerConnection } from './use-tracker-connection';
 
@@ -37,7 +36,7 @@ export interface ImportProjectPreview {
   wouldImport: number;
   skippedExisting: number;
   /** Distinct remote project titles (or ids, when a title is unavailable) routed into this Project. */
-  remoteProjectTitles: string[];
+  remoteProjectTitles: Array<string>;
 }
 
 /** One remote project encountered during the scan, with its editable target selection. */
@@ -52,7 +51,7 @@ export interface MappingRow {
 }
 
 export interface ImportPreview {
-  matched: ImportProjectPreview[];
+  matched: Array<ImportProjectPreview>;
   /** Logs left unassigned in the mapping phase, excluded from import. */
   unassignedCount: number;
 }
@@ -71,7 +70,7 @@ export interface ImportErrorState {
 }
 
 /** Aggregates each month's routing buckets into one row per remote project across the whole range. */
-function buildMappingRows(bucketsByMonth: RemoteProjectBucket[][]): MappingRow[] {
+function buildMappingRows(bucketsByMonth: Array<Array<RemoteProjectBucket>>): Array<MappingRow> {
   const byKey = new Map<string, MappingRow>();
   for (const buckets of bucketsByMonth) {
     for (const bucket of buckets) {
@@ -107,7 +106,7 @@ function buildMappingRows(bucketsByMonth: RemoteProjectBucket[][]): MappingRow[]
  * (the tracker does not disclose the issue) is omitted, so the
  * server keeps its id fallback; a resolved title is forwarded and cached.
  */
-function importBody(dryRun: boolean, groups: RouteLogsByScopeGroup[]): ImportRemoteLogsDto {
+function importBody(dryRun: boolean, groups: Array<RouteLogsByScopeGroup>): ImportRemoteLogsDto {
   return {
     dryRun,
     groups: groups.map((group) => ({
@@ -119,10 +118,39 @@ function importBody(dryRun: boolean, groups: RouteLogsByScopeGroup[]): ImportRem
   };
 }
 
+function projectPreviewSlot(
+  target: Map<string, ImportProjectPreview>,
+  projectId: string,
+): ImportProjectPreview {
+  const existing = target.get(projectId);
+  if (existing) {
+    return existing;
+  }
+  const created: ImportProjectPreview = {
+    projectId,
+    wouldImport: 0,
+    skippedExisting: 0,
+    remoteProjectTitles: [],
+  };
+  target.set(projectId, created);
+  return created;
+}
+
+function mergeProjectPreview(
+  target: Map<string, ImportProjectPreview>,
+  result: ImportRemoteLogsResultDto,
+): void {
+  for (const row of result.projects) {
+    const slot = projectPreviewSlot(target, row.projectId);
+    slot.wouldImport += row.wouldImport;
+    slot.skippedExisting += row.skippedExisting;
+  }
+}
+
 export function useRemoteLogImport(options: {
   config: TrackerDto;
   /** The tracker's own non-deleted Projects (scoped or not). */
-  projects: ProjectDto[];
+  projects: Array<ProjectDto>;
   importLogs: (body: ImportRemoteLogsDto) => Promise<ImportRemoteLogsResultDto>;
 }) {
   const remote = useTrackerConnection().connect(options.config);
@@ -132,7 +160,7 @@ export function useRemoteLogImport(options: {
   const scannedMonths = ref(0);
   const importedMonths = ref(0);
   const totalMonths = ref(0);
-  const mappingRows = ref<MappingRow[]>([]);
+  const mappingRows = ref<Array<MappingRow>>([]);
   const selection = ref<Map<string, string | null>>(new Map());
   const preview = ref<ImportPreview>({ matched: [], unassignedCount: 0 });
   const missingProjectIdHint = ref(false);
@@ -143,47 +171,20 @@ export function useRemoteLogImport(options: {
   let cancelRequested = false;
   // Raw routing buckets per scanned month, kept so the mapping phase can be
   // revisited and the dry run re-run without re-fetching.
-  let bucketsByMonth: RemoteProjectBucket[][] = [];
+  let bucketsByMonth: Array<Array<RemoteProjectBucket>> = [];
   // Final per-month groups, built by advanceToPreview() from the current
   // selection, that startImport() replays unchanged.
-  let routedByMonth: RouteLogsByScopeGroup[][] = [];
+  let routedByMonth: Array<Array<RouteLogsByScopeGroup>> = [];
 
   const hasNothingToImport = computed(() =>
     preview.value.matched.every((project) => project.wouldImport === 0),
   );
 
-  function scopedProjects(): ScopedProjectLike[] {
+  function scopedProjects(): Array<ScopedProjectLike> {
     return options.projects.map((project) => ({
       id: project.id,
       remoteProjectId: project.remoteProjectId,
     }));
-  }
-
-  function projectPreviewSlot(
-    target: Map<string, ImportProjectPreview>,
-    projectId: string,
-  ): ImportProjectPreview {
-    const existing = target.get(projectId);
-    if (existing) return existing;
-    const created: ImportProjectPreview = {
-      projectId,
-      wouldImport: 0,
-      skippedExisting: 0,
-      remoteProjectTitles: [],
-    };
-    target.set(projectId, created);
-    return created;
-  }
-
-  function mergeProjectPreview(
-    target: Map<string, ImportProjectPreview>,
-    result: ImportRemoteLogsResultDto,
-  ): void {
-    for (const row of result.projects) {
-      const slot = projectPreviewSlot(target, row.projectId);
-      slot.wouldImport += row.wouldImport;
-      slot.skippedExisting += row.skippedExisting;
-    }
   }
 
   /**
@@ -197,7 +198,9 @@ export function useRemoteLogImport(options: {
   function mergeRemoteProjectTitlesFromMapping(target: Map<string, ImportProjectPreview>): void {
     for (const row of mappingRows.value) {
       const targetProjectId = selection.value.get(bucketKey(row.remoteProjectId));
-      if (!targetProjectId) continue;
+      if (!targetProjectId) {
+        continue;
+      }
       const slot = projectPreviewSlot(target, targetProjectId);
       const title = row.remoteProjectTitle ?? row.remoteProjectId;
       if (title && !slot.remoteProjectTitles.includes(title)) {
@@ -208,7 +211,9 @@ export function useRemoteLogImport(options: {
 
   /** Aborts an in-progress scan and returns to the range phase. No-op outside 'scanning'. */
   function cancelScan(): void {
-    if (phase.value === 'scanning') cancelRequested = true;
+    if (phase.value === 'scanning') {
+      cancelRequested = true;
+    }
   }
 
   async function startScan(range: DateRange): Promise<void> {
@@ -243,7 +248,7 @@ export function useRemoteLogImport(options: {
         return;
       }
 
-      let logs: RemoteTimeLogDto[];
+      let logs: Array<RemoteTimeLogDto>;
       try {
         logs = await syncClient.fetchTimeLogsInRange({ from: month.from, to: month.to });
       } catch (err) {
@@ -257,7 +262,9 @@ export function useRemoteLogImport(options: {
         return;
       }
 
-      if (logs.some((log) => !log.remoteProjectId)) missingProjectIdHint.value = true;
+      if (logs.some((log) => !log.remoteProjectId)) {
+        missingProjectIdHint.value = true;
+      }
 
       bucketsByMonth.push(routeLogsByScope(logs, catalog, scopedProjects()));
       scannedMonths.value += 1;

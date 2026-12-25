@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockNuxtImport } from '@nuxt/test-utils/runtime';
-import { createMemoryHistory, createRouter, type RouteLocationRaw } from 'vue-router';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import type { RouteLocationRaw } from 'vue-router';
 
 const { sessionState, navigateToMock } = vi.hoisted(() => ({
   sessionState: { loggedIn: { value: false } },

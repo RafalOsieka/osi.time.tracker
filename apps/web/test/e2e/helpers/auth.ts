@@ -18,7 +18,9 @@ export class CookieJar {
     for (const entry of raw) {
       const [pair] = entry.split(';');
       const eq = pair!.indexOf('=');
-      if (eq === -1) continue;
+      if (eq === -1) {
+        continue;
+      }
       const name = pair!.slice(0, eq).trim();
       const value = pair!.slice(eq + 1).trim();
       if (value === '' || value.toLowerCase() === 'deleted') {
@@ -88,7 +90,9 @@ export async function apiLogin(email: string, password = 'secret'): Promise<ApiS
     if (res.status !== 429) {
       throw new Error(`apiLogin failed for ${email}: HTTP ${res.status}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval);
+    });
   }
   throw new Error(`apiLogin failed for ${email}: HTTP ${lastStatus}`);
 }
@@ -107,6 +111,8 @@ export async function patchTimezone(
     headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
     body: JSON.stringify({ timezone }),
   });
-  if (!res.ok) throw new Error(`PATCH /api/user/profile failed: HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`PATCH /api/user/profile failed: HTTP ${res.status}`);
+  }
   jar.capture(res);
 }

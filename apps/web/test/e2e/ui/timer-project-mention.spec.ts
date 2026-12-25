@@ -7,7 +7,8 @@ import { seedUser } from '../helpers/seed';
 import { loginAs as fillLogin, reloadHydrated } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin } from '../helpers/auth';
-import { createProject } from '../helpers/http';
+import { createProject, jsonBody } from '../helpers/http';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeProjectMention = requireBrowser();
 
@@ -29,12 +30,14 @@ describeProjectMention('top-bar @project mention journey', async () => {
       .first();
     const pickProject = async (name: string) => {
       const option = page.locator('[role="option"]').filter({ hasText: name }).first();
-      await option.waitFor({ state: 'visible', timeout: 10000 });
+      await option.waitFor({ state: 'visible', timeout: 10_000 });
       // Combobox options can re-render mid-click; use a DOM click for stability.
       await option.evaluate((el: HTMLElement) => el.click());
     };
     const runningEntry = async () =>
-      (await fetch(url('/api/time-entries/running'), { headers: { cookie: jar.header() } })).json();
+      jsonBody<TimeEntryDto>(
+        await fetch(url('/api/time-entries/running'), { headers: { cookie: jar.header() } }),
+      );
 
     await titleInput.click();
     await titleInput.fill('fix login @hel');
@@ -59,7 +62,9 @@ describeProjectMention('top-bar @project mention journey', async () => {
     // Re-project while running: mention another project after the title. The field hugs its
     // text, so click at its end to put the caret after the title.
     const titleBox = await titleInput.boundingBox();
-    if (!titleBox) throw new Error('The title field has no box.');
+    if (!titleBox) {
+      throw new Error('The title field has no box.');
+    }
     await titleInput.click({ position: { x: titleBox.width - 1, y: titleBox.height / 2 } });
     await titleInput.press('End');
     await titleInput.pressSequentially(' @nord');
@@ -107,7 +112,7 @@ describeProjectMention('top-bar @project mention journey', async () => {
     await titleInput.tap();
     await titleInput.fill('touch @touchst');
     const option = page.locator('[role="option"]').filter({ hasText: 'Touchstone' }).first();
-    await option.waitFor({ state: 'visible', timeout: 10000 });
+    await option.waitFor({ state: 'visible', timeout: 10_000 });
     await option.evaluate((el: HTMLElement) => el.click());
 
     const chip = page.locator('[data-testid="timer-project-chip"]');

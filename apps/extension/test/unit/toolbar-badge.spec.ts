@@ -5,7 +5,8 @@ import {
   createMemoryHostPermissions,
   hostMatchPattern,
 } from '../../src/approvals/approvals.js';
-import { badgeState, refreshBadge, type ToolbarAction } from '../../src/badge/toolbar-badge.js';
+import { badgeState, refreshBadge } from '../../src/badge/toolbar-badge.js';
+import type { ToolbarAction } from '../../src/badge/toolbar-badge.js';
 import {
   SuggestionService,
   createMemorySuggestionStore,

@@ -21,7 +21,9 @@ describeAuth('authentication integration', async () => {
 
   beforeEach(async () => {
     // Wait to let the rate limiter replenish tokens
-    await new Promise((resolve) => setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval);
+    });
   });
 
   it('3.1 login sets a session cookie (happy path) and rejects invalid input', async () => {

@@ -7,6 +7,8 @@ export default defineNuxtPlugin(() => {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void probe();
+    if (document.visibilityState === 'visible') {
+      void probe();
+    }
   });
 });

@@ -13,9 +13,9 @@ export interface AttentionTrackerHours {
  */
 export function attentionReasons(input: {
   localSeconds: number;
-  trackers: readonly AttentionTrackerHours[];
-}): AttentionReason[] {
-  const reasons: AttentionReason[] = [];
+  trackers: ReadonlyArray<AttentionTrackerHours>;
+}): Array<AttentionReason> {
+  const reasons: Array<AttentionReason> = [];
   const anyFetchFailed = input.trackers.some((tracker) => tracker.fetchFailed);
   if (anyFetchFailed) {
     reasons.push('fetchFailed');

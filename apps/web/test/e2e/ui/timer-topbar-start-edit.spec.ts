@@ -58,7 +58,9 @@ describeTopbarStartEdit('5.5 topbar running-entry start edit', async () => {
     // shortly after local midnight (yesterday 08:30 is then only ~16h ago).
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="timer-elapsed"]');
-      if (!el?.textContent) return false;
+      if (!el?.textContent) {
+        return false;
+      }
       const hours = Number(el.textContent.split(':')[0]);
       return Number.isFinite(hours) && hours >= 12;
     });

@@ -21,7 +21,9 @@ type Db = DatabaseClientPair['db'];
 const LINKED_AT = new Date('2026-01-01T00:00:00.000Z');
 
 function inserted<Row>(row: Row | undefined, what: string): Row {
-  if (!row) throw new Error(`${what} not inserted`);
+  if (!row) {
+    throw new Error(`${what} not inserted`);
+  }
   return row;
 }
 
@@ -143,15 +145,16 @@ export async function insertExportRecord(
     localDate,
     entryIds = [],
     ...values
-  }: { localDate: string; entryIds?: readonly string[] } & Partial<
+  }: { localDate: string; entryIds?: ReadonlyArray<string> } & Partial<
     Pick<
       typeof remoteExports.$inferInsert,
       'exportDurationSeconds' | 'requiredFieldValues' | 'createdAt'
     >
   >,
 ) {
-  if (!task.trackerId || !task.remoteIssueId)
+  if (!task.trackerId || !task.remoteIssueId) {
     throw new Error('an Export record needs a linked Task');
+  }
   const [record] = await db
     .insert(remoteExports)
     .values({

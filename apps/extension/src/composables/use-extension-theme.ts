@@ -35,8 +35,9 @@ export function useExtensionTheme() {
   applyTheme(theme.value);
   if (getCurrentScope() && globalThis.window !== undefined) {
     const onStorage = (event: StorageEvent) => {
-      if (event.storageArea !== localStorage || (event.key !== null && event.key !== THEME_KEY))
+      if (event.storageArea !== localStorage || (event.key !== null && event.key !== THEME_KEY)) {
         return;
+      }
       theme.value = readTheme();
       applyTheme(theme.value);
     };

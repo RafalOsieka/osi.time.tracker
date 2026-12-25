@@ -13,7 +13,6 @@ This document defines the coding style and conventions used across the web appli
   // oxlint-disable-next-line typescript/no-explicit-any -- reason goes here.
   ```
 - Prefer named domain types over `unknown`. `catch (err)` is already `unknown` under TypeScript `strict` — omit `: unknown`. Narrow with `instanceof` on real classes (`FetchError`, `RemoteAdapterError`, `UpstreamHttpError`, `Error`), schema parse, or missing-field checks on named payloads. Do **not** add `isStringValue` / `isJsonObject` wrappers around `typeof` or `instanceof Object`. API error `params` use `MessageParams` (`string | number | boolean`), not `Record<string, unknown>`.
-- Do not edit `tools/oxlint/anti-slop/` unless the developer explicitly asks. Remaining `as` assertions need `// SAFETY:` immediately above.
 
 ## 2. Naming Conventions
 
@@ -140,7 +139,6 @@ Rules:
 - Assert against stable selectors (e.g. `data-testid`) rather than fragile markup.
 - Every API endpoint has an API e2e test covering its happy path and at least one error response.
 - A form or user flow has a UI e2e journey.
-- Anti-slop plugin tests live in `tools/oxlint/anti-slop/test/` (`*.test.ts`, Oxlint `RuleTester`). Do not edit plugin rules, shared helpers, or the plugin entry unless asked.
 
 ### What not to test
 
@@ -161,9 +159,9 @@ Rules:
 - Run linting, format checks, and the relevant test projects before opening a pull request.
 - Keep pull requests focused and reasonably small; be constructive in review.
 
-## 12. Anti-slop plugin is frozen unless requested
+## 12. Lint rules change only on request
 
-The vendored Oxlint anti-slop plugin under `tools/oxlint/anti-slop/` (plugin entry, rules, and shared helpers) SHALL NOT be edited, rewritten, disabled, or “fixed” by coding agents unless the developer explicitly asks for that change. Diagnosing application code that fails `anti-slop/*` is allowed; changing the plugin to silence those diagnostics is not. Tests for the plugin belong in `tools/oxlint/anti-slop/test/`.
+Oxlint extends `@cloudflare/oxlint-config` in the `lint` block of `vite.config.ts`, and every enabled rule is an error. Coding agents SHALL NOT turn a rule off, relax it, or add a disable comment to silence a finding unless the developer explicitly asks for that change; they fix the application code instead. A rule that stays off is listed in `vite.config.ts` with a comment saying why.
 
 ## 13. Changes to This Guide
 

@@ -9,43 +9,48 @@ import { setupServer } from '../harness/setup-server';
 const describeFeed = requireDocker();
 
 type FeedEntry = { id: string; startedAt: string };
-type FeedPage = { entries: FeedEntry[]; hasMore: boolean; nextBefore: string | null };
+type FeedPage = { entries: Array<FeedEntry>; hasMore: boolean; nextBefore: string | null };
+
+async function createEntry(
+  jar: CookieJar,
+  csrfToken: string,
+  body: { title?: string; startedAt: string; stoppedAt: string },
+) {
+  const res = await fetch(url('/api/time-entries'), {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'csrf-token': csrfToken,
+      cookie: jar.header(),
+    },
+    body: JSON.stringify(body),
+  });
+  expect(res.status).toBe(200);
+  const created: FeedEntry = await res.json();
+  return created;
+}
+
+function requestFeed(jar: CookieJar, query: { before?: string; from?: string }) {
+  const params = new URLSearchParams(query).toString();
+  const path = params ? `/api/time-entries/feed?${params}` : '/api/time-entries/feed';
+  return fetch(url(path), { headers: { cookie: jar.header() } });
+}
+
+async function getFeed(jar: CookieJar, query: { before?: string; from?: string } = {}) {
+  const res = await requestFeed(jar, query);
+  expect(res.status).toBe(200);
+  const page: FeedPage = await res.json();
+  return page;
+}
+
+/** UTC day start (the seeded user has no stored timezone) of an ISO instant. */
+function utcDayStart(iso: string) {
+  return `${iso.slice(0, 10)}T00:00:00Z`;
+}
 
 describeFeed('timer view feed API', async () => {
   const databaseUrl = await provisionDatabase();
   await setupServer({ databaseUrl });
-
-  async function createEntry(
-    jar: CookieJar,
-    csrfToken: string,
-    body: { title?: string; startedAt: string; stoppedAt: string },
-  ) {
-    const res = await fetch(url('/api/time-entries'), {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'csrf-token': csrfToken,
-        cookie: jar.header(),
-      },
-      body: JSON.stringify(body),
-    });
-    expect(res.status).toBe(200);
-    const created: FeedEntry = await res.json();
-    return created;
-  }
-
-  async function getFeed(jar: CookieJar, query: { before?: string; from?: string } = {}) {
-    const res = await requestFeed(jar, query);
-    expect(res.status).toBe(200);
-    const page: FeedPage = await res.json();
-    return page;
-  }
-
-  function requestFeed(jar: CookieJar, query: { before?: string; from?: string }) {
-    const params = new URLSearchParams(query).toString();
-    const path = params ? `/api/time-entries/feed?${params}` : '/api/time-entries/feed';
-    return fetch(url(path), { headers: { cookie: jar.header() } });
-  }
 
   const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -54,11 +59,6 @@ describeFeed('timer view feed API', async () => {
     const startedAt = new Date(Date.now() - daysAgo * DAY_MS);
     const stoppedAt = new Date(startedAt.getTime() + 30 * 60 * 1000);
     return { startedAt: startedAt.toISOString(), stoppedAt: stoppedAt.toISOString() };
-  }
-
-  /** UTC day start (the seeded user has no stored timezone) of an ISO instant. */
-  function utcDayStart(iso: string) {
-    return `${iso.slice(0, 10)}T00:00:00Z`;
   }
 
   // Paging rules are covered by the readTimerViewFeed e2e-db spec; this checks the wiring.

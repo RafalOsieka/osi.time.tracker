@@ -16,13 +16,19 @@ function cloneEventData(data: JsonValue): JsonValue | undefined {
 if (windowRef && windowRef === windowRef.top) {
   const connections = new Set<() => void>();
   windowRef.addEventListener('pagehide', () => {
-    for (const close of connections) close();
+    for (const close of connections) {
+      close();
+    }
   });
   windowRef.addEventListener('message', (event: MessageEvent<JsonValue>) => {
     const source = event.source;
-    if (!(source instanceof Object)) return;
+    if (!(source instanceof Object)) {
+      return;
+    }
     const data = cloneEventData(event.data);
-    if (data === undefined) return;
+    if (data === undefined) {
+      return;
+    }
     const pagePort = acceptConnectEvent(
       {
         origin: event.origin,
@@ -36,7 +42,9 @@ if (windowRef && windowRef === windowRef.top) {
         isTopFrame: windowRef === windowRef.top,
       },
     );
-    if (!pagePort) return;
+    if (!pagePort) {
+      return;
+    }
     try {
       const workerPort = chrome.runtime.connect({ name: WORKER_PORT_NAME });
       const close = pipePorts(pagePort, workerPort, () => connections.delete(close));

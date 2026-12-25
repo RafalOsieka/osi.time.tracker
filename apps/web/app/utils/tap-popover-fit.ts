@@ -28,13 +28,15 @@ function leavesWhole(overlay: Band, control: Band): boolean {
 }
 
 /** An overlay's band moved on past its end until it covers whole each control its end edge cuts. */
-function growPast(overlay: Band, controls: readonly Band[]): Band {
+function growPast(overlay: Band, controls: ReadonlyArray<Band>): Band {
   const grown = { ...overlay };
   for (;;) {
     const cut = controls.filter(
       (control) => !leavesWhole(grown, control) && control.bottom > grown.bottom,
     );
-    if (cut.length === 0) return grown;
+    if (cut.length === 0) {
+      return grown;
+    }
     grown.bottom = Math.max(...cut.map((control) => control.bottom));
   }
 }
@@ -49,11 +51,15 @@ function growPast(overlay: Band, controls: readonly Band[]): Band {
 export function fitTapPopover(
   below: Band,
   above: Band | null,
-  controls: readonly Band[],
+  controls: ReadonlyArray<Band>,
 ): TapPopoverFit {
   const holds = (band: Band) => controls.every((control) => leavesWhole(band, control));
-  if (holds(below)) return { side: 'bottom' };
-  if (above && holds(above)) return { side: 'top' };
+  if (holds(below)) {
+    return { side: 'bottom' };
+  }
+  if (above && holds(above)) {
+    return { side: 'top' };
+  }
   return { side: 'bottom', minHeight: growPast(below, controls).bottom - below.top };
 }
 
@@ -63,13 +69,17 @@ export function fitTapPopover(
  * none when that edge already lies on a divider or outside the body's rows, so it never runs past
  * the body's last row. `rows` are the body rows' boxes.
  */
-export function endOnRowDivider(box: Band, side: TapPopoverFit['side'], rows: readonly Band[]) {
+export function endOnRowDivider(box: Band, side: TapPopoverFit['side'], rows: ReadonlyArray<Band>) {
   const edge = side === 'bottom' ? box.bottom : box.top;
   const cut = rows.find((row) => row.top < edge && edge < row.bottom);
   // Built field by field: a DOMRect's sides are getters, which a spread drops.
   const band: Band = { top: box.top, bottom: box.bottom };
-  if (cut && side === 'bottom') band.bottom = cut.bottom;
-  if (cut && side === 'top') band.top = cut.top;
+  if (cut && side === 'bottom') {
+    band.bottom = cut.bottom;
+  }
+  if (cut && side === 'top') {
+    band.top = cut.top;
+  }
   return band;
 }
 
@@ -85,9 +95,11 @@ export interface Span {
  * the cell's edge lies past `limit` (the table's frame or the page gutter). `cells` are the covered
  * rows' cell boxes.
  */
-export function endOnColumnEdge(right: number, cells: readonly Span[], limit: number): number {
+export function endOnColumnEdge(right: number, cells: ReadonlyArray<Span>, limit: number): number {
   const cut = cells.filter((cell) => cell.left < right && right < cell.right);
-  if (cut.length === 0) return right;
+  if (cut.length === 0) {
+    return right;
+  }
   const edge = Math.max(...cut.map((cell) => cell.right));
   return edge <= limit ? edge : right;
 }
@@ -109,13 +121,15 @@ export interface RowsFit {
  * row's cells, top to bottom.
  */
 export function fitAcrossRows(
-  rows: readonly Band[],
+  rows: ReadonlyArray<Band>,
   tapped: number,
   height: number,
   limits: Band,
 ): RowsFit | null {
   const below = fitAway(rows, tapped, height, limits.bottom);
-  if (below) return { side: 'bottom', ...below };
+  if (below) {
+    return { side: 'bottom', ...below };
+  }
   // Above is below in mirrored coordinates: the rows reversed, every position negated.
   const mirrored = rows.map((row) => ({ top: -row.bottom, bottom: -row.top })).reverse();
   const above = fitAway(mirrored, rows.length - 1 - tapped, height, -limits.top);
@@ -123,15 +137,17 @@ export function fitAcrossRows(
 }
 
 /** `fitAcrossRows` below the tapped row, up to `limit`. */
-function fitAway(rows: readonly Band[], tapped: number, height: number, limit: number) {
+function fitAway(rows: ReadonlyArray<Band>, tapped: number, height: number, limit: number) {
   const row = rows[tapped];
   const last = rows.at(-1);
-  if (!row || !last) return null;
+  if (!row || !last) {
+    return null;
+  }
   const first = rows[0];
   const second = rows[1];
   const rowGap = first && second ? second.top - first.bottom : 0;
   const start = row.bottom + rowGap / 2;
-  const gaps: Band[] = [
+  const gaps: Array<Band> = [
     ...rows.slice(tapped + 1).map((next, index) => ({
       top: rows[tapped + index]?.bottom ?? next.top,
       bottom: next.top,
@@ -141,7 +157,9 @@ function fitAway(rows: readonly Band[], tapped: number, height: number, limit: n
   let end = start + height;
   if (!gaps.some((gap) => gap.top <= end && end <= gap.bottom)) {
     const next = gaps.find((gap) => gap.top > end);
-    if (!next) return null;
+    if (!next) {
+      return null;
+    }
     end = Math.min(next.top + rowGap / 2, next.bottom);
   }
   return end <= limit && end >= start + height

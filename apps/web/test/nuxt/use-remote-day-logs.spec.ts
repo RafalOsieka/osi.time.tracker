@@ -31,7 +31,7 @@ function log(remoteLogId: string, remoteIssueId: string, spentOn = '2026-03-15')
   };
 }
 
-function setup(logs: RemoteTimeLogDto[] = []) {
+function setup(logs: Array<RemoteTimeLogDto> = []) {
   const tracker = new FakeTracker({ logs });
   installFakeTracker(tracker);
   return { tracker, ...useRemoteDayLogs(ref('2026-03-15')) };

@@ -17,9 +17,9 @@ const {
   dayLabel = undefined,
   columns,
 } = defineProps<{
-  columns: readonly ColumnDefinition<
-    'toggle' | 'count' | 'title' | 'project' | 'issue' | 'duration' | 'action'
-  >[];
+  columns: ReadonlyArray<
+    ColumnDefinition<'toggle' | 'count' | 'title' | 'project' | 'issue' | 'duration' | 'action'>
+  >;
   group: TimerViewGroup;
   isLive: boolean;
   /** Current time for the running entry's live duration; constant for groups without one. */
@@ -27,7 +27,7 @@ const {
   timeZone: string;
   editorKey: string;
   activeEditorKey?: string | null;
-  projectOptions?: ProjectDto[];
+  projectOptions?: Array<ProjectDto>;
   tracker?: TrackerDto | null;
   /** The owning project's remote project scope, if any. */
   scope?: (RemoteIssueScope & { remoteProjectTitle: string }) | null;
@@ -57,7 +57,9 @@ const projectSelectOpen = ref(false);
 watch(
   () => activeEditorKey,
   (activeKey) => {
-    if (activeKey === editorKey) return;
+    if (activeKey === editorKey) {
+      return;
+    }
     editingTitle.value = false;
     projectSelectOpen.value = false;
   },
@@ -99,12 +101,18 @@ function cancelTitleEdit() {
 }
 
 async function commitTitle() {
-  if (!editingTitle.value) return;
+  if (!editingTitle.value) {
+    return;
+  }
   editingTitle.value = false;
   const name = titleValue.value.trim();
-  if (!name || name === (group.taskName ?? '')) return;
+  if (!name || name === (group.taskName ?? '')) {
+    return;
+  }
   const ids = group.entries.map((entry) => entry.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    return;
+  }
   try {
     await $csrfFetch('/api/time-entries/reassign', {
       method: 'POST',
@@ -130,10 +138,16 @@ function onProjectOpen(open: boolean) {
 
 async function commitProject(value: string | null) {
   projectSelectOpen.value = false;
-  if (value === group.projectId) return;
-  if (!group.taskId && !group.taskName) return;
+  if (value === group.projectId) {
+    return;
+  }
+  if (!group.taskId && !group.taskName) {
+    return;
+  }
   const ids = group.entries.map((entry) => entry.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    return;
+  }
   try {
     await $csrfFetch('/api/time-entries/reassign', {
       method: 'POST',
@@ -189,9 +203,13 @@ async function linkRemoteIssue(payload: {
   cachedTitle: string;
   cachedRemoteProjectTitle?: string;
 }) {
-  if (!group.taskId) return;
+  if (!group.taskId) {
+    return;
+  }
   const ids = group.entries.map((entry) => entry.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    return;
+  }
   try {
     await $csrfFetch('/api/time-entries/reassign', {
       method: 'POST',
@@ -209,9 +227,13 @@ async function linkRemoteIssue(payload: {
 }
 
 async function unlinkRemoteIssue() {
-  if (!group.taskId) return;
+  if (!group.taskId) {
+    return;
+  }
   const ids = group.entries.map((entry) => entry.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0) {
+    return;
+  }
   try {
     await $csrfFetch('/api/time-entries/reassign', {
       method: 'POST',

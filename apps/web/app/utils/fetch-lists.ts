@@ -1,10 +1,10 @@
 import type { ProjectDto } from '../../shared/types/project';
 import type { TrackerDto } from '../../shared/types/tracker';
 
-export function fetchProjects(): Promise<ProjectDto[]> {
-  return $fetch<ProjectDto[]>('/api/projects');
+export function fetchProjects(): Promise<Array<ProjectDto>> {
+  return $fetch<Array<ProjectDto>>('/api/projects');
 }
 
-export function fetchTrackers(): Promise<TrackerDto[]> {
-  return $fetch<TrackerDto[]>('/api/trackers');
+export function fetchTrackers(): Promise<Array<TrackerDto>> {
+  return $fetch<Array<TrackerDto>>('/api/trackers');
 }

@@ -12,7 +12,6 @@ const getSecretMock = vi.hoisted(() => vi.fn(() => ''));
 const setSecretMock = vi.hoisted(() => vi.fn());
 const putTrackerMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$csrfFetch` wraps the Nuxt `$fetch` global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -36,7 +35,6 @@ mockNuxtImport('useTrackerSecret', () => () => ({
 }));
 mockNuxtImport('useActiveTrackers', () => () => ({ putTracker: putTrackerMock }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -150,7 +148,9 @@ describe('TrackerFormDialog direct browser access', () => {
     const wrapper = await openDialog(null);
     const checkbox = wrapper.find('[data-testid="tracker-direct-browser-access"] input');
     expect(checkbox.element).toBeInstanceOf(HTMLInputElement);
-    if (!(checkbox.element instanceof HTMLInputElement)) throw new Error('checkbox');
+    if (!(checkbox.element instanceof HTMLInputElement)) {
+      throw new Error('checkbox');
+    }
     expect(checkbox.element.checked).toBe(true);
     // The explanation is a visible help line in the checkbox's own field, not a tooltip.
     const field = checkbox.element.closest('div');
@@ -178,7 +178,9 @@ describe('TrackerFormDialog direct browser access', () => {
     const wrapper = await openDialog(existingTracker);
     const checkbox = wrapper.find('[data-testid="tracker-direct-browser-access"] input');
     expect(checkbox.element).toBeInstanceOf(HTMLInputElement);
-    if (!(checkbox.element instanceof HTMLInputElement)) throw new Error('checkbox');
+    if (!(checkbox.element instanceof HTMLInputElement)) {
+      throw new Error('checkbox');
+    }
     expect(checkbox.element.checked).toBe(false);
   });
 });

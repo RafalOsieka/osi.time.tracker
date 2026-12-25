@@ -3,8 +3,10 @@ import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contrac
 import {
   buildClientReport,
   toDisplayUnits,
-  type BuildClientReportInput,
-  type ClientReportTracker,
+} from '../../app/utils/client-report/build-client-report';
+import type {
+  BuildClientReportInput,
+  ClientReportTracker,
 } from '../../app/utils/client-report/build-client-report';
 import { formatReportHours } from '../../app/utils/client-report/format';
 
@@ -39,7 +41,7 @@ function log(overrides: Partial<RemoteTimeLogDto>): RemoteTimeLogDto {
 }
 
 function build(
-  logsByTracker: Record<string, RemoteTimeLogDto[]>,
+  logsByTracker: Record<string, Array<RemoteTimeLogDto>>,
   overrides: Partial<BuildClientReportInput> = {},
 ) {
   return buildClientReport({

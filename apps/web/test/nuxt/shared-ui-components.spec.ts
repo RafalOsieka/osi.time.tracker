@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { VueWrapper } from '@vue/test-utils';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { CalendarDateTime, parseZonedDateTime, Time } from '@internationalized/date';
 import ListHeader from '../../app/components/ListHeader.vue';
@@ -6,6 +7,7 @@ import EmptyState from '../../app/components/EmptyState.vue';
 import RowActions from '../../app/components/RowActions.vue';
 import DurationInput from '../../app/components/DurationInput.vue';
 import TimeField from '../../app/components/TimeField.vue';
+import { emitFrom } from '../support/emit-from';
 
 const ButtonStub = {
   props: ['label', 'icon', 'ariaLabel'],
@@ -151,14 +153,14 @@ describe('RowActions', () => {
   });
 });
 
-describe('DurationInput', () => {
-  function mount(modelValue = '0:50') {
-    return mountSuspended(DurationInput, {
-      props: { modelValue, label: 'Export duration', testid: 'duration-input' },
-      global: { stubs: { UInput: InputStub } },
-    });
-  }
+function mount(modelValue = '0:50') {
+  return mountSuspended(DurationInput, {
+    props: { modelValue, label: 'Export duration', testid: 'duration-input' },
+    global: { stubs: { UInput: InputStub } },
+  });
+}
 
+describe('DurationInput', () => {
   it('has an accessible label and normalizes bare minutes on blur', async () => {
     const wrapper = await mount();
     const input = wrapper.find<HTMLInputElement>('[data-testid="duration-input"]');
@@ -206,6 +208,17 @@ describe('DurationInput', () => {
 
 type TimeFieldStubValue = Time | { start: Time | undefined; end: Time | undefined };
 
+function emitModelValue(wrapper: VueWrapper, value: TimeFieldStubValue) {
+  void emitFrom(wrapper.findComponent(InputTimeStub), 'update:modelValue', value);
+}
+
+/** Dispatches a real `focusout` so `relatedTarget` (unlike `.trigger()`) is honored. */
+function dispatchFocusOut(wrapper: VueWrapper, relatedTarget: EventTarget | null) {
+  wrapper
+    .find('[data-testid="time-field"]')
+    .element.dispatchEvent(new FocusEvent('focusout', { relatedTarget, bubbles: true }));
+}
+
 describe('TimeField', () => {
   it('hides the zone on ordinary dates but shows it on either transition date of a range', async () => {
     const winter = parseZonedDateTime('2026-01-12T10:42+01:00[Europe/Warsaw]');
@@ -230,22 +243,6 @@ describe('TimeField', () => {
     await wrapper.setProps({ modelValue: new Time(10, 42) });
     expect(field.props('hideTimeZone')).toBe(true);
   });
-  function emitModelValue(
-    wrapper: Awaited<ReturnType<typeof mountSuspended>>,
-    value: TimeFieldStubValue,
-  ) {
-    wrapper.findComponent(InputTimeStub).vm.$emit('update:modelValue', value);
-  }
-
-  /** Dispatches a real `focusout` so `relatedTarget` (unlike `.trigger()`) is honored. */
-  function dispatchFocusOut(
-    wrapper: Awaited<ReturnType<typeof mountSuspended>>,
-    relatedTarget: EventTarget | null,
-  ) {
-    wrapper
-      .find('[data-testid="time-field"]')
-      .element.dispatchEvent(new FocusEvent('focusout', { relatedTarget, bubbles: true }));
-  }
 
   it('commits a changed value on Enter', async () => {
     const wrapper = await mountSuspended(TimeField, {
@@ -268,7 +265,9 @@ describe('TimeField', () => {
 
     emitModelValue(wrapper, new Time(9, 30));
     dispatchFocusOut(wrapper, null);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
 
     expect(wrapper.emitted('commit')).toHaveLength(1);
   });
@@ -288,7 +287,9 @@ describe('TimeField', () => {
     document.body.append(wrapper.element);
     inside.focus();
     dispatchFocusOut(wrapper, null);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
 
     expect(wrapper.emitted('commit')).toBeUndefined();
     wrapper.unmount();
@@ -311,12 +312,16 @@ describe('TimeField', () => {
     emitModelValue(wrapper, { start: undefined, end: new Time(10, 0) });
     inside.focus();
     dispatchFocusOut(wrapper, outside);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
     expect(wrapper.emitted('commit')).toBeUndefined();
     emitModelValue(wrapper, { start: new Time(9, 30), end: new Time(10, 0) });
     outside.focus();
     dispatchFocusOut(wrapper, null);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
     expect(wrapper.emitted('commit')).toHaveLength(1);
     outside.remove();
     wrapper.unmount();
@@ -330,7 +335,9 @@ describe('TimeField', () => {
     emitModelValue(wrapper, new Time(9, 30));
     dispatchFocusOut(wrapper, null);
     await wrapper.find('[data-testid="time-field"]').trigger('keydown', { key: 'Escape' });
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
     expect(wrapper.emitted('commit')).toBeUndefined();
   });
 

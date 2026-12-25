@@ -22,7 +22,7 @@ export interface RemoteSyncDayTotals {
  * or not; Sent rows are already counted in the tracker's logs.
  */
 export function computeRemoteSyncDayTotals(
-  rows: readonly RemoteSyncDayTotalsRow[],
+  rows: ReadonlyArray<RemoteSyncDayTotalsRow>,
   untitledSeconds: number,
 ): RemoteSyncDayTotals {
   let dayTotal = Math.max(0, untitledSeconds);
@@ -30,7 +30,9 @@ export function computeRemoteSyncDayTotals(
 
   for (const row of rows) {
     dayTotal += Math.max(0, row.totalSeconds);
-    if (!row.isSent) toSend += Math.max(0, row.toSendSeconds);
+    if (!row.isSent) {
+      toSend += Math.max(0, row.toSendSeconds);
+    }
   }
 
   return { dayTotal, toSend };

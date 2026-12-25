@@ -1,14 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
-import { createDatabaseClient, type DatabaseClientPair } from '../../../server/db/client';
+import { createDatabaseClient } from '../../../server/db/client';
+import type { DatabaseClientPair } from '../../../server/db/client';
 import { trackers, projects, tasks, timeEntries } from '../../../server/db/schema';
-import {
-  assignTask,
-  removeEmptyTasks,
-  type AssignedEntries,
-  type TaskTarget,
-} from '../../../server/utils/task-assignment';
+import { assignTask, removeEmptyTasks } from '../../../server/utils/task-assignment';
+import type { AssignedEntries, TaskTarget } from '../../../server/utils/task-assignment';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import {
@@ -477,19 +474,19 @@ describeDb('Task assignment', async () => {
     });
   });
 
-  describe('a linked Task leaving its Tracker', () => {
-    async function seedLinked() {
-      const seeded = await seedUser(db);
-      const task = await insertTask(db, seeded.user.id, {
-        name: 'Linked',
-        projectId: seeded.project.id,
-        remoteIssueId: '42',
-        trackerId: seeded.tracker.id,
-      });
-      const entry = await insertEntry(db, seeded.user.id, { taskId: task.id });
-      return { ...seeded, task, entry };
-    }
+  async function seedLinked() {
+    const seeded = await seedUser(db);
+    const task = await insertTask(db, seeded.user.id, {
+      name: 'Linked',
+      projectId: seeded.project.id,
+      remoteIssueId: '42',
+      trackerId: seeded.tracker.id,
+    });
+    const entry = await insertEntry(db, seeded.user.id, { taskId: task.id });
+    return { ...seeded, task, entry };
+  }
 
+  describe('a linked Task leaving its Tracker', () => {
     it('is unlinked when it moves to a Project of another Tracker, a Local project or none', async () => {
       const { user, task } = await seedLinked();
       const otherTracker = await insertTracker(db, user.id);
@@ -596,14 +593,18 @@ async function seedUser(db: Db) {
 }
 
 async function readTask(db: Db, taskId: string | null) {
-  if (!taskId) throw new Error('expected a Task');
+  if (!taskId) {
+    throw new Error('expected a Task');
+  }
   const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId));
   return task ?? null;
 }
 
 async function readEntry(db: Db, entryId: string) {
   const [entry] = await db.select().from(timeEntries).where(eq(timeEntries.id, entryId));
-  if (!entry) throw new Error('entry missing');
+  if (!entry) {
+    throw new Error('entry missing');
+  }
   return entry;
 }
 

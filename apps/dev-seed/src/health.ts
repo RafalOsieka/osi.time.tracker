@@ -11,7 +11,7 @@ const psLineSchema = z.object({
 
 export type TrackerService = 'openproject' | 'redmine';
 
-export const TRACKER_SERVICES: readonly TrackerService[] = ['openproject', 'redmine'];
+export const TRACKER_SERVICES: ReadonlyArray<TrackerService> = ['openproject', 'redmine'];
 
 export interface ServiceStatus {
   service: TrackerService;
@@ -19,7 +19,7 @@ export interface ServiceStatus {
 }
 
 /** Parses one status per tracker service out of the newline-delimited `ps` JSON. */
-export function parseComposePs(stdout: string): ServiceStatus[] {
+export function parseComposePs(stdout: string): Array<ServiceStatus> {
   const rows = stdout
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '')
@@ -29,15 +29,21 @@ export function parseComposePs(stdout: string): ServiceStatus[] {
     });
   return TRACKER_SERVICES.map((service) => {
     const row = rows.find((candidate) => candidate.Service === service);
-    if (!row || row.State !== 'running') return { service, state: 'absent' };
-    if (row.Health === 'healthy') return { service, state: 'healthy' };
-    if (row.Health === 'unhealthy') return { service, state: 'unhealthy' };
+    if (!row || row.State !== 'running') {
+      return { service, state: 'absent' };
+    }
+    if (row.Health === 'healthy') {
+      return { service, state: 'healthy' };
+    }
+    if (row.Health === 'unhealthy') {
+      return { service, state: 'unhealthy' };
+    }
     return { service, state: 'starting' };
   });
 }
 
 export class TrackersNotHealthyError extends Error {
-  constructor(readonly statuses: ServiceStatus[]) {
+  constructor(readonly statuses: Array<ServiceStatus>) {
     const detail = statuses
       .filter((status) => status.state !== 'healthy')
       .map((status) => `${status.service} is ${status.state}`)
@@ -65,15 +71,19 @@ export interface WaitOptions {
 export async function waitForTrackers(
   runPs: ComposePsRunner,
   options: WaitOptions,
-): Promise<ServiceStatus[]> {
+): Promise<Array<ServiceStatus>> {
   const deadline = options.now() + options.timeoutMs;
   for (;;) {
     const statuses = parseComposePs(await runPs());
-    if (statuses.every((status) => status.state === 'healthy')) return statuses;
+    if (statuses.every((status) => status.state === 'healthy')) {
+      return statuses;
+    }
     if (statuses.some((status) => status.state === 'absent' || status.state === 'unhealthy')) {
       throw new TrackersNotHealthyError(statuses);
     }
-    if (options.now() >= deadline) throw new TrackersNotHealthyError(statuses);
+    if (options.now() >= deadline) {
+      throw new TrackersNotHealthyError(statuses);
+    }
     await options.sleep(options.pollMs);
   }
 }

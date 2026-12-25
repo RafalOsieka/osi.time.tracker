@@ -1,5 +1,6 @@
 import type { ApprovalService } from '../approvals/approvals.js';
-import { detectLocale, translate, type ExtensionLocale } from '../i18n/translate.js';
+import { detectLocale, translate } from '../i18n/translate.js';
+import type { ExtensionLocale } from '../i18n/translate.js';
 import type { SuggestionService } from '../suggestions/suggestions.js';
 
 /**
@@ -31,7 +32,9 @@ export function badgeState(
       title: translate(locale, 'app.badgeSuggestions', { count: pendingSuggestions }),
     };
   }
-  if (missingAccess) return { text: '!', title: translate(locale, 'app.badgeAttention') };
+  if (missingAccess) {
+    return { text: '!', title: translate(locale, 'app.badgeAttention') };
+  }
   return { text: '', title: translate(locale, 'app.name') };
 }
 

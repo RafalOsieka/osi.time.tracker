@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { nextTick } from 'vue';
 import type { Router } from 'vue-router';
 import { flushPromises } from '@vue/test-utils';
@@ -10,12 +11,13 @@ import type { TrackerDto } from '../../shared/types/tracker';
 import { currentCalendarMonth } from '../../shared/utils/report-month';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
+import { emitFrom } from '../support/emit-from';
 
 /** Mutable fixtures read by the mocks below; reset in `beforeEach`. */
 interface PageFixtures {
   query: Record<string, string>;
-  presets: ReportPresetDto[];
-  trackers: TrackerDto[];
+  presets: Array<ReportPresetDto>;
+  trackers: Array<TrackerDto>;
   /** The presets request waits for this before answering. */
   presetsGate: Promise<void>;
   presetsFail: boolean;
@@ -35,7 +37,6 @@ const harness = vi.hoisted(() => ({
   download: vi.fn(async () => undefined),
 }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$csrfFetch` wraps the Nuxt `$fetch` global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -43,14 +44,12 @@ vi.mock('ofetch', async (importOriginal) => {
     $fetch: Object.assign(harness.csrfFetch, { create: () => harness.csrfFetch }),
   };
 });
-// oxlint-disable-next-line anti-slop/no-module-mocking -- pdfmake renders and downloads a real file in the browser
 vi.mock('../../app/utils/client-report/load-pdf-make', () => ({
   loadPdfMake: async () => ({
     createPdf: () => ({ download: harness.download }),
     setFonts: vi.fn(),
   }),
 }));
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   const { ref } = await import('vue');
@@ -66,15 +65,19 @@ vi.mock('vue-i18n', async (importOriginal) => {
 
 mockNuxtImport('useRoute', () => () => ({ path: '/reports/client', query: harness.query }));
 mockNuxtImport('useRequestFetch', () => () => async (url: string) => {
-  if (url !== '/api/report-presets') return harness.trackers;
+  if (url !== '/api/report-presets') {
+    return harness.trackers;
+  }
   await harness.presetsGate;
-  if (harness.presetsFail) throw new Error('presets unavailable');
+  if (harness.presetsFail) {
+    throw new Error('presets unavailable');
+  }
   return harness.presets;
 });
 // Lazy like the page: returns at once and settles `status` when the fetcher answers.
 mockNuxtImport('useAsyncData', () => {
-  return (_key: string, fetcher: () => Promise<ReportPresetDto[] | TrackerDto[]>) => {
-    const data = ref<ReportPresetDto[] | TrackerDto[] | null>(null);
+  return (_key: string, fetcher: () => Promise<Array<ReportPresetDto> | Array<TrackerDto>>) => {
+    const data = ref<Array<ReportPresetDto> | Array<TrackerDto> | null>(null);
     const status = ref<'pending' | 'success' | 'error'>('pending');
     const refresh = vi.fn(async () => {
       status.value = 'pending';
@@ -313,7 +316,7 @@ describe('client report page — presets', () => {
   it('resets the form when "new preset" is picked in the selector, without requests', async () => {
     const wrapper = await mountPage();
 
-    wrapper.findComponent({ name: 'USelect' }).vm.$emit('update:modelValue', 'new');
+    await emitFrom(wrapper.findComponent({ name: 'USelect' }), 'update:modelValue', 'new');
     await flushPromises();
 
     expect(
@@ -342,7 +345,7 @@ describe('client report page — presets', () => {
     expect(details().element.value).toBe('NIP: 123-456-78-90');
     expect(details().attributes('maxlength')).toBe('500');
 
-    wrapper.findComponent({ name: 'USelect' }).vm.$emit('update:modelValue', 'new');
+    await emitFrom(wrapper.findComponent({ name: 'USelect' }), 'update:modelValue', 'new');
     await flushPromises();
     expect(details().element.value).toBe('');
   });
@@ -510,7 +513,7 @@ describe('client report page — loading', () => {
   });
 
   it('preselects the first preset when presets arrive after the page rendered', async () => {
-    let release = () => {};
+    let release!: () => void;
     harness.presetsGate = new Promise<void>((resolve) => {
       release = resolve;
     });

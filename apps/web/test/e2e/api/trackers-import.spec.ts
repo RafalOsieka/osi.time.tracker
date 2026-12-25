@@ -2,12 +2,14 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf, patchTimezone } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker, send } from '../helpers/http';
+import { createProject, createTracker, jsonBody, send } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TaskDto } from '../../../shared/types/task';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeTrackersImport = requireDocker();
 
@@ -40,18 +42,18 @@ async function setUtcTimezone(jar: CookieJar, token: string): Promise<void> {
   await patchTimezone(jar, token, 'UTC');
 }
 
-async function listTasks(jar: CookieJar, search: string) {
+async function listTasks(jar: CookieJar, search: string): Promise<Array<TaskDto>> {
   const res = await fetch(url(`/api/tasks?search=${encodeURIComponent(search)}`), {
     headers: { cookie: jar.header() },
   });
-  return res.json();
+  return jsonBody(res);
 }
 
-async function listEntries(jar: CookieJar, from: string, to: string) {
+async function listEntries(jar: CookieJar, from: string, to: string): Promise<Array<TimeEntryDto>> {
   const res = await fetch(url(`/api/time-entries?from=${from}&to=${to}`), {
     headers: { cookie: jar.header() },
   });
-  return res.json();
+  return jsonBody(res);
 }
 
 async function createLocalEntry(
@@ -144,13 +146,12 @@ describeTrackersImport('tracker remote-log import API', async () => {
     const tasks = await listTasks(jar, comment);
     expect(tasks).toHaveLength(1);
     const task = tasks[0];
-    expect(task.projectId).toBe(project.id);
-    expect(task.remoteIssueRef.remoteIssueId).toBe('42');
-    expect(task.remoteIssueRef.cachedTitle).toBe('Ship it');
+    expect(task?.projectId).toBe(project.id);
+    expect(task?.remoteIssueRef?.remoteIssueId).toBe('42');
+    expect(task?.remoteIssueRef?.cachedTitle).toBe('Ship it');
 
-    const entries: { taskId: string | null; startedAt: string; stoppedAt: string }[] =
-      await listEntries(jar, '2026-04-01T00:00:00.000Z', '2026-04-03T00:00:00.000Z');
-    const own = entries.filter((e) => e.taskId === task.id);
+    const entries = await listEntries(jar, '2026-04-01T00:00:00.000Z', '2026-04-03T00:00:00.000Z');
+    const own = entries.filter((e) => e.taskId === task?.id);
     expect(own).toHaveLength(2);
     const day1 = own.find((e) => e.startedAt.startsWith('2026-04-01'));
     expect(day1).toBeDefined();
@@ -196,8 +197,7 @@ describeTrackersImport('tracker remote-log import API', async () => {
     expect(res.status).toBe(200);
     expect((await res.json()).totalImported).toBe(1);
 
-    const entries: { taskName: string | null; startedAt: string; stoppedAt: string }[] =
-      await listEntries(jar, `${date}T00:00:00.000Z`, '2026-04-11T00:00:00.000Z');
+    const entries = await listEntries(jar, `${date}T00:00:00.000Z`, '2026-04-11T00:00:00.000Z');
     const imported = entries.find((e) => e.taskName === `After real entry ${suffix}`);
     expect(imported).toBeDefined();
     // The real local entry ends at 10:30 UTC, past the 08:00 anchor, so the
@@ -251,8 +251,7 @@ describeTrackersImport('tracker remote-log import API', async () => {
     expect(second.status).toBe(200);
     expect((await second.json()).totalImported).toBe(1);
 
-    const entries: { taskName: string | null; startedAt: string; stoppedAt: string }[] =
-      await listEntries(jar, `${date}T00:00:00.000Z`, '2026-04-13T00:00:00.000Z');
+    const entries = await listEntries(jar, `${date}T00:00:00.000Z`, '2026-04-13T00:00:00.000Z');
     const firstEntry = entries.find((e) => e.taskName === `First run task ${suffix}`);
     const secondEntry = entries.find((e) => e.taskName === `Second run task ${suffix}`);
     expect(firstEntry?.startedAt).toBe(`${date}T08:00:00.000Z`);

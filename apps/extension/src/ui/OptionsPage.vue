@@ -22,7 +22,8 @@ import { errorTitleKey, missingAccessAlert } from './alerts.js';
 import { missingAccessItems } from './extension-status.js';
 import SetupChecklist from './SetupChecklist.vue';
 import SuggestionList from './SuggestionList.vue';
-import { readSetupFocus, type SetupStep } from './open-setup.js';
+import { readSetupFocus } from './open-setup.js';
+import type { SetupStep } from './open-setup.js';
 import WebsiteApprovals from './WebsiteApprovals.vue';
 
 const { t, locale, setLocale, localeErrorKey } = useExtensionI18n();
@@ -137,9 +138,14 @@ async function dismissAndMoveOn(id: string): Promise<void> {
 
 async function restoreOnly(): Promise<void> {
   const [only] = lostAccess.value;
-  if (!only) return;
-  if (only.kind === 'website') await restoreWebsite(only.origin);
-  else await restoreDestination(only.approval);
+  if (!only) {
+    return;
+  }
+  if (only.kind === 'website') {
+    await restoreWebsite(only.origin);
+  } else {
+    await restoreDestination(only.approval);
+  }
 }
 
 /** Moves focus to a field or control once it is on the page. */
@@ -154,16 +160,23 @@ async function focusTestIdPrefix(prefix: string): Promise<void> {
 }
 
 function goToStep(step: SetupStep): void {
-  if (step === 'tracker') destinationFormOpen.value = true;
+  if (step === 'tracker') {
+    destinationFormOpen.value = true;
+  }
   void focusTestId(step === 'website' ? 'website-origin' : 'destination-url');
 }
 
 onMounted(async () => {
-  if (focus.website) websiteOrigin.value = focus.website;
+  if (focus.website) {
+    websiteOrigin.value = focus.website;
+  }
   await refresh();
   // The popup handed this over: the click here runs the permission prompt.
-  if (focus.website) await focusTestId('add-website');
-  else if (focus.step) goToStep(focus.step);
+  if (focus.website) {
+    await focusTestId('add-website');
+  } else if (focus.step) {
+    goToStep(focus.step);
+  }
   // The only lost approval is restored from the alert, so its row has no restore button.
   else if (focus.restore) {
     await focusTestId(restorable.value ? 'missing-access-restore' : `restore-${focus.restore}`);

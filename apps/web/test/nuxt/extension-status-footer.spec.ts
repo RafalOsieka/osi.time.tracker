@@ -4,10 +4,8 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import ExtensionStatusFooter from '../../app/components/ExtensionStatusFooter.vue';
 import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
-import {
-  suggestionKey,
-  type ExtensionSuggestionState,
-} from '../../app/composables/use-extension-suggestion';
+import { suggestionKey } from '../../app/composables/use-extension-suggestion';
+import type { ExtensionSuggestionState } from '../../app/composables/use-extension-suggestion';
 import type {
   ExtensionAggregateState,
   ExtensionReadinessSnapshot,
@@ -18,7 +16,7 @@ interface FakeExtensionState {
   snapshot: ExtensionReadinessSnapshot;
   recheck: ReturnType<typeof vi.fn>;
   outcome: ExtensionSuggestionOutcome;
-  suggested: DestinationSelector[];
+  suggested: Array<DestinationSelector>;
 }
 
 const state = vi.hoisted((): FakeExtensionState => {
@@ -53,7 +51,6 @@ mockNuxtImport('useExtensionSuggestion', () => (onAlreadyApproved: () => void) =
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -305,6 +302,14 @@ describe('ExtensionStatusFooter', () => {
   });
 });
 
+/** Mounts the footer with its details open, where the request control lives. */
+async function mountOpenFooter() {
+  const wrapper = await mountFooter();
+  await wrapper.get('[data-testid="extension-status-trigger"]').trigger('focus');
+  await flushPromises();
+  return wrapper;
+}
+
 describe('ExtensionStatusFooter approval request', () => {
   const unapprovedTracker = {
     id: 'req',
@@ -326,14 +331,6 @@ describe('ExtensionStatusFooter approval request', () => {
       trackers: [unapprovedTracker],
     };
   });
-
-  /** Mounts the footer with its details open, where the request control lives. */
-  async function mountOpenFooter() {
-    const wrapper = await mountFooter();
-    await wrapper.get('[data-testid="extension-status-trigger"]').trigger('focus');
-    await flushPromises();
-    return wrapper;
-  }
 
   it('asks the extension for an unapproved required tracker and says where to finish', async () => {
     const wrapper = await mountOpenFooter();

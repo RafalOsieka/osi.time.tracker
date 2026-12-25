@@ -10,7 +10,7 @@ export type TrackerSystemType = z.infer<typeof trackerSystemTypeSchema>;
 export const TRACKER_SYSTEM_TYPE_ORDER = [
   'openproject',
   'redmine',
-] as const satisfies readonly TrackerSystemType[];
+] as const satisfies ReadonlyArray<TrackerSystemType>;
 
 /** Display labels for each system type (proper nouns; not catalog strings). */
 export const TRACKER_SYSTEM_TYPE_LABELS = {

@@ -12,7 +12,7 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect('//evil.com')).toBe('/');
     expect(sanitizeRedirect('https://evil.com')).toBe('/');
     expect(sanitizeRedirect('http://evil.com/path')).toBe('/');
-    expect(sanitizeRedirect('/\\evil.com')).toBe('/');
+    expect(sanitizeRedirect(String.raw`/\evil.com`)).toBe('/');
   });
 
   it('rejects non-string and relative values', () => {

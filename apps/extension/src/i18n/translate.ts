@@ -10,20 +10,32 @@ function pick(
   name: string,
 ): string | undefined {
   for (const [entryName, value] of Object.entries(group)) {
-    if (entryName === name) return value;
+    if (entryName === name) {
+      return value;
+    }
   }
   return undefined;
 }
 
 function readMessage(catalog: typeof en, key: string): string | undefined {
   const separator = key.indexOf('.');
-  if (separator <= 0 || key.includes('.', separator + 1)) return undefined;
+  if (separator <= 0 || key.includes('.', separator + 1)) {
+    return undefined;
+  }
   const group = key.slice(0, separator);
   const name = key.slice(separator + 1);
-  if (group === 'app') return pick(catalog.app, name);
-  if (group === 'approvals') return pick(catalog.approvals, name);
-  if (group === 'activity') return pick(catalog.activity, name);
-  if (group === 'error') return pick(catalog.error, name);
+  if (group === 'app') {
+    return pick(catalog.app, name);
+  }
+  if (group === 'approvals') {
+    return pick(catalog.approvals, name);
+  }
+  if (group === 'activity') {
+    return pick(catalog.activity, name);
+  }
+  if (group === 'error') {
+    return pick(catalog.error, name);
+  }
   return undefined;
 }
 
@@ -40,8 +52,10 @@ export type MessageParams = Readonly<Record<string, string | number>>;
  */
 export function translate(locale: ExtensionLocale, key: string, params?: MessageParams): string {
   const message = readMessage(catalogs[locale], key) ?? readMessage(catalogs.en, key) ?? key;
-  if (!params) return message;
-  return message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+  if (!params) {
+    return message;
+  }
+  return message.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) =>
     name in params ? String(params[name]) : placeholder,
   );
 }

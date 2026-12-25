@@ -5,11 +5,13 @@
  */
 export function resolveDefaultExportComment(
   taskName: string,
-  remoteLogComments: readonly (string | null | undefined)[],
+  remoteLogComments: ReadonlyArray<string | null | undefined>,
 ): string {
   for (const comment of remoteLogComments) {
     const trimmed = comment?.trim();
-    if (trimmed) return trimmed;
+    if (trimmed) {
+      return trimmed;
+    }
   }
   return taskName;
 }

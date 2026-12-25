@@ -22,14 +22,14 @@ export async function main(env: NodeJS.ProcessEnv): Promise<number> {
     await runMigrations(databaseUrl, { bootstrapUser: readBootstrapUser(env) });
     console.log('Migrations applied successfully.');
     return 0;
-  } catch (error) {
-    console.error('Migration failed:', error instanceof Error ? error.message : String(error));
+  } catch (err) {
+    console.error('Migration failed:', err instanceof Error ? err.message : String(err));
     return 1;
   }
 }
 
 const invokedDirectly =
-  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename;
 
 if (invokedDirectly) {
   // Local runs pick up the repository `.env`; in Docker the file is absent and

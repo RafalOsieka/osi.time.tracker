@@ -17,7 +17,9 @@ export function isChromiumAvailable(): boolean {
 
 /** Skip locally when bundled Chromium is missing; fail in CI. */
 export function requireChromium() {
-  if (isChromiumAvailable()) return describe;
+  if (isChromiumAvailable()) {
+    return describe;
+  }
   if (isCi()) {
     throw new Error('Bundled Chromium is required in CI for extension browser tests');
   }

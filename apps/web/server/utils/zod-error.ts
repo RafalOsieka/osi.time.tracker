@@ -17,10 +17,10 @@ export function mapZodError(error: ZodError): ApiMessage {
   const messageKey = issue.message;
   const params: MessageParams = {};
 
-  if ('minimum' in issue && issue.minimum != null) {
+  if ('minimum' in issue && issue.minimum !== null && issue.minimum !== undefined) {
     params.min = Number(issue.minimum);
   }
-  if ('maximum' in issue && issue.maximum != null) {
+  if ('maximum' in issue && issue.maximum !== null && issue.maximum !== undefined) {
     params.max = Number(issue.maximum);
   }
   if ('expected' in issue && issue.expected !== undefined) {

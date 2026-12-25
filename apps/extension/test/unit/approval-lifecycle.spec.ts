@@ -3,7 +3,7 @@ import type { ToolbarAction } from '../../src/badge/toolbar-badge.js';
 import { APPROVAL_STORAGE_KEY } from '../../src/approvals/chrome-store.js';
 import { contentScriptId } from '../../src/content/registration.js';
 
-function event<T extends (...args: never[]) => void>() {
+function event<T extends (...args: Array<never>) => void>() {
   const listeners = new Set<T>();
   return {
     listeners,
@@ -32,7 +32,9 @@ function browser() {
     get: async (key) => (key === APPROVAL_STORAGE_KEY ? { [key]: saved } : {}),
     set: async (items) => {
       const next = items[APPROVAL_STORAGE_KEY];
-      if (next === undefined) return;
+      if (next === undefined) {
+        return;
+      }
       saved = next;
       for (const listener of onChanged.listeners) {
         listener({ [APPROVAL_STORAGE_KEY]: { newValue: saved } }, 'local');
@@ -43,17 +45,23 @@ function browser() {
   const session: ChromeStorageArea = {
     get: async (key) => ({ [key]: sessionItems.get(key) }),
     set: async (items) => {
-      for (const [key, value] of Object.entries(items)) sessionItems.set(key, value);
+      for (const [key, value] of Object.entries(items)) {
+        sessionItems.set(key, value);
+      }
     },
   };
   const registered = new Set([contentScriptId('https://stale.example.com')]);
   const scripting: ChromeScripting = {
     getRegisteredContentScripts: async () => [...registered].map((id) => ({ id })),
     registerContentScripts: async (scripts) => {
-      for (const script of scripts) registered.add(script.id);
+      for (const script of scripts) {
+        registered.add(script.id);
+      }
     },
     unregisterContentScripts: async ({ ids }) => {
-      for (const id of ids) registered.delete(id);
+      for (const id of ids) {
+        registered.delete(id);
+      }
     },
   };
   const permissions: ChromePermissions = {
@@ -63,8 +71,12 @@ function browser() {
     getAll: async () => ({ origins: [...granted] }),
     request: async () => false,
     remove: async ({ origins }) => {
-      for (const pattern of origins) granted.delete(pattern);
-      for (const listener of onRemoved.listeners) listener({ origins });
+      for (const pattern of origins) {
+        granted.delete(pattern);
+      }
+      for (const listener of onRemoved.listeners) {
+        listener({ origins });
+      }
       return true;
     },
   };
@@ -124,7 +136,9 @@ describe('background approval lifecycle with settings closed', () => {
         expect(context.registered.has(contentScriptId(context.origin))).toBe(true),
       );
       context.registered.clear();
-      for (const listener of context[name].listeners) listener();
+      for (const listener of context[name].listeners) {
+        listener();
+      }
       await vi.waitFor(() =>
         expect(context.registered.has(contentScriptId(context.origin))).toBe(true),
       );

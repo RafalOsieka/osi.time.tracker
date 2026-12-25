@@ -39,9 +39,11 @@ describe('buildCalendar', () => {
     for (const day of calendar) {
       const weekday = isoWeekday(parseIsoDate(day.date));
       const trackers = day.trackers.map((entry) => entry.tracker);
-      if (weekday <= 2) expect(trackers).toEqual(['redmine']);
-      else if (weekday <= 4) expect(trackers).toEqual(['openproject']);
-      else {
+      if (weekday <= 2) {
+        expect(trackers).toEqual(['redmine']);
+      } else if (weekday <= 4) {
+        expect(trackers).toEqual(['openproject']);
+      } else {
         expect(trackers).toEqual(['redmine', 'openproject']);
         expect(day.trackers.every((entry) => entry.logCount === 1)).toBe(true);
       }

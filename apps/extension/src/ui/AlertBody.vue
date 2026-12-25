@@ -12,7 +12,9 @@ const paragraphs = computed(() => {
   let pending = emphasis;
   return text.split('\n').map((paragraph) => {
     const at = pending ? paragraph.indexOf(pending) : -1;
-    if (!pending || at < 0) return { before: paragraph, strong: '', after: '' };
+    if (!pending || at < 0) {
+      return { before: paragraph, strong: '', after: '' };
+    }
     const strong = pending;
     pending = undefined;
     return {

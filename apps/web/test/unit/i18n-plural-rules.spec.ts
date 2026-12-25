@@ -7,8 +7,8 @@ type CatalogNode = string | { readonly [key: string]: CatalogNode };
 function collectMessages(
   obj: { readonly [key: string]: CatalogNode },
   prefix = '',
-): [key: string, message: string][] {
-  return Object.entries(obj).flatMap(([key, value]): [string, string][] => {
+): Array<[key: string, message: string]> {
+  return Object.entries(obj).flatMap(([key, value]): Array<[string, string]> => {
     const full = prefix ? `${prefix}.${key}` : key;
     return value instanceof Object ? collectMessages(value, full) : [[full, value]];
   });

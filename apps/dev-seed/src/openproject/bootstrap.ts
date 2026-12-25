@@ -39,7 +39,9 @@ export async function ensureOpenProjectToken(
   apiKey: string,
   deps: OpenProjectBootstrapDeps,
 ): Promise<'already-valid' | 'installed'> {
-  if (await deps.probe()) return 'already-valid';
+  if (await deps.probe()) {
+    return 'already-valid';
+  }
 
   const result = await deps.compose([
     'exec',

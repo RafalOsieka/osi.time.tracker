@@ -10,7 +10,9 @@ export function focusFormDialog(event: Event, fieldId: string, editing: boolean)
   event.preventDefault();
   if (editing && window.matchMedia(COARSE_POINTER_MEDIA_QUERY).matches) {
     // The event comes from the dialog's focus scope, which takes the focus itself.
-    if (event.target instanceof HTMLElement) event.target.focus();
+    if (event.target instanceof HTMLElement) {
+      event.target.focus();
+    }
     return;
   }
   document.getElementById(fieldId)?.focus();

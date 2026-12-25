@@ -1,4 +1,5 @@
-import { createSSRApp, h, type Component } from 'vue';
+import { createSSRApp, h } from 'vue';
+import type { Component } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import ui from '@nuxt/ui/vue-plugin';
 import ExtensionApp from '../../src/ui/ExtensionApp.vue';
@@ -28,5 +29,5 @@ export function byTestId(root: ParentNode, testId: string): HTMLElement | null {
 
 /** The element's text as read, with non-breaking spaces and line breaks collapsed. */
 export function textOf(element: Element | null): string {
-  return (element?.textContent ?? '').replaceAll(' ', ' ').replace(/\s+/g, ' ').trim();
+  return (element?.textContent ?? '').replaceAll(' ', ' ').replaceAll(/\s+/g, ' ').trim();
 }

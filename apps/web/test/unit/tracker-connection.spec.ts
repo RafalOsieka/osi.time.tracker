@@ -45,7 +45,7 @@ describe('createTrackerConnection', () => {
     fake.apiKey = null;
     const remote = createTrackerConnection(fakeTrackerRoutes(fake)).connect(tracker(direct));
 
-    const error = await remote.listProjects().catch((err: Error) => err);
+    const error = await remote.listProjects().catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(RemoteAdapterError);
     expect(error).toMatchObject({ messageKey: 'error.remoteTrackerSecretRequired' });
@@ -68,7 +68,7 @@ describe('createTrackerConnection', () => {
     fake.extensionOperations = ['searchIssues', 'getIssueById'];
     const remote = createTrackerConnection(fakeTrackerRoutes(fake)).connect(tracker(false));
 
-    const error = await remote.listProjects().catch((err: Error) => err);
+    const error = await remote.listProjects().catch((err: unknown) => err);
 
     expect(error).toBeInstanceOf(ExtensionProtocolError);
     expect(error).toMatchObject({ messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible });

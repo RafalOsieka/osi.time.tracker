@@ -71,7 +71,7 @@ const appTimerStub = { template: '<div data-testid="app-timer" />' };
 
 type VueTestStub = {
   template?: string;
-  props?: readonly string[];
+  props?: ReadonlyArray<string>;
 };
 type StubMap = { [name: string]: VueTestStub };
 
@@ -197,15 +197,14 @@ describe('sidebar nav skeleton', () => {
   });
 });
 
-describe('Dashboard and Timer item selection', () => {
-  async function sidebarItem(href: string, path: string) {
-    routePath.current = path;
-    const wrapper = await mountSuspended(AppSidebar, {
-      global: {
-        stubs: {
-          UNavigationMenu: {
-            props: ['items'],
-            template: `
+async function sidebarItem(href: string, path: string) {
+  routePath.current = path;
+  const wrapper = await mountSuspended(AppSidebar, {
+    global: {
+      stubs: {
+        UNavigationMenu: {
+          props: ['items'],
+          template: `
               <div>
                 <a
                   v-for="item in items.filter((item) => item.to)"
@@ -216,14 +215,15 @@ describe('Dashboard and Timer item selection', () => {
                 />
               </div>
             `,
-          },
-          UIcon: true,
         },
+        UIcon: true,
       },
-    });
-    return wrapper.get(`a[href="${href}"]`);
-  }
+    },
+  });
+  return wrapper.get(`a[href="${href}"]`);
+}
 
+describe('Dashboard and Timer item selection', () => {
   it.each([
     ['/', 'true'],
     ['/timer', 'false'],

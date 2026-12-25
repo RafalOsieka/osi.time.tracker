@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import {
-  CalendarDate,
-  type Time,
-  type CalendarDateTime,
-  ZonedDateTime,
-} from '@internationalized/date';
+import { CalendarDate, ZonedDateTime } from '@internationalized/date';
+import type { Time, CalendarDateTime } from '@internationalized/date';
 
 /** The value kinds Nuxt UI's `UInputTime` speaks: a plain time, or a date-time with or without a zone. */
 type TimeValue = Time | CalendarDateTime | ZonedDateTime;
@@ -109,7 +105,9 @@ function compareTimeValues(a: TimeValue, b: TimeValue): number {
 }
 
 function timeValueEquals(a: TimeValue | null | undefined, b: TimeValue | null | undefined) {
-  if (a == null || b == null) return a == null && b == null;
+  if (a === null || a === undefined || b === null || b === undefined) {
+    return (a === null || a === undefined) && (b === null || b === undefined);
+  }
   return compareTimeValues(a, b) === 0;
 }
 
@@ -118,18 +116,26 @@ function modelEquals(
   b: TimeValue | TimeFieldRange | null,
 ): boolean {
   if (isRangeValue(a) || isRangeValue(b)) {
-    if (!isRangeValue(a) || !isRangeValue(b)) return false;
+    if (!isRangeValue(a) || !isRangeValue(b)) {
+      return false;
+    }
     return timeValueEquals(a.start, b.start) && timeValueEquals(a.end, b.end);
   }
   return timeValueEquals(a, b);
 }
 
 function isSameMinute(a: TimeValue, b: TimeValue): boolean {
-  if (a.hour !== b.hour || a.minute !== b.minute) return false;
+  if (a.hour !== b.hour || a.minute !== b.minute) {
+    return false;
+  }
   const aDate = 'year' in a ? a : null;
   const bDate = 'year' in b ? b : null;
-  if (Boolean(aDate) !== Boolean(bDate)) return false;
-  if (!aDate || !bDate) return true;
+  if (Boolean(aDate) !== Boolean(bDate)) {
+    return false;
+  }
+  if (!aDate || !bDate) {
+    return true;
+  }
   return aDate.year === bDate.year && aDate.month === bDate.month && aDate.day === bDate.day;
 }
 
@@ -148,7 +154,9 @@ const editedSide = ref<'start' | 'end' | null>(null);
 let pendingBlur: ReturnType<typeof setTimeout> | undefined;
 
 function hasOffsetTransition(value: TimeValue | null | undefined): boolean {
-  if (!(value instanceof ZonedDateTime)) return false;
+  if (!(value instanceof ZonedDateTime)) {
+    return false;
+  }
   const date = new CalendarDate(value.year, value.month, value.day);
   const start = date.toDate(value.timeZone);
   const end = date.add({ days: 1 }).toDate(value.timeZone);
@@ -163,7 +171,9 @@ const hideTimeZone = computed(() => {
 });
 
 function clearPendingBlur() {
-  if (pendingBlur !== undefined) clearTimeout(pendingBlur);
+  if (pendingBlur !== undefined) {
+    clearTimeout(pendingBlur);
+  }
   pendingBlur = undefined;
 }
 
@@ -177,7 +187,9 @@ watch(
     // compares against the field's own current draft, not `lastCommitted`
     // (which the consumer's commit handler may not have moved yet, or may
     // never move on a failed request — this fires either way).
-    if (modelEquals(value, draft.value)) return;
+    if (modelEquals(value, draft.value)) {
+      return;
+    }
     draft.value = value;
     lastCommitted.value = value;
   },
@@ -189,8 +201,11 @@ function onUpdate(value: TimeValue | TimeFieldRange | null | undefined) {
     const previous = isRangeValue(draft.value) ? draft.value : null;
     const startChanged = !timeValueEquals(previous?.start, next.start);
     const endChanged = !timeValueEquals(previous?.end, next.end);
-    if (startChanged && !endChanged) editedSide.value = 'start';
-    else if (endChanged && !startChanged) editedSide.value = 'end';
+    if (startChanged && !endChanged) {
+      editedSide.value = 'start';
+    } else if (endChanged && !startChanged) {
+      editedSide.value = 'end';
+    }
   }
   draft.value = next;
   emit('update:modelValue', next);
@@ -199,8 +214,12 @@ function onUpdate(value: TimeValue | TimeFieldRange | null | undefined) {
 /** Snaps a same-minute inverted range to a zero-length range. */
 function clampInversion(value: TimeFieldRange): TimeFieldRange {
   const { start, end } = value;
-  if (!start || !end) return value;
-  if (!isSameMinute(start, end) || compareTimeValues(start, end) <= 0) return value;
+  if (!start || !end) {
+    return value;
+  }
+  if (!isSameMinute(start, end) || compareTimeValues(start, end) <= 0) {
+    return value;
+  }
 
   return editedSide.value === 'end'
     ? { start, end: withSecondAndMillisecond(end, start) }
@@ -219,7 +238,9 @@ function commit() {
     }
   }
 
-  if (modelEquals(next, lastCommitted.value)) return;
+  if (modelEquals(next, lastCommitted.value)) {
+    return;
+  }
   lastCommitted.value = next;
   emit('commit');
 }
@@ -242,7 +263,9 @@ function onFocusOut(event: FocusEvent) {
   clearPendingBlur();
   pendingBlur = setTimeout(() => {
     pendingBlur = undefined;
-    if (!(root instanceof Node) || !root.contains(document.activeElement)) commit();
+    if (!(root instanceof Node) || !root.contains(document.activeElement)) {
+      commit();
+    }
   }, 0);
 }
 </script>

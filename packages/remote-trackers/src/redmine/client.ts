@@ -36,7 +36,7 @@ export interface RedmineTimeLogEntry {
 
 export interface RedmineTimeLogsPageResult {
   status: number;
-  logs: RedmineTimeLogEntry[];
+  logs: Array<RedmineTimeLogEntry>;
   /** Next offset to request, or `null` when no further page is needed. */
   nextOffset: number | null;
   totalCount: number;
@@ -46,7 +46,7 @@ export interface RedmineFetchTimeLogsPageInput {
   /** Local calendar day `YYYY-MM-DD`. */
   spentOn: string;
   /** Linked issue ids to include. */
-  issueIds: string[];
+  issueIds: Array<string>;
   /** When set, restricts results to this remote user id (current account). */
   userId?: string;
   offset?: number;
@@ -86,7 +86,7 @@ export class RedmineClient {
     title: string,
     secret: string | null,
     scope?: RemoteIssueScope,
-  ): Promise<{ status: number; results: RemoteIssueSearchResult[] }> {
+  ): Promise<{ status: number; results: Array<RemoteIssueSearchResult> }> {
     const params = new URLSearchParams({
       subject: `~${title}`,
       status_id: '*',
@@ -150,7 +150,7 @@ export class RedmineClient {
    * the map; `titles` is `null` when the payload has no `issues` collection.
    */
   async getIssueTitlesByIds(
-    remoteIssueIds: string[],
+    remoteIssueIds: Array<string>,
     secret: string | null,
   ): Promise<{ status: number; titles: Map<string, string> | null }> {
     const params = new URLSearchParams({
@@ -178,7 +178,7 @@ export class RedmineClient {
     secret: string | null,
   ): Promise<{
     status: number;
-    projects: RemoteProjectDto[];
+    projects: Array<RemoteProjectDto>;
     nextOffset: number | null;
   }> {
     const limit = input.limit ?? REDMINE_TIME_LOGS_PAGE_SIZE;
@@ -202,7 +202,7 @@ export class RedmineClient {
 
   async getActivityOptions(
     secret: string | null,
-  ): Promise<{ status: number; options: RemoteFieldOption[] }> {
+  ): Promise<{ status: number; options: Array<RemoteFieldOption> }> {
     const { status, payload } = await this.transport.execute(
       {
         url: `${this.base()}/enumerations/time_entry_activities.json`,
@@ -359,7 +359,9 @@ export class RedmineClient {
  * on every Redmine instance.
  */
 function applyScopeParams(params: URLSearchParams, scope: RemoteIssueScope | undefined): void {
-  if (!scope) return;
+  if (!scope) {
+    return;
+  }
   params.set('project_id', scope.remoteProjectId);
   params.set('subproject_id', '*');
 }
@@ -371,7 +373,7 @@ interface RedmineIssueElement {
 }
 
 interface RedmineIssuesPayload {
-  issues?: RedmineIssueElement[];
+  issues?: Array<RedmineIssueElement>;
 }
 
 interface RedmineIssuePayload {
@@ -385,7 +387,7 @@ interface RedmineActivityElement {
 }
 
 interface RedmineActivitiesPayload {
-  time_entry_activities?: RedmineActivityElement[];
+  time_entry_activities?: Array<RedmineActivityElement>;
 }
 
 interface RedmineUserElement {
@@ -428,7 +430,7 @@ interface RedmineProjectElement {
 }
 
 interface RedmineProjectsPayload {
-  projects?: RedmineProjectElement[];
+  projects?: Array<RedmineProjectElement>;
   total_count?: number;
   offset?: number;
   limit?: number;
@@ -460,18 +462,25 @@ const redmineProjectsPayloadSchema = z.custom<RedmineProjectsPayload>(
  * Parses a Redmine issues collection into a bounded, adapter-neutral result
  * list. Malformed elements are skipped rather than throwing.
  */
-function parseTitleSearchResults(payload: RedmineIssuesPayload | null): RemoteIssueSearchResult[] {
+function parseTitleSearchResults(
+  payload: RedmineIssuesPayload | null,
+): Array<RemoteIssueSearchResult> {
   const issues = payload?.issues;
   if (!issues) {
     return [];
   }
 
-  const results: RemoteIssueSearchResult[] = [];
+  const results: Array<RemoteIssueSearchResult> = [];
   for (const element of issues) {
     if (results.length >= REDMINE_TITLE_SEARCH_MAX_RESULTS) {
       break;
     }
-    if (element.id == null || element.subject == null) {
+    if (
+      element.id === null ||
+      element.id === undefined ||
+      element.subject === null ||
+      element.subject === undefined
+    ) {
       continue;
     }
     results.push(toSearchResult(element));
@@ -483,11 +492,15 @@ function parseTitleSearchResults(payload: RedmineIssuesPayload | null): RemoteIs
 /** Maps an issues collection to id → subject; `null` when the collection is missing. */
 function parseIssueTitles(payload: RedmineIssuesPayload | null): Map<string, string> | null {
   const issues = payload?.issues;
-  if (!Array.isArray(issues)) return null;
+  if (!Array.isArray(issues)) {
+    return null;
+  }
   const titles = new Map<string, string>();
   for (const element of issues) {
     const id = coerceRemoteId(element.id);
-    if (id && element.subject) titles.set(id, element.subject);
+    if (id && element.subject) {
+      titles.set(id, element.subject);
+    }
   }
   return titles;
 }
@@ -505,7 +518,12 @@ function parseIssueByIdResult(
   }
 
   const issue = payload?.issue;
-  if (issue?.id == null || issue.subject == null) {
+  if (
+    issue?.id === null ||
+    issue?.id === undefined ||
+    issue.subject === null ||
+    issue.subject === undefined
+  ) {
     return null;
   }
 
@@ -514,7 +532,9 @@ function parseIssueByIdResult(
 
 function remoteProjectTitleFromIssue(element: RedmineIssueElement): string | undefined {
   const name = element.project?.name;
-  if (name == null) return undefined;
+  if (name === null || name === undefined) {
+    return undefined;
+  }
   const trimmed = name.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
@@ -525,7 +545,9 @@ function toSearchResult(element: RedmineIssueElement): RemoteIssueSearchResult {
     remoteIssueId: String(element.id),
     title: String(element.subject),
   };
-  if (remoteProjectTitle) result.remoteProjectTitle = remoteProjectTitle;
+  if (remoteProjectTitle) {
+    result.remoteProjectTitle = remoteProjectTitle;
+  }
   return result;
 }
 
@@ -533,15 +555,20 @@ function toSearchResult(element: RedmineIssueElement): RemoteIssueSearchResult {
  * Parses the global time-entry activities enumeration. Inactive or malformed
  * entries are skipped.
  */
-function parseActivityOptions(payload: RedmineActivitiesPayload | null): RemoteFieldOption[] {
+function parseActivityOptions(payload: RedmineActivitiesPayload | null): Array<RemoteFieldOption> {
   const activities = payload?.time_entry_activities;
   if (!activities) {
     return [];
   }
 
-  const options: RemoteFieldOption[] = [];
+  const options: Array<RemoteFieldOption> = [];
   for (const value of activities) {
-    if (value.id == null || value.name == null) {
+    if (
+      value.id === null ||
+      value.id === undefined ||
+      value.name === null ||
+      value.name === undefined
+    ) {
       continue;
     }
     // Prefer active activities; treat missing `active` as active for older payloads.
@@ -560,7 +587,7 @@ function parseActivityOptions(payload: RedmineActivitiesPayload | null): RemoteF
  */
 function parseCurrentAccountResult(payload: RedmineUserPayload | null): RemoteAccount | null {
   const user = payload?.user;
-  if (user?.id == null) {
+  if (user?.id === null || user?.id === undefined) {
     return null;
   }
 
@@ -580,22 +607,25 @@ function parseCurrentAccountResult(payload: RedmineUserPayload | null): RemoteAc
  * reported total count. Malformed elements are skipped.
  */
 type RedmineTimeLogsPage = {
-  logs: RedmineTimeLogEntry[];
+  logs: Array<RedmineTimeLogEntry>;
   totalCount: number;
 };
 
 function parseTimeLogsPage(payload: RedmineTimeEntriesPayload | null): RedmineTimeLogsPage {
   const collection = payload;
   const elements = collection?.time_entries;
-  const logs: RedmineTimeLogEntry[] = [];
+  const logs: Array<RedmineTimeLogEntry> = [];
 
   if (elements) {
     for (const element of elements) {
-      if (element == null) continue;
+      if (element === null || element === undefined) {
+        continue;
+      }
       const remoteLogId = coerceRemoteId(element.id);
       const remoteIssueId = coerceRemoteId(element.issue?.id);
       const spentOn = element.spent_on ?? null;
-      const hours = element.hours == null ? NaN : Number(element.hours);
+      const hours =
+        element.hours === null || element.hours === undefined ? Number.NaN : Number(element.hours);
       if (!remoteLogId || !remoteIssueId || !spentOn || !Number.isFinite(hours)) {
         continue;
       }
@@ -611,16 +641,22 @@ function parseTimeLogsPage(payload: RedmineTimeEntriesPayload | null): RedmineTi
         remoteUserId: coerceRemoteId(element.user?.id),
       };
       const remoteProjectId = coerceRemoteId(element.project?.id);
-      if (remoteProjectId) entry.remoteProjectId = remoteProjectId;
+      if (remoteProjectId) {
+        entry.remoteProjectId = remoteProjectId;
+      }
       const remoteProjectTitle = element.project?.name?.trim();
-      if (remoteProjectTitle) entry.remoteProjectTitle = remoteProjectTitle;
+      if (remoteProjectTitle) {
+        entry.remoteProjectTitle = remoteProjectTitle;
+      }
 
       logs.push(entry);
     }
   }
 
   const totalCount =
-    collection?.total_count != null && Number.isFinite(collection.total_count)
+    collection?.total_count !== null &&
+    collection?.total_count !== undefined &&
+    Number.isFinite(collection.total_count)
       ? collection.total_count
       : logs.length;
 
@@ -644,26 +680,37 @@ function parseCreateTimeEntryResult(
  * entries and the reported total count. Malformed elements are skipped.
  */
 type RedmineProjectsPage = {
-  projects: RemoteProjectDto[];
+  projects: Array<RemoteProjectDto>;
   totalCount: number;
 };
 
 function parseProjectsPage(payload: RedmineProjectsPayload | null): RedmineProjectsPage {
   const elements = payload?.projects;
-  const projects: RemoteProjectDto[] = [];
+  const projects: Array<RemoteProjectDto> = [];
 
   if (elements) {
     for (const element of elements) {
-      if (element.id == null || element.name == null) continue;
+      if (
+        element.id === null ||
+        element.id === undefined ||
+        element.name === null ||
+        element.name === undefined
+      ) {
+        continue;
+      }
       const dto: RemoteProjectDto = { remoteProjectId: String(element.id), title: element.name };
       const parentId = coerceRemoteId(element.parent?.id);
-      if (parentId) dto.parentId = parentId;
+      if (parentId) {
+        dto.parentId = parentId;
+      }
       projects.push(dto);
     }
   }
 
   const totalCount =
-    payload?.total_count != null && Number.isFinite(payload.total_count)
+    payload?.total_count !== null &&
+    payload?.total_count !== undefined &&
+    Number.isFinite(payload.total_count)
       ? payload.total_count
       : projects.length;
 

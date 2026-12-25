@@ -7,7 +7,7 @@ import {
 
 /** Resolves once microtasks settle, without a fixed timer wait. */
 function flushMicrotasks(): Promise<void> {
-  return Promise.resolve().then(() => Promise.resolve());
+  return Promise.resolve().then(() => {});
 }
 
 describe('ExtensionOperationGate', () => {
@@ -22,7 +22,9 @@ describe('ExtensionOperationGate', () => {
       gate.run(async () => {
         active += 1;
         maxActive = Math.max(maxActive, active);
-        await new Promise<void>((resolve) => resolvers.push(resolve));
+        await new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        });
         active -= 1;
         return index;
       }),
@@ -64,7 +66,9 @@ describe('ExtensionOperationGate', () => {
       extensionOperationGate.run(async () => {
         active += 1;
         maxActive = Math.max(maxActive, active);
-        await new Promise<void>((resolve) => resolvers.push(resolve));
+        await new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        });
         active -= 1;
       }),
     );

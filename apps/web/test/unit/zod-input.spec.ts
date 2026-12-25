@@ -14,7 +14,6 @@ const { readBody, getQuery, createError } = vi.hoisted(() => {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- nuxt/server request helpers are not a project seam
 vi.mock('nuxt/server', () => ({
   readBody,
   getQuery,

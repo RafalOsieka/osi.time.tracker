@@ -1,15 +1,16 @@
-import {
-  DASHBOARD_COLOR_SLOTS,
-  dashboardGroupKey,
-  type DashboardGroupDto,
-  type DashboardGrouping,
-  type DashboardGroupIdentityDto,
-  type DashboardPeriodDto,
+import { DASHBOARD_COLOR_SLOTS, dashboardGroupKey } from '../../shared/types/dashboard';
+import type {
+  DashboardGroupDto,
+  DashboardGrouping,
+  DashboardGroupIdentityDto,
+  DashboardPeriodDto,
 } from '../../shared/types/dashboard';
 import type { MonthlyReportDayDto } from '../../shared/types/report';
 import { bucketOf } from './dashboard-period';
-import { namedIdentity, type NamedRow } from './dashboard-rows';
-import { aggregateLocalDaySeconds, type StoppedEntryInstants } from './monthly-report';
+import { namedIdentity } from './dashboard-rows';
+import type { NamedRow } from './dashboard-rows';
+import { aggregateLocalDaySeconds } from './monthly-report';
+import type { StoppedEntryInstants } from './monthly-report';
 
 interface ProjectAndTracker {
   project: NamedRow | null;
@@ -19,14 +20,14 @@ interface ProjectAndTracker {
 
 /** The days of one Project, or of no Project. */
 export interface ProjectDays extends ProjectAndTracker {
-  days: MonthlyReportDayDto[];
+  days: Array<MonthlyReportDayDto>;
 }
 
 /** Both groupings and the summary are sums over these, so entries are put on days once. */
 export function aggregateProjectDays(
-  entries: readonly (StoppedEntryInstants & ProjectAndTracker)[],
+  entries: ReadonlyArray<StoppedEntryInstants & ProjectAndTracker>,
   timeZone: string,
-): ProjectDays[] {
+): Array<ProjectDays> {
   const byProject = Map.groupBy(entries, (entry) => entry.project?.id);
   return [...byProject.values()].map((projectEntries) => ({
     project: projectEntries[0]?.project ?? null,
@@ -39,9 +40,13 @@ function identify(
   { project, tracker }: ProjectAndTracker,
   grouping: DashboardGrouping,
 ): DashboardGroupIdentityDto {
-  if (!project) return { kind: 'noProject' };
+  if (!project) {
+    return { kind: 'noProject' };
+  }
   const row = grouping === 'project' ? project : tracker;
-  if (!row) return { kind: 'local' };
+  if (!row) {
+    return { kind: 'local' };
+  }
   return { kind: grouping, ...namedIdentity(row) };
 }
 
@@ -50,12 +55,14 @@ function identify(
  * `DASHBOARD_COLOR_SLOTS` of them. Each group wants the slot of its place; of two that want one
  * slot the earlier keeps it, and the later takes the next slot nobody wants or holds.
  */
-export function assignColorSlots(places: readonly number[]): number[] {
-  if (places.length > DASHBOARD_COLOR_SLOTS) throw new RangeError('More groups than slots');
+export function assignColorSlots(places: ReadonlyArray<number>): Array<number> {
+  if (places.length > DASHBOARD_COLOR_SLOTS) {
+    throw new RangeError('More groups than slots');
+  }
   const byPlace = places
     .map((place, index) => ({ index, wanted: place % DASHBOARD_COLOR_SLOTS, place }))
     .sort((left, right) => left.place - right.place);
-  const slots: number[] = [];
+  const slots: Array<number> = [];
   const taken = new Set<number>();
   const moved: typeof byPlace = [];
   for (const group of byPlace) {
@@ -68,7 +75,9 @@ export function assignColorSlots(places: readonly number[]): number[] {
   }
   for (const group of moved) {
     let slot = group.wanted;
-    while (taken.has(slot)) slot = (slot + 1) % DASHBOARD_COLOR_SLOTS;
+    while (taken.has(slot)) {
+      slot = (slot + 1) % DASHBOARD_COLOR_SLOTS;
+    }
     taken.add(slot);
     slots[group.index] = slot;
   }
@@ -81,12 +90,12 @@ export function assignColorSlots(places: readonly number[]): number[] {
  * Tracker of the user, deleted ones included, oldest first; "Local" comes after them.
  */
 export function groupProjectDays(
-  projectDays: readonly ProjectDays[],
+  projectDays: ReadonlyArray<ProjectDays>,
   grouping: DashboardGrouping,
   period: DashboardPeriodDto,
-  buckets: readonly string[],
-  creationOrder: readonly string[],
-): DashboardGroupDto[] {
+  buckets: ReadonlyArray<string>,
+  creationOrder: ReadonlyArray<string>,
+): Array<DashboardGroupDto> {
   const secondsByGroup = new Map<
     string,
     { identity: DashboardGroupIdentityDto; byBucket: Map<string, number> }

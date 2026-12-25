@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { defineComponent, h, type PropType, type VNode } from 'vue';
+import { defineComponent, h } from 'vue';
+import type { PropType, VNode } from 'vue';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import TrackersPage from '../../app/pages/trackers.vue';
 import RowActions from '../../app/components/RowActions.vue';
@@ -18,7 +19,6 @@ const clearSecretMock = vi.hoisted(() => vi.fn());
 const dropTrackerMock = vi.hoisted(() => vi.fn());
 const refreshTrackersMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -41,7 +41,7 @@ type Tracker = {
   createdAt: string;
   updatedAt: string;
 };
-const useAsyncDataTrackers: Tracker[] = [];
+const useAsyncDataTrackers: Array<Tracker> = [];
 /** When true, the trackers list mock reports pending with no data (loading gate tests). */
 let trackersListPending = false;
 /** When set, the trackers list mock reports this load error with no data. */
@@ -51,9 +51,9 @@ mockNuxtImport('$fetch', () => fetchMock);
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
 
 mockNuxtImport('useAsyncData', () => {
-  return (_key: string, fetcher: () => Promise<Tracker[]>) => {
+  return (_key: string, fetcher: () => Promise<Array<Tracker>>) => {
     // SSR path: resolve the list during setup (no server:false / onMounted bootstrap).
-    const data = ref<Tracker[] | null>(
+    const data = ref<Array<Tracker> | null>(
       trackersListPending || trackersListError ? null : useAsyncDataTrackers,
     );
     const pending = ref(trackersListPending);
@@ -87,7 +87,6 @@ mockNuxtImport('useActiveTrackers', () => () => ({
   putTracker: vi.fn(),
 }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -296,11 +295,11 @@ describe('trackers page import action', () => {
     props: {
       // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
       // prop; the runtime `type: Array` check is unaffected by the cast.
-      data: { type: Array as PropType<TrackerDto[]>, default: () => [] },
+      data: { type: Array as PropType<Array<TrackerDto>>, default: () => [] },
       columns: {
         // SAFETY: same `PropType` cast pattern as `data` above.
         type: Array as PropType<
-          { id?: string; accessorKey?: string; cell?: ActionsCellRenderer }[]
+          Array<{ id?: string; accessorKey?: string; cell?: ActionsCellRenderer }>
         >,
         default: () => [],
       },
@@ -449,15 +448,15 @@ describe('trackers page import action', () => {
     expect(remoteB.callsOf('listProjects')).toHaveLength(1);
   });
 
-  describe('delete', () => {
-    async function deleteTracker() {
-      const wrapper = await mountSuspended(TrackersPage, { global: { stubs: stubsWithActions } });
-      await flushPromises();
-      await wrapper.find(`[data-testid="delete-tracker-${tracker.id}"]`).trigger('click');
-      await flushPromises();
-      return wrapper;
-    }
+  async function deleteTracker() {
+    const wrapper = await mountSuspended(TrackersPage, { global: { stubs: stubsWithActions } });
+    await flushPromises();
+    await wrapper.find(`[data-testid="delete-tracker-${tracker.id}"]`).trigger('click');
+    await flushPromises();
+    return wrapper;
+  }
 
+  describe('delete', () => {
     it('deletes after confirmation and drops the browser-held secret', async () => {
       confirmMock.mockResolvedValue(true);
       await deleteTracker();

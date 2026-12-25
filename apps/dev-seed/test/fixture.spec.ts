@@ -9,7 +9,9 @@ describe.each(CLIENT_FIXTURES.map((fixture) => [fixture.clientName, fixture] as 
     it('has unique identifiers and resolvable parents', () => {
       expect(new Set(identifiers).size).toBe(identifiers.length);
       for (const project of fixture.projects) {
-        if (project.parent !== null) expect(identifiers).toContain(project.parent);
+        if (project.parent !== null) {
+          expect(identifiers).toContain(project.parent);
+        }
       }
     });
 
@@ -46,8 +48,11 @@ describe.each(CLIENT_FIXTURES.map((fixture) => [fixture.clientName, fixture] as 
         const unlogged = project.issues.filter((issue) => issue.arc === 'open-unlogged');
         expect(unlogged.length).toBeGreaterThanOrEqual(2);
         for (const issue of project.issues) {
-          if (issue.arc === 'open-unlogged') expect(issue.comments).toHaveLength(0);
-          else expect(issue.comments.length).toBeGreaterThanOrEqual(1);
+          if (issue.arc === 'open-unlogged') {
+            expect(issue.comments).toHaveLength(0);
+          } else {
+            expect(issue.comments.length).toBeGreaterThanOrEqual(1);
+          }
         }
         expect(project.issues.some((issue) => issue.arc === 'in-progress')).toBe(true);
         expect(project.issues.some((issue) => issue.arc === 'closed-early')).toBe(true);

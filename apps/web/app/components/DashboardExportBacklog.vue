@@ -7,7 +7,7 @@ import { calendarFormat } from '~/utils/calendar-format';
  */
 const { days } = defineProps<{
   /** Calendar days, oldest first. */
-  days: string[];
+  days: Array<string>;
 }>();
 
 const { t, locale } = useI18n();

@@ -14,7 +14,7 @@ export async function prepareTemplate(): Promise<void> {
 
   try {
     // 1. Bulk-clean leftover databases and terminate active connections
-    const dbs = await sql<{ datname: string }[]>`
+    const dbs = await sql<Array<{ datname: string }>>`
       SELECT datname FROM pg_database WHERE datname LIKE 'osi_time_tracker_%'
     `;
 
@@ -51,7 +51,7 @@ export async function prepareTemplate(): Promise<void> {
  * Returns the complete DATABASE_URL for the new database.
  */
 export async function provisionDatabase(): Promise<string> {
-  const uniqueName = `osi_time_tracker_${randomUUID().replace(/-/g, '_')}`;
+  const uniqueName = `osi_time_tracker_${randomUUID().replaceAll('-', '_')}`;
   const adminUrl = getAdminUrl();
   const sql = postgres(adminUrl, { max: 1 });
 
@@ -76,7 +76,7 @@ export async function provisionDatabase(): Promise<string> {
  * Returns the complete DATABASE_URL for the empty database.
  */
 export async function provisionEmptyDatabase(): Promise<string> {
-  const uniqueName = `osi_time_tracker_${randomUUID().replace(/-/g, '_')}`;
+  const uniqueName = `osi_time_tracker_${randomUUID().replaceAll('-', '_')}`;
   const adminUrl = getAdminUrl();
   const sql = postgres(adminUrl, { max: 1 });
 

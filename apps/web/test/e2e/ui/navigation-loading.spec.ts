@@ -30,7 +30,7 @@ describeNavigationLoading('client navigation with slow page data', async () => {
 
   /** Holds every request matching `pattern` until the returned release is called. */
   async function holdRequests(page: BrowserPage, pattern: string) {
-    let release = () => {};
+    let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });

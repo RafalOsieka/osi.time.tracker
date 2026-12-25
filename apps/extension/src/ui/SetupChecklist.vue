@@ -43,7 +43,9 @@ type StepState = 'done' | 'current' | 'todo';
 const { t } = useExtensionI18n();
 /** Step titles name what each step concerns; the popup keeps the verb for its button. */
 function websiteLabel(): string {
-  if (websiteDone) return 'app.checklistWebsiteDone';
+  if (websiteDone) {
+    return 'app.checklistWebsiteDone';
+  }
   return mode === 'setup' ? 'app.checklistWebsite' : 'app.checklistStepWebsite';
 }
 
@@ -73,12 +75,12 @@ const steps = computed(() => {
       actionKey: 'app.checklistTrackerAction',
       state: tracker,
     },
-  ] as const satisfies readonly {
+  ] as const satisfies ReadonlyArray<{
     id: SetupStep;
     labelKey: string;
     actionKey: string;
     state: StepState;
-  }[];
+  }>;
 });
 
 /**

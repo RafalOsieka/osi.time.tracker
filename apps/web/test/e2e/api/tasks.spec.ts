@@ -2,12 +2,13 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker, startEntry } from '../helpers/http';
+import { createProject, createTracker, jsonBody, startEntry } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TaskDto } from '../../../shared/types/task';
 
 const describeTasks = requireDocker();
 
@@ -38,9 +39,11 @@ async function createTaskViaEntry(
   });
 
   const tasksRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-  const rows: { id: string; name: string; projectId: string | null }[] = await tasksRes.json();
+  const rows: Array<{ id: string; name: string; projectId: string | null }> = await tasksRes.json();
   const found = rows.find((r) => r.id === entry.taskId);
-  if (!found) throw new Error('task not found after creating via time entry');
+  if (!found) {
+    throw new Error('task not found after creating via time entry');
+  }
   return found;
 }
 
@@ -70,25 +73,25 @@ describeTasks('tasks API integration', async () => {
     const t2 = await createTaskViaEntry(jar, token, 'Beta Task');
 
     const list = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const rows = await list.json();
+    const rows = await jsonBody<Array<TaskDto>>(list);
     expect(rows.map((r: { id: string }) => r.id)).toEqual(expect.arrayContaining([t1.id, t2.id]));
 
     const filtered = await fetch(url(`/api/tasks?projectId=${project.id}`), {
       headers: { cookie: jar.header() },
     });
-    const filteredRows = await filtered.json();
+    const filteredRows = await jsonBody<Array<TaskDto>>(filtered);
     expect(filteredRows.map((r: { id: string }) => r.id)).toContain(t1.id);
 
     const noneFiltered = await fetch(url('/api/tasks?projectId=none'), {
       headers: { cookie: jar.header() },
     });
-    const noneRows = await noneFiltered.json();
+    const noneRows = await jsonBody<Array<TaskDto>>(noneFiltered);
     expect(noneRows.map((r: { id: string }) => r.id)).toContain(t2.id);
 
     const searchRes = await fetch(url('/api/tasks?search=alp'), {
       headers: { cookie: jar.header() },
     });
-    const searchRows = await searchRes.json();
+    const searchRows = await jsonBody<Array<TaskDto>>(searchRes);
     expect(searchRows.map((r: { id: string }) => r.id)).toContain(t1.id);
   });
 
@@ -114,7 +117,7 @@ describeTasks('tasks API integration', async () => {
     const list = await fetch(url(`/api/tasks?search=${suffix}`), {
       headers: { cookie: jar.header() },
     });
-    const rows: { id: string }[] = await list.json();
+    const rows: Array<{ id: string }> = await list.json();
     const olderIndex = rows.findIndex((r) => r.id === olderEntry.taskId);
     const newerIndex = rows.findIndex((r) => r.id === newerEntry.taskId);
     expect(newerIndex).toBeGreaterThanOrEqual(0);
@@ -124,7 +127,7 @@ describeTasks('tasks API integration', async () => {
   it('defaults to a cap of 20 tasks, keeping only the highest-ranked', async () => {
     const { jar, token } = await seedAndLogin(dbUrl);
     const suffix = Date.now();
-    const taskIdsOldestFirst: string[] = [];
+    const taskIdsOldestFirst: Array<string> = [];
 
     for (let i = 0; i < 21; i++) {
       const res = await startEntry(jar, token, {
@@ -139,7 +142,7 @@ describeTasks('tasks API integration', async () => {
     const list = await fetch(url(`/api/tasks?search=Cap${suffix}`), {
       headers: { cookie: jar.header() },
     });
-    const rows: { id: string }[] = await list.json();
+    const rows: Array<{ id: string }> = await list.json();
     expect(rows).toHaveLength(20);
     // Newest (last created) ranks first; oldest is dropped by the cap.
     expect(rows[0]?.id).toBe(taskIdsOldestFirst[20]);
@@ -161,7 +164,7 @@ describeTasks('tasks API integration', async () => {
     const list = await fetch(url(`/api/tasks?search=Lim${suffix}&limit=5`), {
       headers: { cookie: jar.header() },
     });
-    const rows = await list.json();
+    const rows = await jsonBody<Array<TaskDto>>(list);
     expect(rows).toHaveLength(5);
   });
 
@@ -222,7 +225,7 @@ describeTasks('tasks API integration', async () => {
     expect(foreign.status).toBe(404);
 
     const tasksRes = await fetch(url('/api/tasks'), { headers: { cookie: alice.jar.header() } });
-    const rows: { id: string; projectId: string | null }[] = await tasksRes.json();
+    const rows: Array<{ id: string; projectId: string | null }> = await tasksRes.json();
     expect(rows.find((row) => row.id === created.id)?.projectId).toBeNull();
   });
 
@@ -246,7 +249,7 @@ describeTasks('tasks API integration', async () => {
     const aliceTask = await createTaskViaEntry(alice.jar, alice.token, 'Alice Only ' + Date.now());
 
     const bobList = await fetch(url('/api/tasks'), { headers: { cookie: bob.jar.header() } });
-    const bobRows = await bobList.json();
+    const bobRows = await jsonBody<Array<TaskDto>>(bobList);
     expect(bobRows.find((r: { id: string }) => r.id === aliceTask.id)).toBeUndefined();
 
     const bobPatch = await patchTask(bob.jar, bob.token, aliceTask.id, { name: 'Hijacked' });

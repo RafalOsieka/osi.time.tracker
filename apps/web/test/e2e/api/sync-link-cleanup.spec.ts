@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
-import { type CookieJar, patchTimezone } from '../helpers/auth';
+import { patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
@@ -10,6 +11,7 @@ import { createDatabaseClient } from '../../../server/db/client';
 import { remoteExportEntries, remoteExports } from '../../../server/db/schema';
 import { eq } from 'drizzle-orm';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteSyncDayDto } from '../../../shared/types/remote-sync-day';
 
 const describeSyncLink = requireDocker();
 
@@ -24,7 +26,7 @@ async function createEntry(
     body: JSON.stringify(body),
   });
   expect(res.status).toBe(200);
-  return res.json();
+  return jsonBody(res);
 }
 
 async function linkIssue(
@@ -38,68 +40,70 @@ async function linkIssue(
     body: JSON.stringify({ ids: [entryId], remoteIssueId: '42', cachedTitle: 'Linked issue' }),
   });
   expect(res.status).toBe(200);
-  const body: { taskId: string | null }[] = await res.json();
+  const body: Array<{ taskId: string | null }> = await res.json();
   const taskId = body[0]?.taskId;
-  if (!taskId) throw new Error('expected taskId from reassign');
+  if (!taskId) {
+    throw new Error('expected taskId from reassign');
+  }
   return { taskId };
+}
+
+async function seedLinkedTask(jar: CookieJar, token: string, suffix: string) {
+  await patchTimezone(jar, token, 'UTC');
+  const tracker = await createTracker(jar, token, `Link Client ${suffix}`, {
+    systemType: 'openproject',
+    baseUrl: 'https://op.example.com',
+    directBrowserAccess: true,
+    roundingRule: 'none',
+  });
+  const project = await createProject(jar, token, `Link Project ${suffix}`, tracker.id);
+  const date = '2026-04-01';
+  const entry = await createEntry(jar, token, {
+    title: `Link Task ${suffix}`,
+    projectId: project.id,
+    startedAt: `${date}T10:00:00.000Z`,
+    stoppedAt: `${date}T10:30:00.000Z`,
+  });
+  const linked = await linkIssue(jar, token, entry.id);
+  return { date, entry: { ...entry, taskId: linked.taskId }, tracker, project };
+}
+
+function linkBody(
+  seed: Awaited<ReturnType<typeof seedLinkedTask>>,
+  overrides: JsonObject = {},
+): JsonObject {
+  return {
+    taskId: seed.entry.taskId,
+    trackerId: seed.tracker.id,
+    localDate: seed.date,
+    spentOn: seed.date,
+    remoteIssueId: '42',
+    remoteLogId: `link-${Date.now()}`,
+    exportDurationSeconds: 999,
+    requiredFieldValues: { activity: '1' },
+    ...overrides,
+  };
+}
+
+async function postLink(jar: CookieJar, token: string, body: JsonObject) {
+  return fetch(url('/api/sync/link'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify(body),
+  });
+}
+
+async function deleteExport(jar: CookieJar, token: string, exportId: string) {
+  return fetch(url('/api/sync/export'), {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ exportId }),
+  });
 }
 
 describeSyncLink('sync remote-entry link and cleanup API', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
-
-  async function seedLinkedTask(jar: CookieJar, token: string, suffix: string) {
-    await patchTimezone(jar, token, 'UTC');
-    const tracker = await createTracker(jar, token, `Link Client ${suffix}`, {
-      systemType: 'openproject',
-      baseUrl: 'https://op.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    });
-    const project = await createProject(jar, token, `Link Project ${suffix}`, tracker.id);
-    const date = '2026-04-01';
-    const entry = await createEntry(jar, token, {
-      title: `Link Task ${suffix}`,
-      projectId: project.id,
-      startedAt: `${date}T10:00:00.000Z`,
-      stoppedAt: `${date}T10:30:00.000Z`,
-    });
-    const linked = await linkIssue(jar, token, entry.id);
-    return { date, entry: { ...entry, taskId: linked.taskId }, tracker, project };
-  }
-
-  function linkBody(
-    seed: Awaited<ReturnType<typeof seedLinkedTask>>,
-    overrides: JsonObject = {},
-  ): JsonObject {
-    return {
-      taskId: seed.entry.taskId,
-      trackerId: seed.tracker.id,
-      localDate: seed.date,
-      spentOn: seed.date,
-      remoteIssueId: '42',
-      remoteLogId: `link-${Date.now()}`,
-      exportDurationSeconds: 999,
-      requiredFieldValues: { activity: '1' },
-      ...overrides,
-    };
-  }
-
-  async function postLink(jar: CookieJar, token: string, body: JsonObject) {
-    return fetch(url('/api/sync/link'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify(body),
-    });
-  }
-
-  async function deleteExport(jar: CookieJar, token: string, exportId: string) {
-    return fetch(url('/api/sync/export'), {
-      method: 'DELETE',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ exportId }),
-    });
-  }
 
   // The match rules (identity, Sent day, Tracker rule, Task day checks) are tested on the
   // Export record module in test/e2e/db/export-records.spec.ts; this spec keeps the routes.
@@ -111,11 +115,11 @@ describeSyncLink('sync remote-entry link and cleanup API', async () => {
     const body = await res.json();
     expect(body.entryIds).toEqual([seed.entry.id]);
 
-    const day = await (
-      await fetch(url(`/api/sync/day?date=${seed.date}`), { headers: { cookie: jar.header() } })
-    ).json();
+    const day = await jsonBody<RemoteSyncDayDto>(
+      await fetch(url(`/api/sync/day?date=${seed.date}`), { headers: { cookie: jar.header() } }),
+    );
     const row = day.rows.find((item: { taskId: string }) => item.taskId === seed.entry.taskId);
-    expect(row.exports[0].exportDurationSeconds).toBe(999);
+    expect(row?.exports[0]?.exportDurationSeconds).toBe(999);
   });
 
   it("answers 404 for another user's Task and 422 for a refused match", async () => {

@@ -32,7 +32,7 @@ export function placePhonePicker(topBarBottom: number, rowTop: number): PhonePic
  * sliver of the row shows, but never past `limit` (16px above the bottom of the visible area).
  * Otherwise its natural bottom.
  */
-export function coverRow(bottom: number, rows: readonly Band[], limit: number): number {
+export function coverRow(bottom: number, rows: ReadonlyArray<Band>, limit: number): number {
   const cut = rows.find((row) => row.top < bottom && bottom < row.bottom);
   return cut ? Math.max(bottom, Math.min(cut.bottom, limit)) : bottom;
 }
@@ -44,9 +44,11 @@ export function coverRow(bottom: number, rows: readonly Band[], limit: number): 
  */
 export function wholeItemsHeight(
   viewportHeight: number,
-  itemBottoms: readonly number[],
+  itemBottoms: ReadonlyArray<number>,
 ): number | null {
-  if (itemBottoms.every((bottom) => bottom <= viewportHeight)) return null;
+  if (itemBottoms.every((bottom) => bottom <= viewportHeight)) {
+    return null;
+  }
   const fitting = itemBottoms.filter((bottom) => bottom <= viewportHeight);
   return fitting.length > 0 ? Math.max(...fitting) : null;
 }

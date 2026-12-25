@@ -10,13 +10,13 @@ import { formatReportDuration } from '~/utils/format-report-duration';
  */
 const { series, buckets, kind, grouping } = defineProps<{
   /** The stacked parts, bottom first, each with one value per bucket. */
-  series: readonly {
+  series: ReadonlyArray<{
     key: string;
     name: string;
     color: `bg-chart-${string}`;
-    bucketSeconds: readonly number[];
-  }[];
-  buckets: readonly string[];
+    bucketSeconds: ReadonlyArray<number>;
+  }>;
+  buckets: ReadonlyArray<string>;
   kind: DashboardPeriodKind;
   /** What the series stand for, which names the chart. */
   grouping: DashboardGrouping;
@@ -34,8 +34,9 @@ const chartName = computed(() =>
 const HOUR_STEPS = [1, 2, 4, 5, 10, 20, 25, 50, 100, 200, 250, 500] as const;
 const MAX_TICKS = 4;
 
+const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
+
 const formats = computed(() => {
-  const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
   return kind === 'year'
     ? { short: format({ month: 'short' }), long: format({ month: 'long', year: 'numeric' }) }
     : {
@@ -50,7 +51,9 @@ const segmentList = computed(
 
 /** Under a month's columns only the first day and every fifth fit. */
 function shortLabel(bucket: string): string {
-  if (kind !== 'month') return formats.value.short.date(bucket);
+  if (kind !== 'month') {
+    return formats.value.short.date(bucket);
+  }
   const day = Number(bucket.slice(8));
   return day === 1 || day % 5 === 0 ? String(day) : '';
 }

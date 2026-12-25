@@ -32,7 +32,7 @@ pnpm dev             # dev server on http://localhost:3000
 pnpm build           # production build (apps/web/.output)
 pnpm build:packages  # build workspace libraries in dependency order (cached)
 pnpm type-check      # builds the libraries, then type-checks every package
-pnpm lint            # Oxlint, then ESLint
+pnpm lint            # builds the libraries, then Oxlint and ESLint
 pnpm lint:fix        # auto-fix Oxlint and ESLint issues
 pnpm format          # Oxfmt
 pnpm format:check
@@ -42,7 +42,7 @@ pnpm db:migrate      # apply pending migrations
 
 ### Vite+ (`vp`)
 
-- `vp <name>` runs a built-in (`vp lint`, `vp fmt`, `vp test`); `vp run <name>` runs a `package.json` script. They differ here: `vp dev` is not `pnpm dev`, and root `vp test` runs only the anti-slop plugin tests. Prefer the `pnpm` scripts above.
+- `vp <name>` runs a built-in (`vp lint`, `vp fmt`, `vp test`); `vp run <name>` runs a `package.json` script. They differ here: `vp dev` is not `pnpm dev`, and root `vp test` finds no tests, since each package keeps its own. Prefer the `pnpm` scripts above.
 - Root scripts drive packages with `vp run --filter …` in dependency order.
 - `vp check` covers formatting and Oxlint only. It does **not** replace `pnpm lint`, `pnpm format:check` and `pnpm type-check`.
 - `vp why <package>` explains the dependency graph; `vp env doctor` diagnoses runtime and package-manager problems. Docs: `node_modules/vite-plus/docs` or https://viteplus.dev/guide/.
@@ -50,7 +50,7 @@ pnpm db:migrate      # apply pending migrations
 ## Testing
 
 ```bash
-pnpm test:unit       # unit tests of every package + anti-slop plugin tests
+pnpm test:unit       # unit tests of every package
 pnpm test:nuxt       # component/integration tests (apps/web/test/nuxt, nuxt env)
 pnpm test:e2e:db     # Postgres only: schema, migrator, server utils
 pnpm test:e2e:api    # HTTP against a booted Nuxt server
@@ -77,7 +77,7 @@ pnpm package:check   # tracker/protocol packages without Nuxt
 
 Formatting is owned by Oxfmt (2 spaces, single quotes, semicolons, trailing commas, ~100 columns). The rules agents break most often:
 
-1. No explicit `any`. A justified exception uses `// oxlint-disable-next-line typescript/no-explicit-any -- reason`. Every remaining `as` needs a `// SAFETY:` comment; `as unknown as` is forbidden in `app/`.
+1. No explicit `any`. A justified exception uses `// oxlint-disable-next-line typescript/no-explicit-any -- reason`. `as unknown as` is forbidden in `app/`.
 2. `catch (err)` without `: unknown`; narrow with `instanceof` on real classes (`FetchError`, `RemoteAdapterError`, `Error`) or a schema parse, not `isX` wrapper helpers.
 3. Cross-boundary shapes are defined once in `apps/web/shared/types` as zod schemas (`camelCaseSchema`) with response types named `PascalCaseDto`; derive inputs with `z.infer`.
 4. One `defineEventHandler` per route file (`name.<method>.ts`), typed with its DTO. Import server helpers from `nuxt/server`, not `h3` or auto-imports; only Nitro plugins stay on Nitro/h3. Resolve the authenticated user first, validate with `readZodBody` / `getZodQuery`, and map `ZodError` to a `422` with `{ messageKey, params }` (never `received`).
@@ -101,15 +101,17 @@ apps/screenshots/             Screenshot set for design reviews (see docs/develo
 packages/remote-trackers/     Provider adapters behind a neutral contract
 packages/extension-protocol/  Message protocol shared by web app and extension
 packages/ui-theme/            Design tokens, Nuxt UI theme and marks shared by web app and extension (source, no build)
-tools/oxlint/anti-slop/       Vendored Oxlint plugin (frozen, see below)
 deploy/osieka-dev/            Compose template and runbook of the one private instance
 docs/                         Connecting trackers, development, coding standards, e2e guideline
 docs/behavior/                Observable behavior, one file per capability
 ```
 
-## Anti-slop plugin is frozen
+## Lint preset
 
-Never edit `tools/oxlint/anti-slop/` (rules, shared helpers, plugin entry) unless the developer explicitly asks. Fix the application code that a rule flags instead of changing or disabling the rule. Tests for the plugin may be added under `tools/oxlint/anti-slop/test/`, and `anti-slop/*` rules are enabled or disabled in the `lint` block of `vite.config.ts` only on request.
+Oxlint extends `@cloudflare/oxlint-config` in the `lint` block of `vite.config.ts`. Every enabled rule is an error, so each finding fails `pnpm lint` and CI.
+
+- Fix the code a rule flags. Do not add a disable comment, and turn a rule off or on in `vite.config.ts` only on request; a rule that is off there has a comment saying why.
+- Some rules read types. They see the workspace libraries through their built `dist`, which is why `pnpm lint` builds them first, and they cannot read `.vue` files: a type that a `.ts` file needs lives in a `.ts` file, not in a component.
 
 ## Pull requests and commits
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Temporal } from 'temporal-polyfill';
-import { placeImportedEntries, type PlaceableLog } from '../../server/utils/import-placement';
+import { placeImportedEntries } from '../../server/utils/import-placement';
+import type { PlaceableLog } from '../../server/utils/import-placement';
 
 /** Local day boundary as instants, mirroring `computeDayBoundary`. */
 function dayBoundary(date: string, timeZone: string) {

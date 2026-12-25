@@ -4,13 +4,8 @@ import { HELIOS } from '../src/fixture/index.js';
 import type { GeneratedLog } from '../src/generator/logs.js';
 import { createOpenProjectSeeder, workPackageFilters } from '../src/openproject/seeder.js';
 import { planTracker } from '../src/planner.js';
-import {
-  fakeAdapter,
-  fakeAdapterState,
-  fakeJsonHttp,
-  NOT_FOUND,
-  type RecordedRequest,
-} from './helpers.js';
+import { fakeAdapter, fakeAdapterState, fakeJsonHttp, NOT_FOUND } from './helpers.js';
+import type { RecordedRequest } from './helpers.js';
 
 const BASE = 'http://openproject.test';
 const API = `${BASE}/api/v3`;
@@ -117,7 +112,7 @@ describe('createOpenProjectSeeder', () => {
   });
 
   it('deletes demo projects with polling, creates projects with parent links, work packages with type, closes with lockVersion, and logs concurrently', async () => {
-    const recorded: RecordedRequest[] = [];
+    const recorded: Array<RecordedRequest> = [];
     let demoPolls = 0;
     let nextId = 10;
     const http = fakeJsonHttp(
@@ -154,7 +149,9 @@ describe('createOpenProjectSeeder', () => {
       createTimeEntry: async (input: Parameters<typeof adapter.createTimeEntry>[0]) => {
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        });
         inFlight -= 1;
         return adapter.createTimeEntry(input);
       },
@@ -175,7 +172,7 @@ describe('createOpenProjectSeeder', () => {
         ['solar-portal', 'customer-app', 'customer-web'].includes(project.identifier),
       ),
     };
-    const logs: GeneratedLog[] = Array.from({ length: 10 }, (_, index) => ({
+    const logs: Array<GeneratedLog> = Array.from({ length: 10 }, (_, index) => ({
       tracker: 'openproject',
       spentOn: `2026-09-0${(index % 5) + 1}`,
       projectIdentifier: 'customer-web',
@@ -257,7 +254,7 @@ describe('createOpenProjectSeeder', () => {
       projects: HELIOS.projects.filter((project) => project.identifier === 'grid-analytics'),
     };
     const plan = planTracker(fixture, [], state, { reset: false });
-    const failure = await executePlan(plan, seeder, () => {}).catch((err: Error) => err);
+    const failure = await executePlan(plan, seeder, () => {}).catch((err: unknown) => err);
     expect(failure).toBeInstanceOf(SeedStepError);
     expect(String(failure)).toMatch(
       /^SeedStepError: openproject: create issue \[grid-analytics\] Hourly export to the DSO portal failed: work package creation returned no id/,

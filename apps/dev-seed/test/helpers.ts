@@ -21,15 +21,19 @@ type RouteResult = JsonValue | typeof NOT_FOUND;
 /** Canned responses keyed by `METHOD url` (query string included); unknown routes 404. */
 export function fakeJsonHttp(
   routes: Record<string, RouteResult | ((body: JsonValue | undefined) => RouteResult)>,
-  recorded: RecordedRequest[] = [],
+  recorded: Array<RecordedRequest> = [],
 ): JsonHttp {
   return {
     async request(method, url, schema, body) {
       recorded.push({ method, url, body });
       const route = routes[`${method} ${url}`];
-      if (route === undefined) return { status: 404, payload: null };
+      if (route === undefined) {
+        return { status: 404, payload: null };
+      }
       const value = route instanceof Function ? route(body) : route;
-      if (value === NOT_FOUND) return { status: 404, payload: null };
+      if (value === NOT_FOUND) {
+        return { status: 404, payload: null };
+      }
       const parsed = schema.safeParse(value);
       return { status: 200, payload: parsed.success ? parsed.data : null };
     },
@@ -37,10 +41,10 @@ export function fakeJsonHttp(
 }
 
 export interface FakeAdapterState {
-  activities: RemoteFieldOption[];
-  logs: RemoteTimeLogDto[];
-  created: Parameters<RemoteTrackerAdapter['createTimeEntry']>[0][];
-  deleted: string[];
+  activities: Array<RemoteFieldOption>;
+  logs: Array<RemoteTimeLogDto>;
+  created: Array<Parameters<RemoteTrackerAdapter['createTimeEntry']>[0]>;
+  deleted: Array<string>;
   deleteOutcome: RemoteTimeEntryDeleteOutcome;
   /** When set, `createTimeEntry` rejects with this error. */
   createFailure: Error | null;
@@ -74,7 +78,9 @@ export function fakeAdapter(state: FakeAdapterState): RemoteTrackerAdapter {
     fetchTimeLogs: notUsed,
     fetchTimeLogsInRange: async () => state.logs,
     createTimeEntry: async (input) => {
-      if (state.createFailure) throw state.createFailure;
+      if (state.createFailure) {
+        throw state.createFailure;
+      }
       state.created.push(input);
       return { remoteLogId: `t${state.created.length}` };
     },

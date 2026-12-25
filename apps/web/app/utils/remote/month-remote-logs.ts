@@ -6,7 +6,7 @@ import type { TrackerConnection } from './tracker-connection';
 
 /** One Tracker's Remote logs for a month, or the message key of why they could not be loaded. */
 export type MonthRemoteLogs =
-  | { status: 'ok'; logs: RemoteTimeLogDto[] }
+  | { status: 'ok'; logs: Array<RemoteTimeLogDto> }
   | { status: 'error'; errorKey: string };
 
 const FETCH_FAILED = 'error.remoteTimeLogsFetchFailed';
@@ -20,8 +20,8 @@ const FETCH_FAILED = 'error.remoteTimeLogsFetchFailed';
 export async function loadMonthRemoteLogs(
   connection: TrackerConnection,
   month: string,
-  trackerIds: readonly string[],
-  trackers: readonly TrackerDto[],
+  trackerIds: ReadonlyArray<string>,
+  trackers: ReadonlyArray<TrackerDto>,
 ): Promise<Record<string, MonthRemoteLogs>> {
   const range = monthDateRange(month);
   const byId = new Map(trackers.map((tracker) => [tracker.id, tracker]));
@@ -29,7 +29,9 @@ export async function loadMonthRemoteLogs(
   const entries = await Promise.all(
     trackerIds.map(async (id): Promise<[string, MonthRemoteLogs]> => {
       const tracker = byId.get(id);
-      if (!tracker) return [id, { status: 'error', errorKey: FETCH_FAILED }];
+      if (!tracker) {
+        return [id, { status: 'error', errorKey: FETCH_FAILED }];
+      }
       try {
         const logs = await connection.connect(tracker).fetchTimeLogsInRange(range);
         return [id, { status: 'ok', logs }];

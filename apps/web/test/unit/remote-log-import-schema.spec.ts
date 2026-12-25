@@ -3,8 +3,8 @@ import type { z } from 'zod';
 import {
   IMPORT_REMOTE_LOGS_MAX_PER_REQUEST,
   importRemoteLogsSchema,
-  type ImportRemoteLogDto,
 } from '../../shared/types/remote-log-import';
+import type { ImportRemoteLogDto } from '../../shared/types/remote-log-import';
 import { mapZodError } from '../../server/utils/zod-error';
 
 const projectId = '01900000-0000-7000-8000-000000000001';
@@ -21,18 +21,20 @@ function log(overrides: Partial<ImportRemoteLogDto> = {}): ImportRemoteLogDto {
   };
 }
 
-function validBody(logs: ImportRemoteLogDto[] = [log()]) {
+function validBody(logs: Array<ImportRemoteLogDto> = [log()]) {
   return { dryRun: false, groups: [{ projectId, logs }] };
 }
 
-function logsOf(count: number): ImportRemoteLogDto[] {
+function logsOf(count: number): Array<ImportRemoteLogDto> {
   return Array.from({ length: count }, (_, i) => log({ remoteLogId: `l${i}` }));
 }
 
 /** The `messageKey` a client receives for a body the schema rejects. */
 function messageKeyOf(body: z.input<typeof importRemoteLogsSchema>): string {
   const result = importRemoteLogsSchema.safeParse(body);
-  if (result.success) throw new Error('expected a validation error');
+  if (result.success) {
+    throw new Error('expected a validation error');
+  }
   return mapZodError(result.error).messageKey;
 }
 

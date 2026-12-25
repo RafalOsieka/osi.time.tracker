@@ -71,7 +71,7 @@ describe('tracker suggestions', () => {
     const { approvals, suggestions } = await setup();
     await suggestions.suggest(website, 'redmine', tracker);
     const [pending] = await suggestions.list();
-    await suggestions.approve(suggestionId(pending!));
+    await suggestions.approve(suggestionId(pending));
     expect((await approvals.list()).destinations).toMatchObject([
       { websiteOrigin: website, provider: 'redmine', basePath: '/team' },
     ]);
@@ -84,7 +84,7 @@ describe('tracker suggestions', () => {
     await suggestions.suggest(website, 'redmine', tracker);
     permissions.request = async () => false;
     const [pending] = await suggestions.list();
-    await expect(suggestions.approve(suggestionId(pending!))).rejects.toBeInstanceOf(
+    await expect(suggestions.approve(suggestionId(pending))).rejects.toBeInstanceOf(
       CanonicalizationError,
     );
     expect(await suggestions.list()).toHaveLength(1);
@@ -94,7 +94,7 @@ describe('tracker suggestions', () => {
     const { approvals, suggestions } = await setup();
     await suggestions.suggest(website, 'redmine', tracker);
     const [pending] = await suggestions.list();
-    await suggestions.dismiss(suggestionId(pending!));
+    await suggestions.dismiss(suggestionId(pending));
     expect(await suggestions.list()).toEqual([]);
     expect((await approvals.list()).destinations).toEqual([]);
   });

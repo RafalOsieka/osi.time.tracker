@@ -58,7 +58,7 @@ describeRemoteSyncDay('Remote Sync day read module', async () => {
     userId: string,
     task: { id: string; trackerId: string | null; remoteIssueId: string | null },
     localDate: string,
-    entryIds: string[],
+    entryIds: Array<string>,
     createdAt: string,
   ) {
     return insertExportRecord(db, userId, task, {

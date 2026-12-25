@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Key extends string">
 import type { ColumnDefinition } from './ColumnList.vue';
 
-const { columns } = defineProps<{ columns: readonly ColumnDefinition<Key>[] }>();
+const { columns } = defineProps<{ columns: ReadonlyArray<ColumnDefinition<Key>> }>();
 
 const hasNarrowBand = computed(() => columns.some((column) => column.narrowHeader));
 </script>

@@ -6,6 +6,8 @@ import { completedEntriesStartedOn, withIsoInstants } from './dashboard-rows';
 import { completedSeconds } from './monthly-report';
 import { localDayKey } from './timer-view-feed';
 
+const taskDayKey = (taskId: string | null, day: string) => `${taskId} ${day}`;
+
 /**
  * The days of the user's Export backlog before `today`, oldest first: the local days on which a
  * Task in a Project whose Tracker is active has Tracked time and no Export record.
@@ -15,7 +17,7 @@ export async function loadExportBacklog(
   userId: string,
   timeZone: string,
   today: string,
-): Promise<string[]> {
+): Promise<Array<string>> {
   const backlogDays = exportBacklogWindow(today);
   const [entryRows, sent] = await Promise.all([
     db
@@ -40,8 +42,6 @@ export async function loadExportBacklog(
         ),
       ),
   ]);
-
-  const taskDayKey = (taskId: string | null, day: string) => `${taskId} ${day}`;
   const sentKeys = new Set(sent.map(({ taskId, localDate }) => taskDayKey(taskId, localDate)));
 
   const tracked = new Map<string, { day: string; seconds: number }>();
@@ -55,7 +55,9 @@ export async function loadExportBacklog(
 
   const days = new Set<string>();
   for (const [key, { day, seconds }] of tracked) {
-    if (seconds > 0 && !sentKeys.has(key)) days.add(day);
+    if (seconds > 0 && !sentKeys.has(key)) {
+      days.add(day);
+    }
   }
   return [...days].sort();
 }

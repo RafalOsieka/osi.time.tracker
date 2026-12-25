@@ -4,7 +4,7 @@ import pl from '../../i18n/locales/pl.json';
 
 type CatalogNode = string | { readonly [key: string]: CatalogNode };
 
-function collectKeys(obj: { readonly [key: string]: CatalogNode }, prefix = ''): string[] {
+function collectKeys(obj: { readonly [key: string]: CatalogNode }, prefix = ''): Array<string> {
   return Object.entries(obj).flatMap(([key, value]) => {
     const full = prefix ? `${prefix}.${key}` : key;
     return value instanceof Object ? collectKeys(value, full) : [full];

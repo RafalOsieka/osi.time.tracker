@@ -1,7 +1,5 @@
-import {
-  TRACKER_SYSTEM_TYPE_ORDER,
-  type TrackerSystemType,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { TRACKER_SYSTEM_TYPE_ORDER } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteSyncRowState, RemoteSyncRowStateInput } from '../types/remote-sync-day';
 
 /** System types with a registered adapter. */
@@ -11,9 +9,13 @@ export const IMPLEMENTED_SYSTEM_TYPES = new Set<TrackerSystemType>(TRACKER_SYSTE
 export function isImplementedTrackerSystemType(
   systemType: string | null | undefined,
 ): systemType is TrackerSystemType {
-  if (systemType == null) return false;
+  if (systemType === null || systemType === undefined) {
+    return false;
+  }
   for (const implemented of TRACKER_SYSTEM_TYPE_ORDER) {
-    if (implemented === systemType) return true;
+    if (implemented === systemType) {
+      return true;
+    }
   }
   return false;
 }

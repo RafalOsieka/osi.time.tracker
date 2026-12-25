@@ -1,17 +1,12 @@
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test';
 import type { Page } from 'playwright';
-import {
-  extensionDistPath,
-  launchExtensionContext,
-  type ExtensionHarness,
-} from './harness/extension-context.js';
-import {
-  startFakeOpenProject,
-  startFakeRedmine,
-  type FakeTrackerServer,
-} from './harness/fake-trackers.js';
-import { startWebsiteFixture, type WebsiteFixture } from './harness/website-fixture.js';
+import { extensionDistPath, launchExtensionContext } from './harness/extension-context.js';
+import type { ExtensionHarness } from './harness/extension-context.js';
+import { startFakeOpenProject, startFakeRedmine } from './harness/fake-trackers.js';
+import type { FakeTrackerServer } from './harness/fake-trackers.js';
+import { startWebsiteFixture } from './harness/website-fixture.js';
+import type { WebsiteFixture } from './harness/website-fixture.js';
 import { requireChromium } from './harness/skip.js';
 import { openAddForm, toasts, waitUntilIdle } from './harness/setup-page.js';
 import { chooseOption, optionNames } from './harness/choose-option.js';
@@ -67,7 +62,9 @@ async function openFixture(harness: ExtensionHarness, url: string): Promise<Page
 async function runOnPage(page: Page, message: JsonValue): Promise<JsonValue> {
   const result = await page.evaluate((payload) => {
     const run = window.__osiRun;
-    if (!run) throw new Error('fixture bridge missing');
+    if (!run) {
+      throw new Error('fixture bridge missing');
+    }
     return run(payload);
   }, message);
   // SAFETY: the fixture JSON-clones protocol envelopes onto the page.

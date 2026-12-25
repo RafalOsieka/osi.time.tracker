@@ -10,7 +10,9 @@ export async function registerWebsiteContentScript(
   await navigator.locks.request('osi.content-script.registration', async () => {
     const id = contentScriptId(origin);
     const existing = await scripting.getRegisteredContentScripts();
-    if (existing.some((script) => script.id === id)) return;
+    if (existing.some((script) => script.id === id)) {
+      return;
+    }
     await scripting.registerContentScripts([
       {
         id,
@@ -25,7 +27,7 @@ export async function registerWebsiteContentScript(
 }
 
 export async function reconcileWebsiteContentScripts(
-  origins: readonly string[],
+  origins: ReadonlyArray<string>,
   scripting: ChromeScripting = chrome.scripting,
 ): Promise<void> {
   const existing = await scripting.getRegisteredContentScripts();

@@ -15,7 +15,7 @@ const {
   medium = undefined,
   align = 'start',
 } = defineProps<{
-  columns: readonly ColumnDefinition<Key>[];
+  columns: ReadonlyArray<ColumnDefinition<Key>>;
   col: NoInfer<Key>;
   to?: NoInfer<Key>;
   /** Below 40rem of list width, on the list's `narrow` tracks. */

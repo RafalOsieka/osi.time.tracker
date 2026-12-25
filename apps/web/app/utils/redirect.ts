@@ -13,7 +13,7 @@ export type RedirectQuery = string | null | undefined | Array<string | null>;
  * Vue/Nuxt so it can be unit tested in isolation (see `test/unit/redirect.spec.ts`).
  */
 export function sanitizeRedirect(redirect: RedirectQuery, fallback = '/'): string {
-  if (redirect == null || Array.isArray(redirect)) {
+  if (redirect === null || redirect === undefined || Array.isArray(redirect)) {
     return fallback;
   }
   // Must be a path starting with exactly one `/`.

@@ -25,7 +25,9 @@ function isDisabled(html: string, testId: string): boolean {
   const tag = html
     .match(/<button[^>]*>/g)
     ?.find((item) => item.includes(`data-testid="${testId}"`));
-  if (tag === undefined) throw new Error(`button ${testId} not rendered`);
+  if (tag === undefined) {
+    throw new Error(`button ${testId} not rendered`);
+  }
   return /\sdisabled[\s>=]/.test(tag);
 }
 

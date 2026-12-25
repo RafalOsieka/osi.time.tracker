@@ -14,7 +14,7 @@ export type RemoteIssueSearchMode = z.infer<typeof remoteIssueSearchModeSchema>;
 export const REMOTE_ISSUE_SEARCH_MODE_ORDER = [
   'id',
   'title',
-] as const satisfies readonly RemoteIssueSearchMode[];
+] as const satisfies ReadonlyArray<RemoteIssueSearchMode>;
 
 /**
  * Adapter-neutral search query: `title` mode carries a trimmed phrase,

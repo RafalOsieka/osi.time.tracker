@@ -15,7 +15,7 @@ export interface IssueFixture {
    * Work-note style comments used as log comments. The first is the issue's
    * "main" note, repeated across days so OSI reuses one Task for it.
    */
-  comments: readonly string[];
+  comments: ReadonlyArray<string>;
 }
 
 export interface ProjectFixture {
@@ -26,13 +26,13 @@ export interface ProjectFixture {
   /** Never scoped in OSI; its logs stay unmatched on import. */
   internal: boolean;
   /** Empty for container projects that only group children. */
-  issues: readonly IssueFixture[];
+  issues: ReadonlyArray<IssueFixture>;
 }
 
 export interface ClientFixture {
   tracker: TrackerKey;
   clientName: string;
   /** Activity names to rotate through, resolved by name on the tracker. */
-  activities: readonly string[];
-  projects: readonly ProjectFixture[];
+  activities: ReadonlyArray<string>;
+  projects: ReadonlyArray<ProjectFixture>;
 }

@@ -3,7 +3,9 @@ import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { ref } from 'vue';
 import TaskTitleInput from '../../app/components/TaskTitleInput.vue';
-import { EMPTY_TITLE_DRAFT, type TitleDraft } from '../../app/utils/title-draft';
+import { EMPTY_TITLE_DRAFT } from '../../app/utils/title-draft';
+import type { TitleDraft } from '../../app/utils/title-draft';
+import { emitFrom } from '../support/emit-from';
 
 /** Matches `SUGGESTION_DEBOUNCE_MS` in `use-task-suggestions.ts`. */
 const SUGGESTION_DEBOUNCE_MS = 200;
@@ -15,7 +17,6 @@ async function settleSuggestions() {
 
 const fetchMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return { ...actual, useI18n: () => ({ t: (key: string) => key }) };
@@ -75,7 +76,7 @@ const suggestion = {
 };
 
 /** Mounts the input with its draft held in a ref, like a real caller. */
-async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) {
+async function mountInput(tasks: Array<unknown> = [], projects = [helios, nordwind]) {
   fetchMock.mockImplementation(async (path: string) =>
     path === '/api/projects' ? projects : tasks,
   );
@@ -110,10 +111,10 @@ async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) 
     await sync();
   };
   const menu = wrapper.findComponent(InputMenuStub);
-  await menu.vm.$emit('focus');
+  await emitFrom(menu, 'focus');
   await flushPromises();
   // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
-  const rows = () => menu.props('items') as MenuRow[];
+  const rows = () => menu.props('items') as Array<MenuRow>;
   const type = async (value: string) => {
     await wrapper.find('input').setValue(value);
     await sync();
@@ -121,7 +122,7 @@ async function mountInput(tasks: unknown[] = [], projects = [helios, nordwind]) 
   /** Picks a row the way UInputMenu does: the row's onSelect, then the model update. */
   const pick = async (row: MenuRow) => {
     row.onSelect();
-    await menu.vm.$emit('update:modelValue', row.name);
+    await emitFrom(menu, 'update:modelValue', row.name);
     await sync();
   };
   return { wrapper, menu, rows, type, pick, sync, setDraft, draft, events };
@@ -214,7 +215,7 @@ describe('TaskTitleInput', () => {
 
     await type('Sprint planning');
     await settleSuggestions();
-    await menu.vm.$emit('update:open', true);
+    await emitFrom(menu, 'update:open', true);
     rows()[0]?.onSelect();
     await sync();
 
@@ -246,11 +247,11 @@ describe('TaskTitleInput', () => {
     const { wrapper, menu, events } = await mountInput();
     const input = wrapper.find('input');
 
-    await menu.vm.$emit('update:open', true);
+    await emitFrom(menu, 'update:open', true);
     await input.trigger('keydown.enter');
     expect(events.enter).not.toHaveBeenCalled();
 
-    await menu.vm.$emit('update:open', false);
+    await emitFrom(menu, 'update:open', false);
     await input.trigger('keydown.enter');
     expect(events.enter).toHaveBeenCalledTimes(1);
   });
@@ -262,13 +263,13 @@ describe('TaskTitleInput', () => {
       global: { stubs: { UInputMenu: InputMenuStub, UButton: ButtonStub } },
     });
     const menu = wrapper.findComponent(InputMenuStub);
-    await menu.vm.$emit('focus');
+    await emitFrom(menu, 'focus');
     await flushPromises();
     await wrapper.find('input').setValue('fix @helios');
     await flushPromises();
 
     // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
-    const rows = menu.props('items') as MenuRow[];
+    const rows = menu.props('items') as Array<MenuRow>;
     expect(rows.some((r) => r.type === 'label')).toBe(false);
   });
 

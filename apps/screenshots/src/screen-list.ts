@@ -15,7 +15,7 @@ export type Theme = (typeof THEMES)[Themes][number];
 
 type ListedScreen = { id: string; title: string; shows: string; themes: Themes };
 
-export function writeScreenList(out: string, screens: readonly ListedScreen[]): void {
+export function writeScreenList(out: string, screens: ReadonlyArray<ListedScreen>): void {
   const list = screens.map(({ id, title, shows, themes }) => ({
     id,
     title,

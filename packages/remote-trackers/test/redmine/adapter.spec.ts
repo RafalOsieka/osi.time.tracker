@@ -5,13 +5,12 @@ import {
   REDMINE_TIME_LOGS_PAGE_SIZE,
 } from '@osi/time-tracker-remote-trackers/redmine';
 import type { ZodType } from 'zod';
-import {
-  RemoteAdapterError,
-  UpstreamHttpError,
-  type JsonObject,
-  type RemoteRequest,
-  type RemoteResponse,
-  type Transport,
+import { RemoteAdapterError, UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  JsonObject,
+  RemoteRequest,
+  RemoteResponse,
+  Transport,
 } from '@osi/time-tracker-remote-trackers/contracts';
 
 /** A `Transport` that throws for a status outside the 2xx range, mirroring a real transport's contract. */
@@ -48,7 +47,7 @@ function timeEntry(id: number, issueId: number): JsonObject {
 }
 
 /** A single-page time-entries response. */
-function timeEntriesPage(entries: JsonObject[]): RemoteResponse {
+function timeEntriesPage(entries: Array<JsonObject>): RemoteResponse {
   return { status: 200, payload: { time_entries: entries, total_count: entries.length } };
 }
 
@@ -199,7 +198,7 @@ describe('RedmineAdapter', () => {
   });
 
   it('resolves issue titles across every status after paging a range fetch', async () => {
-    const requests: RemoteRequest[] = [];
+    const requests: Array<RemoteRequest> = [];
     const transport = fakeTransport((request) => {
       requests.push(request);
       return isIssueLookup(request)
@@ -242,9 +241,11 @@ describe('RedmineAdapter', () => {
 
   it('batches the title lookup by 100 distinct issues', async () => {
     const entries = Array.from({ length: 230 }, (_, i) => timeEntry(i + 1, i + 1));
-    const lookupSizes: number[] = [];
+    const lookupSizes: Array<number> = [];
     const transport = fakeTransport((request) => {
-      if (!isIssueLookup(request)) return timeEntriesPage(entries);
+      if (!isIssueLookup(request)) {
+        return timeEntriesPage(entries);
+      }
       const ids = new URL(request.url).searchParams.get('issue_id')!.split(',');
       lookupSizes.push(ids.length);
       return {
@@ -261,7 +262,7 @@ describe('RedmineAdapter', () => {
   });
 
   it('makes no lookup when no fetched entry has an issue', async () => {
-    const requests: RemoteRequest[] = [];
+    const requests: Array<RemoteRequest> = [];
     const transport = fakeTransport((request) => {
       requests.push(request);
       return timeEntriesPage([{ id: 1, spent_on: '2026-09-01', hours: 1 }]);
@@ -304,7 +305,9 @@ describe('RedmineAdapter', () => {
   it('fails a title-lookup timeout like a time-log page timeout', async () => {
     const transport: Transport = {
       async execute<T>(request: RemoteRequest, schema: ZodType<T>): Promise<RemoteResponse<T>> {
-        if (isIssueLookup(request)) throw new Error('timeout');
+        if (isIssueLookup(request)) {
+          throw new Error('timeout');
+        }
         const parsed = schema.safeParse(timeEntriesPage([timeEntry(1, 42)]).payload);
         return { status: 200, payload: parsed.success ? parsed.data : null };
       },

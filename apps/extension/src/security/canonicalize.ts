@@ -32,9 +32,11 @@ function rejectEncodedSeparators(pathname: string): void {
 function normalizePathname(pathname: string): string {
   rejectEncodedSeparators(pathname);
   const segments = decodeURIComponent(pathname).split('/');
-  const normalized: string[] = [];
+  const normalized: Array<string> = [];
   for (const segment of segments) {
-    if (segment === '' || segment === '.') continue;
+    if (segment === '' || segment === '.') {
+      continue;
+    }
     if (segment === '..') {
       throw new CanonicalizationError('error.extensionDestinationUnapproved');
     }
@@ -132,7 +134,9 @@ export function isHttpCredentialRisk(canonical: CanonicalOrigin): boolean {
 }
 
 export function isPathWithinBase(requestPath: string, basePath: string): boolean {
-  if (basePath === '') return true;
+  if (basePath === '') {
+    return true;
+  }
   return requestPath === basePath || requestPath.startsWith(`${basePath}/`);
 }
 

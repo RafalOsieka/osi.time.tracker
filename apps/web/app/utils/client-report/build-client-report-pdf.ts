@@ -56,7 +56,9 @@ const TABLE_WIDTHS = [DATE_WIDTH, CONTENT_WIDTH - DATE_WIDTH - HOURS_WIDTH - 2 *
 /** Inner markup of the canonical glyph, with its single `currentColor` swapped for `color`. */
 function glyphMarkup(svg: string, color: string): string {
   const body = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg)?.[1];
-  if (body === undefined) throw new Error('app-mark.svg has no <svg> root');
+  if (body === undefined) {
+    throw new Error('app-mark.svg has no <svg> root');
+  }
   return body.replaceAll('currentColor', color);
 }
 
@@ -118,7 +120,7 @@ function titlePage(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
     borderColor: [RULE, INK, RULE, RULE_STATS],
   });
 
-  const dataSources: Content[] = report.trackers.map(({ tracker, totalUnits }) => ({
+  const dataSources: Array<Content> = report.trackers.map(({ tracker, totalUnits }) => ({
     table: {
       widths: ['*', 'auto'],
       body: [
@@ -232,7 +234,7 @@ function titlePage(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
       columnGap: 30,
       margin: [0, 42, 0, 0],
     },
-  ] satisfies Content[];
+  ] satisfies Array<Content>;
 }
 
 function taskCell(row: ClientReportRow, t: ClientReportTranslate): TableCell {
@@ -281,8 +283,8 @@ function dayRows(
   day: ClientReportDay,
   t: ClientReportTranslate,
   f: ClientReportFormatters,
-): TableCell[][] {
-  const logRows = day.rows.map((row, index): TableCell[] => [
+): Array<Array<TableCell>> {
+  const logRows = day.rows.map((row, index): Array<TableCell> => [
     index === 0
       ? {
           rowSpan: day.rows.length,
@@ -305,7 +307,7 @@ function dayRows(
     },
   ]);
 
-  const totalRow: TableCell[] = [
+  const totalRow: Array<TableCell> = [
     {
       colSpan: 2,
       ...uppercaseLabel(t('clientReport.pdf.dayTotal'), DAY_TOTAL_LABEL),
@@ -339,9 +341,11 @@ function dayBlock(
   day: ClientReportDay,
   t: ClientReportTranslate,
   f: ClientReportFormatters,
-): TableCell[][] {
+): Array<Array<TableCell>> {
   const rows = dayRows(day, t, f);
-  if (day.rows.length > MAX_UNBREAKABLE_DAY_ROWS) return rows;
+  if (day.rows.length > MAX_UNBREAKABLE_DAY_ROWS) {
+    return rows;
+  }
   return [
     [{ colSpan: 3, table: { widths: TABLE_WIDTHS, body: rows }, layout: TABLE_LAYOUT }, {}, {}],
   ];
@@ -427,7 +431,7 @@ function timesheet(report: ClientReport, t: ClientReportTranslate, f: ClientRepo
       unbreakable: true,
       margin: [0, 13.5, 0, 0],
     },
-  ] satisfies Content[];
+  ] satisfies Array<Content>;
 }
 
 /**

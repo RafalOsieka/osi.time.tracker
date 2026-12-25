@@ -18,10 +18,14 @@ export function createAccessSessionProbe({
   let lastProbeAt = Number.NEGATIVE_INFINITY;
 
   return async () => {
-    if (now() - lastProbeAt < MIN_PROBE_INTERVAL_MS) return;
+    if (now() - lastProbeAt < MIN_PROBE_INTERVAL_MS) {
+      return;
+    }
     lastProbeAt = now();
 
     const response = await fetchSession().catch(() => null);
-    if (response?.type === 'opaqueredirect') reload();
+    if (response?.type === 'opaqueredirect') {
+      reload();
+    }
   };
 }

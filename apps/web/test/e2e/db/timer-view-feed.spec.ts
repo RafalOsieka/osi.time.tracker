@@ -16,6 +16,14 @@ import type { TimerViewFeedQuery } from '../../../shared/types/time-entry';
 
 const describeFeed = requireDocker();
 
+/** Calendar days counting back from `newest`, one per `stepDays`. */
+function daysBack(newest: string, count: number, stepDays = 1): Array<string> {
+  const start = new Date(`${newest}T00:00:00Z`).getTime();
+  return Array.from({ length: count }, (_, index) =>
+    new Date(start - index * stepDays * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
 describeFeed('readTimerViewFeed', async () => {
   const dbUrl = await provisionDatabase();
   const { db, sql } = createDatabaseClient(dbUrl);
@@ -37,7 +45,7 @@ describeFeed('readTimerViewFeed', async () => {
   }
 
   /** One entry at 10:00 UTC on each listed calendar day, in a Task named after the day. */
-  async function trackDays(user: User, days: string[]) {
+  async function trackDays(user: User, days: Array<string>) {
     for (const day of days) {
       await track(user, `${day}T10:00:00Z`, day);
     }
@@ -45,14 +53,6 @@ describeFeed('readTimerViewFeed', async () => {
 
   function read(user: User, query: TimerViewFeedQuery = {}) {
     return readTimerViewFeed(db, user, query);
-  }
-
-  /** Calendar days counting back from `newest`, one per `stepDays`. */
-  function daysBack(newest: string, count: number, stepDays = 1): string[] {
-    const start = new Date(`${newest}T00:00:00Z`).getTime();
-    return Array.from({ length: count }, (_, index) =>
-      new Date(start - index * stepDays * 86_400_000).toISOString().slice(0, 10),
-    );
   }
 
   it('returns an empty page for a user who never tracked', async () => {

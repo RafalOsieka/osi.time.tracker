@@ -4,8 +4,8 @@ import {
   mapTimeEntryDeleteStatus,
   RemoteAdapterError,
   UpstreamHttpError,
-  type RemoteTimeEntryDeleteOutcome,
 } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteTimeEntryDeleteOutcome } from '@osi/time-tracker-remote-trackers/contracts';
 
 const deleted: RemoteTimeEntryDeleteOutcome = { status: 'deleted' };
 const notFound: RemoteTimeEntryDeleteOutcome = { status: 'not_found' };

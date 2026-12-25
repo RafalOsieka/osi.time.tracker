@@ -113,7 +113,7 @@ export interface FinalizeRemoteExportResultDto {
   remoteLogId: string;
   exportDurationSeconds: number;
   requiredFieldValues: Record<string, string>;
-  entryIds: string[];
+  entryIds: Array<string>;
   exportRequestKey: string | null;
   createdAt: string;
   /** True when an existing finalized record for this remote log was returned. */

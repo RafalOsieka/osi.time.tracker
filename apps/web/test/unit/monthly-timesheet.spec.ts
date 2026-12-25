@@ -5,8 +5,8 @@ import {
   buildTimesheetRows,
   cellWarning,
   summarizeRemoteHours,
-  type RemoteStateByTracker,
 } from '../../app/utils/monthly-timesheet';
+import type { RemoteStateByTracker } from '../../app/utils/monthly-timesheet';
 
 function log(remoteLogId: string, spentOn: string, durationSeconds: number): RemoteTimeLogDto {
   return {
@@ -36,7 +36,7 @@ function report(overrides: Partial<MonthlyReportDto> = {}): MonthlyReportDto {
   };
 }
 
-const ok = (logs: RemoteTimeLogDto[]) => ({ status: 'ok' as const, logs });
+const ok = (logs: Array<RemoteTimeLogDto>) => ({ status: 'ok' as const, logs });
 const failed = { status: 'error' as const, errorKey: 'error.remoteTimeLogsFetchFailed' };
 
 describe('buildTimesheetRows', () => {

@@ -10,19 +10,21 @@ import {
   reconstructProtocolError,
   serializeAdapterError,
   serializeProtocolError,
-  type HandshakeResult,
-  type OperationFailure,
-  type OperationRequest,
-  type OperationResult,
-  type SafeWireError,
-  type SuggestDestinationResult,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  RemoteAdapterError,
-  type JsonValue,
-  type RemoteTrackerAdapter,
-  type TrackerSystemType,
-  type Transport,
+import type {
+  HandshakeResult,
+  OperationFailure,
+  OperationRequest,
+  OperationResult,
+  SafeWireError,
+  SuggestDestinationResult,
+} from '@osi/time-tracker-extension-protocol';
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  JsonValue,
+  RemoteTrackerAdapter,
+  TrackerSystemType,
+  Transport,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ActivityStore } from '../activity/activity-store.js';
 import type { ApprovalService, DestinationApproval } from '../approvals/approvals.js';
@@ -30,7 +32,8 @@ import { CanonicalizationError } from '../security/canonicalize.js';
 import type { SuggestionService } from '../suggestions/suggestions.js';
 import { createProviderAdapter } from '../providers.js';
 import { createGuardedTransport } from '../transport/guarded-transport.js';
-import { documentKey, isTrustedDocumentSender, type RuntimeSender } from './sender.js';
+import { documentKey, isTrustedDocumentSender } from './sender.js';
+import type { RuntimeSender } from './sender.js';
 
 export type CreateProviderAdapter = (
   provider: TrackerSystemType,
@@ -49,8 +52,12 @@ const permissionError: SafeWireError = {
 function toWireError(
   error: RemoteAdapterError | ExtensionProtocolError | CanonicalizationError,
 ): SafeWireError {
-  if (error instanceof RemoteAdapterError) return serializeAdapterError(error);
-  if (error instanceof ExtensionProtocolError) return serializeProtocolError(error);
+  if (error instanceof RemoteAdapterError) {
+    return serializeAdapterError(error);
+  }
+  if (error instanceof ExtensionProtocolError) {
+    return serializeProtocolError(error);
+  }
   if (error.messageKey === 'error.extensionPermissionRequired') {
     return { kind: 'permission', messageKey: error.messageKey };
   }
@@ -172,7 +179,7 @@ async function executeOperation(
   }
 }
 
-async function approvedOrigins(approvals: ApprovalService): Promise<string[]> {
+async function approvedOrigins(approvals: ApprovalService): Promise<Array<string>> {
   const listed = await approvals.list();
   return listed.websites.map((item) => item.origin);
 }
@@ -189,7 +196,9 @@ export async function handleSuggestion(options: {
   suggestions: SuggestionService;
 }): Promise<SuggestDestinationResult | SafeWireError> {
   const parsed = parseSuggestDestinationRequest(options.value);
-  if (!parsed.success) return parsed.error;
+  if (!parsed.success) {
+    return parsed.error;
+  }
   const request = parsed.data;
   const rejected = (error: SafeWireError): SuggestDestinationResult => ({
     type: 'suggest-destination-result',
@@ -212,11 +221,13 @@ export async function handleSuggestion(options: {
       request.baseUrl,
     );
     return { type: 'suggest-destination-result', requestId: request.requestId, ok: true, status };
-  } catch (error) {
-    if (error instanceof ExtensionProtocolError) return rejected(serializeProtocolError(error));
+  } catch (err) {
+    if (err instanceof ExtensionProtocolError) {
+      return rejected(serializeProtocolError(err));
+    }
     if (
-      error instanceof CanonicalizationError &&
-      error.messageKey === EXTENSION_ERROR_MESSAGE_KEYS.originUnapproved
+      err instanceof CanonicalizationError &&
+      err.messageKey === EXTENSION_ERROR_MESSAGE_KEYS.originUnapproved
     ) {
       return rejected(permissionError);
     }
@@ -232,13 +243,17 @@ export async function handleHandshake(options: {
   onAuthorized?: (approval: DestinationApproval) => void;
 }): Promise<HandshakeResult | SafeWireError> {
   const parsed = parseHandshakeRequest(options.value);
-  if (!parsed.success) return parsed.error;
+  if (!parsed.success) {
+    return parsed.error;
+  }
   const origins = await approvedOrigins(options.approvals);
   if (!isTrustedDocumentSender(options.sender, options.expectedExtensionId, origins)) {
     return permissionError;
   }
   const senderOrigin = options.sender.origin;
-  if (!senderOrigin) return permissionError;
+  if (!senderOrigin) {
+    return permissionError;
+  }
   let destinationApproved: boolean | undefined;
   if (parsed.data.destination) {
     try {
@@ -313,14 +328,18 @@ async function dispatchOperation(
   progress: DispatchProgress,
 ): Promise<OperationResult | SafeWireError> {
   const parsed = parseOperationRequest(options.value);
-  if (!parsed.success) return parsed.error;
+  if (!parsed.success) {
+    return parsed.error;
+  }
   const request = parsed.data;
   const origins = await approvedOrigins(options.approvals);
   if (!isTrustedDocumentSender(options.sender, options.expectedExtensionId, origins)) {
     return failure(request, permissionError);
   }
   const senderOrigin = options.sender.origin;
-  if (!senderOrigin) return failure(request, permissionError);
+  if (!senderOrigin) {
+    return failure(request, permissionError);
+  }
 
   const key = documentKey(options.sender);
   const current = inFlightByDocument.get(key) ?? 0;
@@ -338,7 +357,7 @@ async function dispatchOperation(
   const combined = AbortSignal.any(
     options.signal ? [options.signal, controller.signal, timeout] : [controller.signal, timeout],
   );
-  let unregister = () => {};
+  let unregister: (() => void) | undefined;
   let writeDispatched = false;
   try {
     const approval = await options.approvals.authorizedDestination(
@@ -372,7 +391,7 @@ async function dispatchOperation(
       throw reconstructProtocolError(validated.error);
     }
     return validated.data;
-  } catch (error) {
+  } catch (err) {
     // Provider error mapping loses transport details. Retain dispatch state outside
     // the adapter until a validated success or definite rejection is available.
     if (request.operation === 'createTimeEntry' && writeDispatched) {
@@ -382,11 +401,11 @@ async function dispatchOperation(
       });
     }
     if (
-      error instanceof RemoteAdapterError ||
-      error instanceof ExtensionProtocolError ||
-      error instanceof CanonicalizationError
+      err instanceof RemoteAdapterError ||
+      err instanceof ExtensionProtocolError ||
+      err instanceof CanonicalizationError
     ) {
-      return failure(request, toWireError(error));
+      return failure(request, toWireError(err));
     }
     return failure(request, {
       kind: 'malformed',
@@ -394,10 +413,13 @@ async function dispatchOperation(
     });
   } finally {
     progress.timedOut = timeout.aborted;
-    unregister();
+    unregister?.();
     const remaining = (inFlightByDocument.get(key) ?? 1) - 1;
-    if (remaining <= 0) inFlightByDocument.delete(key);
-    else inFlightByDocument.set(key, remaining);
+    if (remaining <= 0) {
+      inFlightByDocument.delete(key);
+    } else {
+      inFlightByDocument.set(key, remaining);
+    }
   }
 }
 

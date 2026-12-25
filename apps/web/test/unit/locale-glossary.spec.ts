@@ -14,7 +14,7 @@ type CatalogNode = string | { readonly [key: string]: CatalogNode };
 const glossary = readFileSync(new URL('../../../../GLOSSARY.md', import.meta.url), 'utf8');
 
 /** A field's value in every entry: an entry is one line, its fields run up to the next `_Label_:`. */
-function glossaryLines(label: string): string[] {
+function glossaryLines(label: string): Array<string> {
   return [...glossary.matchAll(new RegExp(`${label}: (.+?)(?= _[A-Z][a-z ]*_: |$)`, 'gm'))].map(
     ([, list]) => list ?? '',
   );
@@ -46,7 +46,10 @@ function inflected(word: string): string {
 }
 
 function phrase(words: string): RegExp {
-  const pattern = words.split(/\s+/).map(inflected).join('\\s+');
+  const pattern = words
+    .split(/\s+/)
+    .map(inflected)
+    .join(String.raw`\s+`);
   return new RegExp(`(?<!\\p{L})${pattern}(?!\\p{L})`, 'giu');
 }
 
@@ -73,7 +76,7 @@ const EXTENSION_PLAIN_SENSE = new Set([
   'activity.label: aktywność',
 ]);
 
-function messages(catalog: CatalogNode, prefix = ''): [path: string, text: string][] {
+function messages(catalog: CatalogNode, prefix = ''): Array<[path: string, text: string]> {
   return catalog instanceof Object
     ? Object.entries(catalog).flatMap(([key, entry]) =>
         messages(entry, prefix ? `${prefix}.${key}` : key),
@@ -82,7 +85,7 @@ function messages(catalog: CatalogNode, prefix = ''): [path: string, text: strin
 }
 
 // Every avoided word in a catalog, as "<message>: <word>", once canonical names are blanked out.
-function slips(catalog: CatalogNode, plainSense: ReadonlySet<string>): string[] {
+function slips(catalog: CatalogNode, plainSense: ReadonlySet<string>): Array<string> {
   return messages(catalog).flatMap(([path, text]) => {
     const rest = canonical.reduce((masked, name) => masked.replace(phrase(name), ' '), text);
     return avoided

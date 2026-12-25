@@ -29,7 +29,7 @@ export interface MentionMenuProject {
 
 export interface MentionMenuOptions {
   /** Already ranked and capped (`rankMentionProjects`). */
-  projects: MentionMenuProject[];
+  projects: Array<MentionMenuProject>;
   /** Input text with the mention token removed; becomes every row's model value. */
   textWithoutToken: string;
   groupLabel: string;
@@ -37,7 +37,7 @@ export interface MentionMenuOptions {
 }
 
 export interface BuildTaskTitleMenuItemsOptions {
-  suggestions: TaskDto[];
+  suggestions: Array<TaskDto>;
   searchText: string;
   noProjectLabel: string;
   /** i18n label for the synthetic create row, given the trimmed typed title. */
@@ -62,7 +62,7 @@ export interface BuildTaskTitleMenuItemsOptions {
  */
 export function buildTaskTitleMenuItems(
   options: BuildTaskTitleMenuItemsOptions,
-): TaskTitleMenuItem[] {
+): Array<TaskTitleMenuItem> {
   const {
     suggestions,
     searchText,
@@ -97,7 +97,7 @@ export function buildTaskTitleMenuItems(
   }
 
   const typed = searchText.trim();
-  const items: TaskTitleMenuItem[] = [];
+  const items: Array<TaskTitleMenuItem> = [];
 
   if (includeCreateRow && typed) {
     items.push({

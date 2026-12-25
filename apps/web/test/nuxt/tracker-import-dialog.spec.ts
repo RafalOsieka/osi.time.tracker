@@ -13,6 +13,7 @@ import type {
   MappingRow,
   ImportRunResult,
 } from '../../app/composables/use-remote-log-import';
+import { emitFrom } from '../support/emit-from';
 
 const fetchMock = vi.hoisted(() => vi.fn());
 const csrfFetchMock = vi.hoisted(() => vi.fn());
@@ -34,7 +35,7 @@ const mockState = {
   scannedMonths: ref(0),
   importedMonths: ref(0),
   totalMonths: ref(0),
-  mappingRows: ref<MappingRow[]>([]),
+  mappingRows: ref<Array<MappingRow>>([]),
   preview: ref<ImportPreview>({ matched: [], unassignedCount: 0 }),
   missingProjectIdHint: ref(false),
   result: ref<ImportRunResult | null>(null),
@@ -47,7 +48,6 @@ let mappingSelection = new Map<string, string | null>();
 
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -262,7 +262,7 @@ describe('TrackerImportDialog', () => {
 
   it('rejects an inverted range inline without starting a scan', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2026-05-01'),
       end: parseDate('2026-04-01'),
     });
@@ -277,7 +277,7 @@ describe('TrackerImportDialog', () => {
 
   it('rejects an incomplete range inline without starting a scan', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2026-05-01'),
       end: undefined,
     });
@@ -292,7 +292,7 @@ describe('TrackerImportDialog', () => {
 
   it('starts a scan with the explicitly picked range converted to ISO strings', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2020-01-01'),
       end: parseDate('2020-06-30'),
     });

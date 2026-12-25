@@ -110,7 +110,9 @@ export async function executePlan(
   let index = 0;
   while (index < operations.length) {
     const operation = operations[index];
-    if (!operation) break;
+    if (!operation) {
+      break;
+    }
     const isLogOperation = operation.kind === 'createLog' || operation.kind === 'deleteLog';
     if (!isLogOperation) {
       report(`${plan.tracker}: ${describeOperation(operation)}`);
@@ -129,7 +131,9 @@ export async function executePlan(
     }
 
     let end = index;
-    while (end < operations.length && operations[end]?.kind === operation.kind) end += 1;
+    while (end < operations.length && operations[end]?.kind === operation.kind) {
+      end += 1;
+    }
     const batch = operations.slice(index, end);
     report(
       `${plan.tracker}: ${operation.kind === 'createLog' ? 'creating' : 'deleting'} ${batch.length} log(s)`,
@@ -140,7 +144,9 @@ export async function executePlan(
       while (next < batch.length) {
         const current = batch[next];
         next += 1;
-        if (!current) return;
+        if (!current) {
+          return;
+        }
         try {
           await applyOperation(seeder.handlers, current);
         } catch (err) {

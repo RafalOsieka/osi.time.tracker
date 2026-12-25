@@ -4,7 +4,7 @@ import { trackers } from '../../db/schema';
 import { eq, isNull, asc, and } from 'drizzle-orm';
 import type { TrackerDto } from '../../../shared/types/tracker';
 
-export default defineEventHandler(async (event): Promise<TrackerDto[]> => {
+export default defineEventHandler(async (event): Promise<Array<TrackerDto>> => {
   const db = getDb();
   const { user } = await requireAuth(event);
 

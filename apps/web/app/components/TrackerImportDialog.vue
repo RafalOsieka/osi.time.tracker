@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Temporal } from 'temporal-polyfill';
-import { parseDate, type CalendarDate } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 
 interface DateRangeValue {
   start: CalendarDate | undefined;
@@ -24,7 +25,7 @@ const dialogOpen = computed({
   set: (value: boolean) => emit('update:open', value),
 });
 
-const projects = ref<ProjectDto[]>([]);
+const projects = ref<Array<ProjectDto>>([]);
 const projectsLoaded = ref(false);
 const range = shallowRef<DateRangeValue | null>(null);
 const rangeCalendarOpen = ref(false);
@@ -118,7 +119,7 @@ interface MappingTargetItem {
   label: string;
 }
 
-const mappingTargetItems = computed<MappingTargetItem[]>(() => [
+const mappingTargetItems = computed<Array<MappingTargetItem>>(() => [
   { value: DO_NOT_IMPORT_VALUE, label: t('trackerImport.doNotImportOption') },
   ...projects.value.map((project) => ({ value: project.id, label: project.name })),
 ]);
@@ -139,7 +140,7 @@ interface PreviewRow {
   skippedExisting: number;
 }
 
-const previewRows = computed<PreviewRow[]>(() =>
+const previewRows = computed<Array<PreviewRow>>(() =>
   preview.value.matched.map((row): PreviewRow => ({
     key: row.projectId,
     remoteProjectTitle:
@@ -160,7 +161,7 @@ const totalUnassigned = computed(() => preview.value.unassignedCount);
 
 async function loadProjects() {
   projectsLoaded.value = false;
-  projects.value = await requestFetch<ProjectDto[]>('/api/projects', {
+  projects.value = await requestFetch<Array<ProjectDto>>('/api/projects', {
     query: { trackerId: tracker.id },
   });
   projectsLoaded.value = true;
@@ -169,7 +170,9 @@ async function loadProjects() {
 watch(
   () => open,
   (isOpen) => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     importState.reset();
     defaultRange();
     rangeError.value = '';

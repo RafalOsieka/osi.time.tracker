@@ -3,10 +3,8 @@ import {
   DASHBOARD_COLOR_SLOTS,
   DASHBOARD_GROUPINGS,
   dashboardGroupKey,
-  type DashboardDto,
-  type DashboardGroupDto,
-  type DashboardGrouping,
 } from '~~/shared/types/dashboard';
+import type { DashboardDto, DashboardGroupDto, DashboardGrouping } from '~~/shared/types/dashboard';
 import { formatReportDuration } from '~/utils/format-report-duration';
 
 /** How the period's time splits over Projects or Trackers: a chart and a table beside it. */
@@ -48,7 +46,9 @@ function groupName(group: DashboardGroupDto): string {
 
 /** A group without a slot is drawn as part of "Other". */
 function groupColor(group: DashboardGroupDto): ChartColor {
-  if (group.kind === 'noProject') return 'bg-chart-no-project';
+  if (group.kind === 'noProject') {
+    return 'bg-chart-no-project';
+  }
   return group.colorSlot === null ? OTHER_COLOR : (SLOT_COLORS[group.colorSlot] ?? OTHER_COLOR);
 }
 

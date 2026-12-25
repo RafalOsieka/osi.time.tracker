@@ -11,7 +11,7 @@ export interface ScopedProjectLike {
 
 export interface RouteLogsByScopeGroup {
   projectId: string;
-  logs: RemoteTimeLogDto[];
+  logs: Array<RemoteTimeLogDto>;
 }
 
 /**
@@ -24,7 +24,7 @@ export interface RemoteProjectBucket {
   /** `null` when the log carried no remote project id at all. */
   remoteProjectId: string | null;
   remoteProjectTitle: string | null;
-  logs: RemoteTimeLogDto[];
+  logs: Array<RemoteTimeLogDto>;
   defaultProjectId: string | null;
 }
 
@@ -45,10 +45,10 @@ export function bucketKey(remoteProjectId: string | null): string {
  * null`. Pure and synchronous: no network calls.
  */
 export function routeLogsByScope(
-  logs: RemoteTimeLogDto[],
-  catalog: RemoteProjectDto[],
-  projects: ScopedProjectLike[],
-): RemoteProjectBucket[] {
+  logs: Array<RemoteTimeLogDto>,
+  catalog: Array<RemoteProjectDto>,
+  projects: Array<ScopedProjectLike>,
+): Array<RemoteProjectBucket> {
   const parentById = new Map(catalog.map((entry) => [entry.remoteProjectId, entry.parentId]));
   const titleById = new Map(catalog.map((entry) => [entry.remoteProjectId, entry.title]));
   const scopedProjectByRemoteId = new Map(
@@ -63,9 +63,15 @@ export function routeLogsByScope(
     let current: string | undefined = remoteProjectId;
     // Bound the walk by the catalog size so a malformed cyclic parent chain
     // cannot loop forever.
-    for (let steps = 0; current != null && steps <= catalog.length; steps += 1) {
+    for (
+      let steps = 0;
+      current !== null && current !== undefined && steps <= catalog.length;
+      steps += 1
+    ) {
       const owner = scopedProjectByRemoteId.get(current);
-      if (owner) return owner;
+      if (owner) {
+        return owner;
+      }
       if (!parentById.has(current)) {
         // The project itself is absent from the catalog (or we've walked off
         // the top): nothing further to check.
@@ -107,13 +113,15 @@ export function routeLogsByScope(
  * (`selection` missing the key, or explicitly `null`). Pure and synchronous.
  */
 export function groupLogsBySelection(
-  buckets: RemoteProjectBucket[],
+  buckets: Array<RemoteProjectBucket>,
   selection: Map<string, string | null>,
-): RouteLogsByScopeGroup[] {
-  const logsByProjectId = new Map<string, RemoteTimeLogDto[]>();
+): Array<RouteLogsByScopeGroup> {
+  const logsByProjectId = new Map<string, Array<RemoteTimeLogDto>>();
   for (const bucket of buckets) {
     const target = selection.get(bucketKey(bucket.remoteProjectId)) ?? null;
-    if (!target) continue;
+    if (!target) {
+      continue;
+    }
     const existing = logsByProjectId.get(target);
     if (existing) {
       existing.push(...bucket.logs);

@@ -1,12 +1,14 @@
-import { ref, type Ref } from 'vue';
+import { ref } from 'vue';
+import type { Ref } from 'vue';
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
 import { extractCaughtMessageKey } from '../utils/extract-message-key';
-import { createRemoteSyncClient, type RemoteSyncClient } from '../utils/remote/remote-sync-client';
+import { createRemoteSyncClient } from '../utils/remote/remote-sync-client';
+import type { RemoteSyncClient } from '../utils/remote/remote-sync-client';
 import { useTrackerConnection } from './use-tracker-connection';
 
 export interface RemoteDayLogsState {
-  logs: RemoteTimeLogDto[];
+  logs: Array<RemoteTimeLogDto>;
   loading: boolean;
   errorKey: string | null;
   loaded: boolean;
@@ -19,7 +21,7 @@ const EMPTY_LOGS_STATE: RemoteDayLogsState = {
   loaded: false,
 };
 
-function remoteLogsKey(configId: string, spentOn: string, workPackageIds: string[]): string {
+function remoteLogsKey(configId: string, spentOn: string, workPackageIds: Array<string>): string {
   return `${configId}:${spentOn}:${[...workPackageIds].sort().join(',')}`;
 }
 
@@ -43,11 +45,13 @@ export function useRemoteDayLogs(date: Ref<string>) {
 
   async function ensureLoaded(
     config: TrackerDto,
-    workPackageIds: string[],
+    workPackageIds: Array<string>,
     force = false,
   ): Promise<void> {
     const key = remoteLogsKey(config.id, date.value, workPackageIds);
-    if (!force && remoteLogsByConfig.value[key]?.loaded) return;
+    if (!force && remoteLogsByConfig.value[key]?.loaded) {
+      return;
+    }
     remoteLogsByConfig.value = {
       ...remoteLogsByConfig.value,
       [key]: { logs: [], loading: true, errorKey: null, loaded: false },
@@ -74,7 +78,7 @@ export function useRemoteDayLogs(date: Ref<string>) {
     }
   }
 
-  async function retry(config: TrackerDto, workPackageIds: string[]): Promise<void> {
+  async function retry(config: TrackerDto, workPackageIds: Array<string>): Promise<void> {
     clientFor(config).invalidateCaches();
     await ensureLoaded(config, workPackageIds, true);
   }
@@ -83,7 +87,9 @@ export function useRemoteDayLogs(date: Ref<string>) {
     configId: string | null | undefined,
     remoteIssueId: string | null | undefined,
   ): RemoteDayLogsState {
-    if (!configId || !remoteIssueId) return EMPTY_LOGS_STATE;
+    if (!configId || !remoteIssueId) {
+      return EMPTY_LOGS_STATE;
+    }
 
     const matchingKeys = Object.keys(remoteLogsByConfig.value).filter((key) =>
       key.startsWith(`${configId}:${date.value}:`),

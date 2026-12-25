@@ -9,6 +9,7 @@ import type { TrackerDto } from '../../shared/types/tracker';
 import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
+import { emitFrom } from '../support/emit-from';
 
 const ButtonStub = {
   template: `
@@ -134,6 +135,27 @@ function mount(props: PickerMountProps = {}) {
 
 const scope = { remoteProjectId: '3', remoteProjectTitle: 'Spike Root' };
 
+/** A phone under a 64px top bar; `restore` removes the bar and the mocks. */
+function onPhone() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const list = matchMedia(query);
+    Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
+    return list;
+  });
+  const topBar = document.createElement('header');
+  topBar.dataset.testid = 'app-topbar';
+  vi.spyOn(topBar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 64));
+  document.body.append(topBar);
+  return {
+    topBar,
+    restore: () => {
+      topBar.remove();
+      vi.restoreAllMocks();
+    },
+  };
+}
+
 describe('RemoteIssuePicker', () => {
   let remote: FakeTracker;
 
@@ -190,8 +212,8 @@ describe('RemoteIssuePicker', () => {
     expect(link.classes()).toContain('h-6');
     expect(link.classes()).toContain('px-0');
     expect(link.classes()).toContain('justify-start');
-    expect(wrapper.find('.group\\/ri').classes()).toContain('h-7');
-    expect(wrapper.find('.group\\/ri').classes()).not.toContain('-ms-1');
+    expect(wrapper.find(String.raw`.group\/ri`).classes()).toContain('h-7');
+    expect(wrapper.find(String.raw`.group\/ri`).classes()).not.toContain('-ms-1');
     const menu = wrapper.find('[data-testid="remote-issue-picker-edit-menu"]');
     expect(menu.exists()).toBe(true);
     expect(menu.classes()).toContain('absolute');
@@ -211,8 +233,8 @@ describe('RemoteIssuePicker', () => {
     const trigger = wrapper.find('[data-testid="remote-issue-picker-trigger"]');
     expect(trigger.text()).toBe('Link issue');
     expect(trigger.classes()).toContain('whitespace-nowrap');
-    expect(wrapper.find('.group\\/ri').classes()).toContain('h-7');
-    expect(wrapper.find('.group\\/ri').classes()).toContain('justify-start');
+    expect(wrapper.find(String.raw`.group\/ri`).classes()).toContain('h-7');
+    expect(wrapper.find(String.raw`.group\/ri`).classes()).toContain('justify-start');
     expect(trigger.classes()).not.toContain('absolute');
     expect(trigger.attributes('data-icon')).toBe('i-lucide-link');
     expect(trigger.attributes('title')).toBeUndefined();
@@ -340,27 +362,6 @@ describe('RemoteIssuePicker', () => {
     vi.restoreAllMocks();
   });
 
-  /** A phone under a 64px top bar; `restore` removes the bar and the mocks. */
-  function onPhone() {
-    const matchMedia = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
-      const list = matchMedia(query);
-      Object.defineProperty(list, 'matches', { value: query === PHONE_MEDIA_QUERY });
-      return list;
-    });
-    const topBar = document.createElement('header');
-    topBar.dataset.testid = 'app-topbar';
-    vi.spyOn(topBar, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 64));
-    document.body.append(topBar);
-    return {
-      topBar,
-      restore: () => {
-        topBar.remove();
-        vi.restoreAllMocks();
-      },
-    };
-  }
-
   it('opens under the top bar across the gutters on a phone and closes from its X', async () => {
     const { topBar, restore } = onPhone();
     try {
@@ -422,7 +423,9 @@ describe('RemoteIssuePicker', () => {
       );
       expect(style).toContain('min-height: 208px');
     } finally {
-      for (const row of rows) row.remove();
+      for (const row of rows) {
+        row.remove();
+      }
       restore();
     }
   });
@@ -433,7 +436,7 @@ describe('RemoteIssuePicker', () => {
     await flushPromises();
 
     const popover = wrapper.findComponent(PopoverStub);
-    expect(popover.props('reference')).toBe(wrapper.find('.group\\/ri').element);
+    expect(popover.props('reference')).toBe(wrapper.find(String.raw`.group\/ri`).element);
     expect(popover.props('content')).toMatchObject({ side: 'bottom', align: 'start' });
     expect(
       wrapper.find('[data-testid="remote-issue-picker-popover"]').attributes('style'),
@@ -593,7 +596,7 @@ describe('RemoteIssuePicker', () => {
     expect(isChecked(wrapper, 'remote-issue-picker-scope-toggle')).toBe(false);
 
     // Close via the popover's own dismissal (e.g. Escape/outside click), then reopen.
-    await wrapper.findComponent(PopoverStub).vm.$emit('update:open', false);
+    await emitFrom(wrapper.findComponent(PopoverStub), 'update:open', false);
     await flushPromises();
     await wrapper.find('[data-testid="remote-issue-picker-trigger"]').trigger('click');
     await flushPromises();

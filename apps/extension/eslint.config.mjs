@@ -27,7 +27,7 @@ export default [
         'error',
         {
           ignoreNodes: ['script', 'style'],
-          ignorePattern: '^[-#:()&+×/°′″%.,!?@\\s]+$',
+          ignorePattern: String.raw`^[-#:()&+×/°′″%.,!?@\s]+$`,
           ignoreText: ['OSI Time Tracker'],
         },
       ],

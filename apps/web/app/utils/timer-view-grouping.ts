@@ -1,6 +1,7 @@
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
-import { instantToZoned, type DateTimeSettings } from './date-time';
+import { instantToZoned } from './date-time';
+import type { DateTimeSettings } from './date-time';
 
 export const UNTITLED_GROUP_KEY = 'untitled';
 
@@ -11,7 +12,7 @@ export interface TimerViewGroup {
   projectId: string | null;
   projectName: string | null;
   remoteIssueRef?: RemoteIssueRefDto;
-  entries: TimeEntryDto[];
+  entries: Array<TimeEntryDto>;
   /** Seconds of stopped entries; add `liveSeconds(liveStartedAt, now)` for the running one. */
   totalSeconds: number;
   /** `startedAt` of the running entry when it belongs to this group, else null. */
@@ -25,7 +26,7 @@ export interface TimerViewDay {
   totalSeconds: number;
   /** `startedAt` of the running entry when it started on this day, else null. */
   liveStartedAt: string | null;
-  groups: TimerViewGroup[];
+  groups: Array<TimerViewGroup>;
 }
 
 /** Browser-local day key (YYYY-MM-DD) derived from an ISO instant. */
@@ -44,7 +45,9 @@ export function entryDurationSeconds(entry: TimeEntryDto, now: number = Date.now
 
 /** Elapsed whole seconds of a running entry started at `liveStartedAt`; 0 when none runs. */
 export function liveSeconds(liveStartedAt: string | null, now: number): number {
-  if (!liveStartedAt) return 0;
+  if (!liveStartedAt) {
+    return 0;
+  }
   return Math.max(0, Math.floor((now - new Date(liveStartedAt).getTime()) / 1000));
 }
 
@@ -54,11 +57,11 @@ export function liveSeconds(liveStartedAt: string | null, now: number): number {
  * as `liveStartedAt`, so a ticking timer never regroups the list.
  */
 export function groupTimeEntriesByDay(
-  entries: TimeEntryDto[],
+  entries: Array<TimeEntryDto>,
   settings: DateTimeSettings = {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   },
-): TimerViewDay[] {
+): Array<TimerViewDay> {
   const dayMap = new Map<string, TimerViewDay>();
 
   for (const entry of entries) {
@@ -108,8 +111,12 @@ export function groupTimeEntriesByDay(
 
   for (const day of days) {
     day.groups.sort((a, b) => {
-      if (a.key === UNTITLED_GROUP_KEY) return 1;
-      if (b.key === UNTITLED_GROUP_KEY) return -1;
+      if (a.key === UNTITLED_GROUP_KEY) {
+        return 1;
+      }
+      if (b.key === UNTITLED_GROUP_KEY) {
+        return -1;
+      }
       return b.totalSeconds - a.totalSeconds;
     });
     for (const group of day.groups) {

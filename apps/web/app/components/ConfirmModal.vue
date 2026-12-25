@@ -28,8 +28,8 @@ const emit = defineEmits<{
 
 const pending = shallowRef(false);
 
-const OPENING_QUOTES = ['“', '„', '"'];
-const CLOSING_QUOTES = ['”', '"'];
+const OPENING_QUOTES = new Set(['“', '„', '"']);
+const CLOSING_QUOTES = new Set(['”', '"']);
 
 /**
  * The description split around its first `emphasis` occurrence (whole text when absent). The
@@ -38,10 +38,12 @@ const CLOSING_QUOTES = ['”', '"'];
 const descriptionParts = computed(() => {
   const text = description ?? '';
   const at = emphasis ? text.indexOf(emphasis) : -1;
-  if (!emphasis || at < 0) return { before: text, open: '', strong: '', close: '', after: '' };
+  if (!emphasis || at < 0) {
+    return { before: text, open: '', strong: '', close: '', after: '' };
+  }
   const end = at + emphasis.length;
-  const open = OPENING_QUOTES.includes(text.charAt(at - 1)) ? text.charAt(at - 1) : '';
-  const close = CLOSING_QUOTES.includes(text.charAt(end)) ? text.charAt(end) : '';
+  const open = OPENING_QUOTES.has(text.charAt(at - 1)) ? text.charAt(at - 1) : '';
+  const close = CLOSING_QUOTES.has(text.charAt(end)) ? text.charAt(end) : '';
   return {
     before: text.slice(0, at - open.length),
     open,
@@ -52,7 +54,9 @@ const descriptionParts = computed(() => {
 });
 
 async function accept() {
-  if (pending.value) return;
+  if (pending.value) {
+    return;
+  }
   pending.value = true;
   try {
     await onConfirm?.();
@@ -63,7 +67,9 @@ async function accept() {
 }
 
 function reject() {
-  if (pending.value) return;
+  if (pending.value) {
+    return;
+  }
   emit('close', false);
 }
 </script>

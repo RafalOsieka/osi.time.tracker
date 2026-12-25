@@ -8,7 +8,7 @@ export type StandardSchemaPathItem =
 
 export type StandardSchemaIssue = {
   message: string;
-  path?: readonly StandardSchemaPathItem[];
+  path?: ReadonlyArray<StandardSchemaPathItem>;
 };
 
 export type StandardSchemaResult = {
@@ -22,8 +22,10 @@ export type StandardSchemaLike<TState> = {
   };
 };
 
-function pathToName(path: readonly StandardSchemaPathItem[] | undefined): string {
-  if (!path?.length) return '';
+function pathToName(path: ReadonlyArray<StandardSchemaPathItem> | undefined): string {
+  if (!path?.length) {
+    return '';
+  }
   return path
     .map((item) => (item instanceof Object && 'key' in item ? String(item.key) : String(item)))
     .join('.');
@@ -38,9 +40,11 @@ export async function validateSchemaWithI18n<TState>(
   state: TState,
   schema: StandardSchemaLike<TState>,
   t: (key: string) => string,
-): Promise<FormError[]> {
+): Promise<Array<FormError>> {
   const result = await schema['~standard'].validate(state);
-  if (!result.issues?.length) return [];
+  if (!result.issues?.length) {
+    return [];
+  }
   return result.issues.map((issue) => ({
     name: pathToName(issue.path),
     message: t(issue.message),

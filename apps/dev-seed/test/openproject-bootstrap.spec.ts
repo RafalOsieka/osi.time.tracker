@@ -7,25 +7,25 @@ import {
 } from '../src/openproject/bootstrap.js';
 
 interface ExecCall {
-  args: string[];
+  args: Array<string>;
   env: Record<string, string> | undefined;
 }
 
-function fakeCompose(calls: ExecCall[], exitCode = 0): ComposeRunner {
+function fakeCompose(calls: Array<ExecCall>, exitCode = 0): ComposeRunner {
   return async (args, env) => {
     calls.push({ args, env });
     return { exitCode, stdout: '', stderr: exitCode === 0 ? '' : 'boom' };
   };
 }
 
-function probeSequence(results: boolean[]) {
+function probeSequence(results: Array<boolean>) {
   let index = 0;
   return async () => results[index++] ?? false;
 }
 
 describe('ensureOpenProjectToken', () => {
   it('skips the runner when the key already authenticates', async () => {
-    const calls: ExecCall[] = [];
+    const calls: Array<ExecCall> = [];
     const outcome = await ensureOpenProjectToken('opapi-x', {
       probe: probeSequence([true]),
       compose: fakeCompose(calls),
@@ -35,7 +35,7 @@ describe('ensureOpenProjectToken', () => {
   });
 
   it('runs the runner exactly once with the key as an exec env arg, then re-probes', async () => {
-    const calls: ExecCall[] = [];
+    const calls: Array<ExecCall> = [];
     const outcome = await ensureOpenProjectToken('opapi-x', {
       probe: probeSequence([false, true]),
       compose: fakeCompose(calls),
@@ -71,7 +71,7 @@ describe('ensureOpenProjectToken', () => {
     const failure = await ensureOpenProjectToken('opapi-x', {
       probe: probeSequence([false, false]),
       compose: fakeCompose([]),
-    }).catch((err: Error) => err);
+    }).catch((err: unknown) => err);
     expect(failure).toBeInstanceOf(OpenProjectBootstrapError);
     expect(String(failure)).toMatch(/still does not authenticate/);
   });

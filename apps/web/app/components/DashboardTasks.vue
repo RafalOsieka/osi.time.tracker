@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { DASHBOARD_TOP_TASKS, type DashboardTaskDto } from '~~/shared/types/dashboard';
+import { DASHBOARD_TOP_TASKS } from '~~/shared/types/dashboard';
+import type { DashboardTaskDto } from '~~/shared/types/dashboard';
 import { formatReportDuration } from '~/utils/format-report-duration';
 
 /** The Tasks that took the most time in the period, each with its Project and Remote issue. */
 const { tasks, loading } = defineProps<{
-  tasks: DashboardTaskDto[] | undefined;
+  tasks: Array<DashboardTaskDto> | undefined;
   /** The Tasks belong to a period being left, so placeholders stand in for them. */
   loading: boolean;
 }>();

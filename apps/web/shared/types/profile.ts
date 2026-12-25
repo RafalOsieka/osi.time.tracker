@@ -7,7 +7,7 @@ export const DISPLAY_NAME_MAX_LENGTH = 100;
  * Selectable timezones: `UTC` (the default for new and migrated users) followed by
  * Intl's canonical IANA zones, which do not list `UTC` themselves.
  */
-export const TIME_ZONES: readonly string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
+export const TIME_ZONES: ReadonlyArray<string> = ['UTC', ...Intl.supportedValuesOf('timeZone')];
 
 const supportedTimeZones = new Set(TIME_ZONES);
 

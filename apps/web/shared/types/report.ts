@@ -30,7 +30,7 @@ export interface MonthlyReportExportDto {
 export interface MonthlyReportDto {
   month: string;
   timezone: string;
-  trackers: MonthlyReportTrackerDto[];
-  days: MonthlyReportDayDto[];
-  exports: MonthlyReportExportDto[];
+  trackers: Array<MonthlyReportTrackerDto>;
+  days: Array<MonthlyReportDayDto>;
+  exports: Array<MonthlyReportExportDto>;
 }

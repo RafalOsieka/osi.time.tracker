@@ -51,7 +51,9 @@ const sideOffset = shallowRef(SIDEBAR_FOOTER_OVERLAY_GAP_PX);
 const inDrawer = shallowRef(false);
 watch(menuOpen, (open) => {
   const element = trigger.value?.$el;
-  if (!open || !element) return;
+  if (!open || !element) {
+    return;
+  }
   inDrawer.value = !element.closest('[data-testid="app-sidebar"]');
   sideOffset.value =
     inDrawer.value && coarse.value
@@ -98,7 +100,7 @@ const currentThemeLabel = computed(() => {
  * Theme submenu, then Log out in its own group.
  * Theme items are checkboxes so the active preference is exposed as checked.
  */
-const menuItems = computed<DropdownMenuItem[][]>(() => [
+const menuItems = computed<Array<Array<DropdownMenuItem>>>(() => [
   [
     {
       label: t('layout.profile'),

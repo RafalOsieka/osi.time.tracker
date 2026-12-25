@@ -27,16 +27,16 @@ describe('parseComposePs', () => {
   });
 });
 
-describe('waitForTrackers', () => {
-  const options = (clock: { t: number }) => ({
-    timeoutMs: 1000,
-    pollMs: 100,
-    sleep: async () => {
-      clock.t += 100;
-    },
-    now: () => clock.t,
-  });
+const options = (clock: { t: number }) => ({
+  timeoutMs: 1000,
+  pollMs: 100,
+  sleep: async () => {
+    clock.t += 100;
+  },
+  now: () => clock.t,
+});
 
+describe('waitForTrackers', () => {
   it('returns once both services are healthy', async () => {
     const clock = { t: 0 };
     const outputs = [
@@ -64,7 +64,7 @@ describe('waitForTrackers', () => {
       row('redmine', 'running', 'healthy'),
     ].join('\n');
     const failure = await waitForTrackers(async () => starting, options(clock)).catch(
-      (err: Error) => err,
+      (err: unknown) => err,
     );
     expect(failure).toBeInstanceOf(TrackersNotHealthyError);
     expect(String(failure)).toMatch(/openproject is starting/);

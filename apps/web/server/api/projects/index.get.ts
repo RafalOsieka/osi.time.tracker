@@ -2,11 +2,12 @@ import { defineEventHandler } from 'nuxt/server';
 import { getDb } from '../../db/index';
 import { projects, trackers } from '../../db/schema';
 import { eq, isNull, asc, and } from 'drizzle-orm';
-import { listProjectsQuerySchema, type ProjectDto } from '../../../shared/types/project';
+import { listProjectsQuerySchema } from '../../../shared/types/project';
+import type { ProjectDto } from '../../../shared/types/project';
 import { getZodQuery } from '../../utils/zod-input';
 import { recentTrackedSecondsSubquery } from '../../utils/project-recent-time';
 
-export default defineEventHandler(async (event): Promise<ProjectDto[]> => {
+export default defineEventHandler(async (event): Promise<Array<ProjectDto>> => {
   const db = getDb();
   const { user } = await requireAuth(event);
   const { trackerId: trackerIdRaw } = await getZodQuery(event, listProjectsQuerySchema);

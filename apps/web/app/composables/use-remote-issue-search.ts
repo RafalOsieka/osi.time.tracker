@@ -15,6 +15,20 @@ export interface RemoteIssueSearchInput {
   query: string;
 }
 
+function validate(input: RemoteIssueSearchInput): string | null {
+  const value = input.query.trim();
+  if (input.mode === 'title') {
+    if (value.length < REMOTE_ISSUE_SEARCH_MIN_TITLE_LENGTH) {
+      return 'error.remoteIssueSearchTitleTooShort';
+    }
+    return null;
+  }
+  if (value.length === 0) {
+    return 'error.remoteIssueSearchIdInvalid';
+  }
+  return null;
+}
+
 /**
  * State-only issue search over the Tracker connection: loading/results/error
  * state and stale-response suppression live here; all I/O and provider quirks
@@ -33,7 +47,7 @@ export function useRemoteIssueSearch(
 ) {
   const remote = useTrackerConnection().connect(config);
 
-  const results = ref<RemoteIssueSearchResult[]>([]);
+  const results = ref<Array<RemoteIssueSearchResult>>([]);
   const loading = ref(false);
   const errorKey = ref<string | null>(null);
   // Set to the single ID-mode result's id when it exists but falls outside
@@ -42,20 +56,6 @@ export function useRemoteIssueSearch(
 
   // Monotonically increasing token used to suppress stale/superseded responses.
   let requestToken = 0;
-
-  function validate(input: RemoteIssueSearchInput): string | null {
-    const value = input.query.trim();
-    if (input.mode === 'title') {
-      if (value.length < REMOTE_ISSUE_SEARCH_MIN_TITLE_LENGTH) {
-        return 'error.remoteIssueSearchTitleTooShort';
-      }
-      return null;
-    }
-    if (value.length === 0) {
-      return 'error.remoteIssueSearchIdInvalid';
-    }
-    return null;
-  }
 
   async function search(input: RemoteIssueSearchInput, applyScope = true): Promise<void> {
     const validationError = validate(input);
@@ -78,7 +78,9 @@ export function useRemoteIssueSearch(
         const lookup = await remote.getIssueById(value, effectiveScope);
 
         // A superseded request must never overwrite newer results/errors.
-        if (token !== requestToken) return;
+        if (token !== requestToken) {
+          return;
+        }
 
         if (!lookup) {
           results.value = [];
@@ -93,12 +95,16 @@ export function useRemoteIssueSearch(
 
       const searchResults = await remote.searchIssues(value, effectiveScope);
 
-      if (token !== requestToken) return;
+      if (token !== requestToken) {
+        return;
+      }
 
       results.value = searchResults;
       outOfScopeId.value = null;
     } catch (err) {
-      if (token !== requestToken) return;
+      if (token !== requestToken) {
+        return;
+      }
       results.value = [];
       outOfScopeId.value = null;
       errorKey.value = extractCaughtMessageKey(err, 'error.remoteIssueSearchFailed');

@@ -6,7 +6,7 @@ import type { TaskDto } from '../../shared/types/task';
  * only when present).
  */
 export function formatTaskSuggestionLabel(task: TaskDto, noProjectLabel: string): string {
-  const parts: string[] = [task.name];
+  const parts: Array<string> = [task.name];
 
   if (task.projectName) {
     parts.push(task.projectName);

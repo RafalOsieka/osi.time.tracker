@@ -268,8 +268,11 @@ describe('extension approvals', () => {
       worker.registerInFlight(revoked, { abort: abortRevoked });
       worker.registerInFlight(retained, { abort: abortRetained });
 
-      if (scope === 'website') await editor.revokeWebsite(website);
-      else await editor.revokeDestination(revoked);
+      if (scope === 'website') {
+        await editor.revokeWebsite(website);
+      } else {
+        await editor.revokeDestination(revoked);
+      }
 
       expect(abortRevoked).toHaveBeenCalledOnce();
       expect(abortRetained).not.toHaveBeenCalled();

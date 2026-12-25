@@ -2,7 +2,8 @@
 import type { ComponentPublicInstance } from 'vue';
 import type { CellSteps } from '~/composables/use-chart-cells';
 import { formatReportDuration } from '~/utils/format-report-duration';
-import { fitAcrossRows, type Band } from '~/utils/tap-popover-fit';
+import { fitAcrossRows } from '~/utils/tap-popover-fit';
+import type { Band } from '~/utils/tap-popover-fit';
 
 /**
  * A Dashboard heatmap: a card with a heading, a hint and a legend of five fixed levels, over a
@@ -49,20 +50,20 @@ const {
   /** The grid's accessible name. */
   caption: string;
   /** Names of the levels from none to the top one. */
-  legend: string[];
+  legend: Array<string>;
   /** Upper bounds in seconds of the levels between none and the top one. */
-  levels: readonly number[];
+  levels: ReadonlyArray<number>;
   /** None until the first answer arrives. */
-  cells: { label: string; seconds: number }[] | undefined;
+  cells: Array<{ label: string; seconds: number }> | undefined;
   /** Each row's cells as indexes into `cells`; none where a row has no cell in that column. */
-  rows: { label: string; cells: (number | null)[] }[];
+  rows: Array<{ label: string; cells: Array<number | null> }>;
   /** One per column, empty where a column has none. */
-  columnLabels: string[];
+  columnLabels: Array<string>;
   /**
    * The column labels when the section is narrower than the desktop's (52rem), where a long
    * label would crowd the next one: months without their year.
    */
-  narrowColumnLabels?: string[];
+  narrowColumnLabels?: Array<string>;
   /**
    * Leads the hint when the section is narrower than the desktop's (52rem), saying what the
    * narrow labels leave out, such as the range of years they span.
@@ -90,7 +91,9 @@ const LEVEL_COLORS = ['bg-heat-0', 'bg-heat-1', 'bg-heat-2', 'bg-heat-3', 'bg-he
 /** The level of the time as shown, in whole minutes, so that a shade never contradicts it. */
 function levelOf(seconds: number): number {
   const shown = Math.floor(seconds / 60) * 60;
-  if (shown <= 0) return 0;
+  if (shown <= 0) {
+    return 0;
+  }
   const level = levels.findIndex((bound) => shown <= bound);
   return level === -1 ? levels.length + 1 : level + 1;
 }
@@ -203,8 +206,12 @@ let labelObserver: IntersectionObserver | undefined;
 
 function keepLabel(element: Element | ComponentPublicInstance | null, index: number): void {
   const previous = labelElements.get(index);
-  if (previous === element) return;
-  if (previous) labelObserver?.unobserve(previous);
+  if (previous === element) {
+    return;
+  }
+  if (previous) {
+    labelObserver?.unobserve(previous);
+  }
   if (element instanceof Element) {
     labelElements.set(index, element);
     labelObserver?.observe(element);
@@ -225,11 +232,16 @@ function observeLabels(root: HTMLElement): void {
       const next = new Set(cutLabels.value);
       for (const entry of entries) {
         const index = [...labelElements].find(([, element]) => element === entry.target)?.[0];
-        if (index === undefined) continue;
+        if (index === undefined) {
+          continue;
+        }
         // A pixel's tolerance, so subpixel layout never hides a label in full view.
         const cut = entry.intersectionRect.width < entry.boundingClientRect.width - 1;
-        if (cut) next.add(index);
-        else next.delete(index);
+        if (cut) {
+          next.add(index);
+        } else {
+          next.delete(index);
+        }
       }
       cutLabels.value = next;
     },
@@ -239,7 +251,9 @@ function observeLabels(root: HTMLElement): void {
       threshold: LABEL_THRESHOLDS,
     },
   );
-  for (const element of labelElements.values()) labelObserver.observe(element);
+  for (const element of labelElements.values()) {
+    labelObserver.observe(element);
+  }
 }
 
 /** Measures the resting cell size (`restCellPx`) afresh, then the labels' cover. */
@@ -247,7 +261,9 @@ async function alignRestingWeek(): Promise<void> {
   restCellPx.value = 0;
   await nextTick();
   const root = scroller.value;
-  if (!root) return;
+  if (!root) {
+    return;
+  }
   restCellPx.value = restingCellPx(root);
   await nextTick();
   if ('IntersectionObserver' in globalThis) {
@@ -261,7 +277,9 @@ async function alignRestingWeek(): Promise<void> {
  * inner edge, when the grid scrolls; otherwise none.
  */
 function restingCellPx(root: HTMLElement): number {
-  if (root.scrollWidth <= root.clientWidth + 1) return 0;
+  if (root.scrollWidth <= root.clientWidth + 1) {
+    return 0;
+  }
   const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const gapPx = GAP_REM * remPx;
   const cellPx = CELL_REM * remPx;
@@ -277,7 +295,9 @@ watch(
   (root) => {
     labelObserver?.disconnect();
     restResize?.disconnect();
-    if (!root || !startAtEnd) return;
+    if (!root || !startAtEnd) {
+      return;
+    }
     if ('ResizeObserver' in globalThis) {
       restResize = new ResizeObserver(() => void alignRestingWeek());
       restResize.observe(root);
@@ -293,7 +313,9 @@ onBeforeUnmount(() => {
 });
 
 function activate(index: number | null): void {
-  if (activatable && index !== null) emit('activate', index);
+  if (activatable && index !== null) {
+    emit('activate', index);
+  }
 }
 
 /**
@@ -332,15 +354,15 @@ type GridLane = {
 };
 type TouchPlacement = {
   /** The scroll area and the rows: the popover stays inside both. */
-  boundary: HTMLElement[];
+  boundary: Array<HTMLElement>;
   collisionPadding: { top: number; right: number; bottom: number; left: number };
   sideOffset: number;
   /** Below or above an hour: the rows its height snaps to (`snapToLanes`). */
   rows: GridLane | null;
   /** Below or above an hour on a phone: each row's cells, the tapped one and the outer limits. */
-  phoneRows: { cells: Band[]; tapped: number; limits: Band } | null;
+  phoneRows: { cells: Array<Band>; tapped: number; limits: Band } | null;
   /** Below or above an hour: each column's start edge, the tapped one, and their lane. */
-  hours: { starts: number[]; tapped: number; lane: GridLane } | null;
+  hours: { starts: Array<number>; tapped: number; lane: GridLane } | null;
   /** Beside a day: the columns its far edge falls between. */
   columns: GridLane | null;
   /** Beside a day: the rows' height, and the span from under the month labels to the legend. */
@@ -385,21 +407,25 @@ function touchPlacementFor(cell: HTMLElement, side: TapSide): TouchPlacement | n
   const area = scroller.value;
   const row = cell.closest('[role="row"]');
   const grid = cell.closest('[role="grid"]');
-  if (!area || !(row instanceof HTMLElement) || !(grid instanceof HTMLElement)) return null;
+  if (!area || !(row instanceof HTMLElement) || !(grid instanceof HTMLElement)) {
+    return null;
+  }
   const cellBox = cell.getBoundingClientRect();
   const gridBox = grid.getBoundingClientRect();
-  const columnGap = parseFloat(getComputedStyle(row).columnGap) || 0;
-  const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+  const columnGap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+  const rowGap = Number.parseFloat(getComputedStyle(grid).rowGap) || 0;
   const rowPitch = row.getBoundingClientRect().height + rowGap;
   const columnPitch = cellBox.width + columnGap;
-  if (cellBox.width <= 0 || cellBox.height <= 0) return null;
+  if (cellBox.width <= 0 || cellBox.height <= 0) {
+    return null;
+  }
   // The boundary's start edge: the scroll area's, or the grid's where it does not scroll.
   const start = Math.max(area.getBoundingClientRect().left, gridBox.left);
   const axisEnd = row.firstElementChild?.getBoundingClientRect().right ?? start;
   // The legend's swatches start under its top padding.
   const legendTop = legendList.value
     ? legendList.value.getBoundingClientRect().top +
-      (parseFloat(getComputedStyle(legendList.value).paddingTop) || 0)
+      (Number.parseFloat(getComputedStyle(legendList.value).paddingTop) || 0)
     : gridBox.bottom;
   const below = Math.max(0, legendTop - LEGEND_CLEARANCE_PX - gridBox.bottom);
   const collisionPadding = {
@@ -473,9 +499,13 @@ const SELECTED_INSET = 'max-sm:-outline-offset-2';
 
 /** Beside a 12-month cell, on the side of the grid's middle; below a Daily rhythm cell. */
 function tapSideFor(cell: HTMLElement): TapSide {
-  if (!activatable) return 'bottom';
+  if (!activatable) {
+    return 'bottom';
+  }
   const grid = cell.closest('[role="grid"]');
-  if (!grid) return 'left';
+  if (!grid) {
+    return 'left';
+  }
   const cellBox = cell.getBoundingClientRect();
   const gridBox = grid.getBoundingClientRect();
   return cellBox.left + cellBox.width / 2 > gridBox.left + gridBox.width / 2 ? 'left' : 'right';
@@ -527,10 +557,14 @@ watch(
     tapAlignOffset.value = null;
     tapRowsFit.value = null;
     const placement = tapped?.placement;
-    if (!placement) return;
+    if (!placement) {
+      return;
+    }
     await nextTick();
     const element = tapPopover.value;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const style: Record<string, string> = {};
     if (placement.rows) {
       style.height = `${snapToLanes(element.offsetHeight, placement.rows)}px`;
@@ -562,7 +596,9 @@ watch(
       // Measured from the tapped cell's edge: the near offset plus the popover's width.
       const length = placement.sideOffset + element.offsetWidth;
       const grow = snapToLanes(length, placement.columns) - length;
-      if (grow > 0) style.width = `${element.offsetWidth + grow}px`;
+      if (grow > 0) {
+        style.width = `${element.offsetWidth + grow}px`;
+      }
     }
     if (placement.span && element.offsetHeight > placement.span.rows) {
       style.height = `${placement.span.outer}px`;
@@ -573,7 +609,9 @@ watch(
 );
 
 function onSelectedOpen(open: boolean): void {
-  if (!open) selected.value = null;
+  if (!open) {
+    selected.value = null;
+  }
 }
 
 function activateSelected(): void {
@@ -587,7 +625,9 @@ function onKeydown(event: KeyboardEvent): void {
     moveFocus(event);
     return;
   }
-  if (!activatable) return;
+  if (!activatable) {
+    return;
+  }
   event.preventDefault();
   activate(tabStop.value);
 }

@@ -1,17 +1,15 @@
 import { expect, it } from 'vitest';
 import type { z } from 'zod';
 import { url } from '../helpers/url';
-import { seedAndLogin, type SeededSession } from '../helpers/session';
-import { createTracker } from '../helpers/http';
+import { seedAndLogin } from '../helpers/session';
+import type { SeededSession } from '../helpers/session';
+import { createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
-import {
-  REPORT_PRESET_CONTRACTOR_DETAILS_MAX_LENGTH,
-  type ReportPresetDto,
-  type reportPresetInputSchema,
-} from '../../../shared/types/report-preset';
+import { REPORT_PRESET_CONTRACTOR_DETAILS_MAX_LENGTH } from '../../../shared/types/report-preset';
+import type { ReportPresetDto, reportPresetInputSchema } from '../../../shared/types/report-preset';
 
 const describeReportPresets = requireDocker();
 
@@ -19,7 +17,7 @@ type Session = Pick<SeededSession, 'jar' | 'token'>;
 /** The request body as sent, where optional fields such as `contractorDetails` may be omitted. */
 type PresetBody = z.input<typeof reportPresetInputSchema>;
 
-function presetBody(trackerIds: string[], overrides: Partial<PresetBody> = {}): PresetBody {
+function presetBody(trackerIds: Array<string>, overrides: Partial<PresetBody> = {}): PresetBody {
   return {
     clientName: 'Helios Energy',
     trackerIds,
@@ -42,20 +40,20 @@ async function send(
   });
 }
 
-async function listPresets({ jar }: Session): Promise<ReportPresetDto[]> {
+async function listPresets({ jar }: Session): Promise<Array<ReportPresetDto>> {
   const res = await fetch(url('/api/report-presets'), { headers: { cookie: jar.header() } });
   expect(res.status).toBe(200);
-  return res.json();
+  return jsonBody(res);
 }
 
 async function createPreset(
   session: Session,
-  trackerIds: string[],
+  trackerIds: Array<string>,
   overrides: Partial<PresetBody> = {},
 ): Promise<ReportPresetDto> {
   const res = await send(session, 'POST', '/api/report-presets', presetBody(trackerIds, overrides));
   expect(res.status).toBe(200);
-  return res.json();
+  return jsonBody(res);
 }
 
 describeReportPresets('report presets API integration', async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isTextOverflowing, type OverflowHost } from '../../app/utils/is-text-overflowing';
+import { isTextOverflowing } from '../../app/utils/is-text-overflowing';
+import type { OverflowHost } from '../../app/utils/is-text-overflowing';
 
 function fakeBox(
   tagName: string,

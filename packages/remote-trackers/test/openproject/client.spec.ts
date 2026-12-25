@@ -11,14 +11,16 @@ import type {
 } from '@osi/time-tracker-remote-trackers/contracts';
 
 /** Records every request it is asked to execute and returns canned responses in order. */
-function fakeTransport(responses: RemoteResponse[]): Transport & { requests: RemoteRequest[] } {
-  const requests: RemoteRequest[] = [];
+function fakeTransport(
+  responses: Array<RemoteResponse>,
+): Transport & { requests: Array<RemoteRequest> } {
+  const requests: Array<RemoteRequest> = [];
   let index = 0;
   return {
     requests,
     async execute<T>(request: RemoteRequest, schema: ZodType<T>): Promise<RemoteResponse<T>> {
       requests.push(request);
-      const response = responses[Math.min(index, responses.length - 1)]!;
+      const response = responses[Math.min(index, responses.length - 1)];
       index += 1;
       const parsed = schema.safeParse(response.payload);
       return { status: response.status, payload: parsed.success ? parsed.data : null };
@@ -37,7 +39,7 @@ describe('OpenProjectClient', () => {
 
     expect(status).toBe(200);
     expect(results).toEqual([{ remoteIssueId: '1', title: 'Fix bug' }]);
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.method).toBe('GET');
     expect(request.headers?.Authorization).toBe('Basic YXBpa2V5OnNlY3JldC1hcGkta2V5');
     const url = new URL(request.url);
@@ -59,11 +61,13 @@ describe('OpenProjectClient', () => {
 
       await client.searchByTitle('Fix bug', 'secret-api-key');
 
-      expect(transport.requests[0]!.headers?.Authorization).toBe(
+      expect(transport.requests[0].headers?.Authorization).toBe(
         'Basic YXBpa2V5OnNlY3JldC1hcGkta2V5',
       );
     } finally {
-      if (bufferDescriptor) Object.defineProperty(globalThis, 'Buffer', bufferDescriptor);
+      if (bufferDescriptor) {
+        Object.defineProperty(globalThis, 'Buffer', bufferDescriptor);
+      }
     }
   });
 
@@ -162,7 +166,7 @@ describe('OpenProjectClient', () => {
 
     expect(status).toBe(404);
     expect(result).toBeNull();
-    expect(transport.requests[0]!.url).toBe('https://op.example.com/api/v3/work_packages/42');
+    expect(transport.requests[0].url).toBe('https://op.example.com/api/v3/work_packages/42');
   });
 
   it('scopes a title search to the project-scoped work-packages path', async () => {
@@ -173,7 +177,7 @@ describe('OpenProjectClient', () => {
 
     await client.searchByTitle('Fix bug', null, { remoteProjectId: '3' });
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe(
       'https://op.example.com/api/v3/projects/3/work_packages',
     );
@@ -191,7 +195,7 @@ describe('OpenProjectClient', () => {
 
     expect(status).toBe(200);
     expect(result).toEqual({ remoteIssueId: '38', title: 'Child wp' });
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe(
       'https://op.example.com/api/v3/projects/3/work_packages',
     );
@@ -251,7 +255,7 @@ describe('OpenProjectClient', () => {
       { remoteProjectId: '3', title: 'Spike Root' },
       { remoteProjectId: '4', title: 'Spike Child', parentId: '3' },
     ]);
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe('https://op.example.com/api/v3/projects');
     expect(url.searchParams.get('offset')).toBe('1');
   });
@@ -274,7 +278,7 @@ describe('OpenProjectClient', () => {
     const { options } = await client.getActivityOptions('42', 'secret');
 
     expect(options).toEqual([{ id: '1', name: 'Development' }]);
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.method).toBe('POST');
     expect(request.url).toBe('https://op.example.com/api/v3/time_entries/form');
     expect(request.body).toEqual({
@@ -289,7 +293,7 @@ describe('OpenProjectClient', () => {
     const { account } = await client.getCurrentAccount('secret');
 
     expect(account).toEqual({ id: '7', name: 'Ada' });
-    expect(transport.requests[0]!.url).toBe('https://op.example.com/api/v3/users/me');
+    expect(transport.requests[0].url).toBe('https://op.example.com/api/v3/users/me');
   });
 
   it('follows an absolute next-page URL rather than rebuilding filters', async () => {
@@ -305,7 +309,7 @@ describe('OpenProjectClient', () => {
       null,
     );
 
-    expect(transport.requests[0]!.url).toBe('https://op.example.com/api/v3/time_entries?offset=2');
+    expect(transport.requests[0].url).toBe('https://op.example.com/api/v3/time_entries?offset=2');
   });
 
   it('parses a paginated time-log page and exposes the next-page URL', async () => {
@@ -456,7 +460,7 @@ describe('OpenProjectClient', () => {
 
     await client.fetchTimeLogsPage({ spentOn: '2026-03-15', workPackageIds: ['42'] }, null);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     const filters = JSON.parse(url.searchParams.get('filters')!);
     expect(filters).toContainEqual({ user_id: { operator: '=', values: ['me'] } });
   });
@@ -495,7 +499,7 @@ describe('OpenProjectClient', () => {
       spentOn: '2026-08-12',
       durationSeconds: 7200,
     });
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     const filters = JSON.parse(url.searchParams.get('filters')!);
     expect(filters).toEqual([
       { spent_on: { operator: '<>d', values: ['2026-08-01', '2026-08-31'] } },
@@ -511,7 +515,7 @@ describe('OpenProjectClient', () => {
 
     await client.fetchTimeLogsRangePage({ from: '2026-08-01', to: '2026-08-31' }, null);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     const filters = JSON.parse(url.searchParams.get('filters')!);
     expect(filters).toContainEqual({ user_id: { operator: '=', values: ['me'] } });
   });
@@ -532,11 +536,11 @@ describe('OpenProjectClient', () => {
     );
 
     expect(result).toEqual({ remoteLogId: '99' });
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.method).toBe('POST');
     expect(request.url).toBe('https://op.example.com/api/v3/time_entries');
     expect(request.headers?.Authorization).toBe(
-      `Basic ${Buffer.from('apikey:secret', 'utf-8').toString('base64')}`,
+      `Basic ${Buffer.from('apikey:secret', 'utf8').toString('base64')}`,
     );
     expect(request.body).toEqual({
       spentOn: '2026-03-15',

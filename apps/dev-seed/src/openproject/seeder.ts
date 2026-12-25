@@ -3,12 +3,13 @@ import type { JsonValue, RemoteTrackerAdapter } from '@osi/time-tracker-remote-t
 import type { TrackerSeeder } from '../executor.js';
 import type { ClientFixture } from '../fixture/types.js';
 import type { JsonHttp } from '../http.js';
-import { normalizeComment, type RemoteState } from '../planner.js';
+import { normalizeComment } from '../planner.js';
+import type { RemoteState } from '../planner.js';
 
 const PAGE = 100;
 
 /** Stock projects OpenProject seeds on first boot; removed so the fixture stands alone. */
-export const OPENPROJECT_DEMO_IDENTIFIERS: readonly string[] = [
+export const OPENPROJECT_DEMO_IDENTIFIERS: ReadonlyArray<string> = [
   'demo-project',
   'your-scrum-project',
 ];
@@ -57,6 +58,8 @@ export function workPackageFilters(): string {
   ]);
 }
 
+const issueKey = (projectIdentifier: string, subject: string) => `${projectIdentifier}|${subject}`;
+
 /**
  * OpenProject side of the seed. Projects, work packages, status changes and
  * demo-project removal use API v3 directly; time logs go through the real
@@ -71,17 +74,18 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
   const activityIds = new Map<string, string>();
   let closedStatusId: number | null = null;
 
-  const issueKey = (projectIdentifier: string, subject: string) =>
-    `${projectIdentifier}|${subject}`;
-
   function projectIdFor(identifier: string): number {
     const id = projectIds.get(identifier);
-    if (id === undefined) throw new Error(`project ${identifier} has no remote id yet`);
+    if (id === undefined) {
+      throw new Error(`project ${identifier} has no remote id yet`);
+    }
     return id;
   }
 
   async function loadActivities(workPackageId: string): Promise<void> {
-    if (activityIds.size > 0) return;
+    if (activityIds.size > 0) {
+      return;
+    }
     for (const option of await adapter.getActivityOptions(workPackageId)) {
       activityIds.set(option.name, option.id);
     }
@@ -106,7 +110,9 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
     );
     const types = payload?._embedded.elements ?? [];
     const type = types.find((candidate) => candidate.name === 'Task') ?? types[0];
-    if (!type) throw new Error(`project ${projectId} has no work package types enabled`);
+    if (!type) {
+      throw new Error(`project ${projectId} has no work package types enabled`);
+    }
     return `/api/v3/types/${type.id}`;
   }
 
@@ -119,7 +125,7 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
       closedStatusId =
         statuses.payload?._embedded.elements.find((status) => status.isClosed)?.id ?? null;
 
-      const projects: { id: number; identifier: string }[] = [];
+      const projects: Array<{ id: number; identifier: string }> = [];
       for (let offset = 1; ; offset += 1) {
         const params = new URLSearchParams({ pageSize: String(PAGE), offset: String(offset) });
         const { payload } = await http.request(
@@ -127,26 +133,36 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
           `${api}/projects?${params}`,
           projectsPageSchema,
         );
-        if (!payload) break;
+        if (!payload) {
+          break;
+        }
         projects.push(...payload._embedded.elements);
-        if (projects.length >= payload.total || payload._embedded.elements.length === 0) break;
+        if (projects.length >= payload.total || payload._embedded.elements.length === 0) {
+          break;
+        }
       }
       projectIds.clear();
-      for (const project of projects) projectIds.set(project.identifier, project.id);
+      for (const project of projects) {
+        projectIds.set(project.identifier, project.id);
+      }
 
       const state: RemoteState = { projects: [], issues: [], logs: [], demoProjects: [] };
       for (const project of projects) {
         const entry = { identifier: project.identifier, remoteId: String(project.id) };
-        if (OPENPROJECT_DEMO_IDENTIFIERS.includes(project.identifier))
+        if (OPENPROJECT_DEMO_IDENTIFIERS.includes(project.identifier)) {
           state.demoProjects.push(entry);
-        else state.projects.push(entry);
+        } else {
+          state.projects.push(entry);
+        }
       }
 
       issueIds.clear();
       const fixtureIdentifiers = new Set(fixture.projects.map((project) => project.identifier));
       let anyWorkPackageId: string | null = null;
       for (const project of projects) {
-        if (!fixtureIdentifiers.has(project.identifier)) continue;
+        if (!fixtureIdentifiers.has(project.identifier)) {
+          continue;
+        }
         for (let offset = 1; ; offset += 1) {
           const params = new URLSearchParams({
             pageSize: String(PAGE),
@@ -158,7 +174,9 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
             `${api}/projects/${project.id}/work_packages?${params}`,
             workPackagesPageSchema,
           );
-          if (!payload) break;
+          if (!payload) {
+            break;
+          }
           for (const element of payload._embedded.elements) {
             anyWorkPackageId ??= String(element.id);
             issueIds.set(issueKey(project.identifier, element.subject), element.id);
@@ -168,10 +186,14 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
               subject: element.subject,
             });
           }
-          if (offset * PAGE >= payload.total || payload._embedded.elements.length === 0) break;
+          if (offset * PAGE >= payload.total || payload._embedded.elements.length === 0) {
+            break;
+          }
         }
       }
-      if (anyWorkPackageId !== null) await loadActivities(anyWorkPackageId);
+      if (anyWorkPackageId !== null) {
+        await loadActivities(anyWorkPackageId);
+      }
 
       for (const log of await adapter.fetchTimeLogsInRange({ from: window.from, to: window.to })) {
         state.logs.push({
@@ -193,7 +215,9 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
             `${api}/projects/${project.remoteId}`,
             emptySchema,
           );
-          if (status === 404) return;
+          if (status === 404) {
+            return;
+          }
           await sleep(1000);
         }
         throw new Error(
@@ -213,7 +237,9 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
           _links: parentLink,
         };
         const { payload } = await http.request('POST', `${api}/projects`, createdSchema, body);
-        if (!payload) throw new Error('project creation returned no id');
+        if (!payload) {
+          throw new Error('project creation returned no id');
+        }
         projectIds.set(project.identifier, payload.id);
       },
 
@@ -225,10 +251,14 @@ export function createOpenProjectSeeder(deps: OpenProjectSeederDeps): TrackerSee
           createdSchema,
           { subject: issue.subject, _links: { type: { href: await taskTypeHref(projectId) } } },
         );
-        if (!payload) throw new Error('work package creation returned no id');
+        if (!payload) {
+          throw new Error('work package creation returned no id');
+        }
         issueIds.set(issueKey(projectIdentifier, issue.subject), payload.id);
         if (close) {
-          if (closedStatusId === null) throw new Error('OpenProject has no closed status');
+          if (closedStatusId === null) {
+            throw new Error('OpenProject has no closed status');
+          }
           await http.request('PATCH', `${api}/work_packages/${payload.id}`, emptySchema, {
             lockVersion: payload.lockVersion ?? 0,
             _links: { status: { href: `/api/v3/statuses/${closedStatusId}` } },

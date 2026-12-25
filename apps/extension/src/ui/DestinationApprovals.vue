@@ -10,11 +10,8 @@ import ULink from '@nuxt/ui/components/Link.vue';
 import USelect from '@nuxt/ui/components/Select.vue';
 import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ActivityMap } from '../activity/activity-store.js';
-import {
-  destinationKey,
-  type DestinationApproval,
-  type WebsiteApproval,
-} from '../approvals/approvals.js';
+import { destinationKey } from '../approvals/approvals.js';
+import type { DestinationApproval, WebsiteApproval } from '../approvals/approvals.js';
 import { displayDestination, displayUrl, isPlainHttp } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import ActivityLine from './ActivityLine.vue';
@@ -44,8 +41,8 @@ const {
   activity,
   now,
 } = defineProps<{
-  websites: readonly WebsiteApproval[];
-  destinations: readonly DestinationApproval[];
+  websites: ReadonlyArray<WebsiteApproval>;
+  destinations: ReadonlyArray<DestinationApproval>;
   website: string;
   provider: TrackerSystemType;
   destinationUrl: string;
@@ -54,7 +51,7 @@ const {
   httpWarning: boolean;
   disabled: boolean;
   errorKey: string | null;
-  missingOrigins: readonly string[];
+  missingOrigins: ReadonlyArray<string>;
   /** Rows offer their own restore; off while the page's alert restores the only lost one. */
   rowRestore: boolean;
   /** Latest operation per destination key, shown on each tracker row. */
@@ -113,8 +110,11 @@ function closeForm(): void {
 }
 
 function toggleForm(): void {
-  if (open) closeForm();
-  else void openForm();
+  if (open) {
+    closeForm();
+  } else {
+    void openForm();
+  }
 }
 </script>
 

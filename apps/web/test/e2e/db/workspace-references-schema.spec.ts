@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { createDatabaseClient, type DatabaseClientPair } from '../../../server/db/client';
+import { createDatabaseClient } from '../../../server/db/client';
+import type { DatabaseClientPair } from '../../../server/db/client';
 import { tasks } from '../../../server/db/schema/tasks';
 import { timeEntries } from '../../../server/db/schema/time-entries';
 import { remoteExports, remoteExportEntries } from '../../../server/db/schema/remote-exports';
@@ -125,7 +126,9 @@ describeDb('workspace references schema', () => {
       .insert(tasks)
       .values({ userId: own.user.id, name: 'Collected Task' })
       .returning();
-    if (!task) throw new Error('task not inserted');
+    if (!task) {
+      throw new Error('task not inserted');
+    }
     const [exportRecord] = await db
       .insert(remoteExports)
       .values({
@@ -138,7 +141,9 @@ describeDb('workspace references schema', () => {
         exportDurationSeconds: 900,
       })
       .returning();
-    if (!exportRecord) throw new Error('export record not inserted');
+    if (!exportRecord) {
+      throw new Error('export record not inserted');
+    }
 
     await db.delete(tasks).where(eq(tasks.id, task.id));
 

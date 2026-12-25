@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { effectScope } from 'vue';
-import {
-  createMemoryActivityStore,
-  type ActivityRecord,
-} from '../../src/activity/activity-store.js';
-import { destinationKey, type DestinationApproval } from '../../src/approvals/approvals.js';
+import { createMemoryActivityStore } from '../../src/activity/activity-store.js';
+import type { ActivityRecord } from '../../src/activity/activity-store.js';
+import { destinationKey } from '../../src/approvals/approvals.js';
+import type { DestinationApproval } from '../../src/approvals/approvals.js';
 import { useTrackerActivity } from '../../src/composables/use-tracker-activity.js';
 
 const OPENED_AT = Date.parse('2026-10-05T10:00:00.000Z');
@@ -26,7 +25,10 @@ const created: ActivityRecord = {
 };
 
 // Lets the store's pending load settle; setTimeout itself is not faked.
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 function openPage(store = createMemoryActivityStore()) {
   const scope = effectScope();
@@ -70,11 +72,11 @@ describe('useTrackerActivity', () => {
     const { store, page } = openPage();
     await settle();
 
-    vi.setSystemTime(OPENED_AT + 5_000);
+    vi.setSystemTime(OPENED_AT + 5000);
     await store.record(destination, created);
 
     expect(page.activity.value).toEqual({ [destinationKey(destination)]: created });
-    expect(page.now.value).toBe(OPENED_AT + 5_000);
+    expect(page.now.value).toBe(OPENED_AT + 5000);
   });
 
   it('moves the clock on every 30 seconds while the page is open', () => {

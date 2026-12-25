@@ -9,7 +9,9 @@ export const SIDEBAR_FOOTER_OVERLAY_GAP_PX = 8;
  */
 export function drawerFooterOverlayOffset(trigger: HTMLElement): number {
   const footer = trigger.closest('[data-slot="footer"]');
-  if (!footer) return SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+  if (!footer) {
+    return SIDEBAR_FOOTER_OVERLAY_GAP_PX;
+  }
   const inset = trigger.getBoundingClientRect().top - footer.getBoundingClientRect().top;
   return Math.max(0, inset) + SIDEBAR_FOOTER_OVERLAY_GAP_PX;
 }

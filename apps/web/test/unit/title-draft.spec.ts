@@ -5,8 +5,8 @@ import {
   isNewTaskTitle,
   nextTitleDraft,
   titleDraftOf,
-  type TitleDraft,
 } from '../../app/utils/title-draft';
+import type { TitleDraft } from '../../app/utils/title-draft';
 
 const helios = { id: 'p-helios', name: 'Helios', recentTrackedSeconds: 0 };
 const nordwind = { id: 'p-nord', name: 'Nordwind', recentTrackedSeconds: 0 };

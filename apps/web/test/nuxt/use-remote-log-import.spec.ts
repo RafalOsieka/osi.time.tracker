@@ -3,10 +3,8 @@ import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contrac
 import { useRemoteLogImport } from '../../app/composables/use-remote-log-import';
 import type { TrackerDto } from '../../shared/types/tracker';
 import type { ProjectDto } from '../../shared/types/project';
-import {
-  importRemoteLogSchema,
-  type ImportRemoteLogsResultDto,
-} from '../../shared/types/remote-log-import';
+import { importRemoteLogSchema } from '../../shared/types/remote-log-import';
+import type { ImportRemoteLogsResultDto } from '../../shared/types/remote-log-import';
 import { FakeTracker, connectionFailures } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
 
@@ -34,7 +32,7 @@ const project: ProjectDto = {
 };
 
 /** Installs a fake Tracker holding `logs` and the catalog with the Project's remote project. */
-function trackerWith(logs: RemoteTimeLogDto[]): FakeTracker {
+function trackerWith(logs: Array<RemoteTimeLogDto>): FakeTracker {
   const tracker = new FakeTracker({
     projects: [{ remoteProjectId: 'R1', title: 'Remote Project' }],
     logs,
@@ -64,7 +62,7 @@ function makeImportLogs(alreadyImportedIds: Set<string> = new Set()) {
   return vi.fn(
     async (body: {
       dryRun: boolean;
-      groups: { projectId: string; logs: { remoteLogId: string }[] }[];
+      groups: Array<{ projectId: string; logs: Array<{ remoteLogId: string }> }>;
     }): Promise<ImportRemoteLogsResultDto> => {
       const projects = body.groups.map((group) => {
         const skippedExisting = group.logs.filter((l) =>
@@ -72,7 +70,9 @@ function makeImportLogs(alreadyImportedIds: Set<string> = new Set()) {
         ).length;
         const wouldImport = group.logs.length - skippedExisting;
         if (!body.dryRun) {
-          for (const l of group.logs) alreadyImportedIds.add(l.remoteLogId);
+          for (const l of group.logs) {
+            alreadyImportedIds.add(l.remoteLogId);
+          }
         }
         return {
           projectId: group.projectId,
@@ -165,8 +165,9 @@ describe('useRemoteLogImport', () => {
     const [hidden, redmine] = body.groups[0]!.logs;
     expect(hidden).not.toHaveProperty('remoteIssueTitle');
     expect(redmine).toMatchObject({ remoteIssueTitle: 'Fix rounding' });
-    for (const sent of [hidden, redmine])
+    for (const sent of [hidden, redmine]) {
       expect(importRemoteLogSchema.safeParse(sent).success).toBe(true);
+    }
   });
 
   it('stops at a failing month during scan and lets retry continue to mapping', async () => {

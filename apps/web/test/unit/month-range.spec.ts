@@ -65,7 +65,7 @@ describe('splitIntoMonthChunks', () => {
 
 describe('splitGroupsIntoRequestBatches', () => {
   it('keeps small groups together in one batch', () => {
-    const groups: RouteLogsByScopeGroup[] = [
+    const groups: Array<RouteLogsByScopeGroup> = [
       { projectId: 'p1', logs: [log('a'), log('b')] },
       { projectId: 'p2', logs: [log('c')] },
     ];
@@ -73,7 +73,7 @@ describe('splitGroupsIntoRequestBatches', () => {
   });
 
   it('splits across batches once the cap is reached', () => {
-    const groups: RouteLogsByScopeGroup[] = [
+    const groups: Array<RouteLogsByScopeGroup> = [
       { projectId: 'p1', logs: [log('a'), log('b'), log('c')] },
       { projectId: 'p2', logs: [log('d'), log('e')] },
     ];
@@ -85,7 +85,7 @@ describe('splitGroupsIntoRequestBatches', () => {
   });
 
   it('splits a single oversized group across consecutive batches under the same projectId', () => {
-    const groups: RouteLogsByScopeGroup[] = [
+    const groups: Array<RouteLogsByScopeGroup> = [
       { projectId: 'p1', logs: [log('a'), log('b'), log('c'), log('d'), log('e')] },
     ];
     const batches = splitGroupsIntoRequestBatches(groups, 2);

@@ -1,17 +1,18 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { consola } from 'consola';
 import { defineEventHandler, getRouterParam } from 'nuxt/server';
-import {
-  importRemoteLogsSchema,
-  type ImportRemoteLogDto,
-  type ImportRemoteLogsResultDto,
-  type ImportRemoteLogsProjectResultDto,
+import { importRemoteLogsSchema } from '../../../../shared/types/remote-log-import';
+import type {
+  ImportRemoteLogDto,
+  ImportRemoteLogsResultDto,
+  ImportRemoteLogsProjectResultDto,
 } from '../../../../shared/types/remote-log-import';
 import { getDb } from '../../../db/index';
 import { projects, trackers, timeEntries } from '../../../db/schema';
 import { computeDayBoundary } from '../../../utils/day-boundary';
 import { recordImportedLog, recordedRemoteLogIds } from '../../../utils/export-records';
-import { placeImportedEntries, type PlaceableLog } from '../../../utils/import-placement';
+import { placeImportedEntries } from '../../../utils/import-placement';
+import type { PlaceableLog } from '../../../utils/import-placement';
 import { taskNameFromComment } from '../../../utils/task-name-from-comment';
 import { assignTask } from '../../../utils/task-assignment';
 import { readZodBody } from '../../../utils/zod-input';
@@ -51,7 +52,9 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
       and(eq(trackers.id, trackerId!), eq(trackers.userId, user.id), isNull(trackers.deletedAt)),
     )
     .limit(1);
-  if (!tracker) reject(404, 'error.notFound');
+  if (!tracker) {
+    reject(404, 'error.notFound');
+  }
 
   const projectIds = [...new Set(parsed.groups.map((group) => group.projectId))];
   const projectRows = await db
@@ -69,8 +72,12 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
   // A named Project must be the user's live one (404), and bound to this Tracker (422).
   for (const projectId of projectIds) {
     const project = projectById.get(projectId);
-    if (!project) reject(404, 'error.notFound');
-    if (project.trackerId !== trackerId) reject(422, 'error.remoteLogImportProjectNotBound');
+    if (!project) {
+      reject(404, 'error.notFound');
+    }
+    if (project.trackerId !== trackerId) {
+      reject(422, 'error.remoteLogImportProjectNotBound');
+    }
   }
 
   const allRemoteLogIds = parsed.groups.flatMap((group) => group.logs.map((l) => l.remoteLogId));
@@ -103,10 +110,12 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
 
   const timezone = user.timezone;
 
-  const byDay = new Map<string, PendingLog[]>();
+  const byDay = new Map<string, Array<PendingLog>>();
   for (const group of parsed.groups) {
     for (const log of group.logs) {
-      if (existingIds.has(log.remoteLogId)) continue;
+      if (existingIds.has(log.remoteLogId)) {
+        continue;
+      }
       const bucket = byDay.get(log.spentOn) ?? [];
       bucket.push({
         projectId: group.projectId,
@@ -165,20 +174,27 @@ export default defineEventHandler(async (event): Promise<ImportRemoteLogsResultD
               cachedTitle: log.remoteIssueTitle,
               cachedRemoteProjectTitle: log.remoteProjectTitle,
             });
-            if (!taskId) reject(500, 'error.unknown');
+            if (!taskId) {
+              reject(500, 'error.unknown');
+            }
 
             const [entry] = await savepoint
               .insert(timeEntries)
               .values({ userId: user.id, taskId, startedAt, stoppedAt })
               .returning({ id: timeEntries.id });
-            if (!entry) reject(500, 'error.unknown');
+            if (!entry) {
+              reject(500, 'error.unknown');
+            }
             return { taskId, entryId: entry.id };
           },
         );
         // A concurrent Import or match recorded the Remote log first. `wouldImport` is
         // recomputed from `imported` below, so no adjustment is needed here.
-        if (recorded) projectResult.imported += 1;
-        else projectResult.skippedExisting += 1;
+        if (recorded) {
+          projectResult.imported += 1;
+        } else {
+          projectResult.skippedExisting += 1;
+        }
       }
     }
   });

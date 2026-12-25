@@ -4,18 +4,17 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import { CalendarDate, parseTime } from '@internationalized/date';
 import TimerAddEntryDialog from '../../app/components/TimerAddEntryDialog.vue';
 import { wallClockToInstant } from '../../app/utils/date-time';
+import { emitFrom } from '../support/emit-from';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const fetchMock = vi.hoisted(() => vi.fn());
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return { ...actual, $fetch: Object.assign(csrfFetchMock, { create: () => csrfFetchMock }) };
 });
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return { ...actual, useI18n: () => ({ t: (key: string) => key }) };
@@ -117,11 +116,13 @@ describe('TimerAddEntryDialog', () => {
     const created = { id: 'entry-1' };
     csrfFetchMock.mockResolvedValue(created);
     const wrapper = await mount();
-    await wrapper
-      .findComponent(InputDateStub)
-      .vm.$emit('update:modelValue', new CalendarDate(2024, 3, 15));
+    await emitFrom(
+      wrapper.findComponent(InputDateStub),
+      'update:modelValue',
+      new CalendarDate(2024, 3, 15),
+    );
     await wrapper.find('[data-testid="add-entry-title-input"]').setValue('  Manual task  ');
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('10:30'),
     });
@@ -148,11 +149,13 @@ describe('TimerAddEntryDialog', () => {
     const created = { id: 'entry-2' };
     csrfFetchMock.mockResolvedValue(created);
     const wrapper = await mount();
-    await wrapper
-      .findComponent(InputDateStub)
-      .vm.$emit('update:modelValue', new CalendarDate(2024, 3, 15));
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Freeform Title');
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(
+      wrapper.findComponent(InputDateStub),
+      'update:modelValue',
+      new CalendarDate(2024, 3, 15),
+    );
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:searchTerm', 'Freeform Title');
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('10:30'),
     });
@@ -209,10 +212,12 @@ describe('TimerAddEntryDialog', () => {
       });
       await wrapper.setProps({ visible: true });
       await flushPromises();
-      await wrapper
-        .findComponent(InputDateStub)
-        .vm.$emit('update:modelValue', new CalendarDate(2024, 3, 15));
-      await findTimesStub(wrapper).vm.$emit('update:modelValue', times);
+      await emitFrom(
+        wrapper.findComponent(InputDateStub),
+        'update:modelValue',
+        new CalendarDate(2024, 3, 15),
+      );
+      await emitFrom(findTimesStub(wrapper), 'update:modelValue', times);
       const menu = wrapper.findComponent(InputMenuStub);
       // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
       const rows = () =>
@@ -236,11 +241,11 @@ describe('TimerAddEntryDialog', () => {
 
     it('picking a project sets the chip, strips the token and saves in that project', async () => {
       const { wrapper, menu, rows, save } = await mountReady();
-      await menu.vm.$emit('update:searchTerm', 'review @hel');
+      await emitFrom(menu, 'update:searchTerm', 'review @hel');
       const picked = rows()[1]!;
       expect(rows()[0]).toMatchObject({ type: 'label' });
       picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
+      await emitFrom(menu, 'update:modelValue', picked.name);
       await flushPromises();
       expect(wrapper.find('[data-testid="add-entry-project-chip"]').text()).toContain('Helios');
 
@@ -253,7 +258,7 @@ describe('TimerAddEntryDialog', () => {
 
     it('opens the project list from "No project" and saves the new task in the pick', async () => {
       const { wrapper, menu, rows, save } = await mountReady();
-      await menu.vm.$emit('update:searchTerm', 'review');
+      await emitFrom(menu, 'update:searchTerm', 'review');
       rows()
         .find((row) => row.id === '__create_new_task__')!
         .onSelect();
@@ -264,7 +269,7 @@ describe('TimerAddEntryDialog', () => {
       expect(rows()[0]).toMatchObject({ type: 'label' });
       const picked = rows()[1]!;
       picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
+      await emitFrom(menu, 'update:modelValue', picked.name);
       await flushPromises();
       expect(wrapper.find('[data-testid="add-entry-project-chip"]').text()).toContain('Helios');
 
@@ -278,7 +283,7 @@ describe('TimerAddEntryDialog', () => {
 
   it('blocks an end time before the start with an inline error and stays open', async () => {
     const wrapper = await mount();
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('11:00'),
       end: parseTime('10:00'),
     });
@@ -295,7 +300,7 @@ describe('TimerAddEntryDialog', () => {
 
   it('blocks submit when the date is cleared to null', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', null);
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', null);
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
@@ -307,7 +312,7 @@ describe('TimerAddEntryDialog', () => {
 
   it('blocks submit when a time segment is cleared to incomplete', async () => {
     const wrapper = await mount();
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: undefined,
       end: parseTime('10:00'),
     });
@@ -322,24 +327,24 @@ describe('TimerAddEntryDialog', () => {
 
   it('previews the duration of a complete range and hides it for an inverted one', async () => {
     const wrapper = await mount();
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('09:15'),
       end: parseTime('10:45'),
     });
     // The app's h:mm.
     expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('1:30');
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('10:00'),
     });
     expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('1:00');
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('09:00'),
       end: parseTime('09:45'),
     });
     expect(wrapper.find('[data-testid="add-entry-duration"]').text()).toBe('0:45');
 
-    await findTimesStub(wrapper).vm.$emit('update:modelValue', {
+    await emitFrom(findTimesStub(wrapper), 'update:modelValue', {
       start: parseTime('11:00'),
       end: parseTime('10:00'),
     });

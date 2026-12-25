@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import postgres, { type Sql, type TransactionSql } from 'postgres';
+import postgres from 'postgres';
+import type { Sql, TransactionSql } from 'postgres';
 import { requireDocker } from '../harness/guards';
 import { provisionEmptyDatabase } from '../harness/database';
 import { applySqlFile, migrationFilesBefore, readMigrationSql } from '../harness/migrations';
@@ -10,27 +11,27 @@ const MIGRATION = '0028_workspace_reference_keys.sql';
 
 /** One user's Tracker, Project, Task, Time entry and Export record, as ids. */
 async function seedWorkspace(sql: Sql, label: string) {
-  const [user] = await sql<{ id: string }[]>`
+  const [user] = await sql<Array<{ id: string }>>`
     INSERT INTO users (email, "passwordHash", "displayName", timezone)
     VALUES (${`workspace-migration-${label}@example.com`}, 'hash', ${label}, 'UTC')
     RETURNING id`;
-  const [tracker] = await sql<{ id: string }[]>`
+  const [tracker] = await sql<Array<{ id: string }>>`
     INSERT INTO trackers ("userId", name, "systemType", "baseUrl", "roundingRule")
     VALUES (${user!.id}, ${label}, 'openproject', 'https://op.example.com', 'none')
     RETURNING id`;
-  const [project] = await sql<{ id: string }[]>`
+  const [project] = await sql<Array<{ id: string }>>`
     INSERT INTO projects ("userId", "trackerId", name)
     VALUES (${user!.id}, ${tracker!.id}, ${label})
     RETURNING id`;
-  const [task] = await sql<{ id: string }[]>`
+  const [task] = await sql<Array<{ id: string }>>`
     INSERT INTO tasks ("userId", "projectId", name)
     VALUES (${user!.id}, ${project!.id}, ${label})
     RETURNING id`;
-  const [entry] = await sql<{ id: string }[]>`
+  const [entry] = await sql<Array<{ id: string }>>`
     INSERT INTO time_entries ("userId", "taskId", "startedAt", "stoppedAt")
     VALUES (${user!.id}, ${task!.id}, '2026-03-15T10:00:00Z', '2026-03-15T10:30:00Z')
     RETURNING id`;
-  const [exportRecord] = await sql<{ id: string }[]>`
+  const [exportRecord] = await sql<Array<{ id: string }>>`
     INSERT INTO remote_exports
       ("userId", "taskId", "trackerId", "localDate", "remoteIssueId", "remoteLogId", "exportDurationSeconds")
     VALUES (${user!.id}, ${task!.id}, ${tracker!.id}, '2026-03-15', '42', ${`log-${label}`}, 1800)

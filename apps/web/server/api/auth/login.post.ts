@@ -1,5 +1,6 @@
 import { createError, defineEventHandler } from 'nuxt/server';
-import { loginSchema, type AuthUser } from '../../../shared/types/auth';
+import { loginSchema } from '../../../shared/types/auth';
+import type { AuthUser } from '../../../shared/types/auth';
 import { findUserByEmail, DUMMY_HASH } from '../../utils/users';
 import { readZodBody } from '../../utils/zod-input';
 import type { ApiMessage } from '../../types/api-message';

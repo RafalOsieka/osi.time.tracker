@@ -18,17 +18,14 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {
-  chromium,
-  type Browser,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type Page,
-} from 'playwright';
+import { chromium } from 'playwright';
+import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright';
 import { z } from 'zod';
 import { THEMES, writeScreenList } from './screen-list.js';
-import { SCREENS, hydrated, type Persona } from './screens.js';
-import { TIME_ZONE, createUser, seedData, syncDay, type ScreenshotUser } from './seed.js';
+import { SCREENS, hydrated } from './screens.js';
+import type { Persona } from './screens.js';
+import { TIME_ZONE, createUser, seedData, syncDay } from './seed.js';
+import type { ScreenshotUser } from './seed.js';
 import { mockTrackers } from './trackers.js';
 
 const VIEWPORTS = {
@@ -74,10 +71,13 @@ function readArgs(): Slice {
 
 function readDatabaseUrl(): string {
   const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
   const databaseUrl = process.env.DATABASE_URL?.trim();
-  if (!databaseUrl)
+  if (!databaseUrl) {
     throw new Error('DATABASE_URL is not set. Define it in .env (see .env.example).');
+  }
   return databaseUrl;
 }
 
@@ -111,10 +111,14 @@ async function signIn(
     await page.waitForSelector('[data-testid="app-topbar"]');
     if (seed) {
       const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-      if (!token) throw new Error('No CSRF token on the page after signing in.');
+      if (!token) {
+        throw new Error('No CSRF token on the page after signing in.');
+      }
       const trackerIds = Object.values(await seedData(context.request, token));
       await page.evaluate((ids) => {
-        for (const id of ids) window.localStorage.setItem(`rsc:${id}`, 'screenshot-secret');
+        for (const id of ids) {
+          window.localStorage.setItem(`rsc:${id}`, 'screenshot-secret');
+        }
       }, trackerIds);
     }
     return await context.storageState();
@@ -126,7 +130,9 @@ async function signIn(
 /** Grows the viewport to the tallest scroll area, so the shot holds the whole page. */
 async function shoot(page: Page, file: string, grow: boolean): Promise<void> {
   const size = page.viewportSize();
-  if (!size) throw new Error('The page has no viewport.');
+  if (!size) {
+    throw new Error('The page has no viewport.');
+  }
   if (grow) {
     const overflow = await page.evaluate(() => {
       const scrollers = [...document.querySelectorAll('*')].filter((el) =>
@@ -138,7 +144,9 @@ async function shoot(page: Page, file: string, grow: boolean): Promise<void> {
         ...[...scrollers, ...(root ? [root] : [])].map((el) => el.scrollHeight - el.clientHeight),
       );
     });
-    if (overflow > 0) await page.setViewportSize({ ...size, height: size.height + overflow });
+    if (overflow > 0) {
+      await page.setViewportSize({ ...size, height: size.height + overflow });
+    }
   }
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -167,7 +175,9 @@ async function main(): Promise<void> {
     // Each persona's session, signed in once; the visitor has none.
     const sessions: Partial<Record<Persona, SignedInState>> = {};
     for (const persona of ['busy', 'new'] as const) {
-      if (!needs(persona)) continue;
+      if (!needs(persona)) {
+        continue;
+      }
       const user = await createUser(databaseUrl);
       console.log(`Signing in ${user.email} (${persona}) at ${slice.baseUrl}`);
       sessions[persona] = await signIn(browser, slice.baseUrl, user, persona === 'busy');
@@ -198,7 +208,9 @@ async function main(): Promise<void> {
           await screen.prepare?.(page);
           // A page shot shows the page at rest, not the hover state of the control `prepare`
           // clicked. Overlays may open on hover, so they keep the pointer where it is.
-          if (!screen.overlay) await page.mouse.move(0, 0);
+          if (!screen.overlay) {
+            await page.mouse.move(0, 0);
+          }
           await page.waitForLoadState('networkidle');
           const file = join(slice.out, `${theme}-${screen.id}.png`);
           await shoot(page, file, !screen.overlay);

@@ -1,4 +1,5 @@
-import { createTest, type TestOptions } from '@nuxt/test-utils/e2e';
+import { createTest } from '@nuxt/test-utils/e2e';
+import type { TestOptions } from '@nuxt/test-utils/e2e';
 import type { NuxtConfig } from '@nuxt/schema';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { OUTPUT_DIR } from './skip-build';

@@ -1,0 +1,10 @@
+{
+  // The tests with the sources they exercise, so type-aware lint sees both.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "lib": ["ES2024", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts", "../src/**/*.d.ts", "../src/**/*.vue"]
+}

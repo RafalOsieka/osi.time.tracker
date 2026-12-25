@@ -5,11 +5,11 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   EXTENSION_RESOURCE_LIMITS,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  RemoteAdapterError,
-  type JsonValue,
-  type RemoteAccount,
-  type RemoteTrackerAdapter,
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  JsonValue,
+  RemoteAccount,
+  RemoteTrackerAdapter,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import {
   ApprovalService,
@@ -27,7 +27,8 @@ import {
   SuggestionService,
   createMemorySuggestionStore,
 } from '../../src/suggestions/suggestions.js';
-import { isTrustedDocumentSender, type RuntimeSender } from '../../src/worker/sender.js';
+import { isTrustedDocumentSender } from '../../src/worker/sender.js';
+import type { RuntimeSender } from '../../src/worker/sender.js';
 
 const website = 'http://localhost:3000';
 const openProject = 'https://op.example.com';
@@ -104,6 +105,27 @@ afterEach(() => {
   resetDispatchState();
 });
 
+const suggestion = (extra: Record<string, JsonValue> = {}) => ({
+  type: 'suggest-destination',
+  requestId: 'sug-1',
+  provider: 'redmine',
+  baseUrl: 'https://new.example.com/redmine',
+  ...extra,
+});
+
+async function suggest(value: JsonValue, sender = trustedSender()) {
+  const approvals = await approved();
+  const suggestions = new SuggestionService(createMemorySuggestionStore(), approvals);
+  const result = await handleSuggestion({
+    sender,
+    expectedExtensionId: extensionId,
+    value,
+    approvals,
+    suggestions,
+  });
+  return { result, pending: await suggestions.list() };
+}
+
 describe('worker dispatch', () => {
   const createInput = {
     remoteIssueId: '1',
@@ -117,14 +139,18 @@ describe('worker dispatch', () => {
     async (provider) => {
       let creates = 0;
       const server = createServer((request, response) => {
-        if (request.method === 'POST') creates += 1;
+        if (request.method === 'POST') {
+          creates += 1;
+        }
         response.destroy();
       });
       server.listen(0, '127.0.0.1');
       await once(server, 'listening');
       try {
         const address = server.address();
-        if (!address || !(address instanceof Object)) throw new Error('missing server address');
+        if (!address || !(address instanceof Object)) {
+          throw new Error('missing server address');
+        }
         const baseUrl = `http://127.0.0.1:${address.port}`;
         const approvals = await approved();
         await approvals.approveDestination(website, provider, baseUrl);
@@ -185,14 +211,18 @@ describe('worker dispatch', () => {
     'preserves create uncertainty after a %s',
     async (failure) => {
       const fetchImpl = vi.fn(async () => {
-        if (failure === 'network-timeout') throw new DOMException('Timed out', 'TimeoutError');
+        if (failure === 'network-timeout') {
+          throw new DOMException('Timed out', 'TimeoutError');
+        }
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
-            if (failure === 'body-reset') controller.error(new Error('Connection reset'));
-            else
+            if (failure === 'body-reset') {
+              controller.error(new Error('Connection reset'));
+            } else {
               controller.enqueue(
                 new Uint8Array(EXTENSION_RESOURCE_LIMITS.maxResponseEnvelopeBytes + 1),
               );
+            }
           },
         });
         return new Response(body, { status: 201 });
@@ -324,7 +354,9 @@ describe('worker dispatch', () => {
         (_input: RequestInfo | URL, init?: RequestInit) =>
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal;
-            if (!signal) throw new Error('missing abort signal');
+            if (!signal) {
+              throw new Error('missing abort signal');
+            }
             signal.addEventListener('abort', () => reject(signal.reason), { once: true });
             started.resolve(signal);
           }),
@@ -337,8 +369,11 @@ describe('worker dispatch', () => {
         value: operationValue('getCurrentAccount', null),
       });
       const signal = await started.promise;
-      if (scope === 'website') await editor.revokeWebsite(website);
-      else await editor.revokeDestination(approval);
+      if (scope === 'website') {
+        await editor.revokeWebsite(website);
+      } else {
+        await editor.revokeDestination(approval);
+      }
       expect(signal.aborted).toBe(true);
       expect(permissions.granted.has(`${openProject}/*`)).toBe(true);
       await expect(pending).resolves.toMatchObject({ ok: false });
@@ -347,7 +382,7 @@ describe('worker dispatch', () => {
   );
   it('dispatches all nine operations through the shared adapter', async () => {
     const approvals = await approved();
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const adapter = probeAdapter({
       searchIssues: async (query, scope) => {
         seen.push(`searchIssues:${query}:${scope?.remoteProjectId ?? '-'}`);
@@ -693,27 +728,6 @@ describe('worker dispatch', () => {
   });
 
   describe('destination suggestions', () => {
-    const suggestion = (extra: Record<string, JsonValue> = {}) => ({
-      type: 'suggest-destination',
-      requestId: 'sug-1',
-      provider: 'redmine',
-      baseUrl: 'https://new.example.com/redmine',
-      ...extra,
-    });
-
-    async function suggest(value: JsonValue, sender = trustedSender()) {
-      const approvals = await approved();
-      const suggestions = new SuggestionService(createMemorySuggestionStore(), approvals);
-      const result = await handleSuggestion({
-        sender,
-        expectedExtensionId: extensionId,
-        value,
-        approvals,
-        suggestions,
-      });
-      return { result, pending: await suggestions.list() };
-    }
-
     it('queues a suggestion for the sending website without contacting the tracker', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
       const { result, pending } = await suggest(suggestion());

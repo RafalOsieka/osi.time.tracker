@@ -1,12 +1,7 @@
+import cloudflare from '@cloudflare/oxlint-config/vite-plus';
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
-  // Root-level tests only; each workspace package keeps its own vitest.config.ts.
-  test: {
-    name: 'anti-slop',
-    include: ['tools/oxlint/anti-slop/test/**/*.{test,spec}.ts'],
-    environment: 'node',
-  },
   fmt: {
     semi: true,
     singleQuote: true,
@@ -33,12 +28,14 @@ export default defineConfig({
       'AGENTS.md',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
-      'tools/oxlint/anti-slop/index.ts',
-      'tools/oxlint/anti-slop/rules/**',
-      'tools/oxlint/anti-slop/shared/**',
     ],
   },
   lint: {
+    extends: [cloudflare],
+    options: {
+      // `pnpm type-check` (vue-tsc, nuxt typecheck) owns compiler errors: the lint backend cannot read `.vue` modules.
+      typeCheck: false,
+    },
     plugins: ['import', 'unicorn'],
     categories: {
       correctness: 'off',
@@ -64,9 +61,6 @@ export default defineConfig({
       'apps/web/.output',
       'apps/migrator/migrations',
       'packages/*/dist',
-      'tools/oxlint/anti-slop/index.ts',
-      'tools/oxlint/anti-slop/rules/**',
-      'tools/oxlint/anti-slop/shared/**',
       // Agent skill helper scripts are not app code.
       '.claude/skills/**/scripts/**',
       '.agents/skills/**/scripts/**',
@@ -135,27 +129,26 @@ export default defineConfig({
       'import/no-duplicates': 'error',
       'import/no-mutable-exports': 'error',
       'import/no-named-default': 'error',
-      'anti-slop/no-chained-type-assertions': 'error',
-      'anti-slop/no-conditional-empty-object-spread': 'error',
-      'anti-slop/no-known-value-widening': 'error',
-      'anti-slop/no-module-mocking': 'error',
-      'anti-slop/no-object-parameters': 'error',
-      'anti-slop/no-reflect-apply': 'error',
-      'anti-slop/no-reflect-get': 'error',
-      'anti-slop/no-runtime-typeof': [
-        'error',
-        {
-          allowInTypeGuards: true,
-        },
-      ],
-      'anti-slop/no-shape-in-symbol-names': 'error',
-      'anti-slop/no-unknown-parameters': 'error',
-      'anti-slop/no-unknown-returns': 'error',
-      'anti-slop/no-unknown-type-aliases': 'error',
-      'anti-slop/no-unsafe-dictionary-type': 'error',
-      'anti-slop/no-widen-then-assert': 'error',
-      'anti-slop/require-safety-comment-for-type-assertion': 'error',
+      // The preset turns these two off; they were on here before it.
+      'quality/no-known-value-widening': 'error',
+      'quality/no-object-parameters': 'error',
       'vite-plus/prefer-vite-plus-imports': 'error',
+      // Preset rules that stay off or are tuned to the project.
+      // docs/coding-standards.md narrows caught errors with `instanceof` on real classes.
+      '@nkzw/no-instanceof': 'off',
+      // Vue composables are named `use*` but are not React hooks.
+      'react/rules-of-hooks': 'off',
+      'react/immutability': 'off',
+      // Drizzle takes the whole schema module, and Nuxt UI's locales are looked up by name.
+      'import/no-namespace': 'off',
+      // The JSON round-trip reduces an extension message to plain JSON; `structuredClone` keeps
+      // what JSON drops (`undefined`, class instances).
+      'unicorn/prefer-structured-clone': 'off',
+      // Its fix needs ES2025 iterator helpers or a `flatMap` that reads worse, for lists of a few items.
+      'quality/no-array-filter-map': 'off',
+      // Narrowing assertions are allowed here; replacing them means runtime validation at each one.
+      'typescript/no-unsafe-type-assertion': 'off',
+      'unicorn/catch-error-name': ['error', { name: 'err' }],
     },
     overrides: [
       {
@@ -238,6 +231,8 @@ export default defineConfig({
       {
         files: ['**/*.vue'],
         rules: {
+          // Nuxt auto-imports and compiler macros are globals only vue-tsc can resolve.
+          'no-undef': 'off',
           'vue/no-arrow-functions-in-watch': 'error',
           'vue/no-async-in-computed-properties': 'error',
           'vue/no-computed-properties-in-data': 'error',
@@ -278,6 +273,22 @@ export default defineConfig({
         plugins: ['vue'],
       },
       {
+        // The preset relaxes these for spec files; test helpers and fakes read the same untyped values.
+        files: ['apps/*/test/**', 'packages/*/test/**'],
+        rules: {
+          'typescript/no-unsafe-argument': 'off',
+          'typescript/no-unsafe-assignment': 'off',
+          'typescript/no-unsafe-member-access': 'off',
+        },
+      },
+      {
+        // Its init scripts run in the page, where only what they define themselves exists.
+        files: ['apps/web/test/e2e/helpers/fake-extension.ts'],
+        rules: {
+          'unicorn/consistent-function-scoping': 'off',
+        },
+      },
+      {
         files: ['*.yaml', '**/*.yaml', '*.yml', '**/*.yml'],
         rules: {
           'no-irregular-whitespace': 'off',
@@ -285,10 +296,6 @@ export default defineConfig({
       },
     ],
     jsPlugins: [
-      {
-        name: 'anti-slop',
-        specifier: './tools/oxlint/anti-slop/index.ts',
-      },
       {
         name: 'vite-plus',
         specifier: 'vite-plus/oxlint-plugin',

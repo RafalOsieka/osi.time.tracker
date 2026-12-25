@@ -41,7 +41,9 @@ export function createFetchTransport(
         throw new UpstreamHttpError(0);
       }
       const text = await response.text();
-      if (!response.ok) diagnostics.lastErrorBody = text;
+      if (!response.ok) {
+        diagnostics.lastErrorBody = text;
+      }
       if (!response.ok && response.status !== 403 && response.status !== 404) {
         throw new UpstreamHttpError(response.status);
       }

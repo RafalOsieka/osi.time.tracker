@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { openWebsite, type BrowserTab, type TabNavigator } from '../../src/ui/open-website.js';
+import { openWebsite } from '../../src/ui/open-website.js';
+import type { BrowserTab, TabNavigator } from '../../src/ui/open-website.js';
 
-function fakeNavigator(tabs: BrowserTab[]) {
-  const queries: string[] = [];
-  const activated: number[] = [];
-  const created: string[] = [];
+function fakeNavigator(tabs: Array<BrowserTab>) {
+  const queries: Array<string> = [];
+  const activated: Array<number> = [];
+  const created: Array<string> = [];
   const calls = { queries, activated, created };
   const navigator: TabNavigator = {
     query: async ({ url }) => {

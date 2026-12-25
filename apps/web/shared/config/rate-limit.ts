@@ -22,5 +22,5 @@ export const PROD_LOGIN_RATE_LIMIT = {
 
 export const E2E_LOGIN_RATE_LIMIT = {
   tokensPerInterval: 30,
-  interval: 3_000,
+  interval: 3000,
 } as const;

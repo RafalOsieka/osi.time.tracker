@@ -1,5 +1,6 @@
 import type { SeedEnv } from './env.js';
-import { executePlan, type TrackerSeeder } from './executor.js';
+import { executePlan } from './executor.js';
+import type { TrackerSeeder } from './executor.js';
 import type { ClientFixture, TrackerKey } from './fixture/types.js';
 import { formatIsoDate, parseIsoDate, RANGE_DAYS } from './generator/calendar.js';
 import type { GeneratedLog } from './generator/logs.js';
@@ -15,8 +16,8 @@ export interface SeedDeps {
   env: SeedEnv;
   /** `YYYY-MM-DD` of the run; logs cover the 91 days before it. */
   runDate: string;
-  fixtures: readonly ClientFixture[];
-  generateLogs: (runDate: string, fixtures: readonly ClientFixture[]) => GeneratedLog[];
+  fixtures: ReadonlyArray<ClientFixture>;
+  generateLogs: (runDate: string, fixtures: ReadonlyArray<ClientFixture>) => Array<GeneratedLog>;
   waitForTrackers: () => Promise<void>;
   /** Per-tracker account bootstrap; resolves with a short status line. */
   bootstrap: Record<TrackerKey, () => Promise<string>>;
@@ -26,7 +27,7 @@ export interface SeedDeps {
 
 export interface SeedOutcome {
   exitCode: 0 | 1;
-  failures: string[];
+  failures: Array<string>;
 }
 
 /** Extra days read back before the range so `--reset` also finds logs from earlier frames. */
@@ -40,7 +41,7 @@ const READ_BACK_DAYS = RANGE_DAYS + 35;
  */
 export async function runSeed(options: SeedOptions, deps: SeedDeps): Promise<SeedOutcome> {
   const { report } = deps;
-  const failures: string[] = [];
+  const failures: Array<string> = [];
 
   try {
     await deps.waitForTrackers();
@@ -67,7 +68,9 @@ export async function runSeed(options: SeedOptions, deps: SeedDeps): Promise<See
       const plan = planTracker(fixture, logs, state, { reset: options.reset });
       const lines = describePlan(plan);
       if (options.dryRun) {
-        for (const line of lines) report(line);
+        for (const line of lines) {
+          report(line);
+        }
         continue;
       }
       report(lines[0] ?? '');

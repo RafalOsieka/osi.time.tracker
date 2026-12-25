@@ -7,7 +7,8 @@ import { provisionDatabase } from '../harness/database';
 import { seedUser } from '../helpers/seed';
 import { loginAs as fillLogin } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar, patchTimezone } from '../helpers/auth';
+import { apiLogin, patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import { createProject, createTracker } from '../helpers/http';
 import { typeDateField } from '../helpers/date-field';
 import { pageIncludesTextScript } from '../helpers/dom';
@@ -40,7 +41,7 @@ interface FakeOpenProjectCatalogElement {
 async function mockCatalog(
   page: Page,
   origin: string,
-  projects: { id: string; name: string; parentId?: string }[],
+  projects: Array<{ id: string; name: string; parentId?: string }>,
 ): Promise<void> {
   await page.route(`${origin}/api/v3/projects**`, async (route) => {
     const elements = projects.map((project): FakeOpenProjectCatalogElement => {
@@ -73,7 +74,7 @@ interface ImportLogFixture {
   projectId: string;
 }
 
-function timeEntriesPayload(entries: ImportLogFixture[]): JsonObject {
+function timeEntriesPayload(entries: Array<ImportLogFixture>): JsonObject {
   return {
     _embedded: {
       elements: entries.map((entry) => ({
@@ -98,7 +99,7 @@ function timeEntriesPayload(entries: ImportLogFixture[]): JsonObject {
 async function mockRangeLogsByMonth(
   page: Page,
   origin: string,
-  byMonth: Record<string, ImportLogFixture[]>,
+  byMonth: Record<string, Array<ImportLogFixture>>,
   options: { failMonth?: string } = {},
 ): Promise<void> {
   await page.route(`${origin}/api/v3/time_entries**`, async (route) => {
@@ -108,9 +109,9 @@ async function mockRangeLogsByMonth(
     }
     const requestUrl = new URL(route.request().url());
     // SAFETY: this test always sends a well-formed `filters` array it built itself.
-    const filters = JSON.parse(requestUrl.searchParams.get('filters') ?? '[]') as {
-      spent_on?: { values?: string[] };
-    }[];
+    const filters = JSON.parse(requestUrl.searchParams.get('filters') ?? '[]') as Array<{
+      spent_on?: { values?: Array<string> };
+    }>;
     const from = filters.find((f) => f.spent_on)?.spent_on?.values?.[0] ?? '';
     const monthKey = from.slice(0, 7);
     if (options.failMonth && monthKey === options.failMonth) {
@@ -176,7 +177,7 @@ async function mockRedmine(
   fixture: {
     project: { id: number; name: string };
     issue: { id: number; subject: string };
-    entries: { id: number; spentOn: string; hours: number; comment: string }[];
+    entries: Array<{ id: number; spentOn: string; hours: number; comment: string }>;
   },
 ): Promise<void> {
   function bodyFor(pathname: string): JsonObject | null {
@@ -431,7 +432,7 @@ describeTrackerImportUi('tracker remote-log import UI flow', async () => {
       // SAFETY: this route only ever sees this test's own import request body.
       const body = route.request().postDataJSON() as {
         dryRun: boolean;
-        groups: { logs: { spentOn: string }[] }[];
+        groups: Array<{ logs: Array<{ spentOn: string }> }>;
       };
       const coversSeptember = body.groups.some((group) =>
         group.logs.some((log) => log.spentOn.startsWith('2026-09')),
@@ -531,7 +532,7 @@ describeTrackerImportUi('tracker remote-log import UI flow', async () => {
       { headers: { cookie: jar.header() } },
     );
     // SAFETY: this route only ever returns this test's own `/api/tasks` response shape.
-    const taskRows = (await tasksRes.json()) as { name: string; projectId: string | null }[];
+    const taskRows = (await tasksRes.json()) as Array<{ name: string; projectId: string | null }>;
     expect(taskRows).toHaveLength(1);
     expect(taskRows[0]?.name).toBe(commentSales);
     expect(taskRows[0]?.projectId).toBe(projectWeb.id);

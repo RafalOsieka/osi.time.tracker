@@ -24,7 +24,6 @@ export function useAppConfirm() {
       destroyOnClose: true,
       props: options,
     });
-    const result = await modal.open();
-    return Boolean(result);
+    return Boolean(await modal.open());
   };
 }

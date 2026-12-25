@@ -3,8 +3,8 @@ import type { FormError, FormSubmitEvent } from '@nuxt/ui';
 import {
   TRACKER_SYSTEM_TYPE_LABELS,
   TRACKER_SYSTEM_TYPE_ORDER,
-  type TrackerSystemType,
 } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 
 const { open, tracker } = defineProps<{
   open: boolean;
@@ -79,7 +79,9 @@ function seedForm(tracker: TrackerDto | null) {
 watch(
   () => open,
   (isOpen) => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     seedForm(tracker);
   },
 );
@@ -102,7 +104,7 @@ type TrackerFormState = {
 };
 
 /** Translate Zod message keys at validation time so UFormField never shows raw keys. */
-function validate(formState: TrackerFormState): Promise<FormError[]> {
+function validate(formState: TrackerFormState): Promise<Array<FormError>> {
   return validateSchemaWithI18n(formState, createTrackerSchema, t);
 }
 
@@ -116,9 +118,13 @@ async function onSave(_event: FormSubmitEvent<TrackerFormState>) {
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const key = issue.message;
-      if (issue.path[0] === 'name') nameServerError.value = t(key);
-      else if (issue.path[0] === 'baseUrl') baseUrlServerError.value = t(key);
-      else if (issue.path[0] === 'systemType') systemTypeServerError.value = t(key);
+      if (issue.path[0] === 'name') {
+        nameServerError.value = t(key);
+      } else if (issue.path[0] === 'baseUrl') {
+        baseUrlServerError.value = t(key);
+      } else if (issue.path[0] === 'systemType') {
+        systemTypeServerError.value = t(key);
+      }
     }
     return;
   }

@@ -12,7 +12,7 @@ type ChromeJson =
   | number
   | boolean
   | null
-  | ChromeJson[]
+  | Array<ChromeJson>
   | { readonly [key: string]: ChromeJson };
 
 interface ChromeRuntimePort {
@@ -46,20 +46,20 @@ interface ChromeStorageChanges {
 
 interface ChromePermissionChanges {
   addListener(
-    callback: (permissions: { origins?: string[]; permissions?: string[] }) => void,
+    callback: (permissions: { origins?: Array<string>; permissions?: Array<string> }) => void,
   ): void;
   removeListener(
-    callback: (permissions: { origins?: string[]; permissions?: string[] }) => void,
+    callback: (permissions: { origins?: Array<string>; permissions?: Array<string> }) => void,
   ): void;
 }
 
 interface ChromePermissions {
   onAdded: ChromePermissionChanges;
   onRemoved: ChromePermissionChanges;
-  contains(permissions: { origins: string[] }): Promise<boolean>;
-  request(permissions: { origins: string[] }): Promise<boolean>;
-  remove(permissions: { origins: string[] }): Promise<boolean>;
-  getAll(): Promise<{ origins?: string[] }>;
+  contains(permissions: { origins: Array<string> }): Promise<boolean>;
+  request(permissions: { origins: Array<string> }): Promise<boolean>;
+  remove(permissions: { origins: Array<string> }): Promise<boolean>;
+  getAll(): Promise<{ origins?: Array<string> }>;
 }
 
 interface ChromeRegisteredContentScript {
@@ -70,15 +70,15 @@ interface ChromeScripting {
   registerContentScripts(
     scripts: Array<{
       id: string;
-      matches: string[];
-      js: string[];
+      matches: Array<string>;
+      js: Array<string>;
       runAt: 'document_start';
       world: 'ISOLATED';
       persistAcrossSessions: boolean;
     }>,
   ): Promise<void>;
-  unregisterContentScripts(filter: { ids: string[] }): Promise<void>;
-  getRegisteredContentScripts(): Promise<ChromeRegisteredContentScript[]>;
+  unregisterContentScripts(filter: { ids: Array<string> }): Promise<void>;
+  getRegisteredContentScripts(): Promise<Array<ChromeRegisteredContentScript>>;
 }
 
 interface ChromeTab {
@@ -92,7 +92,7 @@ interface ChromeTabs {
     url?: string;
     active?: boolean;
     currentWindow?: boolean;
-  }): Promise<ChromeTab[]>;
+  }): Promise<Array<ChromeTab>>;
   update(tabId: number, properties: { active: boolean }): Promise<ChromeTab | undefined>;
   create(properties: { url: string }): Promise<ChromeTab>;
 }
@@ -122,6 +122,7 @@ declare const chrome: {
   tabs: ChromeTabs;
   action: {
     setBadgeText(details: { text: string }): Promise<void>;
+    getBadgeText(details: { tabId?: number }): Promise<string>;
     setBadgeBackgroundColor(details: { color: string }): Promise<void>;
     setTitle(details: { title: string }): Promise<void>;
   };

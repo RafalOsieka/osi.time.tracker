@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import { executePlan, SeedStepError } from '../src/executor.js';
 import { NORDWIND } from '../src/fixture/index.js';
 import type { GeneratedLog } from '../src/generator/logs.js';
-import { planTracker, type RemoteState } from '../src/planner.js';
+import { planTracker } from '../src/planner.js';
+import type { RemoteState } from '../src/planner.js';
 import { createRedmineSeeder } from '../src/redmine/seeder.js';
-import { fakeAdapter, fakeAdapterState, fakeJsonHttp, type RecordedRequest } from './helpers.js';
+import { fakeAdapter, fakeAdapterState, fakeJsonHttp } from './helpers.js';
+import type { RecordedRequest } from './helpers.js';
 
 const BASE = 'http://redmine.test';
 
@@ -99,7 +101,7 @@ describe('createRedmineSeeder', () => {
   });
 
   it('creates projects with numeric parents and modules, issues with closing, and logs via the adapter', async () => {
-    const recorded: RecordedRequest[] = [];
+    const recorded: Array<RecordedRequest> = [];
     let nextProjectId = 1;
     let nextIssueId = 100;
     const http = fakeJsonHttp(
@@ -131,7 +133,7 @@ describe('createRedmineSeeder', () => {
       comment: null,
     };
     const plan = planTracker(NORDWIND, [log], state, { reset: false });
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const summary = await executePlan(plan, seeder, (line) => lines.push(line));
 
     expect(summary.created.projects).toBe(NORDWIND.projects.length);
@@ -244,7 +246,7 @@ describe('createRedmineSeeder', () => {
     const plan = planTracker(NORDWIND, [log], state, { reset: true });
     expect(plan.operations.map((operation) => operation.kind)).toEqual(['deleteLog', 'createLog']);
 
-    const failure = await executePlan(plan, seeder, () => {}).catch((err: Error) => err);
+    const failure = await executePlan(plan, seeder, () => {}).catch((err: unknown) => err);
     expect(adapterState.deleted).toEqual(['5']);
     expect(failure).toBeInstanceOf(SeedStepError);
     expect(String(failure)).toMatch(

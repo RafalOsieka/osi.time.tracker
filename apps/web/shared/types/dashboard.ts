@@ -60,7 +60,7 @@ export const DASHBOARD_COLOR_SLOTS = 6;
 export type DashboardGroupDto = DashboardGroupIdentityDto & {
   totalSeconds: number;
   /** One value per bucket of the period, in the same order. */
-  bucketSeconds: number[];
+  bucketSeconds: Array<number>;
   /**
    * Palette slot, from 0, of one of the largest named groups; none for the rest and for "No
    * project". It follows creation order, not the ranking, so a group keeps its color between
@@ -95,7 +95,7 @@ export interface DashboardPastYearDto {
   /** Today. */
   lastDay: string;
   /** One value per day from the first to the last. */
-  daySeconds: number[];
+  daySeconds: Array<number>;
 }
 
 /** How many weeks before today the weekday-by-hour heatmap averages over. */
@@ -114,7 +114,7 @@ export interface DashboardWeekdayHoursDto {
    * Seven rows from Monday, each with 24 hours from midnight: the time in that hour over the
    * window divided by the number of weeks.
    */
-  hourSeconds: number[][];
+  hourSeconds: Array<Array<number>>;
 }
 
 export interface DashboardDto {
@@ -127,16 +127,16 @@ export interface DashboardDto {
   hasEntries: boolean;
   summary: DashboardSummaryDto;
   /** Every day of a week or month, the first day of every month of a year. */
-  buckets: string[];
+  buckets: Array<string>;
   /** Groups with time in the period, largest first; either list adds up to the summary's total. */
-  groups: Record<DashboardGrouping, DashboardGroupDto[]>;
+  groups: Record<DashboardGrouping, Array<DashboardGroupDto>>;
   /** The Tasks with the most time, most first, equal ones in creation order. */
-  topTasks: DashboardTaskDto[];
+  topTasks: Array<DashboardTaskDto>;
   /**
    * The days of the Export backlog among the `DASHBOARD_EXPORT_BACKLOG_DAYS` before today, oldest
    * first, whatever the period.
    */
-  exportBacklog: string[];
+  exportBacklog: Array<string>;
   /** The same whatever the period. */
   pastYear: DashboardPastYearDto;
   /** The same whatever the period. */

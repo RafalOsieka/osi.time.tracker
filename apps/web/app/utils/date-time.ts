@@ -1,5 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
-import { fromAbsolute, type ZonedDateTime } from '@internationalized/date';
+import { fromAbsolute } from '@internationalized/date';
+import type { ZonedDateTime } from '@internationalized/date';
 
 export interface DateTimeSettings {
   timeZone: string;

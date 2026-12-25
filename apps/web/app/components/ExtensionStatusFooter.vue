@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import {
-  orderReadinessTrackers,
-  type ExtensionAggregateState,
-  type ExtensionConnectionState,
+import { orderReadinessTrackers } from '~/utils/remote/extension-readiness';
+import type {
+  ExtensionAggregateState,
+  ExtensionConnectionState,
 } from '~/utils/remote/extension-readiness';
 
 interface StatusPresentation {
@@ -36,7 +36,9 @@ const inDrawer = shallowRef(false);
  */
 watch(detailsOpen, (open) => {
   const element = trigger.value?.$el;
-  if (!open || !element) return;
+  if (!open || !element) {
+    return;
+  }
   const sidebar = element.closest('[data-testid="app-sidebar"]');
   inDrawer.value = !sidebar;
   if (!sidebar) {
@@ -115,7 +117,9 @@ const hasRequiredTracker = computed(() =>
 
 const websiteStatus = computed((): StatusPresentation => {
   // The one plain statement when no Tracker needs the extension; each Tracker row adds its mode.
-  if (!hasRequiredTracker.value) return { label: t('layout.extensionStatus.notRequiredSummary') };
+  if (!hasRequiredTracker.value) {
+    return { label: t('layout.extensionStatus.notRequiredSummary') };
+  }
   const presentations = {
     checking: {
       label: t('layout.extensionStatus.checking'),
@@ -181,7 +185,9 @@ function approvalStatus(tracker: {
   directBrowserAccess: boolean;
   destinationApproved: boolean | null;
 }): StatusPresentation | null {
-  if (tracker.directBrowserAccess || snapshot.value.connection !== 'ready') return null;
+  if (tracker.directBrowserAccess || snapshot.value.connection !== 'ready') {
+    return null;
+  }
   if (tracker.destinationApproved === true) {
     return {
       label: t('layout.extensionStatus.destinationApproved'),

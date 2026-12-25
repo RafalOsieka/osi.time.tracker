@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { z } from 'zod';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
-import { UpstreamHttpError, type JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
+import { UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
+import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 import {
   ApprovalService,
   createMemoryApprovalStore,
   createMemoryHostPermissions,
   hostMatchPattern,
-  type DestinationApproval,
 } from '../../src/approvals/approvals.js';
+import type { DestinationApproval } from '../../src/approvals/approvals.js';
 import { CanonicalizationError } from '../../src/security/canonicalize.js';
 import { createGuardedTransport } from '../../src/transport/guarded-transport.js';
 
@@ -110,10 +111,12 @@ describe('guarded transport', () => {
         payloadSchema,
       );
       expect.unreachable('the tracker rejected the API key');
-    } catch (error) {
-      if (!(error instanceof UpstreamHttpError)) throw error;
-      expect(error.statusCode).toBe(401);
-      for (const text of [JSON.stringify(error), error.message, String(error.stack)]) {
+    } catch (err) {
+      if (!(err instanceof UpstreamHttpError)) {
+        throw err;
+      }
+      expect(err.statusCode).toBe(401);
+      for (const text of [JSON.stringify(err), err.message, String(err.stack)]) {
         expect(text).not.toContain(apiKey);
         expect(text).not.toContain(authorization);
       }
@@ -139,9 +142,9 @@ describe('guarded transport', () => {
         payloadSchema,
       );
       throw new Error('expected failure');
-    } catch (error) {
-      expect(error).toBeInstanceOf(UpstreamHttpError);
-      expect(JSON.stringify(error)).not.toContain('super-secret');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UpstreamHttpError);
+      expect(JSON.stringify(err)).not.toContain('super-secret');
     }
   });
 
@@ -163,12 +166,14 @@ describe('guarded transport', () => {
         method: 'GET' as const,
       };
       await transport.execute(request, payloadSchema);
-      if (scope === 'host') permissions.granted.delete(hostMatchPattern(approval.origin));
-      else
+      if (scope === 'host') {
+        permissions.granted.delete(hostMatchPattern(approval.origin));
+      } else {
         await store.save({
           websites: scope === 'website' ? [] : [{ origin: approval.websiteOrigin }],
           destinations: scope === 'destination' ? [] : [approval],
         });
+      }
       await expect(transport.execute(request, payloadSchema)).rejects.toBeInstanceOf(
         CanonicalizationError,
       );
@@ -184,7 +189,9 @@ describe('guarded transport', () => {
         pull(controller) {
           reads += 1;
           controller.enqueue(new Uint8Array(3));
-          if (reads === 10) controller.close();
+          if (reads === 10) {
+            controller.close();
+          }
         },
         cancel,
       },
@@ -239,7 +246,9 @@ describe('guarded transport', () => {
     const bytes = new TextEncoder().encode('{"text":"ż"}');
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+        for (const byte of bytes) {
+          controller.enqueue(Uint8Array.of(byte));
+        }
         controller.close();
       },
     });

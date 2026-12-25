@@ -7,11 +7,13 @@ import { provisionDatabase } from '../harness/database';
 import { seedUser } from '../helpers/seed';
 import { loginAs as fillLogin } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar, patchTimezone } from '../helpers/auth';
-import { createProject, createTracker } from '../helpers/http';
+import { apiLogin, patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { createDatabaseClient } from '../../../server/db/client';
 import { remoteExports } from '../../../server/db/schema';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeReportsMonthlyUi = requireBrowser();
 
@@ -22,7 +24,7 @@ async function setTimezone(jar: CookieJar, token: string): Promise<void> {
   await patchTimezone(jar, token, 'UTC');
 }
 
-async function createEntry(jar: CookieJar, token: string, body: JsonObject) {
+async function createEntry(jar: CookieJar, token: string, body: JsonObject): Promise<TimeEntryDto> {
   const res = await fetch(url('/api/time-entries'), {
     method: 'POST',
     headers: {
@@ -33,7 +35,7 @@ async function createEntry(jar: CookieJar, token: string, body: JsonObject) {
     body: JSON.stringify(body),
   });
   expect(res.status).toBe(200);
-  return res.json();
+  return jsonBody(res);
 }
 
 /** Counts hits so the absence of an account resolution before a log fetch is verifiable. */
@@ -47,7 +49,9 @@ function accountRequestCounter(): AccountRequestCounter {
 
 async function mockAccount(page: Page, origin: string, counter?: AccountRequestCounter) {
   await page.route(`${origin}/api/v3/users/me**`, async (route) => {
-    if (counter) counter.count += 1;
+    if (counter) {
+      counter.count += 1;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -74,7 +78,7 @@ function emptyLogs() {
   return { _embedded: { elements: [] } };
 }
 
-function logsOf(entries: { id: number; spentOn: string; hours: string; issueId: string }[]) {
+function logsOf(entries: Array<{ id: number; spentOn: string; hours: string; issueId: string }>) {
   return {
     _embedded: {
       elements: entries.map((entry) => ({
@@ -93,15 +97,15 @@ function logsOf(entries: { id: number; spentOn: string; hours: string; issueId: 
   };
 }
 
+async function openAuthed(email: string) {
+  const page = await createPage('/');
+  await fillLogin(page, email, 'secret');
+  return page;
+}
+
 describeReportsMonthlyUi('monthly timesheet UI', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function openAuthed(email: string) {
-    const page = await createPage('/');
-    await fillLogin(page, email, 'secret');
-    return page;
-  }
 
   it('honors an explicit month, shows empty state, and lists only days with hours', async () => {
     const user = await seedUser(dbUrl);
@@ -129,7 +133,9 @@ describeReportsMonthlyUi('monthly timesheet UI', async () => {
     await mockTimeLogs(page, TRACKER_B, emptyLogs());
     await page.evaluate(
       ({ ids }) => {
-        for (const id of ids) window.localStorage.setItem(`rsc:${id}`, 'e2e-secret');
+        for (const id of ids) {
+          window.localStorage.setItem(`rsc:${id}`, 'e2e-secret');
+        }
       },
       { ids: [trackerA.id, trackerB.id] },
     );

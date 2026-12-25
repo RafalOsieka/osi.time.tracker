@@ -13,11 +13,8 @@ import {
 } from '../security/canonicalize.js';
 import { displayDestination, displayUrl } from '../approvals/display.js';
 import type { MessageParams } from '../i18n/translate.js';
-import {
-  suggestionId,
-  type DestinationSuggestion,
-  type SuggestionService,
-} from '../suggestions/suggestions.js';
+import { suggestionId } from '../suggestions/suggestions.js';
+import type { DestinationSuggestion, SuggestionService } from '../suggestions/suggestions.js';
 
 /**
  * Why a website address cannot be approved, as the one rule it breaks: no full address, sign-in
@@ -33,7 +30,9 @@ function websiteProblem(raw: string): string {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     return 'approvals.invalidWebsiteFormat';
   }
-  if (url.username !== '' || url.password !== '') return 'approvals.invalidWebsiteCredentials';
+  if (url.username !== '' || url.password !== '') {
+    return 'approvals.invalidWebsiteCredentials';
+  }
   try {
     canonicalizeWebsiteOrigin(url.origin);
   } catch {
@@ -44,7 +43,7 @@ function websiteProblem(raw: string): string {
 
 export interface ApprovalsEditorOptions {
   /** Re-registers the website bridge for the approved origins that have browser access. */
-  reconcile?: (origins: readonly string[]) => Promise<void>;
+  reconcile?: (origins: ReadonlyArray<string>) => Promise<void>;
   /**
    * Announces a completed change (for example as a toast); `params.name` names the approval it
    * touched. Failures stay in `errorKey`.
@@ -59,8 +58,8 @@ export interface ApprovalsEditorOptions {
  * through `onOutcome`; errors that need the user stay in `errorKey` until resolved.
  */
 export function useApprovalsEditor(service: ApprovalService, options: ApprovalsEditorOptions = {}) {
-  const websites = shallowRef<WebsiteApproval[]>([]);
-  const destinations = shallowRef<DestinationApproval[]>([]);
+  const websites = shallowRef<Array<WebsiteApproval>>([]);
+  const destinations = shallowRef<Array<DestinationApproval>>([]);
   const websiteOrigin = shallowRef('');
   const destinationWebsite = shallowRef('');
   const destinationProvider = shallowRef<TrackerSystemType>('openproject');
@@ -68,10 +67,10 @@ export function useApprovalsEditor(service: ApprovalService, options: ApprovalsE
   const errorKey = shallowRef<string | null>(null);
   const websiteErrorKey = shallowRef<string | null>(null);
   const destinationErrorKey = shallowRef<string | null>(null);
-  const missingOrigins = shallowRef<string[]>([]);
+  const missingOrigins = shallowRef<Array<string>>([]);
   const busy = shallowRef(false);
   const loaded = shallowRef(false);
-  const suggestions = shallowRef<DestinationSuggestion[]>([]);
+  const suggestions = shallowRef<Array<DestinationSuggestion>>([]);
   let refreshVersion = 0;
 
   watch(
@@ -125,13 +124,17 @@ export function useApprovalsEditor(service: ApprovalService, options: ApprovalsE
         ]),
       ];
       const granted = await Promise.all(origins.map((origin) => service.hasHostPermission(origin)));
-      if (version !== refreshVersion) return;
+      if (version !== refreshVersion) {
+        return;
+      }
       suggestions.value = pending;
       websites.value = state.websites;
       destinations.value = state.destinations;
       missingOrigins.value = origins.filter((_, index) => !granted[index]);
       loaded.value = true;
-      if (errorKey.value === 'approvals.loadFailed') errorKey.value = null;
+      if (errorKey.value === 'approvals.loadFailed') {
+        errorKey.value = null;
+      }
       if (!state.websites.some((item) => item.origin === destinationWebsite.value)) {
         destinationWebsite.value = state.websites[0]?.origin ?? '';
       }
@@ -145,17 +148,23 @@ export function useApprovalsEditor(service: ApprovalService, options: ApprovalsE
           errorKey.value = null;
         }
       } catch {
-        if (version === refreshVersion) errorKey.value ??= 'approvals.setupFailed';
+        if (version === refreshVersion) {
+          errorKey.value ??= 'approvals.setupFailed';
+        }
       }
     } catch {
-      if (version !== refreshVersion) return;
+      if (version !== refreshVersion) {
+        return;
+      }
       loaded.value = false;
       errorKey.value = 'approvals.loadFailed';
     }
   }
 
   async function addWebsite(): Promise<void> {
-    if (busy.value) return;
+    if (busy.value) {
+      return;
+    }
     errorKey.value = null;
     let origin: string;
     try {
@@ -183,7 +192,9 @@ export function useApprovalsEditor(service: ApprovalService, options: ApprovalsE
   }
 
   async function addDestination(): Promise<void> {
-    if (busy.value) return;
+    if (busy.value) {
+      return;
+    }
     errorKey.value = null;
     let href: string;
     try {
@@ -272,18 +283,20 @@ export function useApprovalsEditor(service: ApprovalService, options: ApprovalsE
     successKey: string,
     name: string,
   ): Promise<void> {
-    if (busy.value) return;
+    if (busy.value) {
+      return;
+    }
     busy.value = true;
     errorKey.value = null;
     try {
       await action();
       options.onOutcome?.(successKey, { name });
-    } catch (error) {
+    } catch (err) {
       errorKey.value =
-        error instanceof CanonicalizationError
-          ? error.messageKey === 'error.extensionPermissionRequired'
+        err instanceof CanonicalizationError
+          ? err.messageKey === 'error.extensionPermissionRequired'
             ? 'approvals.denied'
-            : error.messageKey
+            : err.messageKey
           : 'approvals.changeFailed';
     } finally {
       await refresh();

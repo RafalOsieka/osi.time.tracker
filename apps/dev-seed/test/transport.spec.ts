@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 import { UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
-import {
-  createFetchTransport,
-  type FetchLike,
-  type TransportDiagnostics,
-} from '../src/transport.js';
+import { createFetchTransport } from '../src/transport.js';
+import type { FetchLike, TransportDiagnostics } from '../src/transport.js';
 
 interface Call {
   url: string;
   init: Parameters<FetchLike>[1];
 }
 
-function fakeFetch(status: number, body: string, calls: Call[]): FetchLike {
+function fakeFetch(status: number, body: string, calls: Array<Call>): FetchLike {
   return async (url, init) => {
     calls.push({ url, init });
     return { status, ok: status >= 200 && status < 300, text: async () => body };
@@ -23,7 +20,7 @@ const schema = z.object({ id: z.number() });
 
 describe('createFetchTransport', () => {
   it('forwards provider headers as-is, adds Accept, and JSON-encodes bodies', async () => {
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     const transport = createFetchTransport(fakeFetch(200, '{"id":1}', calls));
     const response = await transport.execute(
       {
@@ -45,7 +42,7 @@ describe('createFetchTransport', () => {
   });
 
   it('never adds credentials on its own and sends no body for GET', async () => {
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     const transport = createFetchTransport(fakeFetch(200, '{"id":2}', calls));
     await transport.execute({ url: 'http://tracker/y', method: 'GET' }, schema);
     expect(calls[0]?.init.headers).toEqual({ Accept: 'application/json' });

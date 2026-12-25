@@ -77,7 +77,9 @@ function onInput(value: string | undefined) {
 }
 
 function onEdit() {
-  if (disabled) return;
+  if (disabled) {
+    return;
+  }
   emit('edit');
 }
 </script>

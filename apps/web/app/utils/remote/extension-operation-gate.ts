@@ -39,7 +39,9 @@ export class ExtensionOperationGate {
   private release(): void {
     this.active -= 1;
     const next = this.queue.shift();
-    if (next) next();
+    if (next) {
+      next();
+    }
   }
 }
 

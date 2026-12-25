@@ -1,6 +1,8 @@
-import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Logger } from 'drizzle-orm/logger';
-import postgres, { type Sql, type Notice } from 'postgres';
+import postgres from 'postgres';
+import type { Sql, Notice } from 'postgres';
 import { consola } from 'consola';
 import * as schema from './schema';
 

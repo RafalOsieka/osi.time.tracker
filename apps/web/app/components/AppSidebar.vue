@@ -29,7 +29,7 @@ const NAV_UI = {
   childList: 'flex flex-col gap-1 pointer-coarse:mt-2',
 };
 
-const navItems = computed<NavigationMenuItem[]>(() => [
+const navItems = computed<Array<NavigationMenuItem>>(() => [
   {
     label: t('nav.dashboard'),
     to: '/',

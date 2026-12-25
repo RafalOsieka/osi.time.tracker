@@ -4,7 +4,8 @@ import { CLIENT_FIXTURES } from '../src/fixture/index.js';
 import type { TrackerKey } from '../src/fixture/types.js';
 import type { GeneratedLog } from '../src/generator/logs.js';
 import type { RemoteState } from '../src/planner.js';
-import { runSeed, type SeedDeps } from '../src/seed.js';
+import { runSeed } from '../src/seed.js';
+import type { SeedDeps } from '../src/seed.js';
 
 const env = {
   openProject: { baseUrl: 'http://localhost:8090', apiKey: 'op-key' },
@@ -12,8 +13,8 @@ const env = {
 };
 
 interface FakeSeederLog {
-  reads: { from: string; to: string }[];
-  created: string[];
+  reads: Array<{ from: string; to: string }>;
+  created: Array<string>;
 }
 
 function fakeSeeder(tracker: TrackerKey, log: FakeSeederLog, failOn?: string): TrackerSeeder {
@@ -28,7 +29,9 @@ function fakeSeeder(tracker: TrackerKey, log: FakeSeederLog, failOn?: string): T
     handlers: {
       deleteDemoProject: async () => {},
       createProject: async (project) => {
-        if (project.identifier === failOn) throw new Error('boom');
+        if (project.identifier === failOn) {
+          throw new Error('boom');
+        }
         log.created.push(`project ${project.identifier}`);
       },
       createIssue: async (projectIdentifier, issue) => {
@@ -42,7 +45,7 @@ function fakeSeeder(tracker: TrackerKey, log: FakeSeederLog, failOn?: string): T
   };
 }
 
-const oneLogPerTracker: GeneratedLog[] = [
+const oneLogPerTracker: Array<GeneratedLog> = [
   {
     tracker: 'redmine',
     spentOn: '2026-09-10',
@@ -64,7 +67,7 @@ const oneLogPerTracker: GeneratedLog[] = [
 ];
 
 function deps(overrides: Partial<SeedDeps>, logs: Record<TrackerKey, FakeSeederLog>): SeedDeps {
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   return {
     env,
     runDate: '2026-09-13',
@@ -92,7 +95,7 @@ const freshLogs = () => {
 describe('runSeed', () => {
   it('seeds both trackers and prints the keys', async () => {
     const logs = freshLogs();
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const outcome = await runSeed(
       { dryRun: false, reset: false },
       deps({ report: (line) => lines.push(line) }, logs),
@@ -110,7 +113,7 @@ describe('runSeed', () => {
 
   it('keeps going when one tracker fails and exits non-zero naming the step', async () => {
     const logs = freshLogs();
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const outcome = await runSeed(
       { dryRun: false, reset: false },
       deps(
@@ -157,7 +160,7 @@ describe('runSeed', () => {
 
   it('dry-run prints the plan and writes nothing', async () => {
     const logs = freshLogs();
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const outcome = await runSeed(
       { dryRun: true, reset: false },
       deps({ report: (line) => lines.push(line) }, logs),

@@ -27,7 +27,9 @@ describeDb('tasks schema', () => {
           timezone: 'UTC',
         })
         .returning();
-      if (!userA) throw new Error('userA not inserted');
+      if (!userA) {
+        throw new Error('userA not inserted');
+      }
       const [userB] = await db
         .insert(users)
         .values({
@@ -37,7 +39,9 @@ describeDb('tasks schema', () => {
           timezone: 'UTC',
         })
         .returning();
-      if (!userB) throw new Error('userB not inserted');
+      if (!userB) {
+        throw new Error('userB not inserted');
+      }
 
       const [tracker] = await db
         .insert(trackers)
@@ -50,19 +54,25 @@ describeDb('tasks schema', () => {
           roundingRule: 'none',
         })
         .returning();
-      if (!tracker) throw new Error('tracker not inserted');
+      if (!tracker) {
+        throw new Error('tracker not inserted');
+      }
       const [project] = await db
         .insert(projects)
         .values({ userId: userA.id, trackerId: tracker.id, name: 'Project A' })
         .returning();
-      if (!project) throw new Error('project not inserted');
+      if (!project) {
+        throw new Error('project not inserted');
+      }
 
       // projectId is nullable
       const [taskWithoutProject] = await db
         .insert(tasks)
         .values({ userId: userA.id, name: 'Standalone Task' })
         .returning();
-      if (!taskWithoutProject) throw new Error('taskWithoutProject not inserted');
+      if (!taskWithoutProject) {
+        throw new Error('taskWithoutProject not inserted');
+      }
       expect(taskWithoutProject.projectId).toBeNull();
 
       // A different (userId, projectId, name) scope allows the same name
@@ -70,7 +80,9 @@ describeDb('tasks schema', () => {
         .insert(tasks)
         .values({ userId: userA.id, projectId: project.id, name: 'Standalone Task' })
         .returning();
-      if (!scopedNameTask) throw new Error('scopedNameTask not inserted');
+      if (!scopedNameTask) {
+        throw new Error('scopedNameTask not inserted');
+      }
       expect(scopedNameTask.name).toBe('Standalone Task');
 
       // The same name can be reused across different users
@@ -78,7 +90,9 @@ describeDb('tasks schema', () => {
         .insert(tasks)
         .values({ userId: userB.id, name: 'Standalone Task' })
         .returning();
-      if (!otherUserTask) throw new Error('otherUserTask not inserted');
+      if (!otherUserTask) {
+        throw new Error('otherUserTask not inserted');
+      }
       expect(otherUserTask.name).toBe('Standalone Task');
 
       // Duplicate unlinked (userId, projectId=null, name) must be rejected
@@ -108,7 +122,9 @@ describeDb('tasks schema', () => {
           trackerId: tracker.id,
         })
         .returning();
-      if (!linkedTwin) throw new Error('linkedTwin not inserted');
+      if (!linkedTwin) {
+        throw new Error('linkedTwin not inserted');
+      }
       expect(linkedTwin.remoteIssueId).toBe('4711');
 
       // Same name with a different remoteIssueId is allowed (project-less).
@@ -124,7 +140,9 @@ describeDb('tasks schema', () => {
           trackerId: tracker.id,
         })
         .returning();
-      if (!linkedProjectless) throw new Error('linkedProjectless not inserted');
+      if (!linkedProjectless) {
+        throw new Error('linkedProjectless not inserted');
+      }
       expect(linkedProjectless.remoteIssueId).toBe('4899');
     } finally {
       await sql.end({ timeout: 5 });

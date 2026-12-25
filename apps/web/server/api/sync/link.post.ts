@@ -1,8 +1,6 @@
 import { defineEventHandler } from 'nuxt/server';
-import {
-  linkRemoteEntrySchema,
-  type FinalizeRemoteExportResultDto,
-} from '../../../shared/types/remote-export';
+import { linkRemoteEntrySchema } from '../../../shared/types/remote-export';
+import type { FinalizeRemoteExportResultDto } from '../../../shared/types/remote-export';
 import { getDb } from '../../db';
 import { matchRemoteLog } from '../../utils/export-records';
 import { readZodBody } from '../../utils/zod-input';

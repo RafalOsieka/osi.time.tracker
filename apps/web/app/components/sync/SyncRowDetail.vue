@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import {
-  EXTENSION_ERROR_MESSAGE_KEYS,
-  type DestinationSelector,
-} from '@osi/time-tracker-extension-protocol';
+import { EXTENSION_ERROR_MESSAGE_KEYS } from '@osi/time-tracker-extension-protocol';
+import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
 import type {
   RemoteSyncDayEntryDto,
   RemoteSyncExportProvenanceDto,
@@ -36,15 +34,15 @@ const {
   formatEntryStart,
   formatEntryStop,
 } = defineProps<{
-  columns?: readonly ColumnDefinition[];
+  columns?: ReadonlyArray<ColumnDefinition>;
   taskId: string;
-  entries: RemoteSyncDayEntryDto[];
-  exportRecords: RemoteSyncExportProvenanceDto[];
+  entries: Array<RemoteSyncDayEntryDto>;
+  exportRecords: Array<RemoteSyncExportProvenanceDto>;
   trackerId: string | null;
   /** Provider and base URL of the row's tracker, for asking the extension to approve it. */
   trackerDestination?: DestinationSelector | null;
   showRemoteLogs: boolean;
-  remoteLogs: RemoteTimeLogDto[];
+  remoteLogs: Array<RemoteTimeLogDto>;
   remoteLogsLoading: boolean;
   remoteLogsErrorKey: string | null;
   remoteLogsLoaded: boolean;
@@ -77,7 +75,9 @@ function commentText(log: RemoteTimeLogDto): string {
 }
 
 function linkedExport(log: RemoteTimeLogDto): RemoteSyncExportProvenanceDto | undefined {
-  if (!trackerId) return undefined;
+  if (!trackerId) {
+    return undefined;
+  }
   return exportRecords.find(
     (record) => record.trackerId === trackerId && record.remoteLogId === log.remoteLogId,
   );
@@ -96,7 +96,9 @@ function linkStateText(log: RemoteTimeLogDto): string {
 
 function emitDelete(log: RemoteTimeLogDto) {
   const record = linkedExport(log);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   emit('delete', log, record.exportId);
 }
 
@@ -124,7 +126,9 @@ function logFromProvenance(record: RemoteSyncExportProvenanceDto): RemoteTimeLog
 
 /** Local provenance with no matching tracker log still needs Delete (orphan / stale cache). */
 const displayedRemoteLogs = computed(() => {
-  if (!remoteLogsLoaded || remoteLogsErrorKey) return remoteLogs;
+  if (!remoteLogsLoaded || remoteLogsErrorKey) {
+    return remoteLogs;
+  }
   const known = new Set(remoteLogs.map((log) => log.remoteLogId));
   const missing = exportRecords
     .filter(

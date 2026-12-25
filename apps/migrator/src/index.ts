@@ -3,7 +3,8 @@ import { Hash } from '@adonisjs/hash';
 import { Scrypt } from '@adonisjs/hash/drivers/scrypt';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import postgres, { type Sql } from 'postgres';
+import postgres from 'postgres';
+import type { Sql } from 'postgres';
 
 /**
  * The committed SQL migrations. Resolved from this module's location, so it points
@@ -33,7 +34,9 @@ const DISPLAY_NAME_MAX_LENGTH = 100;
 export function readBootstrapUser(env: NodeJS.ProcessEnv): BootstrapUser | undefined {
   const email = env.BOOTSTRAP_USER_EMAIL?.trim().toLowerCase();
   const password = env.BOOTSTRAP_USER_PASSWORD;
-  if (!email || !password) return undefined;
+  if (!email || !password) {
+    return undefined;
+  }
 
   const displayName = env.BOOTSTRAP_USER_DISPLAY_NAME?.trim() || email.split('@')[0] || email;
   if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {

@@ -45,7 +45,7 @@ export const importRemoteLogGroupSchema = z.object({
 
 export type ImportRemoteLogGroupDto = z.infer<typeof importRemoteLogGroupSchema>;
 
-function allRemoteLogIds(value: { groups: ImportRemoteLogGroupDto[] }): string[] {
+function allRemoteLogIds(value: { groups: Array<ImportRemoteLogGroupDto> }): Array<string> {
   return value.groups.flatMap((group) => group.logs.map((log) => log.remoteLogId));
 }
 
@@ -84,7 +84,7 @@ export interface ImportRemoteLogsProjectResultDto {
 
 export interface ImportRemoteLogsResultDto {
   dryRun: boolean;
-  projects: ImportRemoteLogsProjectResultDto[];
+  projects: Array<ImportRemoteLogsProjectResultDto>;
   totalImported: number;
   totalWouldImport: number;
   totalSkippedExisting: number;

@@ -13,13 +13,12 @@ import type {
   RemoteSyncExportProvenanceDto,
 } from '../../shared/types/remote-sync-day';
 import type { AppConfirmOptions } from '../../app/composables/use-app-confirm';
-import {
-  EXPORT_ATTEMPTS_STORAGE_KEY,
-  type ExportAttempt,
-} from '../../app/utils/remote/export-attempts';
+import { EXPORT_ATTEMPTS_STORAGE_KEY } from '../../app/utils/remote/export-attempts';
+import type { ExportAttempt } from '../../app/utils/remote/export-attempts';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import { FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
+import { emitFrom } from '../support/emit-from';
 
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const dollarFetchMock = vi.hoisted(() => vi.fn());
@@ -28,7 +27,6 @@ const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 const toastWarningMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return { ...actual, $fetch: Object.assign(csrfFetchMock, { create: () => csrfFetchMock }) };
@@ -1320,35 +1318,35 @@ describe('RemoteSync page', () => {
   });
 });
 
-describe('SyncDayHeader', () => {
-  function mountHeader() {
-    return mountSuspended(SyncDayHeader, {
-      props: {
-        date: '2026-03-15',
-        dateLabel: 'Sunday, March 15, 2026',
-        dateLabelShort: 'Sun, Mar 15, 2026',
-        exportLabel: 'Export',
-        exportDisabled: false,
+function mountHeader() {
+  return mountSuspended(SyncDayHeader, {
+    props: {
+      date: '2026-03-15',
+      dateLabel: 'Sunday, March 15, 2026',
+      dateLabelShort: 'Sun, Mar 15, 2026',
+      exportLabel: 'Export',
+      exportDisabled: false,
+    },
+    global: {
+      stubs: {
+        UPopover: PopoverStub,
+        UButton: ButtonStub,
+        UTooltip: TooltipStub,
+        UCalendar: CalendarStub,
       },
-      global: {
-        stubs: {
-          UPopover: PopoverStub,
-          UButton: ButtonStub,
-          UTooltip: TooltipStub,
-          UCalendar: CalendarStub,
-        },
-      },
-    });
-  }
+    },
+  });
+}
 
+describe('SyncDayHeader', () => {
   it('emits navigate for a different picked day and closes without emitting for the same day', async () => {
     const wrapper = await mountHeader();
     const calendar = wrapper.findComponent(CalendarStub);
 
-    await calendar.vm.$emit('update:modelValue', new CalendarDate(2026, 3, 15));
+    await emitFrom(calendar, 'update:modelValue', new CalendarDate(2026, 3, 15));
     expect(wrapper.emitted('navigate')).toBeUndefined();
 
-    await calendar.vm.$emit('update:modelValue', new CalendarDate(2026, 3, 20));
+    await emitFrom(calendar, 'update:modelValue', new CalendarDate(2026, 3, 20));
     expect(wrapper.emitted('navigate')).toEqual([['2026-03-20']]);
   });
 });

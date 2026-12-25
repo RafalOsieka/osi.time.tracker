@@ -1,9 +1,11 @@
 import {
   EXTENSION_ERROR_MESSAGE_KEYS,
   ExtensionProtocolError,
-  type DestinationSelector,
-  type ExtensionOperationName,
-  type OperationRequest,
+} from '@osi/time-tracker-extension-protocol';
+import type {
+  DestinationSelector,
+  ExtensionOperationName,
+  OperationRequest,
 } from '@osi/time-tracker-extension-protocol';
 import type {
   RemoteAccount,
@@ -19,7 +21,8 @@ import type {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ExtensionBridgeOptions, ExtensionDocumentBridge } from './extension-bridge';
 import { openExtensionBridge } from './extension-availability';
-import { extensionOperationGate, type ExtensionOperationGate } from './extension-operation-gate';
+import { extensionOperationGate } from './extension-operation-gate';
+import type { ExtensionOperationGate } from './extension-operation-gate';
 
 /** What an operation needs from the document bridge; tests pass a fake Browser extension. */
 export type ExtensionOperationBridge = Pick<
@@ -56,7 +59,10 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
     private readonly options: ExtensionExecutionAdapterOptions = {},
   ) {}
 
-  async searchIssues(query: string, scope?: RemoteIssueScope): Promise<RemoteIssueSearchResult[]> {
+  async searchIssues(
+    query: string,
+    scope?: RemoteIssueScope,
+  ): Promise<Array<RemoteIssueSearchResult>> {
     return this.invoke('searchIssues', scope ? { query, scope } : { query });
   }
 
@@ -67,11 +73,11 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
     return this.invoke('getIssueById', scope ? { remoteIssueId, scope } : { remoteIssueId });
   }
 
-  async listProjects(): Promise<RemoteProjectDto[]> {
+  async listProjects(): Promise<Array<RemoteProjectDto>> {
     return this.invoke('listProjects', null);
   }
 
-  async getActivityOptions(remoteIssueId: string): Promise<RemoteFieldOption[]> {
+  async getActivityOptions(remoteIssueId: string): Promise<Array<RemoteFieldOption>> {
     return this.invoke('getActivityOptions', remoteIssueId);
   }
 
@@ -81,9 +87,9 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
 
   async fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
+    workPackageIds: Array<string>;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
+  }): Promise<Array<RemoteTimeLogDto>> {
     return this.invoke('fetchTimeLogs', input);
   }
 
@@ -91,7 +97,7 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
     from: string;
     to: string;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
+  }): Promise<Array<RemoteTimeLogDto>> {
     return this.invoke('fetchTimeLogsInRange', input);
   }
 
@@ -118,14 +124,18 @@ export class ExtensionExecutionAdapter implements RemoteTrackerAdapter {
     payload: OperationRequest['input'],
   ): Promise<T> {
     const isClient = this.options.isClient ?? import.meta.client;
-    if (!isClient) throw unavailableError();
+    if (!isClient) {
+      throw unavailableError();
+    }
 
     const gate = this.options.gate ?? extensionOperationGate;
     return gate.run(async () => {
       const bridge = (this.options.openBridge ?? openExtensionBridge)(this.options.bridgeOptions);
       try {
         const handshake = await bridge.handshake(this.destination());
-        if (handshake.destinationApproved !== true) throw permissionError();
+        if (handshake.destinationApproved !== true) {
+          throw permissionError();
+        }
         if (!handshake.supportedOperations.includes(operation)) {
           throw new ExtensionProtocolError(
             'incompatible',

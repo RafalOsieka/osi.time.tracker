@@ -8,13 +8,15 @@ import {
   ExtensionProtocolError,
   handshakeRequestSchema,
   operationRequestSchema,
-  type ExtensionOperationName,
-  type HandshakeRequest,
-  type HandshakeResult,
-  type OperationFailure,
-  type OperationRequest,
-  type OperationSuccess,
-  type SafeWireError,
+} from '@osi/time-tracker-extension-protocol';
+import type {
+  ExtensionOperationName,
+  HandshakeRequest,
+  HandshakeResult,
+  OperationFailure,
+  OperationRequest,
+  OperationSuccess,
+  SafeWireError,
 } from '@osi/time-tracker-extension-protocol';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 import {
@@ -34,7 +36,7 @@ import type { TrackerDto } from '../../shared/types/tracker';
 
 /** Resolves once pending microtasks settle, without a fixed timer wait. */
 function flushMicrotasks(): Promise<void> {
-  return Promise.resolve().then(() => Promise.resolve());
+  return Promise.resolve().then(() => {});
 }
 
 const config: TrackerDto = {
@@ -65,33 +67,37 @@ const log = {
   remoteIssueTitle: 'Fix rounding',
 };
 
+function createPort(
+  own: Set<(event: { data: JsonValue }) => void>,
+  peer: Set<(event: { data: JsonValue }) => void>,
+): ExtensionMessagePort {
+  let closed = false;
+  return {
+    start() {},
+    close() {
+      closed = true;
+      own.clear();
+    },
+    postMessage(message) {
+      if (closed) {
+        return;
+      }
+      for (const listener of peer) {
+        listener({ data: structuredClone(message) });
+      }
+    },
+    addEventListener(_type, listener) {
+      own.add(listener);
+    },
+    removeEventListener(_type, listener) {
+      own.delete(listener);
+    },
+  };
+}
+
 function createLinkedChannel(): ExtensionChannel {
   const port1Listeners = new Set<(event: { data: JsonValue }) => void>();
   const port2Listeners = new Set<(event: { data: JsonValue }) => void>();
-
-  function createPort(
-    own: Set<(event: { data: JsonValue }) => void>,
-    peer: Set<(event: { data: JsonValue }) => void>,
-  ): ExtensionMessagePort {
-    let closed = false;
-    return {
-      start() {},
-      close() {
-        closed = true;
-        own.clear();
-      },
-      postMessage(message) {
-        if (closed) return;
-        for (const listener of [...peer]) listener({ data: structuredClone(message) });
-      },
-      addEventListener(_type, listener) {
-        own.add(listener);
-      },
-      removeEventListener(_type, listener) {
-        own.delete(listener);
-      },
-    };
-  }
 
   return {
     port1: createPort(port1Listeners, port2Listeners),
@@ -197,7 +203,7 @@ function createFakeHost(options?: {
   operation?: (message: OperationRequest) => OperationSuccess | OperationFailure | undefined;
 }) {
   const connectMessages: Array<{ message: JsonValue; origin: string }> = [];
-  const portMessages: JsonValue[] = [];
+  const portMessages: Array<JsonValue> = [];
   const windowRef: ExtensionWindow = {
     location: { origin: 'https://app.example.com' },
     postMessage(message, origin, transfer) {
@@ -214,11 +220,15 @@ function createFakeHost(options?: {
           return;
         }
         const operation = operationRequestSchema.safeParse(data);
-        if (!operation.success) return;
+        if (!operation.success) {
+          return;
+        }
         const reply = options?.operation
           ? options.operation(operation.data)
           : operationSuccess(operation.data);
-        if (reply !== undefined) pagePort.postMessage(reply);
+        if (reply !== undefined) {
+          pagePort.postMessage(reply);
+        }
       });
     },
   };
@@ -378,7 +388,7 @@ describe('ExtensionExecutionAdapter', () => {
       pageDeadlineMs: 60_000,
     });
     await bridge.handshake();
-    expect(schedule.mock.calls[0]?.[1]).toBe(2_000);
+    expect(schedule.mock.calls[0]?.[1]).toBe(2000);
     await bridge.request({
       operation: 'getCurrentAccount',
       provider: 'openproject',
@@ -506,7 +516,7 @@ describe('ExtensionExecutionAdapter', () => {
     // SAFETY: the filter above keeps only messages that just parsed as OperationRequest.
     const operations = host.portMessages.filter(
       (message) => operationRequestSchema.safeParse(message).success,
-    ) as OperationRequest[];
+    ) as Array<OperationRequest>;
     expect(operations.map((op) => op.input)).toEqual([
       { query: 'login' },
       { query: 'login', scope: { remoteProjectId: '3' } },
@@ -633,7 +643,12 @@ describe('ExtensionExecutionAdapter admission gate', () => {
     // Fill the single slot with a task the gate has no other visibility into,
     // proving the gate is a page-wide resource shared across call sites, not
     // just a per-adapter-instance counter.
-    const blocker = gate.run(() => new Promise<void>((resolve) => blockerResolvers.push(resolve)));
+    const blocker = gate.run(
+      () =>
+        new Promise<void>((resolve) => {
+          blockerResolvers.push(resolve);
+        }),
+    );
 
     const host = createFakeHost();
     const adapter = new ExtensionExecutionAdapter(config, 'secret', {
@@ -685,7 +700,12 @@ describe('ExtensionExecutionAdapter admission gate', () => {
   it('never dispatches a creation while it is only queued for a gate slot', async () => {
     const gate = new ExtensionOperationGate(1);
     const blockerResolvers: Array<() => void> = [];
-    const blocker = gate.run(() => new Promise<void>((resolve) => blockerResolvers.push(resolve)));
+    const blocker = gate.run(
+      () =>
+        new Promise<void>((resolve) => {
+          blockerResolvers.push(resolve);
+        }),
+    );
 
     const host = createFakeHost();
     const adapter = new ExtensionExecutionAdapter(config, 'secret', {

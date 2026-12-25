@@ -30,7 +30,8 @@ export function activeIssueUrl(
 ): string | undefined {
   return tracker &&
     tracker.deletedAt === null &&
-    tracker.baseUrl != null &&
+    tracker.baseUrl !== null &&
+    tracker.baseUrl !== undefined &&
     isImplementedTrackerSystemType(tracker.systemType)
     ? deriveIssueUrl(tracker.systemType, tracker.baseUrl, remoteIssueId)
     : undefined;
@@ -89,7 +90,7 @@ export async function getRemoteIssueRefForTask(
  */
 export async function getRemoteIssueRefsForTasks(
   userId: string,
-  taskIds: string[],
+  taskIds: Array<string>,
 ): Promise<Map<string, RemoteIssueRefDto>> {
   const db = getDb();
   const result = new Map<string, RemoteIssueRefDto>();

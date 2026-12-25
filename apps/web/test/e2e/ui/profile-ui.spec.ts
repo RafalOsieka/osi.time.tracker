@@ -33,13 +33,17 @@ function dayIncludesTitleScript(): (args: { dayKey: string; title: string }) => 
   // the heading up to the next day's heading.
   return ({ dayKey, title }) => {
     const day = document.querySelector(`[data-testid="timer-day-${dayKey}"]`);
-    if (!day) return false;
+    if (!day) {
+      return false;
+    }
     for (
       let row = day.nextElementSibling;
       row && !row.matches('[data-testid^="timer-day-"][role="row"]');
       row = row.nextElementSibling
     ) {
-      if (row.textContent?.includes(title)) return true;
+      if (row.textContent?.includes(title)) {
+        return true;
+      }
       for (const el of row.querySelectorAll('input, textarea')) {
         if (
           (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) &&
@@ -55,25 +59,25 @@ function dayIncludesTitleScript(): (args: { dayKey: string; title: string }) => 
 
 const dayIncludesTitle = dayIncludesTitleScript();
 
+async function openAuthed(user: { email: string; password: string }) {
+  const page = await createPage('/timer');
+  await fillLogin(page, user.email, user.password, { height: 900 });
+  return page;
+}
+
+/** Opens /profile through the sidebar account menu. */
+async function openProfileFromMenu(page: Awaited<ReturnType<typeof openAuthed>>) {
+  await page.click('[data-testid="app-user-footer-trigger"]');
+  await page.getByRole('menuitem', { name: 'Profile' }).click();
+  await page.waitForSelector('[data-testid="page-profile"]');
+  // The menu returns focus to its trigger as it closes; let that finish before the
+  // test opens another popover, or the timezone list closes under the click.
+  await page.getByRole('menu').waitFor({ state: 'detached' });
+}
+
 describeProfileUI('profile UI flow', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function openAuthed(user: { email: string; password: string }) {
-    const page = await createPage('/timer');
-    await fillLogin(page, user.email, user.password, { height: 900 });
-    return page;
-  }
-
-  /** Opens /profile through the sidebar account menu. */
-  async function openProfileFromMenu(page: Awaited<ReturnType<typeof openAuthed>>) {
-    await page.click('[data-testid="app-user-footer-trigger"]');
-    await page.getByRole('menuitem', { name: 'Profile' }).click();
-    await page.waitForSelector('[data-testid="page-profile"]');
-    // The menu returns focus to its trigger as it closes; let that finish before the
-    // test opens another popover, or the timezone list closes under the click.
-    await page.getByRole('menu').waitFor({ state: 'detached' });
-  }
 
   it('edits the display name on blur and updates the footer without a reload', async () => {
     const user = await seedUser(dbUrl, { displayName: 'Profile Before' });

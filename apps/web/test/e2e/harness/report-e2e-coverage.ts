@@ -10,7 +10,9 @@ const reportsDir = 'coverage-e2e-api';
 const lcovPath = join(reportsDir, 'lcov.info');
 
 function hasV8Dump(dir: string): boolean {
-  if (!existsSync(dir)) return false;
+  if (!existsSync(dir)) {
+    return false;
+  }
   return readdirSync(dir).some((name) => name.endsWith('.json'));
 }
 

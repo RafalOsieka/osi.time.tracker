@@ -4,7 +4,7 @@ import { localHourTotals } from '../../server/utils/dashboard-weekday-hours';
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** The hours that hold time, as `Weekday hour` to minutes. */
-function minutesByHour(totals: number[][]): Record<string, number> {
+function minutesByHour(totals: Array<Array<number>>): Record<string, number> {
   return Object.fromEntries(
     totals.flatMap((hours, weekday) =>
       hours.flatMap((milliseconds, hour) =>

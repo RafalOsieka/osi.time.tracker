@@ -12,6 +12,14 @@ export async function reloadHydrated(page: Page): Promise<void> {
 }
 
 /**
+ * Open `address` without waiting for hydration, for a test that asserts the server-rendered
+ * markup itself. Every other navigation passes `{ waitUntil: 'hydration' }`.
+ */
+export async function gotoServerRendered(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+}
+
+/**
  * Fill the login form and wait until the authenticated shell is visible.
  */
 export async function loginAs(

@@ -7,7 +7,9 @@ import { mapZodError } from '../../server/utils/zod-error';
 /** Maps a failed parse to the API error contract the client receives. */
 function errorOf(body: JsonObject) {
   const result = profileSchema.safeParse(body);
-  if (result.success) throw new Error('expected a validation error');
+  if (result.success) {
+    throw new Error('expected a validation error');
+  }
   return mapZodError(new ZodError(result.error.issues));
 }
 

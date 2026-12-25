@@ -32,12 +32,13 @@ const { tracker, extensionTracker } = vi.hoisted(() => {
 
 const fetchTrackersMock = vi.hoisted(() =>
   vi.fn((url: string) => {
-    if (url.includes('/api/trackers')) return Promise.resolve([tracker, extensionTracker]);
+    if (url.includes('/api/trackers')) {
+      return Promise.resolve([tracker, extensionTracker]);
+    }
     return Promise.resolve([]);
   }),
 );
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -54,7 +55,6 @@ mockNuxtImport('useAppConfirm', () => () => confirmMock);
 mockNuxtImport('useAppToast', () => () => ({ success: toastSuccessMock, error: toastErrorMock }));
 mockNuxtImport('useRequestFetch', () => () => fetchTrackersMock);
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {

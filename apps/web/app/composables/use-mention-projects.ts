@@ -8,11 +8,11 @@ import type { ProjectDto } from '../../shared/types/project';
  * stays literal text.
  */
 export function useMentionProjects() {
-  const projects = ref<ProjectDto[]>([]);
+  const projects = ref<Array<ProjectDto>>([]);
 
   async function load(): Promise<void> {
     try {
-      projects.value = await $fetch<ProjectDto[]>('/api/projects');
+      projects.value = await $fetch<Array<ProjectDto>>('/api/projects');
     } catch {
       // Keep the previous list; typing must never be interrupted by a toast.
     }

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import type { Router } from 'vue-router';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
@@ -18,7 +19,7 @@ import { installFakeTracker } from '../support/install-fake-tracker';
 interface ReportHarness {
   query: Record<string, string>;
   report: { data: MonthlyReportDto | null; pending: boolean; error: Error | null };
-  trackers: TrackerDto[];
+  trackers: Array<TrackerDto>;
 }
 const harness = vi.hoisted((): ReportHarness => ({
   query: { month: '2026-09' },
@@ -26,7 +27,6 @@ const harness = vi.hoisted((): ReportHarness => ({
   trackers: [],
 }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   const { ref } = await import('vue');
@@ -303,48 +303,50 @@ describe('monthly report page month navigation', () => {
   });
 });
 
-describe('monthly report page under a coarse pointer', () => {
-  /** A finger is the primary pointer: `(pointer: coarse)` matches. */
-  function coarsePointer() {
-    const matchMedia = window.matchMedia.bind(window);
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
-      const list = matchMedia(query);
-      Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
-      return list;
-    });
-  }
+/** A finger is the primary pointer: `(pointer: coarse)` matches. */
+function coarsePointer() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const list = matchMedia(query);
+    Object.defineProperty(list, 'matches', { value: query === '(pointer: coarse)' });
+    return list;
+  });
+}
 
+const warningPart = (name: 'title' | 'reason') =>
+  document.body.querySelector(`[data-testid="reports-warning-2026-09-01-direct-rm-${name}"]`);
+
+const legendPart = (flag: string, name: 'title' | 'reason') =>
+  document.body
+    .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-${name}"]`)
+    ?.textContent?.trim();
+
+describe('monthly report page under a coarse pointer', () => {
   it('opens a flagged value’s explanation in a popover on a tap, titled with its flag', async () => {
     coarsePointer();
     rm.logs = [remoteLog('2026-09-01', 1800)];
     const wrapper = await mountLoadedMonth();
-    const part = (name: 'title' | 'reason') =>
-      document.body.querySelector(`[data-testid="reports-warning-2026-09-01-direct-rm-${name}"]`);
-    expect(part('reason')).toBeNull();
+    expect(warningPart('reason')).toBeNull();
 
     await wrapper.get('[data-testid="reports-warning-2026-09-01-direct-rm"]').trigger('click');
     await flushPromises();
-    expect(part('title')?.textContent?.trim()).toBe('reports.monthly.flagDirect');
-    expect(part('reason')?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
+    expect(warningPart('title')?.textContent?.trim()).toBe('reports.monthly.flagDirect');
+    expect(warningPart('reason')?.textContent?.trim()).toBe('reports.monthly.reasonDirect');
     wrapper.unmount();
   });
 
   it('opens a legend sample’s explanation on a tap, as the values it keys do', async () => {
     coarsePointer();
     const wrapper = await mountLoadedMonth();
-    const part = (flag: string, name: 'title' | 'reason') =>
-      document.body
-        .querySelector(`[data-testid="reports-monthly-legend-sample-${flag}-${name}"]`)
-        ?.textContent?.trim();
 
     await wrapper.get('[data-testid="reports-monthly-legend-sample-unexported"]').trigger('click');
     await flushPromises();
-    expect(part('unexported', 'title')).toBe('reports.monthly.flagUnexported');
-    expect(part('unexported', 'reason')).toBe('reports.monthly.reasonUnexported');
+    expect(legendPart('unexported', 'title')).toBe('reports.monthly.flagUnexported');
+    expect(legendPart('unexported', 'reason')).toBe('reports.monthly.reasonUnexported');
     await wrapper.get('[data-testid="reports-monthly-legend-sample-direct"]').trigger('click');
     await flushPromises();
-    expect(part('direct', 'title')).toBe('reports.monthly.flagDirect');
-    expect(part('direct', 'reason')).toBe('reports.monthly.reasonDirect');
+    expect(legendPart('direct', 'title')).toBe('reports.monthly.flagDirect');
+    expect(legendPart('direct', 'reason')).toBe('reports.monthly.reasonDirect');
     wrapper.unmount();
   });
 

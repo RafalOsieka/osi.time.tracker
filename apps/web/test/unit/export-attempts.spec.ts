@@ -6,8 +6,10 @@ import {
   ExportRecoveryStorageError,
   EXPORT_ATTEMPTS_STORAGE_KEY,
   exportAttemptConcerns,
-  type ExportAttemptEnvironment,
-  type ExportAttempt,
+} from '../../app/utils/remote/export-attempts';
+import type {
+  ExportAttemptEnvironment,
+  ExportAttempt,
 } from '../../app/utils/remote/export-attempts';
 
 // One browser: its storage, shared by every store a test creates, and Node's Web Locks.
@@ -78,8 +80,10 @@ describe('Export attempts', () => {
   it('serializes cross-store check/reservations using Web Locks', async () => {
     const one = store();
     const two = store();
-    const reserve = (markers: ExportAttempt[]) => {
-      if (markers.length) return false;
+    const reserve = (markers: Array<ExportAttempt>) => {
+      if (markers.length) {
+        return false;
+      }
       markers.push(first);
       return true;
     };

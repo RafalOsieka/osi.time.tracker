@@ -13,6 +13,8 @@ export default defineEventHandler(async (event): Promise<ProfileDto> => {
     .from(users)
     .where(eq(users.id, user.id))
     .limit(1);
-  if (!row) throw createError({ status: 404, statusText: 'User not found' });
+  if (!row) {
+    throw createError({ status: 404, statusText: 'User not found' });
+  }
   return row;
 });

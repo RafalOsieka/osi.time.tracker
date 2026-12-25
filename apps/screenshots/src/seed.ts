@@ -65,7 +65,7 @@ export const TASKS = {
 type TaskKey = keyof typeof TASKS;
 
 /** One day's entries, local wall-clock times. A Task appearing twice makes a group of two. */
-type DayPlan = readonly (readonly [TaskKey, start: string, end: string])[];
+type DayPlan = ReadonlyArray<readonly [TaskKey, start: string, end: string]>;
 
 const BUSY_DAY: DayPlan = [
   ['standup', '08:30', '08:45'],
@@ -84,7 +84,7 @@ const MOBILE_DAY: DayPlan = [
   ['csv', '15:00', '16:15'],
 ];
 /** Days back from today; today keeps only the entries that ended before the running timer. */
-const DAYS: readonly DayPlan[] = [BUSY_DAY, BUSY_DAY, MOBILE_DAY, BUSY_DAY];
+const DAYS: ReadonlyArray<DayPlan> = [BUSY_DAY, BUSY_DAY, MOBILE_DAY, BUSY_DAY];
 
 /** The running timer's Task and how long ago it started. */
 const RUNNING = { task: 'invoices', minutesAgo: 47 } as const satisfies {
@@ -117,7 +117,7 @@ export async function createUser(databaseUrl: string): Promise<ScreenshotUser> {
 }
 
 /** A JSON request body for the app's API. */
-type RequestBody = Readonly<Record<string, string | boolean | null | readonly string[]>>;
+type RequestBody = Readonly<Record<string, string | boolean | null | ReadonlyArray<string>>>;
 
 /** What every create endpoint returns, as far as the seed needs it. */
 const createdSchema = z.object({ id: z.string() });
@@ -145,13 +145,13 @@ export async function seedData(
 
   const trackers = { acme: '', globex: '' };
   // SAFETY: TRACKERS is a literal object, so its keys are exactly TrackerKey.
-  for (const key of Object.keys(TRACKERS) as TrackerKey[]) {
+  for (const key of Object.keys(TRACKERS) as Array<TrackerKey>) {
     trackers[key] = await create('/api/trackers', { ...TRACKERS[key], directBrowserAccess: true });
   }
 
   const projects = { portal: '', mobile: '', billing: '', internal: '' };
   // SAFETY: PROJECTS is a literal object, so its keys are exactly ProjectKey.
-  for (const key of Object.keys(PROJECTS) as ProjectKey[]) {
+  for (const key of Object.keys(PROJECTS) as Array<ProjectKey>) {
     const { name, tracker } = PROJECTS[key];
     projects[key] = await create('/api/projects', {
       name,
@@ -161,13 +161,15 @@ export async function seedData(
 
   const now = Temporal.Now.zonedDateTimeISO(TIME_ZONE);
   const runningStart = now.subtract({ minutes: RUNNING.minutesAgo });
-  const entriesByTask = new Map<TaskKey, string[]>();
+  const entriesByTask = new Map<TaskKey, Array<string>>();
   for (const [daysAgo, plan] of DAYS.entries()) {
     const date = now.toPlainDate().subtract({ days: daysAgo });
     for (const [task, start, end] of plan) {
       const startedAt = date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: start });
       const stoppedAt = date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: end });
-      if (Temporal.ZonedDateTime.compare(stoppedAt, runningStart) > 0) continue;
+      if (Temporal.ZonedDateTime.compare(stoppedAt, runningStart) > 0) {
+        continue;
+      }
       const { title, project } = TASKS[task];
       const id = await create('/api/time-entries', {
         title,
@@ -181,7 +183,9 @@ export async function seedData(
 
   for (const [task, ids] of entriesByTask) {
     const { issue } = TASKS[task];
-    if (!issue) continue;
+    if (!issue) {
+      continue;
+    }
     await send('POST', '/api/time-entries/reassign', {
       ids,
       remoteIssueId: issue.id,

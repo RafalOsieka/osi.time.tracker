@@ -1,7 +1,8 @@
 import { onTestFinished } from 'vitest';
 import { useNuxtApp } from '#imports';
 import { createTrackerConnection } from '../../app/utils/remote/tracker-connection';
-import { fakeTrackerRoutes, type FakeTracker } from './fake-tracker';
+import { fakeTrackerRoutes } from './fake-tracker';
+import type { FakeTracker } from './fake-tracker';
 
 /**
  * Points `useTrackerConnection()` at fake Trackers until the current test ends (nuxt suite). The

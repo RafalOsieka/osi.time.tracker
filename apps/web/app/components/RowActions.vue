@@ -40,8 +40,12 @@ const DELETE_CLASS = 'hover:bg-error/10 hover:text-error focus-visible:text-erro
  * one). Delete keeps its glyph in the resting tone: red belongs to the confirmation's button.
  */
 function pressedClass(action: 'extra' | 'edit' | 'delete') {
-  if (pressed !== action) return undefined;
-  if (action === 'delete') return 'bg-elevated text-muted';
+  if (pressed !== action) {
+    return undefined;
+  }
+  if (action === 'delete') {
+    return 'bg-elevated text-muted';
+  }
   return action === 'extra' ? 'bg-accented text-highlighted' : 'bg-elevated text-highlighted';
 }
 </script>

@@ -46,13 +46,25 @@ export function acceptConnectEvent(
   event: ConnectEventLike,
   context: ConnectContext,
 ): PagePortLike | undefined {
-  if (!context.isTopFrame) return undefined;
-  if (event.source !== context.source) return undefined;
-  if (event.origin !== context.expectedOrigin) return undefined;
-  if (!isConnectEnvelope(event.data)) return undefined;
-  if (event.data.channel !== EXTENSION_CHANNEL || event.data.type !== 'connect') return undefined;
+  if (!context.isTopFrame) {
+    return undefined;
+  }
+  if (event.source !== context.source) {
+    return undefined;
+  }
+  if (event.origin !== context.expectedOrigin) {
+    return undefined;
+  }
+  if (!isConnectEnvelope(event.data)) {
+    return undefined;
+  }
+  if (event.data.channel !== EXTENSION_CHANNEL || event.data.type !== 'connect') {
+    return undefined;
+  }
   const pagePort = event.ports[0];
-  if (!pagePort) return undefined;
+  if (!pagePort) {
+    return undefined;
+  }
   const parsed = connectMessageSchema.safeParse(event.data);
   if (!parsed.success) {
     pagePort.postMessage({
@@ -75,7 +87,9 @@ export function pipePorts(
 ): () => void {
   let closed = false;
   const onPageMessage = (event: { data: JsonValue }) => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     if (isConnectEnvelope(event.data) && event.data.type === 'osi-extension-disconnect') {
       close();
       return;
@@ -83,7 +97,9 @@ export function pipePorts(
     workerPort.postMessage(event.data);
   };
   const close = () => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     closed = true;
     pagePort.removeEventListener?.('message', onPageMessage);
     try {
@@ -100,7 +116,9 @@ export function pipePorts(
   };
   pagePort.addEventListener('message', onPageMessage);
   workerPort.onMessage.addListener((message) => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     pagePort.postMessage(message);
   });
   workerPort.onDisconnect.addListener(close);

@@ -24,12 +24,12 @@ export interface RemoteLogState {
 }
 
 export interface RemoteState {
-  projects: RemoteProjectState[];
-  issues: RemoteIssueState[];
+  projects: Array<RemoteProjectState>;
+  issues: Array<RemoteIssueState>;
   /** The admin account's logs in the read window. */
-  logs: RemoteLogState[];
+  logs: Array<RemoteLogState>;
   /** Stock projects to remove (OpenProject demo data); empty when absent. */
-  demoProjects: RemoteProjectState[];
+  demoProjects: Array<RemoteProjectState>;
 }
 
 export type Operation =
@@ -41,7 +41,7 @@ export type Operation =
 
 export interface Plan {
   tracker: ClientFixture['tracker'];
-  operations: Operation[];
+  operations: Array<Operation>;
   skipped: { projects: number; issues: number; logs: number };
 }
 
@@ -65,7 +65,9 @@ export function normalizeComment(comment: string | null | undefined): string | n
 }
 
 function isFixtureComment(issue: IssueFixture, comment: string | null): boolean {
-  if (comment === null) return true;
+  if (comment === null) {
+    return true;
+  }
   return issue.comments.some((known) => comment === known || comment.startsWith(known));
 }
 
@@ -77,11 +79,11 @@ function isFixtureComment(issue: IssueFixture, comment: string | null): boolean 
  */
 export function planTracker(
   fixture: ClientFixture,
-  logs: GeneratedLog[],
+  logs: Array<GeneratedLog>,
   state: RemoteState,
   options: PlanOptions,
 ): Plan {
-  const operations: Operation[] = [];
+  const operations: Array<Operation> = [];
   const skipped = { projects: 0, issues: 0, logs: 0 };
 
   for (const demo of state.demoProjects) {
@@ -90,8 +92,11 @@ export function planTracker(
 
   const existingProjects = new Set(state.projects.map((project) => project.identifier));
   for (const project of fixture.projects) {
-    if (existingProjects.has(project.identifier)) skipped.projects += 1;
-    else operations.push({ kind: 'createProject', project });
+    if (existingProjects.has(project.identifier)) {
+      skipped.projects += 1;
+    } else {
+      operations.push({ kind: 'createProject', project });
+    }
   }
 
   const existingIssues = new Set(
@@ -99,8 +104,9 @@ export function planTracker(
   );
   for (const project of projectsWithIssues(fixture)) {
     for (const issue of project.issues) {
-      if (existingIssues.has(`${project.identifier}|${issue.subject}`)) skipped.issues += 1;
-      else {
+      if (existingIssues.has(`${project.identifier}|${issue.subject}`)) {
+        skipped.issues += 1;
+      } else {
         operations.push({
           kind: 'createIssue',
           projectIdentifier: project.identifier,
@@ -120,7 +126,9 @@ export function planTracker(
   const existingLogKeys = new Set<string>();
   for (const log of state.logs) {
     const issue = issueByRemoteId.get(log.issueRemoteId);
-    if (!issue) continue;
+    if (!issue) {
+      continue;
+    }
     const key = logKey(issue.projectIdentifier, issue.subject, log.spentOn, log.comment);
     const known = fixtureIssue(issue.projectIdentifier, issue.subject);
     if (options.reset && known && isFixtureComment(known, log.comment)) {
@@ -137,17 +145,22 @@ export function planTracker(
 
   const sortedLogs = [...logs].sort((a, b) => a.spentOn.localeCompare(b.spentOn));
   for (const log of sortedLogs) {
-    if (log.tracker !== fixture.tracker) continue;
+    if (log.tracker !== fixture.tracker) {
+      continue;
+    }
     const key = logKey(log.projectIdentifier, log.issueSubject, log.spentOn, log.comment);
-    if (existingLogKeys.has(key)) skipped.logs += 1;
-    else operations.push({ kind: 'createLog', log });
+    if (existingLogKeys.has(key)) {
+      skipped.logs += 1;
+    } else {
+      operations.push({ kind: 'createLog', log });
+    }
   }
 
   return { tracker: fixture.tracker, operations, skipped };
 }
 
 /** Human-readable plan lines for `--dry-run` and progress output. */
-export function describePlan(plan: Plan): string[] {
+export function describePlan(plan: Plan): Array<string> {
   const count = (kind: Operation['kind']) =>
     plan.operations.filter((operation) => operation.kind === kind).length;
   const lines = [

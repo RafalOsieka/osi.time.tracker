@@ -1,12 +1,12 @@
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import ui from '@nuxt/ui/vite';
 import vue from '@vitejs/plugin-vue';
-import { build as viteBuild, defineConfig, type Plugin, lazyPlugins } from 'vite-plus';
+import { build as viteBuild, defineConfig, lazyPlugins } from 'vite-plus';
+import type { Plugin } from 'vite-plus';
 import { nuxtUiOptions } from './nuxt-ui.options.js';
 import { extensionManifest } from './src/manifest.js';
 
-const root = dirname(fileURLToPath(import.meta.url));
+const root = import.meta.dirname;
 
 function emitManifest(): Plugin {
   return {
@@ -28,7 +28,9 @@ function emitContentScript(): Plugin {
     name: 'emit-content-script',
     apply: 'build',
     async closeBundle() {
-      if (building) return;
+      if (building) {
+        return;
+      }
       building = true;
       try {
         await viteBuild({ configFile: resolve(root, 'vite.content.config.ts') });

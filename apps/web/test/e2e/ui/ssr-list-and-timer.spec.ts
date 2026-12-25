@@ -4,7 +4,7 @@ import { url } from '../helpers/url';
 import { requireBrowser } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { seedUser } from '../helpers/seed';
-import { loginAs as fillLogin } from '../helpers/ui';
+import { gotoServerRendered, loginAs as fillLogin } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin } from '../helpers/auth';
 import { startEntry } from '../helpers/http';
@@ -100,8 +100,7 @@ describeSsrShell('SSR shell and list pages', async () => {
 
     const page = await openAuthed();
     // Full document load of an authenticated page with a running entry
-    // eslint-disable-next-line no-restricted-syntax -- asserts server-rendered state, before hydration
-    await page.goto(url('/profile'));
+    await gotoServerRendered(page, url('/profile'));
     await page.waitForSelector('[data-testid="app-timer"]');
 
     // Title should be present without waiting solely on a post-mount client fetch.

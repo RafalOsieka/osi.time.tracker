@@ -5,17 +5,20 @@ export interface InTrackerLogState {
   loading: boolean;
   loaded: boolean;
   errorKey: string | null;
-  logs: readonly { remoteLogId: string; durationSeconds: number }[];
+  logs: ReadonlyArray<{ remoteLogId: string; durationSeconds: number }>;
 }
 
 export type InTrackerSummary =
   | { status: 'loading' }
-  | { status: 'unavailable'; trackers: { name: string; messageKey: string; retryable: boolean }[] }
+  | {
+      status: 'unavailable';
+      trackers: Array<{ name: string; messageKey: string; retryable: boolean }>;
+    }
   | { status: 'ready'; logsSeconds: number; toSendSeconds: number; totalSeconds: number };
 
 /** Never expose a partial estimate while any linked tracker's logs are incomplete. */
 export function computeInTrackerSummary(
-  logStates: readonly InTrackerLogState[],
+  logStates: ReadonlyArray<InTrackerLogState>,
   toSendSeconds: number,
 ): InTrackerSummary {
   if (logStates.some((state) => state.loading || (!state.loaded && !state.errorKey))) {
@@ -32,14 +35,18 @@ export function computeInTrackerSummary(
       });
     }
   }
-  if (failures.size) return { status: 'unavailable', trackers: [...failures.values()] };
+  if (failures.size) {
+    return { status: 'unavailable', trackers: [...failures.values()] };
+  }
 
   const seen = new Set<string>();
   let logsSeconds = 0;
   for (const state of logStates) {
     for (const log of state.logs) {
       const key = `${state.trackerId}:${log.remoteLogId}`;
-      if (seen.has(key)) continue;
+      if (seen.has(key)) {
+        continue;
+      }
       seen.add(key);
       logsSeconds += log.durationSeconds;
     }

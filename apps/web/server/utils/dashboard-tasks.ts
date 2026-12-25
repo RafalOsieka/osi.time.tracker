@@ -1,7 +1,11 @@
-import { DASHBOARD_TOP_TASKS, type DashboardTaskDto } from '../../shared/types/dashboard';
-import { namedIdentity, type NamedRow } from './dashboard-rows';
-import { completedSeconds, type StoppedEntryInstants } from './monthly-report';
-import { activeIssueUrl, type IssueTrackerRef } from './remote-issue-refs';
+import { DASHBOARD_TOP_TASKS } from '../../shared/types/dashboard';
+import type { DashboardTaskDto } from '../../shared/types/dashboard';
+import { namedIdentity } from './dashboard-rows';
+import type { NamedRow } from './dashboard-rows';
+import { completedSeconds } from './monthly-report';
+import type { StoppedEntryInstants } from './monthly-report';
+import { activeIssueUrl } from './remote-issue-refs';
+import type { IssueTrackerRef } from './remote-issue-refs';
 
 interface TaskDetails {
   task: {
@@ -22,10 +26,12 @@ export type TaskEntry = StoppedEntryInstants &
  * The Tasks with the most time, one per Task identity, most first and equal ones in creation
  * order. Untitled entries belong to no Task and are left out.
  */
-export function topTasks(entries: readonly TaskEntry[]): DashboardTaskDto[] {
+export function topTasks(entries: ReadonlyArray<TaskEntry>): Array<DashboardTaskDto> {
   const byTask = new Map<string, TaskDetails & { totalSeconds: number }>();
   for (const { task, project, issueTracker, ...instants } of entries) {
-    if (!task) continue;
+    if (!task) {
+      continue;
+    }
     const ranked = byTask.get(task.id) ?? { task, project, issueTracker, totalSeconds: 0 };
     ranked.totalSeconds += completedSeconds(instants);
     byTask.set(task.id, ranked);

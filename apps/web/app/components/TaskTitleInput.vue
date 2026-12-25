@@ -5,15 +5,10 @@ import {
   rankMentionProjects,
   removeMention,
   resolveTypedMention,
-  type TitleProject,
 } from '../utils/title-mention';
-import {
-  commitTitleDraft,
-  nextTitleDraft,
-  type TitleDraft,
-  type TitleDraftCommitMode,
-  type TitleDraftEvent,
-} from '../utils/title-draft';
+import type { TitleProject } from '../utils/title-mention';
+import { commitTitleDraft, nextTitleDraft } from '../utils/title-draft';
+import type { TitleDraft, TitleDraftCommitMode, TitleDraftEvent } from '../utils/title-draft';
 
 /**
  * Time-entry title autocomplete shared by the top-bar timer and the add-entry dialog: task
@@ -100,7 +95,9 @@ const caret = ref(0);
 const menuRef = useTemplateRef('menuRef');
 
 onMounted(() => {
-  if (eager) void loadMentionProjects();
+  if (eager) {
+    void loadMentionProjects();
+  }
 });
 
 function syncCaret() {
@@ -113,7 +110,9 @@ function syncCaret() {
  */
 const projectListRequested = shallowRef(false);
 watch(overlayOpen, (open) => {
-  if (!open) projectListRequested.value = false;
+  if (!open) {
+    projectListRequested.value = false;
+  }
 });
 
 watch([text, () => project.value?.id], ([query, projectId]) => {
@@ -132,9 +131,13 @@ const mention = computed(() => {
     return projects.length > 0 ? { projects, textWithoutToken: text.value } : null;
   }
   const token = findMentionAtCaret(text.value, Math.min(caret.value, text.value.length));
-  if (!token) return null;
+  if (!token) {
+    return null;
+  }
   const projects = rankMentionProjects(mentionProjects.value, token.query);
-  if (projects.length === 0) return null;
+  if (projects.length === 0) {
+    return null;
+  }
   return {
     projects,
     textWithoutToken: removeMention(text.value, token.start, token.end),
@@ -185,7 +188,9 @@ function onModelUpdate(value: string | null | undefined) {
   // Selection path: the item's onSelect already bound the task for this name.
   const picked = draft.value.task?.name === next;
   dispatch({ type: 'type', text: next });
-  if (picked) emit('pickTask');
+  if (picked) {
+    emit('pickTask');
+  }
 }
 
 function onSearchTerm(value: string | null | undefined) {
@@ -193,7 +198,9 @@ function onSearchTerm(value: string | null | undefined) {
 }
 
 function onEnter() {
-  if (overlayOpen.value) return;
+  if (overlayOpen.value) {
+    return;
+  }
   emit('enter');
 }
 
@@ -253,7 +260,9 @@ function focusInput() {
 
 /** Opens the Project list an "@" opens, without typing one; picking keeps the title as it is. */
 async function openProjectList() {
-  if (mentionProjects.value.length === 0) await loadMentionProjects();
+  if (mentionProjects.value.length === 0) {
+    await loadMentionProjects();
+  }
   projectListRequested.value = true;
   focusInput();
   overlayOpen.value = true;

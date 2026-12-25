@@ -36,8 +36,9 @@ describe('Chrome approval changes', () => {
       get: async () => ({ [APPROVAL_STORAGE_KEY]: stored }),
       set: async (items) => {
         stored = items[APPROVAL_STORAGE_KEY] ?? null;
-        for (const listener of listeners)
+        for (const listener of listeners) {
           listener({ [APPROVAL_STORAGE_KEY]: { newValue: stored } }, 'local');
+        }
       },
     };
     const permissions = createMemoryHostPermissions();

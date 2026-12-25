@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateDrizzleJson, generateMigration, type DrizzleSnapshotJSON } from 'drizzle-kit/api';
+import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
+import type { DrizzleSnapshotJSON } from 'drizzle-kit/api';
 import { describe, expect, it } from 'vitest';
 import * as schema from '~~/server/db/schema';
 
@@ -13,7 +14,9 @@ function readLatestSnapshot(): DrizzleSnapshotJSON {
     .filter((name) => name.endsWith('_snapshot.json'))
     .toSorted()
     .at(-1);
-  if (!latest) throw new Error(`No migration snapshot in ${metaFolder}`);
+  if (!latest) {
+    throw new Error(`No migration snapshot in ${metaFolder}`);
+  }
   return JSON.parse(readFileSync(join(metaFolder, latest), 'utf8'));
 }
 

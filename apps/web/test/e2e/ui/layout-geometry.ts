@@ -3,7 +3,9 @@ import type { Locator, Page } from 'playwright';
 
 async function box(locator: Locator) {
   const result = await locator.boundingBox();
-  if (!result) throw new Error(`Missing geometry for ${locator}`);
+  if (!result) {
+    throw new Error(`Missing geometry for ${locator}`);
+  }
   return result;
 }
 
@@ -26,8 +28,10 @@ export async function expectEndEdgesEqual(first: Locator, second: Locator) {
 }
 
 export async function columnWidths(columns: Locator) {
-  const widths: number[] = [];
-  for (const column of await columns.all()) widths.push((await box(column)).width);
+  const widths: Array<number> = [];
+  for (const column of await columns.all()) {
+    widths.push((await box(column)).width);
+  }
   return widths;
 }
 

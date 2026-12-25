@@ -1,5 +1,6 @@
 import { defineEventHandler } from 'nuxt/server';
-import { timerViewFeedQuerySchema, type TimerViewFeedDto } from '../../../shared/types/time-entry';
+import { timerViewFeedQuerySchema } from '../../../shared/types/time-entry';
+import type { TimerViewFeedDto } from '../../../shared/types/time-entry';
 import { getDb } from '../../db/index';
 import { readTimerViewFeed } from '../../utils/timer-view-feed';
 import { getZodQuery } from '../../utils/zod-input';

@@ -7,8 +7,10 @@ import {
   bucketKey,
   groupLogsBySelection,
   routeLogsByScope,
-  type RemoteProjectBucket,
-  type ScopedProjectLike,
+} from '../../app/utils/remote/route-logs-by-scope';
+import type {
+  RemoteProjectBucket,
+  ScopedProjectLike,
 } from '../../app/utils/remote/route-logs-by-scope';
 
 function log(
@@ -26,7 +28,9 @@ function log(
     remoteUserId: null,
     remoteIssueTitle: null,
   };
-  if (remoteProjectId) entry.remoteProjectId = remoteProjectId;
+  if (remoteProjectId) {
+    entry.remoteProjectId = remoteProjectId;
+  }
   return entry;
 }
 
@@ -38,7 +42,7 @@ function log(
  * R40 (Mobile)
  * R99 (Sales) — no scope anywhere
  */
-const catalog: RemoteProjectDto[] = [
+const catalog: Array<RemoteProjectDto> = [
   { remoteProjectId: 'R1', title: 'Clients' },
   { remoteProjectId: 'R12', title: 'Nordwind', parentId: 'R1' },
   { remoteProjectId: 'R13', title: 'Nordwind / Web', parentId: 'R12' },
@@ -49,7 +53,7 @@ const catalog: RemoteProjectDto[] = [
 
 describe('routeLogsByScope', () => {
   it('gives a log in a scoped descendant project a default target of that Project', () => {
-    const projects: ScopedProjectLike[] = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
+    const projects: Array<ScopedProjectLike> = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
     const [bucket] = routeLogsByScope([log('R14')], catalog, projects);
 
     expect(bucket).toEqual({
@@ -61,7 +65,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('resolves nested scopes to the most specific Project', () => {
-    const projects: ScopedProjectLike[] = [
+    const projects: Array<ScopedProjectLike> = [
       { id: 'proj-nordwind', remoteProjectId: 'R12' },
       { id: 'proj-web', remoteProjectId: 'R13' },
     ];
@@ -71,7 +75,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('gives an out-of-scope log no default target', () => {
-    const projects: ScopedProjectLike[] = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
+    const projects: Array<ScopedProjectLike> = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
     const [bucket] = routeLogsByScope([log('R99')], catalog, projects);
 
     expect(bucket).toEqual({
@@ -83,7 +87,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('gives a log no default target when its remote project is absent from the catalog', () => {
-    const projects: ScopedProjectLike[] = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
+    const projects: Array<ScopedProjectLike> = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
     const ghost = log('R404');
     const [bucket] = routeLogsByScope([ghost], catalog, projects);
 
@@ -96,7 +100,7 @@ describe('routeLogsByScope', () => {
   });
 
   it("uses the log's own cached project title when the id is absent from the catalog", () => {
-    const projects: ScopedProjectLike[] = [];
+    const projects: Array<ScopedProjectLike> = [];
     const ghost: RemoteTimeLogDto = { ...log('R404'), remoteProjectTitle: 'Cached Title' };
     const [bucket] = routeLogsByScope([ghost], catalog, projects);
 
@@ -104,7 +108,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('groups logs with no remote project id under a single null bucket with no default target', () => {
-    const projects: ScopedProjectLike[] = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
+    const projects: Array<ScopedProjectLike> = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
     const noProjectA = log(undefined, 'l-no-project-a');
     const noProjectB = log(undefined, 'l-no-project-b');
     const buckets = routeLogsByScope([noProjectA, noProjectB], catalog, projects);
@@ -120,7 +124,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('never gives an unscoped Project a default target', () => {
-    const projects: ScopedProjectLike[] = [
+    const projects: Array<ScopedProjectLike> = [
       { id: 'proj-internal', remoteProjectId: null },
       { id: 'proj-nordwind', remoteProjectId: 'R12' },
     ];
@@ -130,7 +134,7 @@ describe('routeLogsByScope', () => {
   });
 
   it('groups several logs for the same remote project into one bucket', () => {
-    const projects: ScopedProjectLike[] = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
+    const projects: Array<ScopedProjectLike> = [{ id: 'proj-nordwind', remoteProjectId: 'R12' }];
     const buckets = routeLogsByScope(
       [log('R13', 'a'), log('R14', 'b'), log('R99', 'c'), log('R99', 'd')],
       catalog,
@@ -143,17 +147,17 @@ describe('routeLogsByScope', () => {
   });
 });
 
-describe('groupLogsBySelection', () => {
-  function bucket(overrides: Partial<RemoteProjectBucket>): RemoteProjectBucket {
-    return {
-      remoteProjectId: 'R1',
-      remoteProjectTitle: 'One',
-      logs: [log('R1', 'a')],
-      defaultProjectId: null,
-      ...overrides,
-    };
-  }
+function bucket(overrides: Partial<RemoteProjectBucket>): RemoteProjectBucket {
+  return {
+    remoteProjectId: 'R1',
+    remoteProjectTitle: 'One',
+    logs: [log('R1', 'a')],
+    defaultProjectId: null,
+    ...overrides,
+  };
+}
 
+describe('groupLogsBySelection', () => {
   it('groups a bucket under its selected target regardless of the default', () => {
     const buckets = [bucket({ remoteProjectId: 'R1', defaultProjectId: 'proj-a' })];
     const selection = new Map([[bucketKey('R1'), 'proj-b']]);

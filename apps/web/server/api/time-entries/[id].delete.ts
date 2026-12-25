@@ -29,7 +29,9 @@ export default defineEventHandler(async (event) => {
       .delete(timeEntries)
       .where(and(eq(timeEntries.id, id!), eq(timeEntries.userId, user.id)));
 
-    if (existing.taskId) await removeEmptyTasks(tx, user.id, [existing.taskId]);
+    if (existing.taskId) {
+      await removeEmptyTasks(tx, user.id, [existing.taskId]);
+    }
   });
 
   return { success: true };

@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import {
-  DASHBOARD_WEEKDAY_HOURS_WEEKS,
-  type DashboardWeekdayHoursDto,
-} from '~~/shared/types/dashboard';
+import { DASHBOARD_WEEKDAY_HOURS_WEEKS } from '~~/shared/types/dashboard';
+import type { DashboardWeekdayHoursDto } from '~~/shared/types/dashboard';
 import {
   calendarFormat,
   standaloneDate,
@@ -56,7 +54,9 @@ const weekdays = computed(() => weekdaysFrom(firstDayOfWeek));
 
 /** Row after row, each from midnight. */
 const cells = computed(() => {
-  if (!weekdayHours) return undefined;
+  if (!weekdayHours) {
+    return undefined;
+  }
   return weekdays.value.flatMap((weekday) =>
     Array.from({ length: HOURS_PER_DAY }, (_, hour) => ({
       label: t('dashboard.weekdayHours.cell', {

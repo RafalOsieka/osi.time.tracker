@@ -4,13 +4,12 @@ import {
   OPENPROJECT_TIME_LOGS_MAX_PAGES,
 } from '@osi/time-tracker-remote-trackers/openproject';
 import type { ZodType } from 'zod';
-import {
-  RemoteAdapterError,
-  UpstreamHttpError,
-  type JsonObject,
-  type RemoteRequest,
-  type RemoteResponse,
-  type Transport,
+import { RemoteAdapterError, UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  JsonObject,
+  RemoteRequest,
+  RemoteResponse,
+  Transport,
 } from '@osi/time-tracker-remote-trackers/contracts';
 
 /** A `Transport` that throws for a status outside the 2xx range, mirroring a real transport's contract. */
@@ -41,7 +40,7 @@ function timeEntry(id: number, workPackageId: number, title?: string): JsonObjec
 }
 
 /** A single-page time-entries response. */
-function timeEntriesPage(elements: JsonObject[]): RemoteResponse {
+function timeEntriesPage(elements: Array<JsonObject>): RemoteResponse {
   return { status: 200, payload: { _embedded: { elements } } };
 }
 
@@ -159,7 +158,7 @@ describe('OpenProjectAdapter', () => {
   });
 
   it('takes issue titles from the time-entry links without a work-package request', async () => {
-    const requests: RemoteRequest[] = [];
+    const requests: Array<RemoteRequest> = [];
     const transport = fakeTransport((request) => {
       requests.push(request);
       return timeEntriesPage([timeEntry(1, 42, 'Fix rounding')]);
@@ -173,7 +172,7 @@ describe('OpenProjectAdapter', () => {
   });
 
   it('nulls the issue title of a title-less link without a work-package request', async () => {
-    const requests: RemoteRequest[] = [];
+    const requests: Array<RemoteRequest> = [];
     const transport = fakeTransport((request) => {
       requests.push(request);
       return timeEntriesPage([timeEntry(1, 42, 'Fix rounding'), timeEntry(2, 7)]);

@@ -1,5 +1,7 @@
-import { apiLogin, type ApiSession } from './auth';
-import { seedUser, type SeededUser } from './seed';
+import { apiLogin } from './auth';
+import type { ApiSession } from './auth';
+import { seedUser } from './seed';
+import type { SeededUser } from './seed';
 
 export type SeededSession = SeededUser & ApiSession;
 

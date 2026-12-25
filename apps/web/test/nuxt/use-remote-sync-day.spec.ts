@@ -2,21 +2,16 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
-import {
-  RemoteAdapterError,
-  type RemoteTimeLogDto,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import { useRemoteSyncDay } from '../../app/composables/use-remote-sync-day';
 import type {
   RemoteSyncConfigSurfaceDto,
   RemoteSyncDayDto,
   RemoteSyncDayRowDto,
 } from '../../shared/types/remote-sync-day';
-import {
-  exportAttemptIdentity,
-  type ExportAttempt,
-  type ExportAttemptStore,
-} from '../../app/utils/remote/export-attempts';
+import { exportAttemptIdentity } from '../../app/utils/remote/export-attempts';
+import type { ExportAttempt, ExportAttemptStore } from '../../app/utils/remote/export-attempts';
 import { connectionFailures, FakeTracker } from '../support/fake-tracker';
 import { installFakeTracker } from '../support/install-fake-tracker';
 import { FakeRemoteSyncServer } from '../support/fake-remote-sync-server';
@@ -71,7 +66,7 @@ function linkedRow(
   };
 }
 
-function day(rows: RemoteSyncDayRowDto[], untitledTotalSeconds = 0): RemoteSyncDayDto {
+function day(rows: Array<RemoteSyncDayRowDto>, untitledTotalSeconds = 0): RemoteSyncDayDto {
   return { date: DATE, rows, untitledTotalSeconds };
 }
 
@@ -97,7 +92,9 @@ function memoryExportAttempts(): ExportAttemptStore {
       const next = structuredClone([...markers.values()]);
       const result = update(next);
       markers.clear();
-      for (const marker of next) markers.set(exportAttemptIdentity(marker), marker);
+      for (const marker of next) {
+        markers.set(exportAttemptIdentity(marker), marker);
+      }
       return result;
     },
   };
@@ -140,8 +137,32 @@ async function openDay(
 
 function view(session: ReturnType<typeof useRemoteSyncDay>, taskId: string) {
   const found = session.rows.value.find((candidate) => candidate.row.taskId === taskId);
-  if (!found) throw new Error(`No row for Task ${taskId}`);
+  if (!found) {
+    throw new Error(`No row for Task ${taskId}`);
+  }
   return found;
+}
+
+function runEntry(id: string | null, taskId: string | null, elapsed = 1800) {
+  useState('timer-running-entry').value = id
+    ? {
+        id,
+        taskId,
+        taskName: 'Running',
+        projectId: null,
+        projectName: null,
+        startedAt: `${DATE}T10:00:00.000Z`,
+        stoppedAt: null,
+      }
+    : null;
+  useState('timer-elapsed-seconds').value = id ? elapsed : 0;
+}
+
+function loseResult(tracker: FakeTracker) {
+  tracker.failNext(
+    'createTimeEntry',
+    new ExtensionProtocolError('unknown-create', 'error.extensionUnknownCreate'),
+  );
 }
 
 describe('Remote Sync day session', () => {
@@ -522,20 +543,6 @@ describe('Remote Sync day session', () => {
   });
 
   describe('running Time entry', () => {
-    function runEntry(id: string | null, taskId: string | null, elapsed = 1800) {
-      useState('timer-running-entry').value = id
-        ? {
-            id,
-            taskId,
-            taskName: 'Running',
-            projectId: null,
-            projectName: null,
-            startedAt: `${DATE}T10:00:00.000Z`,
-            stoppedAt: null,
-          }
-        : null;
-      useState('timer-elapsed-seconds').value = id ? elapsed : 0;
-    }
     afterEach(() => runEntry(null, null));
 
     it('adds the running Time entry of the day to the day total', async () => {
@@ -662,13 +669,6 @@ describe('Remote Sync day session', () => {
   });
 
   describe('Unverified Export', () => {
-    function loseResult(tracker: FakeTracker) {
-      tracker.failNext(
-        'createTimeEntry',
-        new ExtensionProtocolError('unknown-create', 'error.extensionUnknownCreate'),
-      );
-    }
-
     it('leaves a row whose Export result was lost Unverified, also after the day reopens', async () => {
       const tracker = new FakeTracker();
       loseResult(tracker);

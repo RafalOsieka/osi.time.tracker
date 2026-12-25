@@ -21,8 +21,8 @@ import {
   RedmineClient,
   REDMINE_ISSUE_TITLE_BATCH_SIZE,
   REDMINE_TIME_LOGS_MAX_PAGES,
-  type RedmineTimeLogEntry,
 } from './client.js';
+import type { RedmineTimeLogEntry } from './client.js';
 
 /**
  * L2: implements the neutral `RemoteTrackerAdapter` use-case surface over
@@ -42,7 +42,10 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
     this.client = new RedmineClient(transport, baseUrl);
   }
 
-  async searchIssues(query: string, scope?: RemoteIssueScope): Promise<RemoteIssueSearchResult[]> {
+  async searchIssues(
+    query: string,
+    scope?: RemoteIssueScope,
+  ): Promise<Array<RemoteIssueSearchResult>> {
     try {
       const { status, results } = await this.client.searchByTitle(query, this.secret, scope);
       if (scope && (status === 404 || status === 403)) {
@@ -78,15 +81,17 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
     }
   }
 
-  async listProjects(): Promise<RemoteProjectDto[]> {
-    const projects: RemoteProjectDto[] = [];
+  async listProjects(): Promise<Array<RemoteProjectDto>> {
+    const projects: Array<RemoteProjectDto> = [];
     let offset = 0;
 
     try {
       for (let page = 0; page < REDMINE_TIME_LOGS_MAX_PAGES; page += 1) {
         const result = await this.client.listProjectsPage({ offset }, this.secret);
         projects.push(...result.projects);
-        if (result.nextOffset == null) break;
+        if (result.nextOffset === null || result.nextOffset === undefined) {
+          break;
+        }
         offset = result.nextOffset;
       }
     } catch (err) {
@@ -100,7 +105,7 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
    * Accepts `remoteIssueId` per the neutral contract but ignores it —
    * Redmine activities come from the global enumeration (MVP).
    */
-  async getActivityOptions(_remoteIssueId: string): Promise<RemoteFieldOption[]> {
+  async getActivityOptions(_remoteIssueId: string): Promise<Array<RemoteFieldOption>> {
     try {
       const { options } = await this.client.getActivityOptions(this.secret);
       return options;
@@ -123,10 +128,10 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
 
   async fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
+    workPackageIds: Array<string>;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
-    const logs: RedmineTimeLogEntry[] = [];
+  }): Promise<Array<RemoteTimeLogDto>> {
+    const logs: Array<RedmineTimeLogEntry> = [];
     let offset = 0;
 
     try {
@@ -141,7 +146,9 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
           this.secret,
         );
         logs.push(...result.logs);
-        if (result.nextOffset == null) break;
+        if (result.nextOffset === null || result.nextOffset === undefined) {
+          break;
+        }
         offset = result.nextOffset;
       }
       return await this.withIssueTitles(logs);
@@ -154,8 +161,8 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
     from: string;
     to: string;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
-    const logs: RedmineTimeLogEntry[] = [];
+  }): Promise<Array<RemoteTimeLogDto>> {
+    const logs: Array<RedmineTimeLogEntry> = [];
     let offset = 0;
 
     try {
@@ -170,7 +177,9 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
           this.secret,
         );
         logs.push(...result.logs);
-        if (result.nextOffset == null) break;
+        if (result.nextOffset === null || result.nextOffset === undefined) {
+          break;
+        }
         offset = result.nextOffset;
       }
       return await this.withIssueTitles(logs);
@@ -186,14 +195,20 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
    * fetch fails instead of reporting `null` titles. Provider-private: not
    * part of `RemoteTrackerAdapter` or the extension bridge.
    */
-  async getIssuesByIds(remoteIssueIds: string[]): Promise<Map<string, string>> {
+  async getIssuesByIds(remoteIssueIds: Array<string>): Promise<Map<string, string>> {
     const titles = new Map<string, string>();
     for (let i = 0; i < remoteIssueIds.length; i += REDMINE_ISSUE_TITLE_BATCH_SIZE) {
       const chunk = remoteIssueIds.slice(i, i + REDMINE_ISSUE_TITLE_BATCH_SIZE);
       const result = await this.client.getIssueTitlesByIds(chunk, this.secret);
-      if (result.status !== 200) throw new UpstreamHttpError(result.status);
-      if (!result.titles) throw new RemoteAdapterError('error.remoteTimeLogsFetchFailed', 502);
-      for (const [id, title] of result.titles) titles.set(id, title);
+      if (result.status !== 200) {
+        throw new UpstreamHttpError(result.status);
+      }
+      if (!result.titles) {
+        throw new RemoteAdapterError('error.remoteTimeLogsFetchFailed', 502);
+      }
+      for (const [id, title] of result.titles) {
+        titles.set(id, title);
+      }
     }
     return titles;
   }
@@ -203,7 +218,9 @@ export class RedmineAdapter implements RemoteTrackerAdapter {
    * log's title comes from one lookup over the distinct issue ids; ids the
    * tracker does not return become `null`.
    */
-  private async withIssueTitles(logs: RedmineTimeLogEntry[]): Promise<RemoteTimeLogDto[]> {
+  private async withIssueTitles(
+    logs: Array<RedmineTimeLogEntry>,
+  ): Promise<Array<RemoteTimeLogDto>> {
     const titles = await this.getIssuesByIds([...new Set(logs.map((log) => log.remoteIssueId))]);
     return logs.map((log) => ({ ...log, remoteIssueTitle: titles.get(log.remoteIssueId) ?? null }));
   }

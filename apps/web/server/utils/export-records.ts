@@ -75,9 +75,15 @@ async function requireLinkedTask(
     .leftJoin(projects, and(eq(projects.id, tasks.projectId), eq(projects.userId, tasks.userId)))
     .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)))
     .limit(1);
-  if (!task) reject(404, 'error.notFound');
-  if (!task.trackerId || !task.remoteIssueId) reject(422, unlinkedKey);
-  if (task.trackerId !== task.projectTrackerId) reject(422, 'error.remoteExportTrackerMismatch');
+  if (!task) {
+    reject(404, 'error.notFound');
+  }
+  if (!task.trackerId || !task.remoteIssueId) {
+    reject(422, unlinkedKey);
+  }
+  if (task.trackerId !== task.projectTrackerId) {
+    reject(422, 'error.remoteExportTrackerMismatch');
+  }
   return { trackerId: task.trackerId, remoteIssueId: task.remoteIssueId };
 }
 
@@ -121,13 +127,15 @@ async function insertRecord(
   tx: DbExecutor,
   userId: string,
   values: RecordValues,
-  entryIds: string[],
+  entryIds: Array<string>,
 ): Promise<ExportRecordRow> {
   const [row] = await tx
     .insert(remoteExports)
     .values({ ...values, userId })
     .returning();
-  if (!row) reject(500, 'error.unknown');
+  if (!row) {
+    reject(500, 'error.unknown');
+  }
   await tx
     .insert(remoteExportEntries)
     .values(entryIds.map((entryId) => ({ exportId: row.id, entryId, userId })));
@@ -138,7 +146,7 @@ async function toResult(
   db: DbExecutor,
   record: ExportRecordRow,
   replayed: boolean,
-  entryIds?: string[],
+  entryIds?: Array<string>,
 ): Promise<FinalizeRemoteExportResultDto> {
   const covered =
     entryIds ??
@@ -182,7 +190,9 @@ export async function finalizeExport(
   }
 
   const byKey = await findByRequestKey(db, user.id, input.exportRequestKey);
-  if (byKey) return toResult(db, byKey, true);
+  if (byKey) {
+    return toResult(db, byKey, true);
+  }
 
   const task = await requireLinkedTask(
     db,
@@ -195,7 +205,9 @@ export async function finalizeExport(
   }
 
   const known = await findByRemoteLog(db, user.id, task.trackerId, input.remoteLogId);
-  if (known) return toResult(db, known, true);
+  if (known) {
+    return toResult(db, known, true);
+  }
 
   const { from, to } = computeDayBoundary(input.localDate, user.timezone);
   const entryRows = await db
@@ -236,13 +248,17 @@ export async function finalizeExport(
         entryIds,
       ),
     );
-    return toResult(db, inserted, false, entryIds);
+    return await toResult(db, inserted, false, entryIds);
   } catch (err) {
-    if (!(err instanceof Error && isUniqueViolation(err))) throw err;
+    if (!(err instanceof Error && isUniqueViolation(err))) {
+      throw err;
+    }
     const stored =
       (await findByRequestKey(db, user.id, input.exportRequestKey)) ??
       (await findByRemoteLog(db, user.id, task.trackerId, input.remoteLogId));
-    if (!stored) throw err;
+    if (!stored) {
+      throw err;
+    }
     return toResult(db, stored, true);
   }
 }
@@ -257,7 +273,9 @@ export async function matchRemoteLog(
   user: TimezonedUser,
   input: LinkRemoteEntryDto,
 ): Promise<FinalizeRemoteExportResultDto> {
-  if (input.spentOn !== input.localDate) reject(422, 'error.remoteExportLinkMismatch');
+  if (input.spentOn !== input.localDate) {
+    reject(422, 'error.remoteExportLinkMismatch');
+  }
 
   const task = await requireLinkedTask(db, user.id, input.taskId, 'error.remoteExportLinkMismatch');
   if (task.trackerId !== input.trackerId) {
@@ -268,7 +286,9 @@ export async function matchRemoteLog(
       .limit(1);
     reject(tracker ? 422 : 404, tracker ? 'error.remoteExportLinkMismatch' : 'error.notFound');
   }
-  if (task.remoteIssueId !== input.remoteIssueId) reject(422, 'error.remoteExportLinkMismatch');
+  if (task.remoteIssueId !== input.remoteIssueId) {
+    reject(422, 'error.remoteExportLinkMismatch');
+  }
 
   if (await findByRemoteLog(db, user.id, input.trackerId, input.remoteLogId)) {
     reject(422, 'error.remoteExportAlreadyLinked');
@@ -285,7 +305,9 @@ export async function matchRemoteLog(
       ),
     )
     .limit(1);
-  if (sent) reject(422, 'error.remoteExportAlreadyFinalized');
+  if (sent) {
+    reject(422, 'error.remoteExportAlreadyFinalized');
+  }
 
   const { from, to } = computeDayBoundary(input.localDate, user.timezone);
   const entryRows = await db
@@ -300,7 +322,9 @@ export async function matchRemoteLog(
         lt(timeEntries.startedAt, to),
       ),
     );
-  if (entryRows.length === 0) reject(422, 'error.remoteExportEntriesInvalid');
+  if (entryRows.length === 0) {
+    reject(422, 'error.remoteExportEntriesInvalid');
+  }
   const entryIds = entryRows.map((row) => row.id);
 
   try {
@@ -320,7 +344,7 @@ export async function matchRemoteLog(
         entryIds,
       ),
     );
-    return toResult(db, inserted, false, entryIds);
+    return await toResult(db, inserted, false, entryIds);
   } catch (err) {
     if (err instanceof Error && isUniqueViolation(err)) {
       reject(422, 'error.remoteExportAlreadyLinked');
@@ -334,9 +358,11 @@ export async function recordedRemoteLogIds(
   db: DbExecutor,
   userId: string,
   trackerId: string,
-  remoteLogIds: string[],
+  remoteLogIds: Array<string>,
 ): Promise<Set<string>> {
-  if (remoteLogIds.length === 0) return new Set();
+  if (remoteLogIds.length === 0) {
+    return new Set();
+  }
   const rows = await db
     .select({ remoteLogId: remoteExports.remoteLogId })
     .from(remoteExports)
@@ -370,7 +396,9 @@ export async function recordImportedLog(
         taskId,
         'error.remoteExportIssueMismatch',
       );
-      if (task.trackerId !== log.trackerId) reject(422, 'error.remoteExportTrackerMismatch');
+      if (task.trackerId !== log.trackerId) {
+        reject(422, 'error.remoteExportTrackerMismatch');
+      }
       await insertRecord(
         savepoint,
         userId,
@@ -388,7 +416,9 @@ export async function recordImportedLog(
     });
     return true;
   } catch (err) {
-    if (err instanceof Error && isUniqueViolation(err)) return false;
+    if (err instanceof Error && isUniqueViolation(err)) {
+      return false;
+    }
     throw err;
   }
 }

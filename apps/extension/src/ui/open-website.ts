@@ -8,7 +8,7 @@ export interface BrowserTab {
 
 /** The slice of `chrome.tabs`/`chrome.windows` needed to switch to or open a website tab. */
 export interface TabNavigator {
-  query(queryInfo: { url: string }): Promise<BrowserTab[]>;
+  query(queryInfo: { url: string }): Promise<Array<BrowserTab>>;
   activate(tab: BrowserTab & { id: number }): Promise<void>;
   create(url: string): Promise<void>;
 }
@@ -43,6 +43,9 @@ export async function openWebsite(
     (tab): tab is BrowserTab & { id: number } =>
       tab.id !== undefined && tab.url !== undefined && new URL(tab.url).origin === origin,
   );
-  if (existing) await navigator.activate(existing);
-  else await navigator.create(origin);
+  if (existing) {
+    await navigator.activate(existing);
+  } else {
+    await navigator.create(origin);
+  }
 }
