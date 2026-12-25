@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { NORDWIND, projectsWithIssues } from '../src/fixture/index.js';
-import { generateLogs, type GeneratedLog } from '../src/generator/logs.js';
-import {
-  describePlan,
-  normalizeComment,
-  planTracker,
-  type Operation,
-  type RemoteState,
-} from '../src/planner.js';
+import { generateLogs } from '../src/generator/logs.js';
+import type { GeneratedLog } from '../src/generator/logs.js';
+import { describePlan, normalizeComment, planTracker } from '../src/planner.js';
+import type { Operation, RemoteState } from '../src/planner.js';
 
 const RUN_DATE = '2026-09-16';
 const allLogs = generateLogs(RUN_DATE, [NORDWIND]);
@@ -15,7 +11,7 @@ const allLogs = generateLogs(RUN_DATE, [NORDWIND]);
 const emptyState = (): RemoteState => ({ projects: [], issues: [], logs: [], demoProjects: [] });
 
 /** A state in which the whole fixture (and every generated log) already exists. */
-function seededState(logs: GeneratedLog[]): RemoteState {
+function seededState(logs: Array<GeneratedLog>): RemoteState {
   const projects = NORDWIND.projects.map((project, index) => ({
     identifier: project.identifier,
     remoteId: `p${index + 1}`,
@@ -45,7 +41,7 @@ function seededState(logs: GeneratedLog[]): RemoteState {
   };
 }
 
-const kinds = (operations: Operation[]) =>
+const kinds = (operations: Array<Operation>) =>
   operations.reduce<Record<string, number>>((acc, operation) => {
     acc[operation.kind] = (acc[operation.kind] ?? 0) + 1;
     return acc;
@@ -68,7 +64,9 @@ describe('planTracker', () => {
       operation.kind === 'createProject' ? [operation.project] : [],
     );
     for (const [index, project] of created.entries()) {
-      if (project.parent === null) continue;
+      if (project.parent === null) {
+        continue;
+      }
       expect(
         created.findIndex((candidate) => candidate.identifier === project.parent),
       ).toBeLessThan(index);
@@ -78,7 +76,9 @@ describe('planTracker', () => {
   it('closes only the issues whose arc is closed', () => {
     const plan = planTracker(NORDWIND, [], emptyState(), { reset: false });
     for (const operation of plan.operations) {
-      if (operation.kind !== 'createIssue') continue;
+      if (operation.kind !== 'createIssue') {
+        continue;
+      }
       const closedArc =
         operation.issue.arc === 'closed-early' || operation.issue.arc === 'closed-mid';
       expect(operation.close).toBe(closedArc);

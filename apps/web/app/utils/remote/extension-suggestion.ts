@@ -1,12 +1,7 @@
-import {
-  ExtensionProtocolError,
-  type DestinationSelector,
-} from '@osi/time-tracker-extension-protocol';
-import {
-  EXTENSION_PROBE_TIMEOUT_MS,
-  openExtensionBridge,
-  type ExtensionAvailabilityOptions,
-} from './extension-availability';
+import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
+import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
+import { EXTENSION_PROBE_TIMEOUT_MS, openExtensionBridge } from './extension-availability';
+import type { ExtensionAvailabilityOptions } from './extension-availability';
 
 export type ExtensionSuggestionOutcome =
   | { status: 'queued' }
@@ -29,9 +24,9 @@ export async function suggestExtensionDestination(
     });
     await bridge.handshake();
     return { status: await bridge.suggestDestination(destination) };
-  } catch (error) {
-    if (error instanceof ExtensionProtocolError) {
-      return { status: 'failed', messageKey: error.messageKey };
+  } catch (err) {
+    if (err instanceof ExtensionProtocolError) {
+      return { status: 'failed', messageKey: err.messageKey };
     }
     return { status: 'failed', messageKey: 'error.extensionUnavailable' };
   } finally {

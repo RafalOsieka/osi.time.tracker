@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
-import SyncExportDialog, {
-  type ExportDialogIncludedRow,
-} from '../../app/components/sync/SyncExportDialog.vue';
+import SyncExportDialog from '../../app/components/sync/SyncExportDialog.vue';
+import type { ExportDialogIncludedRow } from '../../app/components/sync/SyncExportDialog.vue';
 
 function item(
   taskId: string,

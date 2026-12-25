@@ -2,11 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { getDb } from '../db/index';
 import { tasks, projects, trackers } from '../db/schema';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
-import {
-  taskRowToRemoteIssueRefDto,
-  type IssueTrackerRef,
-  type TaskRefRow,
-} from './remote-issue-refs';
+import { taskRowToRemoteIssueRefDto } from './remote-issue-refs';
+import type { IssueTrackerRef, TaskRefRow } from './remote-issue-refs';
 
 /**
  * The columns a Time entry DTO needs beyond the entry itself. Select them next to the entry,

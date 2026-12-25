@@ -9,7 +9,9 @@ export interface RuntimeSender {
 
 /** Stable in-memory key for per-document in-flight limits. */
 export function documentKey(sender: RuntimeSender): string {
-  if (sender.documentId) return `doc:${sender.documentId}`;
+  if (sender.documentId) {
+    return `doc:${sender.documentId}`;
+  }
   return `tab:${sender.tabId ?? 'none'}:frame:${sender.frameId ?? 0}:origin:${sender.origin ?? ''}`;
 }
 
@@ -20,12 +22,20 @@ export function documentKey(sender: RuntimeSender): string {
 export function isTrustedDocumentSender(
   sender: RuntimeSender,
   expectedExtensionId: string,
-  approvedOrigins: readonly string[],
+  approvedOrigins: ReadonlyArray<string>,
 ): boolean {
-  if (!expectedExtensionId || sender.id !== expectedExtensionId) return false;
-  if (sender.frameId !== undefined && sender.frameId !== 0) return false;
-  if (!sender.origin || !approvedOrigins.includes(sender.origin)) return false;
-  if (!sender.url) return true;
+  if (!expectedExtensionId || sender.id !== expectedExtensionId) {
+    return false;
+  }
+  if (sender.frameId !== undefined && sender.frameId !== 0) {
+    return false;
+  }
+  if (!sender.origin || !approvedOrigins.includes(sender.origin)) {
+    return false;
+  }
+  if (!sender.url) {
+    return true;
+  }
   try {
     return new URL(sender.url).origin === sender.origin;
   } catch {

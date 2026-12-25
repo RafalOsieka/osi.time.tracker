@@ -1,9 +1,6 @@
 import { onScopeDispose, readonly, shallowRef } from 'vue';
-import {
-  createChromeActivityStore,
-  type ActivityMap,
-  type ActivityStore,
-} from '../activity/activity-store.js';
+import { createChromeActivityStore } from '../activity/activity-store.js';
+import type { ActivityMap, ActivityStore } from '../activity/activity-store.js';
 
 const CLOCK_INTERVAL_MS = 30_000;
 

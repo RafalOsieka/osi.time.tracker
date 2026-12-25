@@ -7,9 +7,10 @@ import { provisionDatabase } from '../harness/database';
 import { seedUser } from '../helpers/seed';
 import { loginAs as fillLogin, reloadHydrated } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar, patchTimezone } from '../helpers/auth';
+import { apiLogin, patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import { pageIncludesTextScript } from '../helpers/dom';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import {
   installExtension,
   installLostCreateExtension,
@@ -23,6 +24,7 @@ import {
 } from '../../../app/utils/remote/export-attempts';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import { z } from 'zod';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeExtensionModeUi = requireBrowser();
 const pageIncludesText = pageIncludesTextScript();
@@ -30,77 +32,77 @@ const pageIncludesText = pageIncludesTextScript();
 const OPENPROJECT_BASE_URL = 'https://op.extension-mode-ui.example.com';
 const TRACKER_SECRET = 'e2e-extension-secret';
 
-describeExtensionModeUi('extension execution mode UI', async () => {
-  const dbUrl = await provisionDatabase();
-  await setupServer({ databaseUrl: dbUrl, browser: true });
+async function setTimezone(jar: CookieJar, token: string) {
+  await patchTimezone(jar, token, 'UTC');
+}
 
-  async function setTimezone(jar: CookieJar, token: string) {
-    await patchTimezone(jar, token, 'UTC');
-  }
+async function createEntry(jar: CookieJar, token: string, body: JsonObject): Promise<TimeEntryDto> {
+  const res = await fetch(url('/api/time-entries'), {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'csrf-token': token,
+      cookie: jar.header(),
+    },
+    body: JSON.stringify(body),
+  });
+  expect(res.status).toBe(200);
+  return jsonBody(res);
+}
 
-  async function createEntry(jar: CookieJar, token: string, body: JsonObject) {
-    const res = await fetch(url('/api/time-entries'), {
+async function seedBrowserSecret(page: Page, configId: string) {
+  await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
+    id: configId,
+    secret: TRACKER_SECRET,
+  });
+}
+
+async function loginPage(email: string, install: (page: Page) => Promise<void>) {
+  const page = await createPage('/timer');
+  await install(page);
+  await fillLogin(page, email, 'secret', { height: 900 });
+  return page;
+}
+
+/** Creates `count` tasks with entries on `startedAt`'s day, each linked to a distinct remote issue. */
+async function seedLinkedTasks(
+  jar: CookieJar,
+  token: string,
+  projectId: string,
+  count: number,
+  startedAt: string,
+  stoppedAt: string,
+): Promise<Array<string>> {
+  const taskIds: Array<string> = [];
+  for (let index = 0; index < count; index += 1) {
+    const entry = await createEntry(jar, token, {
+      title: `Burst Task ${index} ${Date.now()}`,
+      projectId,
+      startedAt,
+      stoppedAt,
+    });
+    const linkRes = await fetch(url('/api/time-entries/reassign'), {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'csrf-token': token,
         cookie: jar.header(),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        ids: [entry.id],
+        remoteIssueId: `${100 + index}`,
+        cachedTitle: `Remote Issue ${100 + index}`,
+      }),
     });
-    expect(res.status).toBe(200);
-    return res.json();
+    const linked = await linkRes.json();
+    taskIds.push(linked[0]?.taskId ?? entry.taskId);
   }
+  return taskIds;
+}
 
-  async function seedBrowserSecret(page: Page, configId: string) {
-    await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
-      id: configId,
-      secret: TRACKER_SECRET,
-    });
-  }
-
-  async function loginPage(email: string, install: (page: Page) => Promise<void>) {
-    const page = await createPage('/timer');
-    await install(page);
-    await fillLogin(page, email, 'secret', { height: 900 });
-    return page;
-  }
-
-  /** Creates `count` tasks with entries on `startedAt`'s day, each linked to a distinct remote issue. */
-  async function seedLinkedTasks(
-    jar: CookieJar,
-    token: string,
-    projectId: string,
-    count: number,
-    startedAt: string,
-    stoppedAt: string,
-  ): Promise<string[]> {
-    const taskIds: string[] = [];
-    for (let index = 0; index < count; index += 1) {
-      const entry = await createEntry(jar, token, {
-        title: `Burst Task ${index} ${Date.now()}`,
-        projectId,
-        startedAt,
-        stoppedAt,
-      });
-      const linkRes = await fetch(url('/api/time-entries/reassign'), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'csrf-token': token,
-          cookie: jar.header(),
-        },
-        body: JSON.stringify({
-          ids: [entry.id],
-          remoteIssueId: `${100 + index}`,
-          cachedTitle: `Remote Issue ${100 + index}`,
-        }),
-      });
-      const linked = await linkRes.json();
-      taskIds.push(linked[0]?.taskId ?? entry.taskId);
-    }
-    return taskIds;
-  }
+describeExtensionModeUi('extension execution mode UI', async () => {
+  const dbUrl = await provisionDatabase();
+  await setupServer({ databaseUrl: dbUrl, browser: true });
 
   it('blocks remote picker, sync, and reports actions until the extension is available', async () => {
     const user = await seedUser(dbUrl, { displayName: 'extensionunavailable' });
@@ -235,7 +237,7 @@ describeExtensionModeUi('extension execution mode UI', async () => {
     const page = await loginPage(user.email, installLostCreateExtension);
     await seedBrowserSecret(page, tracker.id);
 
-    const trackerPosts: string[] = [];
+    const trackerPosts: Array<string> = [];
     await page.route(`${OPENPROJECT_BASE_URL}/api/v3/time_entries**`, async (route) => {
       if (route.request().method() === 'POST') {
         trackerPosts.push(route.request().postData() ?? '');

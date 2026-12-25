@@ -29,7 +29,7 @@ const {
   pending: trackersPending,
   error: trackersError,
   refresh: fetchTrackers,
-} = useAsyncData('trackers', () => requestFetch<TrackerDto[]>('/api/trackers'));
+} = useAsyncData('trackers', () => requestFetch<Array<TrackerDto>>('/api/trackers'));
 
 const trackers = computed(() => trackersData.value ?? []);
 // The last error stays until the next answer, so a retry keeps it on screen while it loads.
@@ -66,7 +66,9 @@ function openImport(tracker: TrackerDto) {
 }
 
 watch([dialogOpen, importDialogOpen], ([editOpen, importOpen]) => {
-  if (!editOpen && !importOpen) pressedAction.value = null;
+  if (!editOpen && !importOpen) {
+    pressedAction.value = null;
+  }
 });
 
 async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
@@ -80,7 +82,9 @@ async function onDelete(tracker: Pick<TrackerDto, 'id' | 'name'>) {
   }).finally(() => {
     pressedAction.value = null;
   });
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
 
   try {
     await $csrfFetch(`/api/trackers/${tracker.id}`, { method: 'DELETE' });
@@ -112,7 +116,7 @@ function accessLabel(tracker: Pick<TrackerDto, 'directBrowserAccess'>): string {
   return tracker.directBrowserAccess ? t('trackers.accessDirect') : t('trackers.accessExtension');
 }
 
-const columns = computed<TableColumn<TrackerDto>[]>(() => {
+const columns = computed<Array<TableColumn<TrackerDto>>>(() => {
   // Read at the top level so this computed re-evaluates (and rebuilds the
   // `actions` cell closures below) once `secretsReady` flips post-mount -
   // reading it only inside the nested `cell` callback would not register as

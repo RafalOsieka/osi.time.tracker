@@ -1,21 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { createDatabaseClient } from '../../../server/db/client';
 import { users } from '../../../server/db/schema/users';
+import { createPasswordHasher } from '../../support/password-hasher';
+import type { PasswordHasher } from '../../support/password-hasher';
 
-// oxlint-disable-next-line typescript/no-explicit-any -- dynamic import of hasher module has no stable type
-let sharedHasher: any;
+let sharedHasher: PasswordHasher | undefined;
 
-async function getHasher() {
-  if (!sharedHasher) {
-    const requireModule = createRequire(import.meta.resolve('nuxt-auth-utils'));
-    const hashMjsPath = 'file:///' + requireModule.resolve('@adonisjs/hash').replace(/\\/g, '/');
-    const scryptMjsPath =
-      'file:///' + requireModule.resolve('@adonisjs/hash/drivers/scrypt').replace(/\\/g, '/');
-    const { Hash } = await import(hashMjsPath);
-    const { Scrypt } = await import(scryptMjsPath);
-    sharedHasher = new Hash(new Scrypt({}));
-  }
+async function getHasher(): Promise<PasswordHasher> {
+  sharedHasher ??= await createPasswordHasher();
   return sharedHasher;
 }
 
@@ -40,11 +32,11 @@ type SeedUserInput = {
  */
 export async function seedUsers(
   databaseUrl: string,
-  usersList: SeedUserInput[],
-): Promise<SeededUser[]> {
+  usersList: Array<SeedUserInput>,
+): Promise<Array<SeededUser>> {
   const hasher = await getHasher();
   const { db, sql } = createDatabaseClient(databaseUrl);
-  const seeded: SeededUser[] = [];
+  const seeded: Array<SeededUser> = [];
 
   try {
     for (const item of usersList) {
@@ -65,7 +57,9 @@ export async function seedUsers(
           displayName: users.displayName,
           timezone: users.timezone,
         });
-      if (!row) throw new Error(`failed to seed user ${email}`);
+      if (!row) {
+        throw new Error(`failed to seed user ${email}`);
+      }
       seeded.push({
         id: row.id,
         email: row.email,
@@ -90,6 +84,8 @@ export async function seedUser(
 ): Promise<SeededUser> {
   const email = options.email ?? `user-${randomUUID()}@example.com`;
   const [user] = await seedUsers(databaseUrl, [{ ...options, email }]);
-  if (!user) throw new Error('failed to seed user');
+  if (!user) {
+    throw new Error('failed to seed user');
+  }
   return user;
 }

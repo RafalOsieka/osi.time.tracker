@@ -12,19 +12,23 @@ export type RemoteSyncClient = ReturnType<typeof createRemoteSyncClient>;
  * provider's own current-user filter rather than a preceding account lookup.
  */
 export function createRemoteSyncClient(remote: RemoteTrackerAdapter) {
-  const logsCache = new Map<string, RemoteTimeLogDto[]>();
-  const inFlightLogs = new Map<string, Promise<RemoteTimeLogDto[]>>();
+  const logsCache = new Map<string, Array<RemoteTimeLogDto>>();
+  const inFlightLogs = new Map<string, Promise<Array<RemoteTimeLogDto>>>();
 
   /** Answers `key` from the cache or a request already running, else runs `load` once. */
   async function cached(
     key: string,
-    load: () => Promise<RemoteTimeLogDto[]>,
-  ): Promise<RemoteTimeLogDto[]> {
+    load: () => Promise<Array<RemoteTimeLogDto>>,
+  ): Promise<Array<RemoteTimeLogDto>> {
     const hit = logsCache.get(key);
-    if (hit) return hit;
+    if (hit) {
+      return hit;
+    }
 
     const existing = inFlightLogs.get(key);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const promise = load().then((logs) => {
       logsCache.set(key, logs);
@@ -40,15 +44,18 @@ export function createRemoteSyncClient(remote: RemoteTrackerAdapter) {
 
   function fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
-  }): Promise<RemoteTimeLogDto[]> {
+    workPackageIds: Array<string>;
+  }): Promise<Array<RemoteTimeLogDto>> {
     const key = `day:${input.spentOn}:${[...input.workPackageIds].sort().join(',')}`;
     return cached(key, () =>
       remote.fetchTimeLogs({ spentOn: input.spentOn, workPackageIds: input.workPackageIds }),
     );
   }
 
-  function fetchTimeLogsInRange(input: { from: string; to: string }): Promise<RemoteTimeLogDto[]> {
+  function fetchTimeLogsInRange(input: {
+    from: string;
+    to: string;
+  }): Promise<Array<RemoteTimeLogDto>> {
     return cached(`range:${input.from}:${input.to}`, () =>
       remote.fetchTimeLogsInRange({ from: input.from, to: input.to }),
     );

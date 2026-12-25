@@ -9,7 +9,7 @@ import { toTimeEntryDto } from '../../utils/time-entries';
 import { readZodBody } from '../../utils/zod-input';
 import type { ApiMessage } from '../../types/api-message';
 
-export default defineEventHandler(async (event): Promise<TimeEntryDto[]> => {
+export default defineEventHandler(async (event): Promise<Array<TimeEntryDto>> => {
   const db = getDb();
   const { user } = await requireAuth(event);
   const { ids, name, ...target } = await readZodBody(event, reassignTimeEntriesSchema);

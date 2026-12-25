@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import {
-  REMOTE_ISSUE_SEARCH_MODE_ORDER,
-  type RemoteIssueScope,
-  type RemoteIssueSearchMode,
-  type RemoteIssueSearchResult,
+import { REMOTE_ISSUE_SEARCH_MODE_ORDER } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  RemoteIssueScope,
+  RemoteIssueSearchMode,
+  RemoteIssueSearchResult,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { RemoteIssueRefDto } from '../../shared/types/remote-issue-ref';
 import type { TrackerDto } from '../../shared/types/tracker';
@@ -119,9 +119,15 @@ const modeOptions = computed(() =>
 );
 
 const statusMessage = computed(() => {
-  if (loading.value) return t('remoteIssuePicker.loading');
-  if (!hasSearched.value) return '';
-  if (errorKey.value) return t(errorKey.value);
+  if (loading.value) {
+    return t('remoteIssuePicker.loading');
+  }
+  if (!hasSearched.value) {
+    return '';
+  }
+  if (errorKey.value) {
+    return t(errorKey.value);
+  }
   if (results.value.length === 0) {
     return t('remoteIssuePicker.emptyResults');
   }
@@ -152,10 +158,12 @@ function resultAccessibleName(result: RemoteIssueSearchResult): string {
 }
 
 /** A result title split around the searched text, so the match can be marked. */
-function titleParts(title: string): { text: string; match: boolean }[] {
+function titleParts(title: string): Array<{ text: string; match: boolean }> {
   const query = highlightQuery.value;
   const at = query ? title.toLowerCase().indexOf(query.toLowerCase()) : -1;
-  if (at < 0) return [{ text: title, match: false }];
+  if (at < 0) {
+    return [{ text: title, match: false }];
+  }
   return [
     { text: title.slice(0, at), match: false },
     { text: title.slice(at, at + query.length), match: true },
@@ -216,9 +224,13 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
  */
 function makeRoomBelow() {
   const element = rootEl.value;
-  if (!element) return;
+  if (!element) {
+    return;
+  }
   const missing = POPOVER_ROOM_PX - (window.innerHeight - element.getBoundingClientRect().bottom);
-  if (missing > 0) scrollParent(element)?.scrollBy({ top: missing, behavior: 'instant' });
+  if (missing > 0) {
+    scrollParent(element)?.scrollBy({ top: missing, behavior: 'instant' });
+  }
 }
 
 const coarse = useCoarsePointer();
@@ -302,14 +314,16 @@ const phonePlacement = shallowRef<{
   reference: HTMLElement;
   top: number;
   bottom: number | null;
-  rows: readonly Element[];
+  rows: ReadonlyArray<Element>;
 } | null>(null);
 
 function placeOnPhone(): boolean {
   phonePlacement.value = null;
   const bar = phone.value ? document.querySelector('[data-testid="app-topbar"]') : null;
   const root = rootEl.value;
-  if (!(bar instanceof HTMLElement) || !root) return false;
+  if (!(bar instanceof HTMLElement) || !root) {
+    return false;
+  }
   const row = root.closest('[role="row"]');
   const allRows = Array.from(document.querySelectorAll('[role="row"]'));
   const index = row ? allRows.indexOf(row) : -1;
@@ -356,7 +370,9 @@ const rowCoverHeight = shallowRef<number | null>(null);
  */
 const phoneHeightStyle = computed(() => {
   const placed = phonePlacement.value;
-  if (!placed) return undefined;
+  if (!placed) {
+    return undefined;
+  }
   const visible = `calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) - ${placed.top + PHONE_GUTTER_PX}px)`;
   return {
     maxHeight:
@@ -368,7 +384,9 @@ const phoneHeightStyle = computed(() => {
 async function onTriggerClick() {
   if (!placeOnPhone()) {
     side.value = sideForOpen();
-    if (side.value === 'bottom') makeRoomBelow();
+    if (side.value === 'bottom') {
+      makeRoomBelow();
+    }
     measureSideOffset();
   }
   open.value = true;
@@ -412,7 +430,9 @@ async function snapResults() {
   resultsSnapHeight.value = null;
   rowCoverHeight.value = null;
   const placed = open.value ? phonePlacement.value : null;
-  if (!placed) return;
+  if (!placed) {
+    return;
+  }
   await nextTick();
   const list = resultsList.value;
   if (list && list.scrollHeight > list.clientHeight) {
@@ -425,7 +445,9 @@ async function snapResults() {
     await nextTick();
   }
   const picker = pickerEl.value;
-  if (placed.bottom !== null || !picker) return;
+  if (placed.bottom !== null || !picker) {
+    return;
+  }
   const viewport = window.visualViewport;
   const limit =
     (viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - PHONE_GUTTER_PX;
@@ -437,14 +459,17 @@ async function snapResults() {
 
 watch([open, phonePlacement, results], snapResults, { flush: 'post' });
 
+const resnap = () => void snapResults();
+
 // The on-screen keyboard changes the room the picker has (`useVisibleViewport`), so the list snaps
 // again; that listener was added first, so the picker's height already follows when this runs.
 watch(
   () => open.value && phonePlacement.value !== null,
   (active, _previous, onCleanup) => {
     const viewport = window.visualViewport;
-    if (!active || !viewport) return;
-    const resnap = () => void snapResults();
+    if (!active || !viewport) {
+      return;
+    }
     viewport.addEventListener('resize', resnap);
     onCleanup(() => viewport.removeEventListener('resize', resnap));
   },
@@ -473,7 +498,9 @@ function submit() {
 watch(
   [results, errorKey],
   () => {
-    if (open.value && hasSearched.value) focusQueryInput();
+    if (open.value && hasSearched.value) {
+      focusQueryInput();
+    }
   },
   { flush: 'post' },
 );
@@ -481,7 +508,7 @@ watch(
 /** Arrow keys move between the query and the results; the focused result becomes the active one. */
 function moveActive(step: 1 | -1) {
   const buttons = resultsList.value?.querySelectorAll('button') ?? [];
-  const focusedIndex = Array.from(buttons).findIndex((button) => button === document.activeElement);
+  const focusedIndex = Array.from<Element | null>(buttons).indexOf(document.activeElement);
   const next = focusedIndex < 0 ? (step === 1 ? activeIndex.value : -1) : focusedIndex + step;
   if (next < 0) {
     focusQueryInput();

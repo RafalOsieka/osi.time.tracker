@@ -1,11 +1,9 @@
-import { and, desc, eq, exists, gte, lt, min, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, lt, min, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Temporal } from 'temporal-polyfill';
-import {
-  TIMER_VIEW_FEED_PAGE_ACTIVITY_DAYS,
-  type TimerViewFeedDto,
-  type TimerViewFeedQuery,
-} from '../../shared/types/time-entry';
+import { TIMER_VIEW_FEED_PAGE_ACTIVITY_DAYS } from '../../shared/types/time-entry';
+import type { TimerViewFeedDto, TimerViewFeedQuery } from '../../shared/types/time-entry';
 import type { Db } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
 import { timeEntryRowToDto, timeEntryTaskColumns } from './time-entries';

@@ -55,7 +55,7 @@ export interface ReportPresetDto {
   id: string;
   clientName: string;
   /** Active trackers in stored order. */
-  trackers: { id: string; name: string }[];
+  trackers: Array<{ id: string; name: string }>;
   /** Stored trackers that have since been soft-deleted. */
   inactiveTrackerCount: number;
   hoursFormat: ReportHoursFormat;

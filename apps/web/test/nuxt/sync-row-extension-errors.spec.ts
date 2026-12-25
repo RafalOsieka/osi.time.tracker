@@ -80,8 +80,8 @@ describe('sync row extension errors', () => {
         trackerId: 'cfg',
         canReconcile: true,
         busy: false,
-        formatEntryStart: (iso) => iso,
-        formatEntryStop: (iso) => iso,
+        formatEntryStart: (iso: string) => iso,
+        formatEntryStop: (iso: string) => iso,
       },
       global: globalOptions(),
     });

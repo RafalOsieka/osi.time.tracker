@@ -36,8 +36,9 @@ const legend = computed(() => [
   t('dashboard.pastYear.levelOver', { hours: LEVEL_HOURS.at(-1) }),
 ]);
 
+const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
+
 const formats = computed(() => {
-  const format = (options: Intl.DateTimeFormatOptions) => calendarFormat(locale.value, options);
   return {
     month: format({ month: 'short' }),
     monthYear: format({ month: 'short', year: 'numeric' }),
@@ -52,7 +53,9 @@ const currentYear = computed(() =>
 );
 
 const days = computed(() => {
-  if (!pastYear) return undefined;
+  if (!pastYear) {
+    return undefined;
+  }
   const first = Temporal.PlainDate.from(pastYear.firstDay);
   return pastYear.daySeconds.map((seconds, index) => {
     const date = first.add({ days: index });
@@ -72,7 +75,9 @@ const days = computed(() => {
 
 /** Empty cells before the first day, so that it lands in its weekday's row. */
 const lead = computed(() => {
-  if (!pastYear) return 0;
+  if (!pastYear) {
+    return 0;
+  }
   const first = Temporal.PlainDate.from(pastYear.firstDay);
   return (first.dayOfWeek - firstDayOfWeek + DAYS_PER_WEEK) % DAYS_PER_WEEK;
 });
@@ -93,23 +98,26 @@ const rows = computed(() =>
   })),
 );
 
+const weekDays = (week: number) =>
+  Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
+    .map((index) => (index === null ? undefined : days.value?.[index]))
+    .filter((day) => day !== undefined);
+
 /**
  * The month whose first day falls in a week names its column. The first column, when no month
  * starts in it, names the month it opens in, unless a month starts within the next two columns,
  * whose label would run into it. Each named column's day, by column.
  */
 const namedDays = computed(() => {
-  const weekDays = (week: number) =>
-    Array.from({ length: DAYS_PER_WEEK }, (_, row) => dayAt(week, row))
-      .map((index) => (index === null ? undefined : days.value?.[index]))
-      .filter((day) => day !== undefined);
   // The day each named column is named by.
   const named = Array.from(
     { length: weekCount.value },
     (_, week) => weekDays(week).find((day) => day.dayOfMonth === 1)?.date,
   );
   const opening = weekDays(0)[0];
-  if (opening && !named[0] && !named[1] && !named[2]) named[0] = opening.date;
+  if (opening && !named[0] && !named[1] && !named[2]) {
+    named[0] = opening.date;
+  }
   return named;
 });
 
@@ -122,7 +130,9 @@ const monthLabels = computed(() => {
   const first = named.findIndex(Boolean);
   const last = named.findLastIndex(Boolean);
   return named.map((date, week) => {
-    if (!date) return '';
+    if (!date) {
+      return '';
+    }
     const format = week === first || week === last ? formats.value.monthYear : formats.value.month;
     return format.date(date);
   });
@@ -148,7 +158,9 @@ const yearRange = computed(() => {
 
 function open(index: number): void {
   const day = days.value?.[index];
-  if (day) emit('open', day.date);
+  if (day) {
+    emit('open', day.date);
+  }
 }
 </script>
 

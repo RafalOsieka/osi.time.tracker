@@ -13,7 +13,11 @@ export default defineEventHandler(async (event): Promise<TimeEntryDto> => {
   const { user } = await requireAuth(event);
   const parsedBody = await readZodBody(event, startTimeEntrySchema);
 
-  const isManual = parsedBody.startedAt != null && parsedBody.stoppedAt != null;
+  const isManual =
+    parsedBody.startedAt !== null &&
+    parsedBody.startedAt !== undefined &&
+    parsedBody.stoppedAt !== null &&
+    parsedBody.stoppedAt !== undefined;
   const startedAt = isManual ? new Date(parsedBody.startedAt!) : new Date();
   const stoppedAt = isManual ? new Date(parsedBody.stoppedAt!) : null;
 

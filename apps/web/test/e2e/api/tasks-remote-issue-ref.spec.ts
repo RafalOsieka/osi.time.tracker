@@ -23,8 +23,8 @@ async function createTaskViaEntry(
     title,
     startedAt: startedAt ?? new Date().toISOString(),
     stoppedAt: startedAt
-      ? new Date(new Date(startedAt).getTime() + 3600_000).toISOString()
-      : new Date(Date.now() + 3600_000).toISOString(),
+      ? new Date(new Date(startedAt).getTime() + 3_600_000).toISOString()
+      : new Date(Date.now() + 3_600_000).toISOString(),
   };
   const body = projectId === undefined ? times : { ...times, projectId };
   const startRes = await fetch(url('/api/time-entries'), {
@@ -35,9 +35,11 @@ async function createTaskViaEntry(
   const entry = await startRes.json();
 
   const tasksRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-  const rows: { id: string; name: string; projectId: string | null }[] = await tasksRes.json();
+  const rows: Array<{ id: string; name: string; projectId: string | null }> = await tasksRes.json();
   const found = rows.find((r) => r.id === entry.taskId);
-  if (!found) throw new Error('task not found after creating via time entry');
+  if (!found) {
+    throw new Error('task not found after creating via time entry');
+  }
   return { ...found, entryId: entry.id };
 }
 
@@ -50,9 +52,11 @@ function reassign(jar: CookieJar, token: string, body: JsonObject): Promise<Resp
 }
 
 async function taskIdFromReassign(res: Response): Promise<string> {
-  const body: TimeEntryDto[] = await res.json();
+  const body: Array<TimeEntryDto> = await res.json();
   const taskId = body[0]?.taskId;
-  if (!taskId) throw new Error('expected taskId from reassign');
+  if (!taskId) {
+    throw new Error('expected taskId from reassign');
+  }
   return taskId;
 }
 
@@ -156,7 +160,7 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
 
     async function listedRef() {
       const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-      const rows: { id: string; remoteIssueRef?: { url?: string; cachedTitle: string } }[] =
+      const rows: Array<{ id: string; remoteIssueRef?: { url?: string; cachedTitle: string } }> =
         await listRes.json();
       return rows.find((r) => r.id === taskId)?.remoteIssueRef;
     }
@@ -199,7 +203,7 @@ describeRemoteIssueRef('day-scoped remote issue linking via reassign', async () 
     expect(patchRes.status).toBe(200);
 
     const listRes = await fetch(url('/api/tasks'), { headers: { cookie: jar.header() } });
-    const rows: { id: string; remoteIssueRef?: { url?: string } }[] = await listRes.json();
+    const rows: Array<{ id: string; remoteIssueRef?: { url?: string } }> = await listRes.json();
     const found = rows.find((r) => r.id === taskId);
     expect(found?.remoteIssueRef?.url).toBe('https://op2.example.com/work_packages/300');
   });

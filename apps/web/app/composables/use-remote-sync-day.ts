@@ -1,4 +1,5 @@
-import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
+import type { Ref } from 'vue';
 import { EXTENSION_ERROR_MESSAGE_KEYS } from '@osi/time-tracker-extension-protocol';
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import type {
@@ -17,13 +18,8 @@ import type { ReassignTimeEntriesDto, TimeEntryDto } from '../../shared/types/ti
 import type { TrackerDto } from '../../shared/types/tracker';
 import { resolveDefaultExportComment, resolveExportComment } from '~~/shared/utils/export-comment';
 import { computeInTrackerSummary } from '~~/shared/utils/compute-in-tracker-summary';
-import type { SyncRowKind } from '~/components/sync/SyncDayRow.vue';
-import {
-  exportAttemptConcerns,
-  exportAttemptIdentity,
-  type ExportAttempt,
-  type ExportAttemptStore,
-} from '~/utils/remote/export-attempts';
+import { exportAttemptConcerns, exportAttemptIdentity } from '~/utils/remote/export-attempts';
+import type { ExportAttempt, ExportAttemptStore } from '~/utils/remote/export-attempts';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
 import { formatDurationValue } from '~/utils/format-duration';
 import type { RemoteActivitiesState } from './use-remote-activities';
@@ -33,7 +29,7 @@ import type { FinalizeExportBody, SyncExportTaskInput } from './use-sync-export'
 /** The server routes a Remote Sync day calls, injected so tests can stand in for them. */
 export interface RemoteSyncDayServer {
   loadDay(date: string): Promise<RemoteSyncDayDto>;
-  reassignEntries(body: ReassignTimeEntriesDto): Promise<TimeEntryDto[]>;
+  reassignEntries(body: ReassignTimeEntriesDto): Promise<Array<TimeEntryDto>>;
   finalizeExport(body: FinalizeExportBody): Promise<FinalizeRemoteExportResultDto>;
   linkRemoteLog(body: LinkRemoteEntryDto): Promise<FinalizeRemoteExportResultDto>;
   deleteExport(exportId: string): Promise<CleanupRemoteExportResultDto>;
@@ -61,6 +57,14 @@ export type ExclusionReason = (typeof EXCLUSION_REASONS)[number];
  * `unsaved` when its Remote log id is known but saving its Export record failed again (Retry).
  */
 export type ExportRecovery = { status: 'unverified' } | { status: 'unsaved'; remoteLogId: string };
+
+/**
+ * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
+ * can fix (no Project, a failed load, an Unverified Export), excluded by design (a local Project),
+ * or pending: a gap its own field already shows (the "Link issue" picker, an empty Activity) or
+ * the page's alert tells (a failed load it retries), which needs no state mark.
+ */
+export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
 
 /** What one Task row of the day shows and allows, derived from the day, the Trackers and edits. */
 export interface RemoteSyncRowView {
@@ -113,10 +117,10 @@ export type ExportBlock =
 
 /** The page alert's facts about failed Trackers: those that did not answer, and the rest by reason. */
 export interface TrackerOutage {
-  unanswered: string[];
+  unanswered: Array<string>;
   /** Whether a Tracker that did not answer also failed to load Activities. */
   activitiesToo: boolean;
-  byReason: { messageKey: string; trackers: string[] }[];
+  byReason: Array<{ messageKey: string; trackers: Array<string> }>;
   retryable: boolean;
 }
 
@@ -151,9 +155,55 @@ function trackedSecondsOf(row: RemoteSyncDayRowDto): number {
 function lastExportDuration(row: RemoteSyncDayRowDto): number {
   let latest = row.exports[0];
   for (const record of row.exports) {
-    if (!latest || record.createdAt > latest.createdAt) latest = record;
+    if (!latest || record.createdAt > latest.createdAt) {
+      latest = record;
+    }
   }
   return latest?.exportDurationSeconds ?? 0;
+}
+
+/** Rows not exportable by design: a local Project, an unsupported system, no Activity at all. */
+function isExcluded(row: RemoteSyncDayRowDto, state: RemoteSyncRowState): boolean {
+  return (
+    state === 'system_not_implemented' ||
+    state === 'no_activity' ||
+    (state === 'no_tracker' && !row.trackerName)
+  );
+}
+
+function exclusionReasonOf(
+  row: RemoteSyncDayRowDto,
+  state: RemoteSyncRowState,
+  exportable: boolean,
+  exportSeconds: number,
+  exportRecovery: ExportRecovery | null,
+): ExclusionReason | null {
+  if (exportRecovery) {
+    return 'needsAttention';
+  }
+  switch (state) {
+    case 'sent':
+      return null;
+    case 'manageable':
+      if (exportable) {
+        return null;
+      }
+      return exportSeconds === 0 ? 'zeroDuration' : 'noActivityChosen';
+    case 'no_project':
+      return 'noProject';
+    case 'no_tracker':
+      return row.trackerName ? 'noTracker' : 'localProject';
+    case 'system_not_implemented':
+      return 'unsupported';
+    case 'unlinked':
+      return 'unlinked';
+    case 'issue_in_other_tracker':
+      return 'issueInOtherTracker';
+    case 'no_activity':
+      return 'noActivityAvailable';
+    default:
+      return 'activityUnavailable';
+  }
 }
 
 /**
@@ -211,7 +261,7 @@ export function useRemoteSyncDay(options: {
     exportAttempts: options.exportAttempts,
   });
   /** This browser's unsettled Export attempts, as of the last load of the day. */
-  const unsettled = shallowRef<ExportAttempt[]>([]);
+  const unsettled = shallowRef<Array<ExportAttempt>>([]);
 
   watch(date, () => {
     activitySelections.value = {};
@@ -234,10 +284,15 @@ export function useRemoteSyncDay(options: {
     let activityStatus: 'loading' | 'error' | 'empty' | 'available' | undefined;
     if (issueRefOf(row) && row.config) {
       const state = activitiesOf(row);
-      if (state.loading || !state.loaded) activityStatus = 'loading';
-      else if (state.errorKey) activityStatus = 'error';
-      else if (state.options.length === 0) activityStatus = 'empty';
-      else activityStatus = 'available';
+      if (state.loading || !state.loaded) {
+        activityStatus = 'loading';
+      } else if (state.errorKey) {
+        activityStatus = 'error';
+      } else if (state.options.length === 0) {
+        activityStatus = 'empty';
+      } else {
+        activityStatus = 'available';
+      }
     }
     return deriveRemoteSyncRowState({
       hasProject: !!row.projectName,
@@ -250,13 +305,17 @@ export function useRemoteSyncDay(options: {
   }
 
   function exportSecondsOf(row: RemoteSyncDayRowDto): number {
-    if (!row.config) return trackedSecondsOf(row);
+    if (!row.config) {
+      return trackedSecondsOf(row);
+    }
     return durations.computedSeconds(row.taskId, trackedSecondsOf(row), row.config.roundingRule);
   }
 
   /** The row's Task day as Export attempts name it; null without a Tracker to export to. */
   function taskDayOf(row: RemoteSyncDayRowDto) {
-    if (!row.config) return null;
+    if (!row.config) {
+      return null;
+    }
     return {
       trackerId: row.config.id,
       taskId: row.taskId,
@@ -266,9 +325,11 @@ export function useRemoteSyncDay(options: {
   }
 
   /** The unsettled Export attempts of the row's Task day. */
-  function unsettledOf(row: RemoteSyncDayRowDto): ExportAttempt[] {
+  function unsettledOf(row: RemoteSyncDayRowDto): Array<ExportAttempt> {
     const taskDay = taskDayOf(row);
-    if (!taskDay) return [];
+    if (!taskDay) {
+      return [];
+    }
     return unsettled.value.filter((marker) => exportAttemptConcerns(marker, taskDay));
   }
 
@@ -276,7 +337,9 @@ export function useRemoteSyncDay(options: {
     row: RemoteSyncDayRowDto,
     state: RemoteSyncRowState,
   ): ExportRecovery | null {
-    if (state === 'sent') return null;
+    if (state === 'sent') {
+      return null;
+    }
     const markers = unsettledOf(row);
     for (const { recovery } of markers) {
       if (recovery.status === 'known') {
@@ -289,22 +352,15 @@ export function useRemoteSyncDay(options: {
   /** The chosen Activity, else the lost attempt's, else the last Export's, when still offered. */
   function selectedActivityOf(row: RemoteSyncDayRowDto): string | undefined {
     const explicit = activitySelections.value[row.taskId];
-    if (explicit !== undefined) return explicit ?? undefined;
+    if (explicit !== undefined) {
+      return explicit ?? undefined;
+    }
     const options = activitiesOf(row).options;
     const candidates = [
       ...unsettledOf(row).map((marker) => marker.recovery.payload.requiredFieldValues.activity),
       row.exports[0]?.requiredFieldValues?.activity,
     ];
     return candidates.find((id) => !!id && options.some((option) => option.id === id));
-  }
-
-  /** Rows not exportable by design: a local Project, an unsupported system, no Activity at all. */
-  function isExcluded(row: RemoteSyncDayRowDto, state: RemoteSyncRowState): boolean {
-    return (
-      state === 'system_not_implemented' ||
-      state === 'no_activity' ||
-      (state === 'no_tracker' && !row.trackerName)
-    );
   }
 
   /** The day's rows before the facts that need the whole day (the in-tracker summary). */
@@ -321,8 +377,11 @@ export function useRemoteSyncDay(options: {
       const showEditors = (canEdit || state === 'activity_loading') && !unsaved;
       const sendable = canEdit && exportSeconds > 0;
       let toSendSeconds = 0;
-      if (state === 'sent') toSendSeconds = lastExportDuration(row);
-      else if (showEditors && !exportRecovery) toSendSeconds = exportSeconds;
+      if (state === 'sent') {
+        toSendSeconds = lastExportDuration(row);
+      } else if (showEditors && !exportRecovery) {
+        toSendSeconds = exportSeconds;
+      }
       return {
         row,
         state,
@@ -353,7 +412,9 @@ export function useRemoteSyncDay(options: {
   const inTrackerSummary = computed(() =>
     computeInTrackerSummary(
       dayRows.value.flatMap((row) => {
-        if (!row.config || !issueRefOf(row)) return [];
+        if (!row.config || !issueRefOf(row)) {
+          return [];
+        }
         const state = remoteLogsOf(row);
         return [
           {
@@ -390,7 +451,9 @@ export function useRemoteSyncDay(options: {
     awaitsActivity: boolean,
     exportRecovery: ExportRecovery | null,
   ): SyncRowKind {
-    if (exportRecovery) return 'blocked';
+    if (exportRecovery) {
+      return 'blocked';
+    }
     switch (state) {
       case 'manageable':
         return awaitsActivity ? 'pending' : 'ready';
@@ -407,38 +470,7 @@ export function useRemoteSyncDay(options: {
     }
   }
 
-  function exclusionReasonOf(
-    row: RemoteSyncDayRowDto,
-    state: RemoteSyncRowState,
-    exportable: boolean,
-    exportSeconds: number,
-    exportRecovery: ExportRecovery | null,
-  ): ExclusionReason | null {
-    if (exportRecovery) return 'needsAttention';
-    switch (state) {
-      case 'sent':
-        return null;
-      case 'manageable':
-        if (exportable) return null;
-        return exportSeconds === 0 ? 'zeroDuration' : 'noActivityChosen';
-      case 'no_project':
-        return 'noProject';
-      case 'no_tracker':
-        return row.trackerName ? 'noTracker' : 'localProject';
-      case 'system_not_implemented':
-        return 'unsupported';
-      case 'unlinked':
-        return 'unlinked';
-      case 'issue_in_other_tracker':
-        return 'issueInOtherTracker';
-      case 'no_activity':
-        return 'noActivityAvailable';
-      default:
-        return 'activityUnavailable';
-    }
-  }
-
-  const rows = computed((): RemoteSyncRowView[] =>
+  const rows = computed((): Array<RemoteSyncRowView> =>
     baseRows.value.map((base) => {
       const { row, state, exportSeconds } = base;
       // An outage leaves the duration true: it comes from local time and the Rounding rule.
@@ -479,10 +511,12 @@ export function useRemoteSyncDay(options: {
 
   const trackerOutage = computed((): TrackerOutage | null => {
     const summary = inTrackerSummary.value;
-    if (summary.status !== 'unavailable') return null;
-    const unanswered: string[] = [];
+    if (summary.status !== 'unavailable') {
+      return null;
+    }
+    const unanswered: Array<string> = [];
     let activitiesToo = false;
-    const byReason = new Map<string, string[]>();
+    const byReason = new Map<string, Array<string>>();
     for (const tracker of summary.trackers) {
       if (tracker.messageKey === 'error.remoteTimeLogsFetchFailed') {
         unanswered.push(tracker.name);
@@ -527,8 +561,12 @@ export function useRemoteSyncDay(options: {
   const exportableRows = computed(() => rows.value.filter((view) => view.exportable));
 
   const exportBlock = computed((): ExportBlock | null => {
-    if (exporter.isRunning.value || exportableRows.value.length > 0) return null;
-    if (exportWaitsForTrackers.value) return { reason: 'trackersUnreachable' };
+    if (exporter.isRunning.value || exportableRows.value.length > 0) {
+      return null;
+    }
+    if (exportWaitsForTrackers.value) {
+      return { reason: 'trackersUnreachable' };
+    }
     const count = awaitingActivityCount.value;
     return count > 0 ? { reason: 'needsActivity', count } : { reason: 'nothingReady' };
   });
@@ -576,7 +614,9 @@ export function useRemoteSyncDay(options: {
    */
   const untitledCompleted = computed(() => {
     const entry = running.value;
-    if (!entry || entry.taskId || !runningInDay.value || !data.value) return untitledTotal.value;
+    if (!entry || entry.taskId || !runningInDay.value || !data.value) {
+      return untitledTotal.value;
+    }
     const runningAtFetch = Math.floor((data.value.fetchedAt - Date.parse(entry.startedAt)) / 1000);
     return Math.max(0, untitledTotal.value - Math.max(0, runningAtFetch));
   });
@@ -595,7 +635,9 @@ export function useRemoteSyncDay(options: {
   watch(
     [() => running.value?.id ?? null, liveDayTotal],
     async ([id, total], [previousId, previousTotal]) => {
-      if (id === previousId) return;
+      if (id === previousId) {
+        return;
+      }
       heldDayTotal.value = previousId ? Math.max(total, previousTotal) : null;
       try {
         await refresh();
@@ -616,7 +658,9 @@ export function useRemoteSyncDay(options: {
       >();
       for (const row of list) {
         const issueRef = issueRefOf(row);
-        if (!row.config || !issueRef) continue;
+        if (!row.config || !issueRef) {
+          continue;
+        }
         const staticState = deriveRemoteSyncRowState({
           hasProject: !!row.projectName,
           hasTracker: true,
@@ -626,7 +670,9 @@ export function useRemoteSyncDay(options: {
         if (staticState === 'manageable') {
           void activities.ensureLoaded(trackerOf(row.config), issueRef.remoteIssueId);
         }
-        if (!isImplementedTrackerSystemType(row.config.systemType)) continue;
+        if (!isImplementedTrackerSystemType(row.config.systemType)) {
+          continue;
+        }
         const bucket = issuesByTracker.get(row.config.id) ?? {
           config: row.config,
           issueIds: new Set<string>(),
@@ -638,7 +684,9 @@ export function useRemoteSyncDay(options: {
         void remoteLogs.ensureLoaded(trackerOf(bucket.config), [...bucket.issueIds]);
       }
       for (const row of list) {
-        if (row.taskId in comments.value) continue;
+        if (row.taskId in comments.value) {
+          continue;
+        }
         comments.value = {
           ...comments.value,
           [row.taskId]: resolveDefaultExportComment(
@@ -661,14 +709,20 @@ export function useRemoteSyncDay(options: {
     () => {
       for (const row of dayRows.value) {
         const state = remoteLogsOf(row);
-        if (!state.loaded) continue;
+        if (!state.loaded) {
+          continue;
+        }
         const current = comments.value[row.taskId];
-        if (current !== undefined && current !== row.taskName) continue;
+        if (current !== undefined && current !== row.taskName) {
+          continue;
+        }
         const next = resolveDefaultExportComment(
           row.taskName,
           state.logs.map((log) => log.comment),
         );
-        if (next !== current) comments.value = { ...comments.value, [row.taskId]: next };
+        if (next !== current) {
+          comments.value = { ...comments.value, [row.taskId]: next };
+        }
       }
     },
   );
@@ -677,7 +731,9 @@ export function useRemoteSyncDay(options: {
   async function reloadRemoteLogsOf(trackerId: string) {
     const rows = dayRows.value.filter((candidate) => candidate.config?.id === trackerId);
     const config = rows[0]?.config;
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     const issueIds = rows
       .map((candidate) => issueRefOf(candidate)?.remoteIssueId)
       .filter((id): id is string => !!id);
@@ -685,7 +741,9 @@ export function useRemoteSyncDay(options: {
   }
 
   async function reloadRemoteLogs(row: RemoteSyncDayRowDto) {
-    if (row.config) await reloadRemoteLogsOf(row.config.id);
+    if (row.config) {
+      await reloadRemoteLogsOf(row.config.id);
+    }
   }
 
   // --- Export recovery ----------------------------------------------------------------------
@@ -699,7 +757,9 @@ export function useRemoteSyncDay(options: {
    * day that is Sent now are forgotten. Skipped while an Export runs: it settles afterwards.
    */
   async function settleExportRecovery() {
-    if (!data.value || exporter.isRunning.value) return;
+    if (!data.value || exporter.isRunning.value) {
+      return;
+    }
     const day = date.value;
     if (!finishedDays.has(day)) {
       finishedDays.add(day);
@@ -731,13 +791,17 @@ export function useRemoteSyncDay(options: {
 
   async function retryActivities(taskId: string) {
     const view = viewOf(taskId);
-    if (!view?.tracker || !view.issueRef) return;
+    if (!view?.tracker || !view.issueRef) {
+      return;
+    }
     await activities.retry(view.tracker, view.issueRef.remoteIssueId);
   }
 
   async function retryRemoteLogs(taskId: string) {
     const view = viewOf(taskId);
-    if (view) await reloadRemoteLogs(view.row);
+    if (view) {
+      await reloadRemoteLogs(view.row);
+    }
   }
 
   /**
@@ -746,10 +810,14 @@ export function useRemoteSyncDay(options: {
    */
   function retryFailedLoads() {
     for (const view of rows.value) {
-      if (view.remoteLogs.errorKey) void reloadRemoteLogs(view.row);
+      if (view.remoteLogs.errorKey) {
+        void reloadRemoteLogs(view.row);
+      }
     }
     for (const view of rows.value) {
-      if (activitiesOf(view.row).errorKey) void retryActivities(view.row.taskId);
+      if (activitiesOf(view.row).errorKey) {
+        void retryActivities(view.row.taskId);
+      }
     }
   }
 
@@ -771,14 +839,18 @@ export function useRemoteSyncDay(options: {
   /** Applies the typed Export duration; text that is no duration falls back to the current one. */
   function commitExportDuration(taskId: string) {
     const view = viewOf(taskId);
-    if (!view?.row.config) return;
+    if (!view?.row.config) {
+      return;
+    }
     durations.commit(taskId, view.trackedSeconds, view.row.config.roundingRule);
   }
 
   /** Drops the typed Export duration and shows the current one again. */
   function cancelExportDurationInput(taskId: string) {
     const view = viewOf(taskId);
-    if (!view?.row.config) return;
+    if (!view?.row.config) {
+      return;
+    }
     durations.setInput(taskId, formatDurationValue(view.exportSeconds));
   }
 
@@ -791,7 +863,9 @@ export function useRemoteSyncDay(options: {
   ): Promise<RemoteSyncCommandResult> {
     const view = viewOf(taskId);
     const ids = view?.row.entries.map((entry) => entry.id) ?? [];
-    if (!view || ids.length === 0) return { ok: true };
+    if (!view || ids.length === 0) {
+      return { ok: true };
+    }
     try {
       await server.reassignEntries({
         ids,
@@ -817,7 +891,9 @@ export function useRemoteSyncDay(options: {
    */
   async function exportReady(): Promise<{ allSucceeded: boolean } | null> {
     const candidates = exportableRows.value;
-    if (candidates.length === 0) return null;
+    if (candidates.length === 0) {
+      return null;
+    }
     await exporter.runExport(candidates.map(exportInputOf));
     await reloadDay();
     return {
@@ -829,7 +905,6 @@ export function useRemoteSyncDay(options: {
   function exportInputOf(view: RemoteSyncRowView): SyncExportTaskInput {
     return {
       row: view.row,
-      // SAFETY: only manageable rows with an Activity export, so a Tracker and a Remote issue exist.
       config: view.tracker!,
       remoteIssueId: view.issueRef!.remoteIssueId,
       activityId: view.selectedActivityId!,
@@ -842,7 +917,9 @@ export function useRemoteSyncDay(options: {
 
   /** The outcome of the one Task an `exportAgain` or `retryExportRecord` ran. */
   function commandOutcome(taskId: string): RemoteSyncCommandResult {
-    if (exporter.progress.value[taskId] === 'done') return { ok: true };
+    if (exporter.progress.value[taskId] === 'done') {
+      return { ok: true };
+    }
     return {
       ok: false,
       messageKey: exporter.outcomes.value[taskId]?.messageKey ?? 'error.unexpected',
@@ -855,7 +932,9 @@ export function useRemoteSyncDay(options: {
    */
   async function exportAgain(taskId: string): Promise<RemoteSyncCommandResult> {
     const view = viewOf(taskId);
-    if (!view?.canExportAgain) return { ok: true };
+    if (!view?.canExportAgain) {
+      return { ok: true };
+    }
     await exporter.exportAgain(exportInputOf(view));
     await reloadDay();
     return commandOutcome(taskId);
@@ -864,7 +943,9 @@ export function useRemoteSyncDay(options: {
   /** Saves the Export record of the row's known Remote log id again, with no Tracker call. */
   async function retryExportRecord(taskId: string): Promise<RemoteSyncCommandResult> {
     const view = viewOf(taskId);
-    if (view?.exportRecovery?.status !== 'unsaved') return { ok: true };
+    if (view?.exportRecovery?.status !== 'unsaved') {
+      return { ok: true };
+    }
     const known = unsettledOf(view.row).filter((marker) => marker.recovery.status === 'known');
     const attempts = new Set(known.map(exportAttemptIdentity));
     const finished = await exporter.finishKnown((marker) =>
@@ -881,7 +962,9 @@ export function useRemoteSyncDay(options: {
     log: RemoteTimeLogDto,
   ): Promise<RemoteSyncCommandResult> {
     const view = viewOf(taskId);
-    if (!view?.row.config) return { ok: true };
+    if (!view?.row.config) {
+      return { ok: true };
+    }
     reconciling.value = true;
     try {
       await server.linkRemoteLog({
@@ -911,7 +994,9 @@ export function useRemoteSyncDay(options: {
     exportId: string,
   ): Promise<RemoteSyncCommandResult> {
     const view = viewOf(taskId);
-    if (!view?.tracker) return { ok: true };
+    if (!view?.tracker) {
+      return { ok: true };
+    }
     reconciling.value = true;
     try {
       const outcome = await remoteLogs.clientFor(view.tracker).deleteTimeEntry(remoteLogId);

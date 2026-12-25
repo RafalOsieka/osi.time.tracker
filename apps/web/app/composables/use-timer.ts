@@ -1,6 +1,10 @@
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { EntryRename, NewEntryTitle } from '../utils/title-draft';
 
+function computeElapsedSeconds(entry: TimeEntryDto): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(entry.startedAt).getTime()) / 1000));
+}
+
 /**
  * Shared running-timer state and actions. Uses `useState` so the running
  * entry is shared across the app shell (single source of truth for the
@@ -17,10 +21,6 @@ export function useTimer() {
 
   const { $csrfFetch } = useNuxtApp();
 
-  function computeElapsedSeconds(entry: TimeEntryDto): number {
-    return Math.max(0, Math.floor((Date.now() - new Date(entry.startedAt).getTime()) / 1000));
-  }
-
   function stopTicker() {
     if (intervalId !== undefined) {
       clearInterval(intervalId);
@@ -31,7 +31,9 @@ export function useTimer() {
   /** Client-only: elapsed stays 0 until the ticker starts after hydrate. */
   function startTicker() {
     stopTicker();
-    if (!import.meta.client || !running.value) return;
+    if (!import.meta.client || !running.value) {
+      return;
+    }
     elapsedSeconds.value = computeElapsedSeconds(running.value);
     intervalId = setInterval(() => {
       if (running.value) {
@@ -90,7 +92,9 @@ export function useTimer() {
   }
 
   async function stop(): Promise<void> {
-    if (!running.value) return;
+    if (!running.value) {
+      return;
+    }
     await $csrfFetch<TimeEntryDto>(`/api/time-entries/${running.value.id}`, {
       method: 'PATCH',
       body: { stoppedAt: new Date().toISOString() },
@@ -106,14 +110,18 @@ export function useTimer() {
    * carries a stop is dropped, so it cannot bring the stopped entry back as running.
    */
   function applyRunningUpdate(entry: TimeEntryDto): boolean {
-    if (running.value?.id !== entry.id || entry.stoppedAt !== null) return false;
+    if (running.value?.id !== entry.id || entry.stoppedAt !== null) {
+      return false;
+    }
     running.value = entry;
     return true;
   }
 
   /** Retitles or re-projects the running entry (`commitTitleDraft` builds the fields). */
   async function updateTitle(body: EntryRename): Promise<void> {
-    if (!running.value) return;
+    if (!running.value) {
+      return;
+    }
     const entry = await $csrfFetch<TimeEntryDto>(`/api/time-entries/${running.value.id}`, {
       method: 'PATCH',
       body,
@@ -122,12 +130,16 @@ export function useTimer() {
   }
 
   async function updateStartedAt(startedAt: string): Promise<void> {
-    if (!running.value) return;
+    if (!running.value) {
+      return;
+    }
     const entry = await $csrfFetch<TimeEntryDto>(`/api/time-entries/${running.value.id}`, {
       method: 'PATCH',
       body: { startedAt },
     });
-    if (applyRunningUpdate(entry)) startTicker();
+    if (applyRunningUpdate(entry)) {
+      startTicker();
+    }
   }
 
   onScopeDispose(() => {

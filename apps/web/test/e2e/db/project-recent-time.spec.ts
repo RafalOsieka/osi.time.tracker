@@ -85,8 +85,8 @@ describeRecentTime("A Project's recent time", async () => {
     const nordwindTask = await seedTask(userId, nordwind);
     await logTime(userId, nordwindTask, ago(30 * DAY + HOUR), ago(30 * DAY - HOUR));
 
-    expect(await recentByProject(userId)).toEqual({ Helios: 12600, Idle: 0, Nordwind: 0 });
-    expect(await getRecentTrackedSeconds(db, userId, helios)).toBe(12600);
+    expect(await recentByProject(userId)).toEqual({ Helios: 12_600, Idle: 0, Nordwind: 0 });
+    expect(await getRecentTrackedSeconds(db, userId, helios)).toBe(12_600);
     expect(await getRecentTrackedSeconds(db, userId, nordwind)).toBe(0);
   });
 

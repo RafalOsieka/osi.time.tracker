@@ -6,14 +6,16 @@ const PREFIX = /^(\d{4})_/;
 
 function numericPrefix(fileName: string): number | null {
   const match = PREFIX.exec(fileName);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return Number(match[1]);
 }
 
 /**
  * SQL files in the migrator's migrations folder whose numeric prefix is strictly less than `n`.
  */
-export function migrationFilesBefore(n: number, migrationsDir?: string): string[] {
+export function migrationFilesBefore(n: number, migrationsDir?: string): Array<string> {
   const dir = migrationsDir ?? MIGRATIONS_FOLDER;
   return readdirSync(dir)
     .filter((file) => file.endsWith('.sql'))
@@ -36,6 +38,8 @@ interface SqlExecutor {
 export async function applySqlFile(sql: SqlExecutor, contents: string): Promise<void> {
   for (const statement of contents.split('--> statement-breakpoint')) {
     const trimmed = statement.trim();
-    if (trimmed) await sql.unsafe(trimmed);
+    if (trimmed) {
+      await sql.unsafe(trimmed);
+    }
   }
 }

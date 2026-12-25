@@ -2,16 +2,11 @@ import {
   EXTENSION_ERROR_MESSAGE_KEYS,
   ExtensionProtocolError,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  trackerSystemTypeSchema,
-  type TrackerSystemType,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { trackerSystemTypeSchema } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import { z } from 'zod';
-import {
-  destinationKey,
-  type ApprovalService,
-  type DestinationApproval,
-} from '../approvals/approvals.js';
+import { destinationKey } from '../approvals/approvals.js';
+import type { ApprovalService, DestinationApproval } from '../approvals/approvals.js';
 import { CanonicalizationError, canonicalizeDestination } from '../security/canonicalize.js';
 
 export const SUGGESTION_STORAGE_KEY = 'osi.suggestions';
@@ -37,12 +32,12 @@ const suggestionListSchema = z.array(suggestionSchema);
 export type DestinationSuggestion = z.infer<typeof suggestionSchema>;
 
 export interface SuggestionStore {
-  load(): Promise<DestinationSuggestion[]>;
-  save(suggestions: readonly DestinationSuggestion[]): Promise<void>;
-  subscribe(listener: (suggestions: DestinationSuggestion[]) => void): () => void;
+  load(): Promise<Array<DestinationSuggestion>>;
+  save(suggestions: ReadonlyArray<DestinationSuggestion>): Promise<void>;
+  subscribe(listener: (suggestions: Array<DestinationSuggestion>) => void): () => void;
 }
 
-function parseSuggestions(value: ChromeJson | undefined): DestinationSuggestion[] {
+function parseSuggestions(value: ChromeJson | undefined): Array<DestinationSuggestion> {
   const parsed = suggestionListSchema.safeParse(value);
   return parsed.success ? parsed.data : [];
 }
@@ -56,12 +51,13 @@ export function createChromeSuggestionStore(
       parseSuggestions((await storage.get(SUGGESTION_STORAGE_KEY))[SUGGESTION_STORAGE_KEY]),
     save: async (suggestions) => {
       const payload = suggestionListSchema.parse(suggestions);
-      // SAFETY: parsed suggestions hold only strings, so they are a JSON storage payload.
-      await storage.set({ [SUGGESTION_STORAGE_KEY]: payload as ChromeJson });
+      await storage.set({ [SUGGESTION_STORAGE_KEY]: payload });
     },
     subscribe: (listener) => {
       const onChanged: Parameters<ChromeStorageChanges['addListener']>[0] = (changed, area) => {
-        if (area !== 'local' || !(SUGGESTION_STORAGE_KEY in changed)) return;
+        if (area !== 'local' || !(SUGGESTION_STORAGE_KEY in changed)) {
+          return;
+        }
         listener(parseSuggestions(changed[SUGGESTION_STORAGE_KEY]?.newValue));
       };
       changes.addListener(onChanged);
@@ -71,13 +67,15 @@ export function createChromeSuggestionStore(
 }
 
 export function createMemorySuggestionStore(): SuggestionStore {
-  let current: DestinationSuggestion[] = [];
-  const listeners = new Set<(suggestions: DestinationSuggestion[]) => void>();
+  let current: Array<DestinationSuggestion> = [];
+  const listeners = new Set<(suggestions: Array<DestinationSuggestion>) => void>();
   return {
     load: async () => [...current],
     save: async (suggestions) => {
       current = [...suggestions];
-      for (const listener of listeners) listener([...current]);
+      for (const listener of listeners) {
+        listener([...current]);
+      }
     },
     subscribe: (listener) => {
       listeners.add(listener);
@@ -101,11 +99,11 @@ export class SuggestionService {
     private readonly approvals: ApprovalService,
   ) {}
 
-  list(): Promise<DestinationSuggestion[]> {
+  list(): Promise<Array<DestinationSuggestion>> {
     return this.store.load();
   }
 
-  subscribe(listener: (suggestions: DestinationSuggestion[]) => void): () => void {
+  subscribe(listener: (suggestions: Array<DestinationSuggestion>) => void): () => void {
     return this.store.subscribe(listener);
   }
 
@@ -130,9 +128,13 @@ export class SuggestionService {
     if (!state.websites.some((item) => item.origin === websiteOrigin)) {
       throw new CanonicalizationError('error.extensionOriginUnapproved');
     }
-    if (state.destinations.some((item) => destinationKey(item) === key)) return 'alreadyApproved';
+    if (state.destinations.some((item) => destinationKey(item) === key)) {
+      return 'alreadyApproved';
+    }
     return this.update<'queued'>((pending) => {
-      if (pending.some((item) => suggestionId(item) === key)) return { pending, result: 'queued' };
+      if (pending.some((item) => suggestionId(item) === key)) {
+        return { pending, result: 'queued' };
+      }
       if (pending.length >= MAX_PENDING_SUGGESTIONS) {
         throw new ExtensionProtocolError('limit', EXTENSION_ERROR_MESSAGE_KEYS.limit);
       }
@@ -154,7 +156,9 @@ export class SuggestionService {
    */
   async approve(id: string): Promise<void> {
     const suggestion = (await this.store.load()).find((item) => suggestionId(item) === id);
-    if (!suggestion) return;
+    if (!suggestion) {
+      return;
+    }
     await this.approvals.approveDestination(
       suggestion.websiteOrigin,
       suggestion.provider,
@@ -177,8 +181,8 @@ export class SuggestionService {
   }
 
   private update<Result>(
-    change: (pending: DestinationSuggestion[]) => {
-      pending: DestinationSuggestion[];
+    change: (pending: Array<DestinationSuggestion>) => {
+      pending: Array<DestinationSuggestion>;
       result: Result;
     },
   ): Promise<Result> {
@@ -188,7 +192,9 @@ export class SuggestionService {
       const changed =
         pending.length !== current.length || pending.some((item, index) => item !== current[index]);
       // Pruning runs on every approval change; skip writes that would only wake listeners.
-      if (changed) await this.store.save(pending);
+      if (changed) {
+        await this.store.save(pending);
+      }
       return result;
     });
   }

@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TrackerDto } from '../../../shared/types/tracker';
+import type { ProjectDto } from '../../../shared/types/project';
+import type { TaskDto } from '../../../shared/types/task';
 
 const describeTrackers = requireDocker();
 
@@ -37,15 +40,15 @@ describeTrackers('trackers API integration', async () => {
 
     const list = await fetch(url('/api/trackers'), { headers: { cookie: jar.header() } });
     expect(list.status).toBe(200);
-    const rows = await list.json();
+    const rows = await jsonBody<Array<TrackerDto>>(list);
     expect(rows).toHaveLength(2);
-    expect(rows[0].name).toBe('Acme Tracker');
-    expect(rows[1].name).toBe('Zebra Tracker');
-    expect(rows[0].apiKey).toBeUndefined();
-    expect(rows[0].secret).toBeUndefined();
-    expect(rows[0].requiredFieldDefaults).toBeUndefined();
+    expect(rows[0]?.name).toBe('Acme Tracker');
+    expect(rows[1]?.name).toBe('Zebra Tracker');
+    expect(rows[0]).not.toHaveProperty('apiKey');
+    expect(rows[0]).not.toHaveProperty('secret');
+    expect(rows[0]).not.toHaveProperty('requiredFieldDefaults');
 
-    const deleteRes = await fetch(url(`/api/trackers/${rows[0].id}`), {
+    const deleteRes = await fetch(url(`/api/trackers/${rows[0]!.id}`), {
       method: 'DELETE',
       headers: { 'csrf-token': token, cookie: jar.header() },
     });
@@ -258,7 +261,7 @@ describeTrackers('trackers API integration', async () => {
     expect(delRes.status).toBe(200);
 
     const listRes = await fetch(url('/api/trackers'), { headers: { cookie: jar.header() } });
-    const rows = await listRes.json();
+    const rows = await jsonBody<Array<TrackerDto>>(listRes);
     expect(rows.find((r: { id: string }) => r.id === tracker.id)).toBeUndefined();
 
     const again = await fetch(url(`/api/trackers/${tracker.id}`), {
@@ -299,7 +302,9 @@ describeTrackers('trackers API integration', async () => {
 
     const list = await fetch(url('/api/trackers'), { headers: { cookie: alice.jar.header() } });
     expect(list.status).toBe(200);
-    const listed = (await list.json()).find((row: { id: string }) => row.id === createdBody.id);
+    const listed = (await jsonBody<Array<TrackerDto>>(list)).find(
+      (row: { id: string }) => row.id === createdBody.id,
+    );
     expect(listed?.directBrowserAccess).toBe(false);
 
     const patched = await fetch(url(`/api/trackers/${createdBody.id}`), {
@@ -324,7 +329,7 @@ describeTrackers('trackers API integration', async () => {
     const afterPatch = await fetch(url('/api/trackers'), {
       headers: { cookie: alice.jar.header() },
     });
-    const afterPatchRow = (await afterPatch.json()).find(
+    const afterPatchRow = (await jsonBody<Array<TrackerDto>>(afterPatch)).find(
       (row: { id: string }) => row.id === createdBody.id,
     );
     expect(afterPatchRow?.directBrowserAccess).toBe(false);
@@ -332,7 +337,9 @@ describeTrackers('trackers API integration', async () => {
 
     const bobList = await fetch(url('/api/trackers'), { headers: { cookie: bob.jar.header() } });
     expect(
-      (await bobList.json()).find((row: { id: string }) => row.id === createdBody.id),
+      (await jsonBody<Array<TrackerDto>>(bobList)).find(
+        (row: { id: string }) => row.id === createdBody.id,
+      ),
     ).toBeUndefined();
 
     const bobPatch = await fetch(url(`/api/trackers/${createdBody.id}`), {
@@ -354,7 +361,7 @@ describeTrackers('trackers API integration', async () => {
     const aliceTracker = await createTracker(alice.jar, alice.token, 'Alice Only');
 
     const bobList = await fetch(url('/api/trackers'), { headers: { cookie: bob.jar.header() } });
-    const bobRows = await bobList.json();
+    const bobRows = await jsonBody<Array<TrackerDto>>(bobList);
     expect(bobRows.find((r: { id: string }) => r.id === aliceTracker.id)).toBeUndefined();
 
     const bobPatch = await fetch(url(`/api/trackers/${aliceTracker.id}`), {
@@ -427,13 +434,17 @@ describeTrackers('trackers API integration', async () => {
     expect(patched.directBrowserAccess).toBe(false);
 
     const projects = await fetch(url('/api/projects'), { headers: { cookie: jar.header() } });
-    const projectRow = (await projects.json()).find((row: { id: string }) => row.id === project.id);
+    const projectRow = (await jsonBody<Array<ProjectDto>>(projects)).find(
+      (row: { id: string }) => row.id === project.id,
+    );
     expect(projectRow?.trackerId).toBe(tracker.id);
 
     const tasks = await fetch(url(`/api/tasks?projectId=${project.id}`), {
       headers: { cookie: jar.header() },
     });
-    const taskRow = (await tasks.json()).find((row: { id: string }) => row.id === taskId);
+    const taskRow = (await jsonBody<Array<TaskDto>>(tasks)).find(
+      (row: { id: string }) => row.id === taskId,
+    );
     expect(taskRow?.id).toBe(taskId);
     expect(taskRow?.projectId).toBe(project.id);
   });

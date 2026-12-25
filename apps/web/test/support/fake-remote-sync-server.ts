@@ -29,7 +29,7 @@ export type FakeRemoteSyncServerCall =
  * linking a Remote issue moves the entries onto a linked Task `linked-<remoteIssueId>`.
  */
 export class FakeRemoteSyncServer implements RemoteSyncDayServer {
-  readonly calls: FakeRemoteSyncServerCall[] = [];
+  readonly calls: Array<FakeRemoteSyncServerCall> = [];
   private nextExportId = 1;
   private readonly failures = new Map<Route, Error>();
   private readonly holds = new Map<Route, Promise<void>>();
@@ -43,7 +43,7 @@ export class FakeRemoteSyncServer implements RemoteSyncDayServer {
 
   /** Keeps requests to `route` pending until the returned release function runs. */
   hold(route: Route): () => void {
-    let release = () => {};
+    let release!: () => void;
     this.holds.set(
       route,
       new Promise<void>((resolve) => {
@@ -56,7 +56,7 @@ export class FakeRemoteSyncServer implements RemoteSyncDayServer {
     return release;
   }
 
-  callsTo<R extends Route>(route: R): Extract<FakeRemoteSyncServerCall, { route: R }>[] {
+  callsTo<R extends Route>(route: R): Array<Extract<FakeRemoteSyncServerCall, { route: R }>> {
     return this.calls.filter(
       (call): call is Extract<FakeRemoteSyncServerCall, { route: R }> => call.route === route,
     );
@@ -69,7 +69,7 @@ export class FakeRemoteSyncServer implements RemoteSyncDayServer {
     );
   }
 
-  async reassignEntries(body: ReassignTimeEntriesDto): Promise<TimeEntryDto[]> {
+  async reassignEntries(body: ReassignTimeEntriesDto): Promise<Array<TimeEntryDto>> {
     await this.receive({ route: 'reassignEntries', body });
     const row = this.day.rows.find((candidate) =>
       candidate.entries.some((entry) => body.ids.includes(entry.id)),
@@ -136,7 +136,9 @@ export class FakeRemoteSyncServer implements RemoteSyncDayServer {
     const row: RemoteSyncDayRowDto | undefined = this.day.rows.find(
       (candidate) => candidate.taskId === taskId,
     );
-    if (!row?.config) throw new Error(`No exportable row for Task ${taskId}`);
+    if (!row?.config) {
+      throw new Error(`No exportable row for Task ${taskId}`);
+    }
     const record = {
       exportId: `export-${this.nextExportId++}`,
       trackerId: row.config.id,
@@ -151,7 +153,9 @@ export class FakeRemoteSyncServer implements RemoteSyncDayServer {
     this.calls.push(call);
     await this.holds.get(call.route);
     const failure = this.failures.get(call.route);
-    if (!failure) return;
+    if (!failure) {
+      return;
+    }
     this.failures.delete(call.route);
     throw failure;
   }

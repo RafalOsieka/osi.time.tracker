@@ -6,10 +6,12 @@ import {
   REPORT_PRESET_CLIENT_NAME_MAX_LENGTH,
   REPORT_PRESET_CONTRACTOR_DETAILS_MAX_LENGTH,
   reportPresetInputSchema,
-  type ReportHoursFormat,
-  type ReportLocale,
-  type ReportPresetDto,
-  type ReportPresetInput,
+} from '~~/shared/types/report-preset';
+import type {
+  ReportHoursFormat,
+  ReportLocale,
+  ReportPresetDto,
+  ReportPresetInput,
 } from '~~/shared/types/report-preset';
 import type { TrackerDto } from '~~/shared/types/tracker';
 import { addCalendarMonths, currentCalendarMonth } from '~~/shared/utils/report-month';
@@ -37,7 +39,9 @@ const { exporting, run } = useClientReportExport();
 function firstQueryString(
   value: string | null | undefined | Array<string | null>,
 ): string | undefined {
-  if (value == null || Array.isArray(value)) return undefined;
+  if (value === null || value === undefined || Array.isArray(value)) {
+    return undefined;
+  }
   return value;
 }
 
@@ -49,7 +53,9 @@ const month = computed(() =>
 const monthInvalid = computed(() => monthQuery.value !== undefined && month.value === null);
 
 onMounted(() => {
-  if (monthQuery.value !== undefined) return;
+  if (monthQuery.value !== undefined) {
+    return;
+  }
   void router.replace({
     path: '/reports/client',
     query: { month: currentCalendarMonth(new Date(), effective.value.timeZone) },
@@ -58,7 +64,9 @@ onMounted(() => {
 
 /** The month as a sentence names it ("grudzień 2026"); standing alone it takes `standaloneDate`. */
 const monthLabel = computed(() => {
-  if (!month.value) return '';
+  if (!month.value) {
+    return '';
+  }
   return new Date(`${month.value}-01T00:00:00Z`).toLocaleDateString(locale.value, {
     month: 'long',
     year: 'numeric',
@@ -67,7 +75,9 @@ const monthLabel = computed(() => {
 });
 
 function goMonth(delta: number) {
-  if (!month.value) return;
+  if (!month.value) {
+    return;
+  }
   void router.push({
     path: '/reports/client',
     query: { month: addCalendarMonths(month.value, delta) },
@@ -84,12 +94,12 @@ const {
   refresh: refreshPresets,
 } = await useAsyncData(
   'report-presets',
-  () => requestFetch<ReportPresetDto[]>('/api/report-presets'),
+  () => requestFetch<Array<ReportPresetDto>>('/api/report-presets'),
   { lazy: true },
 );
 const { data: trackers, status: trackersStatus } = await useAsyncData(
   'trackers',
-  () => requestFetch<TrackerDto[]>('/api/trackers'),
+  () => requestFetch<Array<TrackerDto>>('/api/trackers'),
   { lazy: true },
 );
 
@@ -150,15 +160,20 @@ function startNewPreset() {
 /** The list is ordered by last use, so its first preset is the one to preselect. */
 function selectFirstPreset() {
   const [first] = presets.value ?? [];
-  if (first) applyPreset(first);
-  else startNewPreset();
+  if (first) {
+    applyPreset(first);
+  } else {
+    startNewPreset();
+  }
 }
 
 // Show the form and preselect once, when both lists first settle (already during setup on the server).
 watch(
   [presetsStatus, trackersStatus],
   ([presetsLoad, trackersLoad]) => {
-    if (formReady.value || !isSettled(presetsLoad) || !isSettled(trackersLoad)) return;
+    if (formReady.value || !isSettled(presetsLoad) || !isSettled(trackersLoad)) {
+      return;
+    }
     formReady.value = true;
     selectFirstPreset();
   },
@@ -180,7 +195,9 @@ function onPresetSelected(id: string | null | undefined) {
     return;
   }
   const preset = presets.value?.find((candidate) => candidate.id === id);
-  if (!preset) return;
+  if (!preset) {
+    return;
+  }
   applyPreset(preset);
   clientNameError.value = '';
   exportMessage.value = null;
@@ -189,7 +206,9 @@ function onPresetSelected(id: string | null | undefined) {
 /** Export saves the form first, so the label says so while there is something to save. */
 const hasUnsavedChanges = computed(() => {
   const preset = selectedPreset.value;
-  if (!preset) return true;
+  if (!preset) {
+    return true;
+  }
   const trackerIds = preset.trackers.map((tracker) => tracker.id);
   return (
     state.clientName.trim() !== preset.clientName ||
@@ -202,7 +221,7 @@ const hasUnsavedChanges = computed(() => {
 });
 
 type TrackerItem = { label: string; value: string; systemType: TrackerDto['systemType'] };
-const trackerItems = computed((): TrackerItem[] =>
+const trackerItems = computed((): Array<TrackerItem> =>
   (trackers.value ?? []).map((tracker) => ({
     label: tracker.name,
     value: tracker.id,
@@ -214,35 +233,40 @@ const hoursFormatItems = computed(
     [
       { label: t('clientReport.hoursFormatHm'), value: 'hm' },
       { label: t('clientReport.hoursFormatDecimal'), value: 'decimal' },
-    ] satisfies { label: string; value: ReportHoursFormat }[],
+    ] satisfies Array<{ label: string; value: ReportHoursFormat }>,
 );
 const localeItems = computed(
   () =>
     [
       { label: t('locale.en'), value: 'en' },
       { label: t('locale.pl'), value: 'pl' },
-    ] satisfies { label: string; value: ReportLocale }[],
+    ] satisfies Array<{ label: string; value: ReportLocale }>,
 );
 
 /** The report as the form stands, for the summary beside it; an empty fact reads "not set". */
 /** One summary value; a `muted` one is a quiet note on the value above it. */
 type SummaryValue = { text: string; muted?: boolean };
 
-function contractorSummary(details: string): SummaryValue[] {
+function contractorSummary(details: string): Array<SummaryValue> {
   const [first, ...rest] = details
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  if (!first) return [];
-  if (rest.length === 0) return [{ text: first }];
+  if (!first) {
+    return [];
+  }
+  if (rest.length === 0) {
+    return [{ text: first }];
+  }
   const more = t('clientReport.summaryMoreLines', { count: rest.length }, rest.length);
   return [{ text: first }, { text: more, muted: true }];
 }
 
+const plain = (texts: Array<string>): Array<SummaryValue> => texts.map((text) => ({ text }));
+
 const summaryFacts = computed(() => {
   const trackersById = new Map(trackerItems.value.map((item) => [item.value, item]));
   const clientName = state.clientName.trim();
-  const plain = (texts: string[]): SummaryValue[] => texts.map((text) => ({ text }));
   return [
     {
       key: 'client',
@@ -264,7 +288,7 @@ const summaryFacts = computed(() => {
     {
       key: 'trackers',
       label: t('clientReport.trackersLabel'),
-      values: state.trackerIds.flatMap((id): SummaryValue[] => {
+      values: state.trackerIds.flatMap((id): Array<SummaryValue> => {
         const tracker = trackersById.get(id);
         return tracker ? [{ text: tracker.label }] : [];
       }),
@@ -288,20 +312,24 @@ const summaryFacts = computed(() => {
   ];
 });
 
-function validate(formState: PresetFormState): Promise<FormError[]> {
+function validate(formState: PresetFormState): Promise<Array<FormError>> {
   return validateSchemaWithI18n(formState, reportPresetInputSchema, t);
 }
 
 async function onDelete() {
   const preset = selectedPreset.value;
-  if (!preset) return;
+  if (!preset) {
+    return;
+  }
   const accepted = await confirm({
     title: t('clientReport.deleteConfirmTitle', { client: preset.clientName }),
     description: t('clientReport.deleteConfirmMessage'),
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel'),
   });
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
   try {
     await $csrfFetch(`/api/report-presets/${preset.id}`, { method: 'DELETE' });
   } catch (err) {
@@ -315,9 +343,13 @@ async function onDelete() {
 // --- Export ---
 
 async function onExport() {
-  if (!month.value) return;
+  if (!month.value) {
+    return;
+  }
   const parsed = reportPresetInputSchema.safeParse(state);
-  if (!parsed.success) return;
+  if (!parsed.success) {
+    return;
+  }
   clientNameError.value = '';
   exportMessage.value = null;
 
@@ -327,7 +359,9 @@ async function onExport() {
     month: month.value,
     trackers: trackers.value ?? [],
   });
-  if (!result) return;
+  if (!result) {
+    return;
+  }
 
   if (result.saved) {
     selectedPresetId.value = result.saved.id;
@@ -335,7 +369,9 @@ async function onExport() {
   }
 
   const { outcome } = result;
-  if (outcome.status === 'downloaded') return;
+  if (outcome.status === 'downloaded') {
+    return;
+  }
   if (outcome.status === 'empty') {
     exportMessage.value = {
       key: 'clientReport.nothingLogged',

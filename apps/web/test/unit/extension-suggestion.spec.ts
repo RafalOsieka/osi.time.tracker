@@ -5,8 +5,8 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   handshakeRequestSchema,
   suggestDestinationRequestSchema,
-  type SuggestDestinationResult,
 } from '@osi/time-tracker-extension-protocol';
+import type { SuggestDestinationResult } from '@osi/time-tracker-extension-protocol';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 import type {
   ExtensionChannel,
@@ -34,7 +34,9 @@ function bridgeTo(answer: (message: JsonValue) => JsonValue | undefined) {
       const reply = answer(structuredClone(message));
       if (reply !== undefined) {
         queueMicrotask(() => {
-          for (const listener of [...pageListeners]) listener({ data: reply });
+          for (const listener of pageListeners) {
+            listener({ data: reply });
+          }
         });
       }
     },
@@ -67,7 +69,9 @@ const handshakeResult = {
 
 function extensionAnswering(result: (requestId: string) => SuggestDestinationResult) {
   return bridgeTo((message) => {
-    if (handshakeRequestSchema.safeParse(message).success) return handshakeResult;
+    if (handshakeRequestSchema.safeParse(message).success) {
+      return handshakeResult;
+    }
     const suggestion = suggestDestinationRequestSchema.safeParse(message);
     return suggestion.success ? result(suggestion.data.requestId) : undefined;
   });
@@ -103,7 +107,7 @@ describe('extension destination suggestions', () => {
   });
 
   it('reports an extension on another protocol version as incompatible', async () => {
-    const sent: JsonValue[] = [];
+    const sent: Array<JsonValue> = [];
     const openBridge = bridgeTo((message) => {
       sent.push(message);
       return { kind: 'incompatible', messageKey: EXTENSION_ERROR_MESSAGE_KEYS.incompatible };

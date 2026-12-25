@@ -1,4 +1,5 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 
 export type FakeTrackerKind = 'openproject' | 'redmine';
@@ -13,8 +14,8 @@ export interface FakeTrackerServer {
   kind: FakeTrackerKind;
   origin: string;
   baseUrl: string;
-  requests: RecordedRequest[];
-  createdLogIds: number[];
+  requests: Array<RecordedRequest>;
+  createdLogIds: Array<number>;
   close: () => Promise<void>;
 }
 
@@ -168,8 +169,8 @@ function listen(
   handler: typeof handleOpenProject,
   options: FakeTrackerOptions,
 ): Promise<FakeTrackerServer> {
-  const requests: RecordedRequest[] = [];
-  const createdLogIds: number[] = [];
+  const requests: Array<RecordedRequest> = [];
+  const createdLogIds: Array<number> = [];
   const server: Server = createServer((request, response) => {
     requests.push({
       method: request.method ?? 'GET',
@@ -219,8 +220,11 @@ function listen(
         close: () =>
           new Promise((closeResolve, closeReject) => {
             server.close((error) => {
-              if (error) closeReject(error);
-              else closeResolve();
+              if (error) {
+                closeReject(error);
+              } else {
+                closeResolve();
+              }
             });
           }),
       });

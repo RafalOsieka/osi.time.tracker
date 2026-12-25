@@ -27,19 +27,22 @@ export function createChromeApprovalStore(
     load: async () => {
       const result = await storage.get(APPROVAL_STORAGE_KEY);
       const parsed = approvalStateSchema.safeParse(result[APPROVAL_STORAGE_KEY]);
-      if (!parsed.success) return emptyState;
+      if (!parsed.success) {
+        return emptyState;
+      }
       return parsed.data;
     },
     save: async (state) => {
       const payload = approvalStateSchema.parse(state);
-      // SAFETY: validated approval state is JSON-serializable storage payload.
       await storage.set({
         [APPROVAL_STORAGE_KEY]: JSON.parse(JSON.stringify(payload)) as ChromeJson,
       });
     },
     subscribe: (listener) => {
       const onChanged: Parameters<ChromeStorageChanges['addListener']>[0] = (changed, area) => {
-        if (area !== 'local' || !(APPROVAL_STORAGE_KEY in changed)) return;
+        if (area !== 'local' || !(APPROVAL_STORAGE_KEY in changed)) {
+          return;
+        }
         const parsed = approvalStateSchema.safeParse(changed[APPROVAL_STORAGE_KEY]?.newValue);
         listener(parsed.success ? parsed.data : emptyState);
       };
@@ -61,7 +64,9 @@ export function createChromeHostPermissions(
       } catch (err) {
         // Chrome rejects removing install-time host_permissions (used by the
         // headless browser-test profile). Optional grants still revoke.
-        if (err instanceof Error && /required permissions/i.test(err.message)) return;
+        if (err instanceof Error && /required permissions/i.test(err.message)) {
+          return;
+        }
         throw err;
       }
     },

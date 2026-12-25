@@ -1,9 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import { and, eq, gt, isNotNull, lt } from 'drizzle-orm';
-import {
-  DASHBOARD_WEEKDAY_HOURS_WEEKS,
-  type DashboardWeekdayHoursDto,
-} from '../../shared/types/dashboard';
+import { DASHBOARD_WEEKDAY_HOURS_WEEKS } from '../../shared/types/dashboard';
+import type { DashboardWeekdayHoursDto } from '../../shared/types/dashboard';
 import type { Db } from '../db/index';
 import { timeEntries } from '../db/schema';
 import { periodInstants, weekdayHoursWindow } from './dashboard-period';
@@ -24,10 +22,10 @@ export interface TimeSpan {
  * nothing.
  */
 export function localHourTotals(
-  spans: readonly TimeSpan[],
+  spans: ReadonlyArray<TimeSpan>,
   timeZone: string,
   { from, to }: { from: Date; to: Date },
-): number[][] {
+): Array<Array<number>> {
   const totals = Array.from({ length: DAYS_PER_WEEK }, () => Array<number>(HOURS_PER_DAY).fill(0));
   for (const span of spans) {
     const end = Math.min(span.stoppedAt.getTime(), to.getTime());
@@ -42,7 +40,9 @@ export function localHourTotals(
       const offsetChange = local.getTimeZoneTransition('next')?.epochMilliseconds ?? Infinity;
       const cut = Math.min(end, start + toNextHour, offsetChange);
       const hours = totals[local.dayOfWeek - 1];
-      if (hours) hours[local.hour] = (hours[local.hour] ?? 0) + cut - start;
+      if (hours) {
+        hours[local.hour] = (hours[local.hour] ?? 0) + cut - start;
+      }
       start = cut;
     }
   }

@@ -7,17 +7,21 @@ import {
 
 /** Mirrors Chrome: registering an id twice throws. */
 function fakeScripting() {
-  const scripts = new Map<string, { id: string; matches: string[] }>();
+  const scripts = new Map<string, { id: string; matches: Array<string> }>();
   const scripting: ChromeScripting = {
     getRegisteredContentScripts: async () => [...scripts.values()],
     registerContentScripts: async (entries) => {
       for (const entry of entries) {
-        if (scripts.has(entry.id)) throw new Error('Duplicate script ID');
+        if (scripts.has(entry.id)) {
+          throw new Error('Duplicate script ID');
+        }
         scripts.set(entry.id, { id: entry.id, matches: entry.matches });
       }
     },
     unregisterContentScripts: async ({ ids }) => {
-      for (const id of ids) scripts.delete(id);
+      for (const id of ids) {
+        scripts.delete(id);
+      }
     },
   };
   return { scripts, scripting };
@@ -40,6 +44,6 @@ describe('content script registration', () => {
       reconcileWebsiteContentScripts(origins, scripting),
       reconcileWebsiteContentScripts(origins, scripting),
     ]);
-    expect([...scripts.keys()]).toEqual([contentScriptId(origins[0]!)]);
+    expect([...scripts.keys()]).toEqual([contentScriptId(origins[0])]);
   });
 });

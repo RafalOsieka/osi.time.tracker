@@ -1,6 +1,7 @@
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
 import { z } from 'zod';
-import { EXTENSION_ERROR_MESSAGE_KEYS, safeWireErrorSchema, type SafeWireError } from './errors.js';
+import { EXTENSION_ERROR_MESSAGE_KEYS, safeWireErrorSchema } from './errors.js';
+import type { SafeWireError } from './errors.js';
 import { handshakeRequestSchema, handshakeResultSchema } from './handshake.js';
 import { EXTENSION_RESOURCE_LIMITS } from './limits.js';
 import {
@@ -8,16 +9,10 @@ import {
   operationRequestSchema,
   operationSuccessSchema,
   requestIdSchema,
-  type ExtensionOperationName,
-  type OperationRequest,
-  type OperationSuccess,
 } from './operations.js';
-import {
-  suggestDestinationRequestSchema,
-  suggestDestinationResultSchema,
-  type SuggestDestinationRequest,
-  type SuggestDestinationResult,
-} from './suggestions.js';
+import type { ExtensionOperationName, OperationRequest, OperationSuccess } from './operations.js';
+import { suggestDestinationRequestSchema, suggestDestinationResultSchema } from './suggestions.js';
+import type { SuggestDestinationRequest, SuggestDestinationResult } from './suggestions.js';
 import { EXTENSION_PROTOCOL_VERSION } from './version.js';
 
 export type EnvelopeParseSuccess<T> = {
@@ -73,7 +68,9 @@ function rejectIfOversized(value: JsonValue, maxBytes: number): EnvelopeParseFai
 }
 
 function rejectIfIncompatibleVersion(value: JsonValue): EnvelopeParseFailure | undefined {
-  if (!isJsonObject(value)) return undefined;
+  if (!isJsonObject(value)) {
+    return undefined;
+  }
   const version = value.protocolVersion;
   if (Number.isFinite(version) && version !== EXTENSION_PROTOCOL_VERSION) {
     return { success: false, error: incompatibleError() };
@@ -87,9 +84,13 @@ function parseWithSchema<T>(
   maxBytes: number,
 ): EnvelopeParseResult<T> {
   const oversized = rejectIfOversized(value, maxBytes);
-  if (oversized) return oversized;
+  if (oversized) {
+    return oversized;
+  }
   const incompatible = rejectIfIncompatibleVersion(value);
-  if (incompatible) return incompatible;
+  if (incompatible) {
+    return incompatible;
+  }
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { success: false, error: malformedError() };
@@ -175,11 +176,15 @@ export function parseMatchedOperationResult(
   value: JsonValue,
 ): EnvelopeParseResult<OperationResult> {
   const oversized = rejectIfOversized(value, EXTENSION_RESOURCE_LIMITS.maxResponseEnvelopeBytes);
-  if (oversized) return oversized;
+  if (oversized) {
+    return oversized;
+  }
 
   if (!isJsonObject(value) || value.ok !== true) {
     const failure = parseOperationFailure(value);
-    if (!failure.success) return failure;
+    if (!failure.success) {
+      return failure;
+    }
     if (failure.data.operation !== expectedOperation) {
       return { success: false, error: malformedError() };
     }
@@ -187,7 +192,9 @@ export function parseMatchedOperationResult(
   }
 
   const success = parseOperationSuccess(value);
-  if (!success.success) return success;
+  if (!success.success) {
+    return success;
+  }
   if (success.data.operation !== expectedOperation) {
     return { success: false, error: malformedError() };
   }

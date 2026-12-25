@@ -7,7 +7,6 @@ import type { MessageParams } from '../../shared/types/message-params';
 import type { ProjectDto } from '../../shared/types/project';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -31,7 +30,7 @@ type Entry = {
 };
 
 type Feed = {
-  entries: Entry[];
+  entries: Array<Entry>;
   hasMore: boolean;
   nextBefore: string | null;
 };
@@ -46,7 +45,7 @@ interface TimerViewMockState {
   feedStatus: 'pending' | 'success' | 'error';
   /** Answers to client feed requests (load more, refresh), consumed in order. */
   feedResponses: Array<Feed | Error | Promise<Feed>>;
-  projects: ProjectDto[];
+  projects: Array<ProjectDto>;
 }
 const { entryFetches, fetchMock, mockState } = vi.hoisted(() => {
   const mockState: TimerViewMockState = {
@@ -60,10 +59,14 @@ const { entryFetches, fetchMock, mockState } = vi.hoisted(() => {
     if (String(request).includes('/api/time-entries/feed')) {
       entryFetches.count += 1;
       const next = mockState.feedResponses.shift() ?? mockState.feed;
-      if (next instanceof Error) return Promise.reject(next);
+      if (next instanceof Error) {
+        return Promise.reject(next);
+      }
       return Promise.resolve(next);
     }
-    if (String(request).includes('projects')) return Promise.resolve(mockState.projects);
+    if (String(request).includes('projects')) {
+      return Promise.resolve(mockState.projects);
+    }
     return Promise.resolve([]);
   });
   return { entryFetches, fetchMock, mockState };
@@ -82,7 +85,7 @@ mockNuxtImport('$fetch', () => fetchMock);
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
 
 mockNuxtImport('useAsyncData', () => {
-  return (key: string, fetcher: () => Promise<Feed | ProjectDto[]>) => {
+  return (key: string, fetcher: () => Promise<Feed | Array<ProjectDto>>) => {
     if (key === 'timer-view-feed') {
       entryFetches.count += 1;
       const data = ref<Feed | null>(mockState.feedStatus === 'success' ? mockState.feed : null);
@@ -94,7 +97,9 @@ mockNuxtImport('useAsyncData', () => {
         status.value = 'pending';
         try {
           const next = await fetcher();
-          if (!Array.isArray(next) && 'entries' in next) data.value = next;
+          if (!Array.isArray(next) && 'entries' in next) {
+            data.value = next;
+          }
           error.value = null;
           status.value = 'success';
         } catch {
@@ -108,7 +113,9 @@ mockNuxtImport('useAsyncData', () => {
     const refresh = vi.fn(async () => {
       try {
         const next = await fetcher();
-        if (Array.isArray(next)) data.value = next;
+        if (Array.isArray(next)) {
+          data.value = next;
+        }
       } catch {
         /* keep previous */
       }
@@ -201,7 +208,9 @@ const TimerAddEntryDialogStub = {
   ) {
     return {
       onEmit() {
-        if (pendingAddedEntry.value) emit('added', pendingAddedEntry.value);
+        if (pendingAddedEntry.value) {
+          emit('added', pendingAddedEntry.value);
+        }
       },
     };
   },
@@ -232,6 +241,33 @@ function entry(overrides: Partial<Entry>): Entry {
     stoppedAt: new Date().toISOString(),
     ...overrides,
   };
+}
+
+/** Feed query objects of client feed requests (load more / refresh), in order. */
+function clientFeedQueries() {
+  return fetchMock.mock.calls
+    .filter(([request, options]) => String(request).includes('/api/time-entries/feed') && options)
+    .map(([, options]) => options?.query ?? {});
+}
+
+function loadedDayFeed(): Feed {
+  return {
+    entries: [
+      entry({
+        id: 'loaded-1',
+        taskId: 'task-loaded',
+        taskName: 'Loaded Day Task',
+        startedAt: '2024-06-15T17:00:00.000Z',
+        stoppedAt: '2024-06-15T18:00:00.000Z',
+      }),
+    ],
+    hasMore: true,
+    nextBefore: '2024-06-15T07:00:00.000Z',
+  };
+}
+
+function mountPage() {
+  return mountSuspended(TimerPage, { global: { stubs: commonStubs } });
 }
 
 describe('timer view page', () => {
@@ -546,29 +582,6 @@ describe('timer view page', () => {
     expect(entryFetches.count).toBe(fetchesBefore);
   });
 
-  /** Feed query objects of client feed requests (load more / refresh), in order. */
-  function clientFeedQueries() {
-    return fetchMock.mock.calls
-      .filter(([request, options]) => String(request).includes('/api/time-entries/feed') && options)
-      .map(([, options]) => options?.query ?? {});
-  }
-
-  function loadedDayFeed(): Feed {
-    return {
-      entries: [
-        entry({
-          id: 'loaded-1',
-          taskId: 'task-loaded',
-          taskName: 'Loaded Day Task',
-          startedAt: '2024-06-15T17:00:00.000Z',
-          stoppedAt: '2024-06-15T18:00:00.000Z',
-        }),
-      ],
-      hasMore: true,
-      nextBefore: '2024-06-15T07:00:00.000Z',
-    };
-  }
-
   it('shows the loading skeleton, not the never-tracked state, while the feed is pending', async () => {
     mockState.feedStatus = 'pending';
     const wrapper = await mountSuspended(TimerPage, { global: { stubs: commonStubs } });
@@ -746,9 +759,11 @@ describe('timer view page', () => {
      * by the element it watches.
      */
     class FakeIntersectionObserver {
-      static instances: FakeIntersectionObserver[] = [];
-      readonly targets: Element[] = [];
-      constructor(private readonly callback: (records: { isIntersecting: boolean }[]) => void) {
+      static instances: Array<FakeIntersectionObserver> = [];
+      readonly targets: Array<Element> = [];
+      constructor(
+        private readonly callback: (records: Array<{ isIntersecting: boolean }>) => void,
+      ) {
         FakeIntersectionObserver.instances.push(this);
       }
       observe(target: Element) {
@@ -771,7 +786,9 @@ describe('timer view page', () => {
 
     function sentinel() {
       const observer = sentinelObservers().at(-1);
-      if (!observer) throw new Error('no sentinel observer');
+      if (!observer) {
+        throw new Error('no sentinel observer');
+      }
       return observer;
     }
 
@@ -797,10 +814,6 @@ describe('timer view page', () => {
       vi.unstubAllGlobals();
     });
 
-    function mountPage() {
-      return mountSuspended(TimerPage, { global: { stubs: commonStubs } });
-    }
-
     it('loads older days when the list end comes into range', async () => {
       mockState.feed = loadedDayFeed();
       mockState.feedResponses = [olderPage];
@@ -818,12 +831,8 @@ describe('timer view page', () => {
 
     it('issues no second request while one is in flight', async () => {
       mockState.feed = loadedDayFeed();
-      let answer: (page: Feed) => void = () => {};
-      mockState.feedResponses = [
-        new Promise<Feed>((resolve) => {
-          answer = resolve;
-        }),
-      ];
+      const { promise, resolve: answer } = Promise.withResolvers<Feed>();
+      mockState.feedResponses = [promise];
       const wrapper = await mountPage();
       await flushPromises();
       fetchMock.mockClear();

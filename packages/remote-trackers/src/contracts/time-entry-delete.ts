@@ -7,9 +7,15 @@ import { UpstreamHttpError } from './upstream-http-error.js';
  * request may have left the client without a parseable tracker response.
  */
 export function mapTimeEntryDeleteStatus(status: number): RemoteTimeEntryDeleteOutcome {
-  if (status >= 200 && status < 300) return { status: 'deleted' };
-  if (status === 404) return { status: 'not_found' };
-  if (status === 0) return { status: 'unknown', messageKey: 'error.remoteExportDeleteUnknown' };
+  if (status >= 200 && status < 300) {
+    return { status: 'deleted' };
+  }
+  if (status === 404) {
+    return { status: 'not_found' };
+  }
+  if (status === 0) {
+    return { status: 'unknown', messageKey: 'error.remoteExportDeleteUnknown' };
+  }
   if (status === 401 || status === 403) {
     return { status: 'rejected', messageKey: 'error.remoteTrackerAuthRejected' };
   }

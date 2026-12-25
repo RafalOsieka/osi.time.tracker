@@ -10,15 +10,17 @@ import {
   reconstructProtocolError,
   requestIdSchema,
   safeWireErrorSchema,
-  type DestinationSelector,
-  type ExtensionOperationName,
-  type HandshakeRequest,
-  type HandshakeResult,
-  type OperationRequest,
-  type OperationSuccess,
-  type SafeWireError,
-  type SuggestDestinationRequest,
-  type SuggestDestinationStatus,
+} from '@osi/time-tracker-extension-protocol';
+import type {
+  DestinationSelector,
+  ExtensionOperationName,
+  HandshakeRequest,
+  HandshakeResult,
+  OperationRequest,
+  OperationSuccess,
+  SafeWireError,
+  SuggestDestinationRequest,
+  SuggestDestinationStatus,
 } from '@osi/time-tracker-extension-protocol';
 import type {
   JsonValue,
@@ -33,7 +35,7 @@ export interface ExtensionWindow {
   postMessage(
     message: ExtensionPortPayload,
     targetOrigin: string,
-    transfer?: ExtensionMessagePort[],
+    transfer?: Array<ExtensionMessagePort>,
   ): void;
 }
 
@@ -68,7 +70,7 @@ export interface ExtensionBridgeOptions {
 
 type OperationInput = OperationRequest['input'];
 
-const HANDSHAKE_TIMEOUT_MS = 2_000;
+const HANDSHAKE_TIMEOUT_MS = 2000;
 
 type BridgeError = RemoteAdapterError | ExtensionProtocolError;
 
@@ -88,7 +90,6 @@ interface PendingSuggestion {
 
 function cloneJson(value: ExtensionPortPayload): JsonValue | undefined {
   try {
-    // SAFETY: JSON.parse of JSON.stringify always yields a JSON value.
     return JSON.parse(JSON.stringify(value)) as JsonValue;
   } catch {
     return undefined;
@@ -163,7 +164,9 @@ export class ExtensionDocumentBridge {
   }
 
   async handshake(destination?: DestinationSelector): Promise<HandshakeResult> {
-    if (this.closed) throw unavailableError();
+    if (this.closed) {
+      throw unavailableError();
+    }
     if (this.handshakeWaiter) {
       throw malformedError();
     }
@@ -177,7 +180,9 @@ export class ExtensionDocumentBridge {
         type: 'handshake',
         protocolVersion: EXTENSION_PROTOCOL_VERSION,
       };
-      if (destination) handshake.destination = destination;
+      if (destination) {
+        handshake.destination = destination;
+      }
       this.port.postMessage(handshake);
     });
   }
@@ -189,7 +194,9 @@ export class ExtensionDocumentBridge {
     secret: string;
     payload: OperationInput;
   }): Promise<OperationSuccess['result']> {
-    if (this.closed) throw unavailableError();
+    if (this.closed) {
+      throw unavailableError();
+    }
     if (this.pending.size >= EXTENSION_RESOURCE_LIMITS.maxInFlightOperationsPerDocument) {
       throw limitError();
     }
@@ -225,7 +232,9 @@ export class ExtensionDocumentBridge {
    * no secret; the extension takes the website from the sender, never from this page.
    */
   async suggestDestination(destination: DestinationSelector): Promise<SuggestDestinationStatus> {
-    if (this.closed) throw unavailableError();
+    if (this.closed) {
+      throw unavailableError();
+    }
     const requestId = (this.options.nextRequestId ?? defaultRequestId)();
     const envelope: SuggestDestinationRequest = {
       type: 'suggest-destination',
@@ -244,7 +253,9 @@ export class ExtensionDocumentBridge {
   }
 
   close(): void {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.closed = true;
     this.port.removeEventListener('message', this.onMessage);
     const handshake = this.handshakeWaiter;
@@ -272,7 +283,9 @@ export class ExtensionDocumentBridge {
 
   private handleMessage(data: ExtensionPortPayload): void {
     const value = cloneJson(data);
-    if (value === undefined) return;
+    if (value === undefined) {
+      return;
+    }
 
     if (this.handshakeWaiter) {
       const handshake = parseHandshakeResult(value);
@@ -305,21 +318,32 @@ export class ExtensionDocumentBridge {
         ? value.requestId
         : undefined,
     );
-    if (!envelope.success) return;
+    if (!envelope.success) {
+      return;
+    }
     const suggestion = this.pendingSuggestions.get(envelope.data);
     if (suggestion) {
       const answer = parseSuggestDestinationResult(value);
-      if (!answer.success) return;
+      if (!answer.success) {
+        return;
+      }
       this.pendingSuggestions.delete(envelope.data);
       (this.options.unschedule ?? clearTimeout)(suggestion.timeoutId);
-      if (answer.data.ok) suggestion.resolve(answer.data.status);
-      else suggestion.reject(toProtocolError(answer.data.error));
+      if (answer.data.ok) {
+        suggestion.resolve(answer.data.status);
+      } else {
+        suggestion.reject(toProtocolError(answer.data.error));
+      }
       return;
     }
     const pending = this.pending.get(envelope.data);
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     const parsed = parseMatchedOperationResult(pending.operation, value);
-    if (!parsed.success) return;
+    if (!parsed.success) {
+      return;
+    }
     this.pending.delete(envelope.data);
     (this.options.unschedule ?? clearTimeout)(pending.timeoutId);
     if (parsed.data.ok) {

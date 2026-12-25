@@ -6,7 +6,7 @@ export type TaskId = string;
 
 export type ActivityByTask = Partial<Record<TaskId, string | null>>;
 
-export type SelectedEntryIdsByTask = Partial<Record<TaskId, string[]>>;
+export type SelectedEntryIdsByTask = Partial<Record<TaskId, Array<string>>>;
 
 export type DismissedDuplicatesByTask = Partial<Record<TaskId, boolean>>;
 

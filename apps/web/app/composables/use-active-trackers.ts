@@ -15,13 +15,17 @@ export function useActiveTrackers() {
 
   /** Load once; concurrent callers share the live request. A new app instance starts a new fetch. */
   async function ensureAllLoaded(): Promise<void> {
-    if (allLoaded.value) return;
+    if (allLoaded.value) {
+      return;
+    }
     const existing = inflightByApp.get(nuxtApp);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const pending = (async () => {
       try {
-        const trackers = await $fetch<TrackerDto[]>('/api/trackers');
+        const trackers = await $fetch<Array<TrackerDto>>('/api/trackers');
         const next: Record<string, TrackerDto | null> = {};
         for (const tracker of trackers) {
           next[tracker.id] = tracker;
@@ -45,14 +49,18 @@ export function useActiveTrackers() {
   }
 
   function dropTracker(trackerId: string): void {
-    if (!(trackerId in trackersById.value)) return;
+    if (!(trackerId in trackersById.value)) {
+      return;
+    }
     trackersById.value = Object.fromEntries(
       Object.entries(trackersById.value).filter(([id]) => id !== trackerId),
     );
   }
 
   async function ensureLoaded(trackerId: string): Promise<void> {
-    if (trackersById.value[trackerId]) return;
+    if (trackersById.value[trackerId]) {
+      return;
+    }
     await ensureAllLoaded();
     if (allLoaded.value && !(trackerId in trackersById.value)) {
       trackersById.value = { ...trackersById.value, [trackerId]: null };
@@ -60,7 +68,9 @@ export function useActiveTrackers() {
   }
 
   function getTracker(trackerId: string | null | undefined): TrackerDto | null {
-    if (!trackerId) return null;
+    if (!trackerId) {
+      return null;
+    }
     return trackersById.value[trackerId] ?? null;
   }
 

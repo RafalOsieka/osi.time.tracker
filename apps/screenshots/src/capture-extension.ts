@@ -16,24 +16,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {
-  chromium,
-  type BrowserContext,
-  type BrowserContextOptions,
-  type Page,
-  type Worker,
-} from 'playwright';
+import { chromium } from 'playwright';
+import type { BrowserContext, BrowserContextOptions, Page, Worker } from 'playwright';
 import { z } from 'zod';
 import {
   EXTENSION_SCREENS,
   STORAGE_KEYS,
   WEBSITE,
   extensionStateSchema,
-  type ExtensionScreen,
-  type ExtensionState,
-  type Surface,
 } from './extension-screens.js';
-import { THEMES, writeScreenList, type Theme } from './screen-list.js';
+import type { ExtensionScreen, ExtensionState, Surface } from './extension-screens.js';
+import { THEMES, writeScreenList } from './screen-list.js';
+import type { Theme } from './screen-list.js';
 import { TIME_ZONE, TRACKERS } from './seed.js';
 
 const SURFACES = {
@@ -85,7 +79,7 @@ type StorageItems = Partial<{
 /** The extension APIs the capture calls inside the service worker, through `evaluate`. */
 declare const chrome: {
   storage: Record<'local' | 'session', { set: (items: StorageItems) => Promise<void> }>;
-  scripting: { getRegisteredContentScripts: () => Promise<{ id: string }[]> };
+  scripting: { getRegisteredContentScripts: () => Promise<Array<{ id: string }>> };
 };
 
 const manifestSchema = z.looseObject({ host_permissions: z.array(z.string()).optional() });
@@ -120,7 +114,9 @@ async function writeState(worker: Worker, state: ExtensionState): Promise<void> 
   if (website) {
     await worker.evaluate(async (id) => {
       while (!(await chrome.scripting.getRegisteredContentScripts()).some((s) => s.id === id)) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        });
       }
     }, `osi-bridge:${website}`);
   }
@@ -155,7 +151,9 @@ async function shoot(page: Page, screen: ExtensionScreen, file: string): Promise
     const height = await page.evaluate(() =>
       Math.ceil(document.querySelector('main')?.getBoundingClientRect().height ?? 0),
     );
-    if (height === 0) throw new Error(`${screen.id}: the popup has no content.`);
+    if (height === 0) {
+      throw new Error(`${screen.id}: the popup has no content.`);
+    }
     await page.setViewportSize({ width: SURFACES.popup.viewport.width, height });
   }
   await page.screenshot({
@@ -202,11 +200,15 @@ async function captureScreen(
       },
       { themeValue: theme, localeValue: locale },
     );
-    if (screen.init) await page.addInitScript(screen.init);
+    if (screen.init) {
+      await page.addInitScript(screen.init);
+    }
     // The popup asks for the active tab as it opens, so the tab stays in front until then.
     await tab?.bringToFront();
     await page.goto(`chrome-extension://${extensionId}/${surface.path}${screen.query ?? ''}`);
-    for (const selector of screen.ready) await page.waitForSelector(selector);
+    for (const selector of screen.ready) {
+      await page.waitForSelector(selector);
+    }
     await page.bringToFront();
     await screen.prepare?.(page);
     // Park the pointer in the corner so no button keeps a hover state in the shot (dialogs and
@@ -236,7 +238,9 @@ async function main(): Promise<void> {
       }
     }
   } finally {
-    for (const path of Object.values(extensions)) await rm(path, { recursive: true, force: true });
+    for (const path of Object.values(extensions)) {
+      await rm(path, { recursive: true, force: true });
+    }
   }
 
   writeScreenList(slice.out, EXTENSION_SCREENS);

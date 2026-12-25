@@ -26,8 +26,8 @@ function trackerSlug(name: string): string {
   return (
     name
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'tracker'
+      .replaceAll(/[^a-z0-9]+/g, '-')
+      .replaceAll(/^-|-$/g, '') || 'tracker'
   );
 }
 
@@ -45,7 +45,7 @@ export async function createTracker(
     roundingRule: 'none',
     ...overrides,
   });
-  return res.json();
+  return jsonBody(res);
 }
 
 export async function createProject(
@@ -65,7 +65,7 @@ export async function createProject(
     ...(trackerId === undefined ? { name } : { name, trackerId }),
     ...overrides,
   });
-  return res.json();
+  return jsonBody(res);
 }
 
 export async function startEntry(
@@ -92,4 +92,13 @@ export async function reassignEntries(
   body: JsonObject,
 ): Promise<Response> {
   return send(jar, token, 'POST', '/api/time-entries/reassign', body);
+}
+
+/**
+ * The JSON body of `res` as `T`. E2e tests name the shape a route answers with here, once, and
+ * assert on its values.
+ */
+export async function jsonBody<T>(res: Response): Promise<T> {
+  const body: T = await res.json();
+  return body;
 }

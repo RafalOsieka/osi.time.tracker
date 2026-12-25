@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { defineComponent, h, type PropType, type VNode, type VNodeChild } from 'vue';
+import { defineComponent, h } from 'vue';
+import type { PropType, VNode, VNodeChild } from 'vue';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import ProjectsPage from '../../app/pages/projects.vue';
 import RowActions from '../../app/components/RowActions.vue';
@@ -11,7 +12,6 @@ const confirmMock = vi.hoisted(() => vi.fn(async () => true));
 const toastSuccessMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -37,8 +37,8 @@ type Project = {
   createdAt: string;
 };
 
-let mockTrackers: Tracker[] = [];
-let mockProjects: Project[] = [];
+let mockTrackers: Array<Tracker> = [];
+let mockProjects: Array<Project> = [];
 /** When true, the projects list mock reports pending with no data (loading gate tests). */
 let projectsListPending = false;
 /** When set, the projects list mock reports this load error with no data. */
@@ -58,10 +58,10 @@ mockNuxtImport('useProfile', () => () => ({
 mockNuxtImport('useAsyncData', () => {
   return (
     key: string,
-    fetcher: () => Promise<Tracker[] | Project[]>,
+    fetcher: () => Promise<Array<Tracker> | Array<Project>>,
     opts?: { immediate?: boolean },
   ) => {
-    const data = ref<Tracker[] | Project[] | null>(
+    const data = ref<Array<Tracker> | Array<Project> | null>(
       projectsListPending || projectsListError ? null : mockProjects,
     );
     const pending = ref(projectsListPending);
@@ -82,7 +82,6 @@ mockNuxtImport('useAsyncData', () => {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -116,7 +115,7 @@ interface StubColumn {
 
 // Renders the real `name` and `tracker` column cell functions so the composed
 // "tracker · remote project" text is actually exercised.
-function columnCell(row: Project, columns: StubColumn[] | undefined, key: string): VNodeChild {
+function columnCell(row: Project, columns: Array<StubColumn> | undefined, key: string): VNodeChild {
   const column = columns?.find((c) => (c.id ?? c.accessorKey) === key);
   return column?.cell ? column.cell({ row: { original: row } }) : '';
 }
@@ -193,12 +192,9 @@ const commonStubs = {
 type ActionsCellRenderer = (context: { row: { original: Project } }) => VNode;
 const TableWithActionsStub = defineComponent({
   props: {
-    // SAFETY: Vue's `PropType` cast is the documented way to type a plain-object
-    // prop; the runtime `type: Array` check is unaffected by the cast.
-    data: { type: Array as PropType<Project[]>, default: () => [] },
-    // SAFETY: same `PropType` cast pattern as `data` above.
+    data: { type: Array as PropType<Array<Project>>, default: () => [] },
     columns: {
-      type: Array as PropType<{ id?: string; cell?: ActionsCellRenderer }[]>,
+      type: Array as PropType<Array<{ id?: string; cell?: ActionsCellRenderer }>>,
       default: () => [],
     },
     loading: { type: Boolean, default: false },

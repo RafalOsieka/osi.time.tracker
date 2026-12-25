@@ -14,7 +14,6 @@ const { readBody, getQuery, createError } = vi.hoisted(() => {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- nuxt/server request helpers are not a project seam
 vi.mock('nuxt/server', () => ({
   readBody,
   getQuery,
@@ -29,7 +28,6 @@ const schema = z.object({
     .min(1, { error: 'error.trackerNameRequired' }),
 });
 
-// SAFETY: readBody/getQuery are mocked; the event object is only forwarded.
 const event = {} as Parameters<typeof readZodBody>[0];
 
 describe('readZodBody', () => {

@@ -1,9 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import TimerEntryRow from '../../app/components/TimerEntryRow.vue';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
 import type { instantToZonedDateTime } from '../../app/utils/date-time';
+import { emitFrom } from '../support/emit-from';
 
 const columns = [
   { key: 'toggle', track: '1.5rem' },
@@ -19,7 +21,6 @@ const csrfFetchMock = vi.hoisted(() => vi.fn());
 const confirmMock = vi.hoisted(() => vi.fn(async () => true));
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -32,7 +33,6 @@ vi.mock('ofetch', async (importOriginal) => {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -67,12 +67,12 @@ const InputStub = {
 // they fall through `$attrs` onto the rendered `<div>` as plain native
 // listeners, matching how the real `UInputTime` forwards them onto its own
 // DOM root.
-const InputTimeStub = {
+const InputTimeStub = defineComponent({
   inheritAttrs: false,
   template: '<div v-bind="$attrs" class="input-time-stub"><slot name="separator" /></div>',
   props: ['modelValue', 'range', 'hourCycle', 'granularity', 'size', 'variant', 'ui', 'disabled'],
   emits: ['update:modelValue'],
-};
+});
 
 const TooltipStub = {
   props: ['text', 'content'],
@@ -100,11 +100,11 @@ function makeEntry(overrides: Partial<TimeEntryDto> = {}): TimeEntryDto {
 }
 
 /** The `TimeField` rendered in the row's fixed time slot, regardless of running/stopped. */
-function findTimesField(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+function findTimesField(wrapper: VueWrapper) {
   return wrapper.find('[data-testid="timer-entry-times-entry-1"]');
 }
 
-function findTimesStub(wrapper: Awaited<ReturnType<typeof mountSuspended>>) {
+function findTimesStub(wrapper: VueWrapper) {
   return wrapper.findComponent(InputTimeStub);
 }
 
@@ -170,9 +170,8 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as { start: ReturnType<typeof instantToZonedDateTime> };
-    await stub.vm.$emit('update:modelValue', {
+    await emitFrom(stub, 'update:modelValue', {
       ...seeded,
       start: seeded.start.set({ minute: 1 }),
     });
@@ -198,7 +197,7 @@ describe('TimerEntryRow', () => {
     const seeded = stub.props('modelValue');
     // Retyping the same minute re-emits an equal value, as a real segmented
     // field would (only the touched segment's digits change).
-    await stub.vm.$emit('update:modelValue', seeded);
+    await emitFrom(stub, 'update:modelValue', seeded);
     await findTimesField(wrapper).trigger('keydown', { key: 'Enter' });
     await flushPromises();
 
@@ -221,7 +220,6 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as {
       start: ReturnType<typeof instantToZonedDateTime>;
       end: ReturnType<typeof instantToZonedDateTime>;
@@ -229,7 +227,7 @@ describe('TimerEntryRow', () => {
     // User retypes the start minute to 43 (its own seconds, 50, untouched by
     // a minute-segment edit); start and stop now share minute 43 with start
     // after stop.
-    await stub.vm.$emit('update:modelValue', {
+    await emitFrom(stub, 'update:modelValue', {
       ...seeded,
       start: seeded.start.set({ minute: 43 }),
     });
@@ -334,9 +332,8 @@ describe('TimerEntryRow', () => {
     });
 
     const stub = findTimesStub(wrapper);
-    // SAFETY: TimerEntryRow always seeds the stub with a { start, end } (or { start }) shape built from the entry.
     const seeded = stub.props('modelValue') as { start: ReturnType<typeof instantToZonedDateTime> };
-    await stub.vm.$emit('update:modelValue', {
+    await emitFrom(stub, 'update:modelValue', {
       ...seeded,
       start: seeded.start.set({ hour: 14, minute: 30 }),
     });

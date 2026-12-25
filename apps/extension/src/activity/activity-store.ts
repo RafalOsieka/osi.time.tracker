@@ -3,7 +3,8 @@ import {
   operationNameSchema,
 } from '@osi/time-tracker-extension-protocol';
 import { z } from 'zod';
-import { destinationKey, type DestinationApproval } from '../approvals/approvals.js';
+import { destinationKey } from '../approvals/approvals.js';
+import type { DestinationApproval } from '../approvals/approvals.js';
 
 export const ACTIVITY_STORAGE_KEY = 'osi.activity';
 const ACTIVITY_LOCK = 'osi-extension-activity';
@@ -29,7 +30,7 @@ export interface ActivityStore {
   record(approval: DestinationApproval, entry: ActivityRecord): Promise<void>;
   load(): Promise<ActivityMap>;
   /** Drops records of destinations that are no longer approved. */
-  prune(approved: readonly DestinationApproval[]): Promise<void>;
+  prune(approved: ReadonlyArray<DestinationApproval>): Promise<void>;
   subscribe(listener: (activity: ActivityMap) => void): () => void;
 }
 
@@ -73,12 +74,13 @@ export function createChromeActivityStore(
     read: async () =>
       parseActivity((await storage.get(ACTIVITY_STORAGE_KEY))[ACTIVITY_STORAGE_KEY]),
     write: async (activity) => {
-      // SAFETY: the map was built from parsed records, which hold only JSON primitives.
-      await storage.set({ [ACTIVITY_STORAGE_KEY]: activity as ChromeJson });
+      await storage.set({ [ACTIVITY_STORAGE_KEY]: activity });
     },
     subscribe: (listener) => {
       const onChanged: Parameters<ChromeStorageChanges['addListener']>[0] = (changed, area) => {
-        if (area !== 'session' || !(ACTIVITY_STORAGE_KEY in changed)) return;
+        if (area !== 'session' || !(ACTIVITY_STORAGE_KEY in changed)) {
+          return;
+        }
         listener(parseActivity(changed[ACTIVITY_STORAGE_KEY]?.newValue));
       };
       changes.addListener(onChanged);
@@ -94,7 +96,9 @@ export function createMemoryActivityStore(): ActivityStore {
     read: async () => current,
     write: async (activity) => {
       current = activity;
-      for (const listener of listeners) listener(activity);
+      for (const listener of listeners) {
+        listener(activity);
+      }
     },
     subscribe: (listener) => {
       listeners.add(listener);

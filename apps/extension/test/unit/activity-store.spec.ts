@@ -3,9 +3,10 @@ import {
   ACTIVITY_STORAGE_KEY,
   createChromeActivityStore,
   createMemoryActivityStore,
-  type ActivityRecord,
 } from '../../src/activity/activity-store.js';
-import { destinationKey, type DestinationApproval } from '../../src/approvals/approvals.js';
+import type { ActivityRecord } from '../../src/activity/activity-store.js';
+import { destinationKey } from '../../src/approvals/approvals.js';
+import type { DestinationApproval } from '../../src/approvals/approvals.js';
 
 const kept: DestinationApproval = {
   websiteOrigin: 'https://time.example.com',
@@ -37,7 +38,9 @@ describe('activity store', () => {
     const session: ChromeStorageArea = {
       get: async (key) => ({ [key]: items.get(key) }),
       set: async (values) => {
-        for (const [key, value] of Object.entries(values)) items.set(key, value);
+        for (const [key, value] of Object.entries(values)) {
+          items.set(key, value);
+        }
       },
     };
     const store = createChromeActivityStore(session, {

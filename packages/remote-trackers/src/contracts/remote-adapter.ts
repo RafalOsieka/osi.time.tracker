@@ -43,21 +43,21 @@ export interface Transport {
  * response shapes to callers.
  */
 export interface RemoteTrackerAdapter {
-  searchIssues(query: string, scope?: RemoteIssueScope): Promise<RemoteIssueSearchResult[]>;
+  searchIssues(query: string, scope?: RemoteIssueScope): Promise<Array<RemoteIssueSearchResult>>;
   getIssueById(remoteIssueId: string, scope?: RemoteIssueScope): Promise<RemoteIssueLookup | null>;
-  listProjects(): Promise<RemoteProjectDto[]>;
-  getActivityOptions(remoteIssueId: string): Promise<RemoteFieldOption[]>;
+  listProjects(): Promise<Array<RemoteProjectDto>>;
+  getActivityOptions(remoteIssueId: string): Promise<Array<RemoteFieldOption>>;
   getCurrentAccount(): Promise<RemoteAccount>;
   fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
+    workPackageIds: Array<string>;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]>;
+  }): Promise<Array<RemoteTimeLogDto>>;
   fetchTimeLogsInRange(input: {
     from: string;
     to: string;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]>;
+  }): Promise<Array<RemoteTimeLogDto>>;
   createTimeEntry(input: {
     remoteIssueId: string;
     spentOn: string;

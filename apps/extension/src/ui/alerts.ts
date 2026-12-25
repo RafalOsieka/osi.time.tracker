@@ -21,12 +21,14 @@ export function errorTitleKey(errorKey: string): string {
  * sends the user to the setup page; the setup page restores one approval from the alert itself.
  */
 export function missingAccessAlert(
-  items: readonly MissingAccess[],
+  items: ReadonlyArray<MissingAccess>,
   surface: 'popup' | 'setup',
   t: Translate,
 ): { title: string; description: string; emphasis: string } | null {
   const [only, ...others] = items;
-  if (!only) return null;
+  if (!only) {
+    return null;
+  }
   if (others.length > 0) {
     const names = items.map((item) => item.name).join(', ');
     return {

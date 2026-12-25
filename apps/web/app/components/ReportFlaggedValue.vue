@@ -67,7 +67,9 @@ const box = useTemplateRef<HTMLElement>('box');
 
 watch(open, (isOpen) => {
   boxStyle.value = {};
-  if (isOpen) void fitPopover();
+  if (isOpen) {
+    void fitPopover();
+  }
 });
 
 /**
@@ -78,7 +80,9 @@ watch(open, (isOpen) => {
  */
 async function fitPopover() {
   const body = valueEl.value?.closest('td')?.closest('tbody');
-  if (!body) return;
+  if (!body) {
+    return;
+  }
   // The content mounts on the next tick and is placed in the frame after.
   await nextTick();
   await new Promise(requestAnimationFrame);
@@ -86,14 +90,18 @@ async function fitPopover() {
   const content = box.value?.closest('[data-side]');
   const wrapper = content?.closest('[data-reka-popper-content-wrapper]');
   const side = content?.getAttribute('data-side');
-  if (!box.value || !wrapper || (side !== 'bottom' && side !== 'top')) return;
+  if (!box.value || !wrapper || (side !== 'bottom' && side !== 'top')) {
+    return;
+  }
   // The wrapper, not the content: the content may still be scaling in.
   const placed = wrapper.getBoundingClientRect();
   const rows = Array.from(body.rows, (row) => row.getBoundingClientRect());
   const fitted = endOnRowDivider(placed, side, rows);
   const style: BoxStyle = {};
   const growth = fitted.bottom - fitted.top - placed.height;
-  if (growth > 0) style.minHeight = `${Math.ceil(box.value.offsetHeight + growth)}px`;
+  if (growth > 0) {
+    style.minHeight = `${Math.ceil(box.value.offsetHeight + growth)}px`;
+  }
   // The right edge the same way, over the cells of the rows the fitted box covers, inside the
   // table's frame and the page gutter.
   const cells = Array.from(body.rows)

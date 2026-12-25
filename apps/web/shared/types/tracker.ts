@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import {
-  trackerSystemTypeSchema,
-  type TrackerSystemType,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { trackerSystemTypeSchema } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 
 /**
  * Whether the tracker origin allows direct browser requests. `true` (default)
@@ -36,7 +34,7 @@ export const TRACKER_ROUNDING_RULE_ORDER = [
   'nearest_15m',
   'nearest_30m',
   'nearest_1h',
-] as const satisfies readonly TrackerRoundingRule[];
+] as const satisfies ReadonlyArray<TrackerRoundingRule>;
 
 export const TRACKER_NAME_MAX_LENGTH = 100;
 

@@ -18,7 +18,9 @@ export async function typeDateField(
   index = 0,
 ): Promise<void> {
   const [year, month, day] = isoDate.split('-');
-  if (!year || !month || !day) throw new Error(`typeDateField: invalid ISO date "${isoDate}"`);
+  if (!year || !month || !day) {
+    throw new Error(`typeDateField: invalid ISO date "${isoDate}"`);
+  }
 
   const field = page.locator(`[data-testid="${testId}"]`);
   await field.locator('[data-segment="day"]').nth(index).click();

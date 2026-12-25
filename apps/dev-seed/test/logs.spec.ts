@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { CLIENT_FIXTURES } from '../src/fixture/index.js';
 import { isoWeekday, mondayOf, formatIsoDate, parseIsoDate } from '../src/generator/calendar.js';
-import { generateLogs, isIssueActive, type GeneratedLog } from '../src/generator/logs.js';
+import { generateLogs, isIssueActive } from '../src/generator/logs.js';
+import type { GeneratedLog } from '../src/generator/logs.js';
 
 const RUN_DATE = '2026-09-16';
 const logs = generateLogs(RUN_DATE);
@@ -12,9 +13,11 @@ const logKey = (log: GeneratedLog) =>
 const issueKey = (log: GeneratedLog) => `${log.projectIdentifier}|${log.issueSubject}`;
 
 function byWeek(tracker: GeneratedLog['tracker']) {
-  const weeks = new Map<string, GeneratedLog[]>();
+  const weeks = new Map<string, Array<GeneratedLog>>();
   for (const log of logs) {
-    if (log.tracker !== tracker) continue;
+    if (log.tracker !== tracker) {
+      continue;
+    }
     const monday = formatIsoDate(mondayOf(parseIsoDate(log.spentOn)));
     weeks.set(monday, [...(weeks.get(monday) ?? []), log]);
   }
@@ -40,8 +43,12 @@ describe('generateLogs', () => {
     const totals = new Map<string, number>();
     for (const log of logs) {
       const weekday = isoWeekday(parseIsoDate(log.spentOn));
-      if (weekday <= 2) expect(log.tracker).toBe('redmine');
-      if (weekday === 3 || weekday === 4) expect(log.tracker).toBe('openproject');
+      if (weekday <= 2) {
+        expect(log.tracker).toBe('redmine');
+      }
+      if (weekday === 3 || weekday === 4) {
+        expect(log.tracker).toBe('openproject');
+      }
       totals.set(log.spentOn, (totals.get(log.spentOn) ?? 0) + log.durationSeconds);
     }
     for (const [date, seconds] of totals) {
@@ -64,7 +71,9 @@ describe('generateLogs', () => {
       let fullWeeks = 0;
       for (const [, weekLogs] of byWeek(tracker)) {
         const days = new Set(weekLogs.map((log) => log.spentOn));
-        if (days.size < 3) continue;
+        if (days.size < 3) {
+          continue;
+        }
         fullWeeks += 1;
         const repeated = weekLogs.some(
           (log) =>

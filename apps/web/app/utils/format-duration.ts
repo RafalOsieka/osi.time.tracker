@@ -24,7 +24,9 @@ export function formatDurationValue(totalSeconds: number): string {
 
 /** Formats a signed duration delta as `+H:MM` / `−H:MM` / `0:00`, seconds floored. */
 export function formatSignedDuration(deltaSeconds: number): string {
-  if (deltaSeconds === 0) return formatReportDuration(0);
+  if (deltaSeconds === 0) {
+    return formatReportDuration(0);
+  }
   const sign = deltaSeconds > 0 ? '+' : '−';
   return `${sign}${formatReportDuration(Math.abs(deltaSeconds))}`;
 }
@@ -35,8 +37,12 @@ export function formatTime(
   locale: string,
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): string {
-  if (!iso) return '';
+  if (!iso) {
+    return '';
+  }
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
   return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone });
 }

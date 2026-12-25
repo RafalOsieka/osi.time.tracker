@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createPage, type NuxtPage } from '@nuxt/test-utils/e2e';
+import { createPage } from '@nuxt/test-utils/e2e';
+import type { NuxtPage } from '@nuxt/test-utils/e2e';
 import { url } from '../helpers/url';
 import type { Page } from 'playwright-core';
 import { requireBrowser } from '../harness/guards';
@@ -7,7 +8,8 @@ import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
 import { loginAs as fillLogin } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar, patchTimezone } from '../helpers/auth';
+import { apiLogin, patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import { pageIncludesTextScript } from '../helpers/dom';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
 import {
@@ -15,11 +17,126 @@ import {
   expectEndEdgesEqual,
   expectNoHorizontalOverflow,
 } from './layout-geometry';
+import { jsonBody } from '../helpers/http';
+import type { ProjectDto } from '../../../shared/types/project';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
+import type { RemoteSyncDayDto } from '../../../shared/types/remote-sync-day';
 
 const describeRemoteSyncUI = requireBrowser();
 const pageIncludesText = pageIncludesTextScript();
 
 const OPENPROJECT_BASE_URL = 'https://op.remote-sync-ui.example.com';
+
+async function createTracker(
+  jar: CookieJar,
+  token: string,
+  name: string,
+  overrides: JsonObject = {},
+): Promise<{ id: string; name: string }> {
+  const res = await fetch(url('/api/trackers'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({
+      name,
+      systemType: 'openproject',
+      baseUrl: `https://${
+        name
+          .toLowerCase()
+          .replaceAll(/[^a-z0-9]+/g, '-')
+          .replaceAll(/^-|-$/g, '') || 'tracker'
+      }.example.com`,
+      directBrowserAccess: true,
+      roundingRule: 'none',
+      ...overrides,
+    }),
+  });
+  return jsonBody(res);
+}
+
+async function createProject(
+  jar: CookieJar,
+  token: string,
+  name: string,
+  trackerId: string,
+): Promise<ProjectDto> {
+  const res = await fetch(url('/api/projects'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ name, trackerId }),
+  });
+  expect(res.status).toBe(200);
+  return jsonBody(res);
+}
+
+async function createEntry(
+  jar: CookieJar,
+  token: string,
+  body: JsonObject,
+): Promise<TimeEntryDto & { taskId: string }> {
+  const res = await fetch(url('/api/time-entries'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify(body),
+  });
+  expect(res.status).toBe(200);
+  return jsonBody(res);
+}
+
+async function loginPage(email: string) {
+  const page = await createPage('/timer');
+  await fillLogin(page, email, 'secret', { height: 900 });
+  return page;
+}
+
+/** Serves the OpenProject time-entry form so activities load and the row becomes manageable. */
+async function mockOpenProjectActivities(page: Page): Promise<void> {
+  await page.route(`${OPENPROJECT_BASE_URL}/api/v3/time_entries/form**`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        _embedded: {
+          schema: {
+            activity: {
+              _embedded: {
+                allowedValues: [{ id: 1, name: 'Development' }],
+              },
+            },
+          },
+        },
+      }),
+    });
+  });
+}
+
+async function chooseDevelopment(page: Page, taskId: string) {
+  const activitySelect = `[data-testid="remote-sync-activity-select-${taskId}"]`;
+  const activityError = `[data-testid="remote-sync-activity-error-${taskId}"]`;
+  await page.waitForFunction(
+    ({ select, error }) => !!(document.querySelector(select) || document.querySelector(error)),
+    { select: activitySelect, error: activityError },
+  );
+  if ((await page.locator(activityError).count()) > 0) {
+    await page.click(`[data-testid="remote-sync-activity-retry-${taskId}"]`);
+    await page.waitForSelector(activitySelect);
+  }
+  await page.locator(activitySelect).click();
+  await page.getByRole('option', { name: 'Development' }).click();
+}
+
+async function seedBrowserSecret(page: Page, configId: string) {
+  await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
+    id: configId,
+    secret: 'e2e-remote-sync-secret',
+  });
+}
+
+async function openSyncDay(page: NuxtPage, dayKey: string, taskName: string) {
+  // Rows are server-rendered; clicking one before hydration is silently ignored.
+  await page.goto(url(`/sync/${dayKey}`), { waitUntil: 'hydration' });
+  await page.waitForSelector('[data-testid="remote-sync-page"]');
+  await page.waitForFunction(pageIncludesText, taskName);
+}
 
 describeRemoteSyncUI('remote sync page UI flow', async () => {
   const dbUrl = await provisionDatabase();
@@ -29,108 +146,6 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     { email: 'remotesynclink@example.com', displayName: 'Remote Sync Link' },
   ]);
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function createTracker(
-    jar: CookieJar,
-    token: string,
-    name: string,
-    overrides: JsonObject = {},
-  ): Promise<{ id: string; name: string }> {
-    const res = await fetch(url('/api/trackers'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name,
-        systemType: 'openproject',
-        baseUrl: `https://${
-          name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '') || 'tracker'
-        }.example.com`,
-        directBrowserAccess: true,
-        roundingRule: 'none',
-        ...overrides,
-      }),
-    });
-    return res.json();
-  }
-
-  async function createProject(jar: CookieJar, token: string, name: string, trackerId: string) {
-    const res = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name, trackerId }),
-    });
-    expect(res.status).toBe(200);
-    return res.json();
-  }
-
-  async function createEntry(jar: CookieJar, token: string, body: JsonObject) {
-    const res = await fetch(url('/api/time-entries'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify(body),
-    });
-    expect(res.status).toBe(200);
-    return res.json();
-  }
-
-  async function loginPage(email: string) {
-    const page = await createPage('/timer');
-    await fillLogin(page, email, 'secret', { height: 900 });
-    return page;
-  }
-
-  /** Serves the OpenProject time-entry form so activities load and the row becomes manageable. */
-  async function mockOpenProjectActivities(page: Page): Promise<void> {
-    await page.route(`${OPENPROJECT_BASE_URL}/api/v3/time_entries/form**`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          _embedded: {
-            schema: {
-              activity: {
-                _embedded: {
-                  allowedValues: [{ id: 1, name: 'Development' }],
-                },
-              },
-            },
-          },
-        }),
-      });
-    });
-  }
-
-  async function chooseDevelopment(page: Page, taskId: string) {
-    const activitySelect = `[data-testid="remote-sync-activity-select-${taskId}"]`;
-    const activityError = `[data-testid="remote-sync-activity-error-${taskId}"]`;
-    await page.waitForFunction(
-      ({ select, error }) => !!(document.querySelector(select) || document.querySelector(error)),
-      { select: activitySelect, error: activityError },
-    );
-    if ((await page.locator(activityError).count()) > 0) {
-      await page.click(`[data-testid="remote-sync-activity-retry-${taskId}"]`);
-      await page.waitForSelector(activitySelect);
-    }
-    await page.locator(activitySelect).click();
-    await page.getByRole('option', { name: 'Development' }).click();
-  }
-
-  async function seedBrowserSecret(page: Page, configId: string) {
-    await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
-      id: configId,
-      secret: 'e2e-remote-sync-secret',
-    });
-  }
-
-  async function openSyncDay(page: NuxtPage, dayKey: string, taskName: string) {
-    // Rows are server-rendered; clicking one before hydration is silently ignored.
-    await page.goto(url(`/sync/${dayKey}`), { waitUntil: 'hydration' });
-    await page.waitForSelector('[data-testid="remote-sync-page"]');
-    await page.waitForFunction(pageIncludesText, taskName);
-  }
 
   it('opens Remote Sync from a Timer-view day, edits a rounded duration, and links an issue inline', async () => {
     const { jar, token } = await apiLogin('remotesyncui@example.com');
@@ -300,7 +315,7 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
       headers: { cookie: jar.header() },
     });
     expect(dayApi.status).toBe(200);
-    const dayBody = await dayApi.json();
+    const dayBody = await jsonBody<RemoteSyncDayDto>(dayApi);
     expect(dayBody.rows.some((row: { taskId: string }) => row.taskId === entryA.taskId)).toBe(true);
 
     const page = await loginPage('remotesyncui@example.com');
@@ -325,7 +340,9 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
       .poll(async () =>
         page.evaluate((taskId) => {
           const el = document.querySelector(`[data-testid="remote-sync-to-send-${taskId}"]`);
-          if (el instanceof HTMLInputElement) return el.value;
+          if (el instanceof HTMLInputElement) {
+            return el.value;
+          }
           return el?.textContent ?? '';
         }, entryA.taskId),
       )
@@ -523,7 +540,9 @@ describeRemoteSyncUI('remote sync page UI flow', async () => {
     let failLogs = true;
     // Holds the first logs response so the loading state can be observed before it fails.
     let releaseLogs!: () => void;
-    const logsGate = new Promise<void>((resolve) => (releaseLogs = resolve));
+    const logsGate = new Promise<void>((resolve) => {
+      releaseLogs = resolve;
+    });
     await page.route(`${OPENPROJECT_BASE_URL}/api/v3/time_entries**`, async (route) => {
       const method = route.request().method();
       if (method === 'DELETE') {

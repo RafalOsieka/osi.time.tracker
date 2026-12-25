@@ -1,5 +1,7 @@
-import { createError, getQuery, readBody, type RequestEvent } from 'nuxt/server';
-import { ZodError, type ZodType } from 'zod';
+import { createError, getQuery, readBody } from 'nuxt/server';
+import type { RequestEvent } from 'nuxt/server';
+import { ZodError } from 'zod';
+import type { ZodType } from 'zod';
 import type { ApiMessage } from '../types/api-message';
 import { mapZodError } from './zod-error';
 

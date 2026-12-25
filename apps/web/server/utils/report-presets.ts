@@ -15,7 +15,7 @@ export async function listReportPresets(
   db: Db,
   userId: string,
   presetId?: string,
-): Promise<ReportPresetDto[]> {
+): Promise<Array<ReportPresetDto>> {
   const presets = await db
     .select()
     .from(reportPresets)
@@ -26,7 +26,9 @@ export async function listReportPresets(
       sql`${reportPresets.lastUsedAt} desc nulls last`,
       sql`${reportPresets.createdAt} desc`,
     );
-  if (presets.length === 0) return [];
+  if (presets.length === 0) {
+    return [];
+  }
 
   const trackerRows = await db
     .select({

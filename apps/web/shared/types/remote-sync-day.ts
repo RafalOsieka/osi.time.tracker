@@ -68,7 +68,7 @@ export interface RemoteSyncExportProvenanceDto {
   remoteIssueId: string;
   exportDurationSeconds: number;
   requiredFieldValues: Record<string, string>;
-  entryIds: string[];
+  entryIds: Array<string>;
   createdAt: string;
 }
 
@@ -84,15 +84,15 @@ export interface RemoteSyncDayRowDto {
   remoteProjectId: string | null;
   remoteProjectTitle: string | null;
   /** Completed entries attributed to this task on the requested local day. */
-  entries: RemoteSyncDayEntryDto[];
+  entries: Array<RemoteSyncDayEntryDto>;
   /** Prior finalized exports for this task on the requested local day. */
-  exports: RemoteSyncExportProvenanceDto[];
+  exports: Array<RemoteSyncExportProvenanceDto>;
 }
 
 /** The day-review aggregate returned by `GET /api/sync/day`. */
 export interface RemoteSyncDayDto {
   date: string;
-  rows: RemoteSyncDayRowDto[];
+  rows: Array<RemoteSyncDayRowDto>;
   untitledTotalSeconds: number;
 }
 

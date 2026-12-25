@@ -12,14 +12,16 @@ import type {
 } from '@osi/time-tracker-remote-trackers/contracts';
 
 /** Records every request it is asked to execute and returns canned responses in order. */
-function fakeTransport(responses: RemoteResponse[]): Transport & { requests: RemoteRequest[] } {
-  const requests: RemoteRequest[] = [];
+function fakeTransport(
+  responses: Array<RemoteResponse>,
+): Transport & { requests: Array<RemoteRequest> } {
+  const requests: Array<RemoteRequest> = [];
   let index = 0;
   return {
     requests,
     async execute<T>(request: RemoteRequest, schema: ZodType<T>): Promise<RemoteResponse<T>> {
       requests.push(request);
-      const response = responses[Math.min(index, responses.length - 1)]!;
+      const response = responses[Math.min(index, responses.length - 1)];
       index += 1;
       const parsed = schema.safeParse(response.payload);
       return { status: response.status, payload: parsed.success ? parsed.data : null };
@@ -38,7 +40,7 @@ describe('RedmineClient', () => {
 
     expect(status).toBe(200);
     expect(results).toEqual([{ remoteIssueId: '1', title: 'Fix bug' }]);
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.method).toBe('GET');
     expect(request.headers?.['X-Redmine-API-Key']).toBe('secret-api-key');
     expect(request.headers?.Authorization).toBeUndefined();
@@ -55,7 +57,7 @@ describe('RedmineClient', () => {
 
     await client.searchByTitle('Fix bug', null);
 
-    expect(transport.requests[0]!.headers?.['X-Redmine-API-Key']).toBeUndefined();
+    expect(transport.requests[0].headers?.['X-Redmine-API-Key']).toBeUndefined();
   });
 
   it('maps the issue project name when present and omits ids', async () => {
@@ -125,7 +127,7 @@ describe('RedmineClient', () => {
 
     await client.searchByTitle('Fix bug', null, { remoteProjectId: '3' });
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.searchParams.get('project_id')).toBe('3');
     expect(url.searchParams.get('subproject_id')).toBe('*');
   });
@@ -136,7 +138,7 @@ describe('RedmineClient', () => {
 
     await client.searchByTitle('Fix bug', null);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.searchParams.get('project_id')).toBeNull();
     expect(url.searchParams.get('subproject_id')).toBeNull();
   });
@@ -151,7 +153,7 @@ describe('RedmineClient', () => {
 
     expect(status).toBe(200);
     expect(result).toEqual({ remoteIssueId: '8', title: 'Child issue' });
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe('https://rm.example.com/issues.json');
     expect(url.searchParams.get('project_id')).toBe('3');
     expect(url.searchParams.get('subproject_id')).toBe('*');
@@ -192,7 +194,7 @@ describe('RedmineClient', () => {
 
     expect(status).toBe(200);
     expect(titles).toEqual(new Map([['42', 'Fix rounding']]));
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.headers?.['X-Redmine-API-Key']).toBe('key');
     const url = new URL(request.url);
     expect(url.pathname).toBe('/issues.json');
@@ -233,7 +235,7 @@ describe('RedmineClient', () => {
       { remoteProjectId: '4', title: 'Spike Child', parentId: '3' },
     ]);
     expect(page.nextOffset).toBeNull();
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe('https://rm.example.com/projects.json');
   });
 
@@ -265,7 +267,7 @@ describe('RedmineClient', () => {
 
     expect(status).toBe(404);
     expect(result).toBeNull();
-    expect(transport.requests[0]!.url).toBe('https://rm.example.com/issues/42.json');
+    expect(transport.requests[0].url).toBe('https://rm.example.com/issues/42.json');
   });
 
   it('parses a successful exact-id lookup', async () => {
@@ -319,7 +321,7 @@ describe('RedmineClient', () => {
       { id: '1', name: 'Development' },
       { id: '3', name: 'Design' },
     ]);
-    expect(transport.requests[0]!.url).toBe(
+    expect(transport.requests[0].url).toBe(
       'https://rm.example.com/enumerations/time_entry_activities.json',
     );
   });
@@ -336,7 +338,7 @@ describe('RedmineClient', () => {
     const { account } = await client.getCurrentAccount('secret');
 
     expect(account).toEqual({ id: '7', name: 'Ada Lovelace' });
-    expect(transport.requests[0]!.url).toBe('https://rm.example.com/users/current.json');
+    expect(transport.requests[0].url).toBe('https://rm.example.com/users/current.json');
   });
 
   it('falls back to login when firstname/lastname are empty', async () => {
@@ -394,7 +396,7 @@ describe('RedmineClient', () => {
     expect(page.nextOffset).toBe(REDMINE_TIME_LOGS_PAGE_SIZE);
     expect(page.totalCount).toBe(150);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.origin + url.pathname).toBe('https://rm.example.com/time_entries.json');
     expect(url.searchParams.get('spent_on')).toBe('2026-03-15');
     expect(url.searchParams.get('user_id')).toBe('7');
@@ -411,7 +413,7 @@ describe('RedmineClient', () => {
 
     await client.fetchTimeLogsPage({ spentOn: '2026-03-15', issueIds: ['42'] }, null);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.searchParams.get('user_id')).toBe('me');
   });
 
@@ -446,7 +448,7 @@ describe('RedmineClient', () => {
       spentOn: '2026-08-12',
       durationSeconds: 7200,
     });
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.searchParams.get('from')).toBe('2026-08-01');
     expect(url.searchParams.get('to')).toBe('2026-08-31');
     expect(url.searchParams.get('user_id')).toBe('7');
@@ -462,7 +464,7 @@ describe('RedmineClient', () => {
 
     await client.fetchTimeLogsRangePage({ from: '2026-08-01', to: '2026-08-31' }, null);
 
-    const url = new URL(transport.requests[0]!.url);
+    const url = new URL(transport.requests[0].url);
     expect(url.searchParams.get('user_id')).toBe('me');
   });
 
@@ -487,7 +489,7 @@ describe('RedmineClient', () => {
 
     const page = await client.fetchTimeLogsPage({ spentOn: '2026-03-15', issueIds: ['42'] }, null);
 
-    expect(page.logs[0]!.durationSeconds).toBe(1800);
+    expect(page.logs[0].durationSeconds).toBe(1800);
     expect(page.nextOffset).toBeNull();
   });
 
@@ -605,7 +607,7 @@ describe('RedmineClient', () => {
     const page = await client.fetchTimeLogsPage({ spentOn: '2026-03-15', issueIds: ['42'] }, null);
 
     expect(page.logs).toHaveLength(1);
-    expect(page.logs[0]!.remoteLogId).toBe('2');
+    expect(page.logs[0].remoteLogId).toBe('2');
   });
 
   it('builds a create-time-entry request with decimal hours', async () => {
@@ -624,7 +626,7 @@ describe('RedmineClient', () => {
     );
 
     expect(result).toEqual({ remoteLogId: '99' });
-    const request = transport.requests[0]!;
+    const request = transport.requests[0];
     expect(request.method).toBe('POST');
     expect(request.url).toBe('https://rm.example.com/time_entries.json');
     expect(request.headers?.['X-Redmine-API-Key']).toBe('secret');

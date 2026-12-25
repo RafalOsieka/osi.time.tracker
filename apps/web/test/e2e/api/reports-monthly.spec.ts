@@ -1,14 +1,16 @@
 import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
-import { type CookieJar, patchTimezone } from '../helpers/auth';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
+import { patchTimezone } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { createDatabaseClient } from '../../../server/db/client';
 import { remoteExports } from '../../../server/db/schema';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { MonthlyReportDto } from '../../../shared/types/report';
 
 const describeReportsMonthly = requireDocker();
 
@@ -31,7 +33,7 @@ async function createStoppedEntry(
     body: JSON.stringify(body),
   });
   expect(created.status).toBe(200);
-  return created.json();
+  return jsonBody(created);
 }
 
 describeReportsMonthly('monthly report API', async () => {
@@ -109,7 +111,7 @@ describeReportsMonthly('monthly report API', async () => {
       headers: { cookie: user.jar.header() },
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await jsonBody<MonthlyReportDto>(res);
     expect(body.month).toBe('2026-08');
     expect(body.timezone).toBe('UTC');
     expect(body.days).toEqual([{ date: '2026-08-03', localSeconds: 2 * 3600 }]);

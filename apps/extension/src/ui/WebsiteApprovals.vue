@@ -36,8 +36,8 @@ const {
   missingOrigins,
   rowRestore,
 } = defineProps<{
-  websites: readonly WebsiteApproval[];
-  destinations: readonly DestinationApproval[];
+  websites: ReadonlyArray<WebsiteApproval>;
+  destinations: ReadonlyArray<DestinationApproval>;
   origin: string;
   /** The approve form is expanded although websites are listed. */
   open: boolean;
@@ -45,7 +45,7 @@ const {
   handedOff: boolean;
   disabled: boolean;
   errorKey: string | null;
-  missingOrigins: readonly string[];
+  missingOrigins: ReadonlyArray<string>;
   /** Rows offer their own restore; off while the page's alert restores the only lost one. */
   rowRestore: boolean;
 }>();
@@ -103,7 +103,9 @@ function requestRevoke(website: string): void {
 
 function confirmRevoke(): void {
   confirmOpen.value = false;
-  if (pendingRevoke.value) emit('revoke', pendingRevoke.value);
+  if (pendingRevoke.value) {
+    emit('revoke', pendingRevoke.value);
+  }
 }
 
 async function openForm(): Promise<void> {
@@ -118,8 +120,11 @@ function closeForm(): void {
 }
 
 function toggleForm(): void {
-  if (open) closeForm();
-  else void openForm();
+  if (open) {
+    closeForm();
+  } else {
+    void openForm();
+  }
 }
 </script>
 

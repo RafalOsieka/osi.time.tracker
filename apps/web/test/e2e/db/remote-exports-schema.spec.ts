@@ -27,7 +27,9 @@ describeDb('remote exports schema', () => {
           timezone: 'UTC',
         })
         .returning();
-      if (!user) throw new Error('user not inserted');
+      if (!user) {
+        throw new Error('user not inserted');
+      }
 
       const [tracker] = await db
         .insert(trackers)
@@ -40,19 +42,25 @@ describeDb('remote exports schema', () => {
           roundingRule: 'none',
         })
         .returning();
-      if (!tracker) throw new Error('tracker not inserted');
+      if (!tracker) {
+        throw new Error('tracker not inserted');
+      }
 
       const [project] = await db
         .insert(projects)
         .values({ userId: user.id, trackerId: tracker.id, name: 'Export Project' })
         .returning();
-      if (!project) throw new Error('project not inserted');
+      if (!project) {
+        throw new Error('project not inserted');
+      }
 
       const [task] = await db
         .insert(tasks)
         .values({ userId: user.id, projectId: project.id, name: 'Export Task' })
         .returning();
-      if (!task) throw new Error('task not inserted');
+      if (!task) {
+        throw new Error('task not inserted');
+      }
 
       const startedAt = new Date('2026-03-15T10:00:00.000Z');
       const stoppedAt = new Date('2026-03-15T10:30:00.000Z');
@@ -69,7 +77,9 @@ describeDb('remote exports schema', () => {
           stoppedAt: new Date('2026-03-15T11:15:00.000Z'),
         })
         .returning();
-      if (!entryA || !entryB) throw new Error('entries not inserted');
+      if (!entryA || !entryB) {
+        throw new Error('entries not inserted');
+      }
 
       const [export1] = await db
         .insert(remoteExports)
@@ -84,7 +94,9 @@ describeDb('remote exports schema', () => {
           requiredFieldValues: { activity: '1' },
         })
         .returning();
-      if (!export1) throw new Error('export1 not inserted');
+      if (!export1) {
+        throw new Error('export1 not inserted');
+      }
 
       // Same task/day can receive another export (no task/day uniqueness).
       const [export2] = await db
@@ -100,7 +112,9 @@ describeDb('remote exports schema', () => {
           requiredFieldValues: { activity: '2' },
         })
         .returning();
-      if (!export2) throw new Error('export2 not inserted');
+      if (!export2) {
+        throw new Error('export2 not inserted');
+      }
 
       await db.insert(remoteExportEntries).values([
         { exportId: export1.id, entryId: entryA.id, userId: user.id },
@@ -164,7 +178,9 @@ describeDb('remote exports schema', () => {
           timezone: 'UTC',
         })
         .returning();
-      if (!user) throw new Error('user not inserted');
+      if (!user) {
+        throw new Error('user not inserted');
+      }
 
       const [trackerA] = await db
         .insert(trackers)
@@ -188,7 +204,9 @@ describeDb('remote exports schema', () => {
           roundingRule: 'none',
         })
         .returning();
-      if (!trackerA || !trackerB) throw new Error('trackers not inserted');
+      if (!trackerA || !trackerB) {
+        throw new Error('trackers not inserted');
+      }
 
       const [projectA] = await db
         .insert(projects)
@@ -198,7 +216,9 @@ describeDb('remote exports schema', () => {
         .insert(projects)
         .values({ userId: user.id, trackerId: trackerB.id, name: 'Project B' })
         .returning();
-      if (!projectA || !projectB) throw new Error('projects not inserted');
+      if (!projectA || !projectB) {
+        throw new Error('projects not inserted');
+      }
 
       const [taskA] = await db
         .insert(tasks)
@@ -208,7 +228,9 @@ describeDb('remote exports schema', () => {
         .insert(tasks)
         .values({ userId: user.id, projectId: projectB.id, name: 'Task B' })
         .returning();
-      if (!taskA || !taskB) throw new Error('tasks not inserted');
+      if (!taskA || !taskB) {
+        throw new Error('tasks not inserted');
+      }
 
       await db.insert(remoteExports).values({
         userId: user.id,

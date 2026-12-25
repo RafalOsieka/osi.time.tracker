@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { computeInTrackerSummary } from '../../shared/utils/compute-in-tracker-summary';
 
-const loaded = (trackerId: string, logs: { remoteLogId: string; durationSeconds: number }[]) => ({
+const loaded = (
+  trackerId: string,
+  logs: Array<{ remoteLogId: string; durationSeconds: number }>,
+) => ({
   trackerId,
   name: trackerId,
   loading: false,

@@ -2,12 +2,13 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeTimeEntries = requireDocker();
 
@@ -54,6 +55,14 @@ async function listEntries(jar: CookieJar, from: string, to: string): Promise<Re
 
 async function bulkAssign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
   return fetch(url('/api/time-entries/bulk-assign'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify(body),
+  });
+}
+
+async function reassign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
+  return fetch(url('/api/time-entries/reassign'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
     body: JSON.stringify(body),
@@ -237,22 +246,22 @@ describeTimeEntries('time-entries API integration', async () => {
     const to = new Date(Date.now() + 60_000).toISOString();
     const res = await listEntries(jar, from, to);
     expect(res.status).toBe(200);
-    const rows = await res.json();
+    const rows = await jsonBody<Array<TimeEntryDto>>(res);
     const ids = rows.map((r: { id: string }) => r.id);
     expect(ids.indexOf(second.id)).toBeLessThan(ids.indexOf(first.id));
 
     const found1 = rows.find((r: { id: string }) => r.id === first.id);
-    expect(found1.taskName).toBe('List Entry 1');
-    expect(found1.projectName).toBe(project.name);
+    expect(found1?.taskName).toBe('List Entry 1');
+    expect(found1?.projectName).toBe(project.name);
 
     const foundRunning = rows.find((r: { id: string }) => r.id === second.id);
-    expect(foundRunning.stoppedAt).toBeNull();
+    expect(foundRunning?.stoppedAt).toBeNull();
 
     // Range excluding both entries → empty
     const past = new Date(Date.now() - 3_600_000).toISOString();
     const pastEnd = new Date(Date.now() - 1_800_000).toISOString();
     const emptyRes = await listEntries(jar, past, pastEnd);
-    const emptyRows = await emptyRes.json();
+    const emptyRows = await jsonBody<Array<TimeEntryDto>>(emptyRes);
     expect(emptyRows.find((r: { id: string }) => r.id === first.id)).toBeUndefined();
 
     await patchEntry(jar, token, second.id, { stoppedAt: new Date().toISOString() });
@@ -281,7 +290,7 @@ describeTimeEntries('time-entries API integration', async () => {
 
     const from = new Date(Date.now() - 60_000).toISOString();
     const to = new Date(Date.now() + 60_000).toISOString();
-    const aliceRows = await (await listEntries(alice.jar, from, to)).json();
+    const aliceRows = await jsonBody<Array<TimeEntryDto>>(await listEntries(alice.jar, from, to));
     expect(aliceRows.find((r: { id: string }) => r.id === bobEntry.id)).toBeUndefined();
 
     await patchEntry(bob.jar, bob.token, bobEntry.id, { stoppedAt: new Date().toISOString() });
@@ -300,12 +309,12 @@ describeTimeEntries('time-entries API integration', async () => {
 
     const from = new Date(Date.now() - 60_000).toISOString();
     const to = new Date(Date.now() + 60_000).toISOString();
-    const rows = await (await listEntries(jar, from, to)).json();
+    const rows = await jsonBody<Array<TimeEntryDto>>(await listEntries(jar, from, to));
     const found1 = rows.find((r: { id: string }) => r.id === e1.id);
     const found2 = rows.find((r: { id: string }) => r.id === e2.id);
-    expect(found1.taskName).toBe(title);
-    expect(found2.taskName).toBe(title);
-    expect(found1.taskId).toBe(found2.taskId);
+    expect(found1?.taskName).toBe(title);
+    expect(found2?.taskName).toBe(title);
+    expect(found1?.taskId).toBe(found2?.taskId);
   });
 
   it('bulk-assign is atomic: a foreign, unknown, or already-titled id rolls back the whole request', async () => {
@@ -351,9 +360,9 @@ describeTimeEntries('time-entries API integration', async () => {
     // No partial writes: `untitled` must still be untitled after all failed attempts
     const from = new Date(Date.now() - 60_000).toISOString();
     const to = new Date(Date.now() + 60_000).toISOString();
-    const rows = await (await listEntries(alice.jar, from, to)).json();
+    const rows = await jsonBody<Array<TimeEntryDto>>(await listEntries(alice.jar, from, to));
     const found = rows.find((r: { id: string }) => r.id === untitled.id);
-    expect(found.taskId).toBeNull();
+    expect(found?.taskId).toBeNull();
   });
 
   it('bulk-assign rejects an empty ids array or empty title', async () => {
@@ -545,14 +554,6 @@ describeTimeEntries('time-entries API integration', async () => {
     });
   });
 
-  async function reassign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
-    return fetch(url('/api/time-entries/reassign'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify(body),
-    });
-  }
-
   it('reassign is atomic: foreign or unknown id → 404 and nothing modified', async () => {
     const alice = await seedAndLogin(dbUrl);
     const bob = await seedAndLogin(dbUrl);
@@ -584,10 +585,10 @@ describeTimeEntries('time-entries API integration', async () => {
 
     const from = new Date(Date.now() - 3 * 3_600_000).toISOString();
     const to = new Date().toISOString();
-    const rows = await (await listEntries(alice.jar, from, to)).json();
+    const rows = await jsonBody<Array<TimeEntryDto>>(await listEntries(alice.jar, from, to));
     const found = rows.find((r: { id: string }) => r.id === aliceEntry.id);
-    expect(found.taskName).toBe(title);
-    expect(found.taskId).toBe(aliceEntry.taskId);
+    expect(found?.taskName).toBe(title);
+    expect(found?.taskId).toBe(aliceEntry.taskId);
   });
 
   it('delete: 404 for foreign/unknown id, 401 unauthenticated', async () => {

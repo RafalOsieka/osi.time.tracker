@@ -1,11 +1,8 @@
 import { existsSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vite-plus/test';
 import type { Page } from 'playwright';
-import {
-  extensionDistPath,
-  launchExtensionContext,
-  type ExtensionHarness,
-} from './harness/extension-context.js';
+import { extensionDistPath, launchExtensionContext } from './harness/extension-context.js';
+import type { ExtensionHarness } from './harness/extension-context.js';
 import { chooseOption, optionNames } from './harness/choose-option.js';
 import { openAddForm, toasts, waitUntilIdle } from './harness/setup-page.js';
 import { startWebsiteFixture } from './harness/website-fixture.js';
@@ -32,7 +29,9 @@ function isDark(page: Page): Promise<boolean> {
 async function recordThemeAtParse(page: Page): Promise<void> {
   await page.addInitScript(() => {
     document.addEventListener('readystatechange', () => {
-      if (document.readyState !== 'interactive') return;
+      if (document.readyState !== 'interactive') {
+        return;
+      }
       document.documentElement.dataset.darkAtParse = String(
         document.documentElement.classList.contains('dark'),
       );
@@ -47,6 +46,9 @@ async function confirmRevoke(page: Page): Promise<void> {
   await page.getByTestId('revoke-website-confirm-action').press('Enter');
   await expect.poll(() => page.getByRole('dialog').count()).toBe(0);
 }
+
+const step = (target: Page, id: string) =>
+  target.getByTestId(`checklist-${id}`).getAttribute('data-state');
 
 describeChromium('extension options UI', () => {
   let harness: ExtensionHarness | undefined;
@@ -66,10 +68,12 @@ describeChromium('extension options UI', () => {
 
   it('loads the popup and setup page without any network request', async () => {
     const page = await harness!.context.newPage();
-    const remote: string[] = [];
+    const remote: Array<string> = [];
     page.on('request', (request) => {
       const url = request.url();
-      if (!url.startsWith('chrome-extension://') && !url.startsWith('data:')) remote.push(url);
+      if (!url.startsWith('chrome-extension://') && !url.startsWith('data:')) {
+        remote.push(url);
+      }
     });
     for (const url of [optionsUrl(harness!), popupUrl(harness!)]) {
       await page.goto(url, { waitUntil: 'networkidle' });
@@ -105,8 +109,6 @@ describeChromium('extension options UI', () => {
     await chooseOption(page, 'language', optionNames.en);
     const popup = await harness!.context.newPage();
     await popup.goto(popupUrl(harness!));
-    const step = (target: Page, id: string) =>
-      target.getByTestId(`checklist-${id}`).getAttribute('data-state');
 
     for (const target of [page, popup]) {
       await expect.poll(() => step(target, 'website')).toBe('current');
@@ -480,7 +482,6 @@ describeChromium('extension options UI', () => {
     // The worker also registers scripts on approval changes, so both contexts
     // must fail or the options page skips register after a successful worker run.
     await harness!.worker.evaluate(() => {
-      // SAFETY: test-only stash of the native register function on the worker global.
       const g = globalThis as typeof globalThis & {
         __osiRegisterContentScripts?: typeof chrome.scripting.registerContentScripts;
       };
@@ -507,7 +508,6 @@ describeChromium('extension options UI', () => {
       .poll(() => page.getByTestId('setup-error').textContent())
       .toMatch(/could not be connected to the extension/);
     await harness!.worker.evaluate(() => {
-      // SAFETY: restore the native register function stashed for this test.
       const g = globalThis as typeof globalThis & {
         __osiRegisterContentScripts?: typeof chrome.scripting.registerContentScripts;
       };

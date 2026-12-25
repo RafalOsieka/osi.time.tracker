@@ -8,7 +8,9 @@ export function toAdapterError(
   err: RemoteAdapterError | UpstreamHttpError | Error,
   failureMessageKey: string,
 ): RemoteAdapterError {
-  if (err instanceof RemoteAdapterError) return err;
+  if (err instanceof RemoteAdapterError) {
+    return err;
+  }
 
   // TODO: add debug-level logging for mapped/swallowed upstream errors so
   // connection failures and non-auth HTTP statuses leave a trace without
@@ -30,7 +32,6 @@ export function toAdapterError(
   return new RemoteAdapterError('error.remoteTrackerConnectionFailed');
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- catch binding is implicitly unknown
 export function rethrowAsAdapterError(err: unknown, failureMessageKey: string): never {
   if (
     err instanceof RemoteAdapterError ||

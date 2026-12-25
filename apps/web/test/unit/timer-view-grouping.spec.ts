@@ -158,6 +158,6 @@ describe('liveSeconds', () => {
   });
 
   it('never goes negative when the clock is behind the start', () => {
-    expect(liveSeconds(startedAt, start - 5_000)).toBe(0);
+    expect(liveSeconds(startedAt, start - 5000)).toBe(0);
   });
 });

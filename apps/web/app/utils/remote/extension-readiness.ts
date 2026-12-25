@@ -1,11 +1,8 @@
 import type { TrackerSystemType } from '@osi/time-tracker-remote-trackers/contracts';
 import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
 import type { TrackerDto } from '../../../shared/types/tracker';
-import {
-  probeExtensionAvailability,
-  type ExtensionAvailability,
-  type ExtensionAvailabilityOptions,
-} from './extension-availability';
+import { probeExtensionAvailability } from './extension-availability';
+import type { ExtensionAvailability, ExtensionAvailabilityOptions } from './extension-availability';
 
 export type ExtensionAggregateState = 'neutral' | 'checking' | 'red' | 'orange' | 'green';
 
@@ -29,7 +26,7 @@ export interface ExtensionReadinessSnapshot {
   connection: ExtensionConnectionState;
   messageKey: string;
   aggregate: ExtensionAggregateState;
-  trackers: ExtensionReadinessTracker[];
+  trackers: Array<ExtensionReadinessTracker>;
 }
 
 function destinationFrom(
@@ -37,10 +34,14 @@ function destinationFrom(
   baseUrl: string,
 ): DestinationSelector | undefined {
   const trimmed = baseUrl.trim();
-  if (!trimmed) return undefined;
+  if (!trimmed) {
+    return undefined;
+  }
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return undefined;
+    }
     return { provider: systemType, baseUrl: trimmed };
   } catch {
     return undefined;
@@ -49,11 +50,13 @@ function destinationFrom(
 
 /** Required (extension-needed) trackers first, then name. */
 export function orderReadinessTrackers(
-  trackers: readonly ExtensionReadinessTracker[],
-): ExtensionReadinessTracker[] {
+  trackers: ReadonlyArray<ExtensionReadinessTracker>,
+): Array<ExtensionReadinessTracker> {
   return [...trackers].sort((left, right) => {
     const requiredDelta = Number(left.directBrowserAccess) - Number(right.directBrowserAccess);
-    if (requiredDelta !== 0) return requiredDelta;
+    if (requiredDelta !== 0) {
+      return requiredDelta;
+    }
     return left.name.localeCompare(right.name);
   });
 }
@@ -64,15 +67,18 @@ export function orderReadinessTrackers(
  * stay checking so the sidebar does not flash orange while probes finish.
  */
 export function deriveExtensionAggregateState(input: {
-  trackers: readonly Pick<
-    ExtensionReadinessTracker,
-    'directBrowserAccess' | 'destinationApproved'
-  >[];
+  trackers: ReadonlyArray<
+    Pick<ExtensionReadinessTracker, 'directBrowserAccess' | 'destinationApproved'>
+  >;
   connection: ExtensionConnectionState;
 }): ExtensionAggregateState {
   const required = input.trackers.filter((tracker) => !tracker.directBrowserAccess);
-  if (required.length === 0) return 'neutral';
-  if (input.connection === 'checking') return 'checking';
+  if (required.length === 0) {
+    return 'neutral';
+  }
+  if (input.connection === 'checking') {
+    return 'checking';
+  }
   if (
     input.connection === 'unavailable' ||
     input.connection === 'incompatible' ||
@@ -80,16 +86,24 @@ export function deriveExtensionAggregateState(input: {
   ) {
     return 'red';
   }
-  if (required.some((tracker) => tracker.destinationApproved == null)) return 'checking';
-  if (required.some((tracker) => tracker.destinationApproved !== true)) return 'orange';
+  if (
+    required.some(
+      (tracker) =>
+        tracker.destinationApproved === null || tracker.destinationApproved === undefined,
+    )
+  ) {
+    return 'checking';
+  }
+  if (required.some((tracker) => tracker.destinationApproved !== true)) {
+    return 'orange';
+  }
   return 'green';
 }
 
 export async function probeExtensionReadiness(
-  trackers: readonly Pick<
-    TrackerDto,
-    'id' | 'name' | 'systemType' | 'baseUrl' | 'directBrowserAccess'
-  >[],
+  trackers: ReadonlyArray<
+    Pick<TrackerDto, 'id' | 'name' | 'systemType' | 'baseUrl' | 'directBrowserAccess'>
+  >,
   options: ExtensionAvailabilityOptions & {
     probe?: (options?: ExtensionAvailabilityOptions) => Promise<ExtensionAvailability>;
     onProgress?: (snapshot: ExtensionReadinessSnapshot) => void;
@@ -99,7 +113,7 @@ export async function probeExtensionReadiness(
   const emit = (
     connection: Exclude<ExtensionConnectionState, 'checking'>,
     messageKey: string,
-    nextTrackers: ExtensionReadinessTracker[],
+    nextTrackers: Array<ExtensionReadinessTracker>,
   ): ExtensionReadinessSnapshot => {
     const snapshot = finish(connection, messageKey, nextTrackers);
     options.onProgress?.(snapshot);
@@ -133,12 +147,14 @@ export async function probeExtensionReadiness(
     return emit('websiteUnapproved', website.messageKey, ordered);
   }
 
-  const resolved: ExtensionReadinessTracker[] = ordered.map((tracker) => ({ ...tracker }));
+  const resolved: Array<ExtensionReadinessTracker> = ordered.map((tracker) => ({ ...tracker }));
   emit('ready', website.messageKey, [...resolved]);
 
   await Promise.all(
     ordered.map(async (tracker, index) => {
-      if (tracker.directBrowserAccess) return;
+      if (tracker.directBrowserAccess) {
+        return;
+      }
       const destination = destinationFrom(tracker.systemType, tracker.baseUrl);
       if (!destination) {
         resolved[index] = { ...tracker, destinationApproved: false };
@@ -165,7 +181,7 @@ export async function probeExtensionReadiness(
 function finish(
   connection: Exclude<ExtensionConnectionState, 'checking'>,
   messageKey: string,
-  trackers: ExtensionReadinessTracker[],
+  trackers: Array<ExtensionReadinessTracker>,
 ): ExtensionReadinessSnapshot {
   return {
     connection,

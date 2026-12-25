@@ -7,41 +7,42 @@ import { seedUsers } from '../helpers/seed';
 import { loginAs as fillLogin } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
 import { apiLogin } from '../helpers/auth';
+import { jsonBody } from '../helpers/http';
 
 const describeProjectsUI = requireBrowser();
+
+/** Create a tracker via the API, used to seed data ahead of UI-driven project CRUD. */
+async function createTrackerViaApi(name: string): Promise<{ id: string; name: string }> {
+  const { jar, token } = await apiLogin('projectsui@example.com');
+  const res = await fetch(url('/api/trackers'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({
+      name,
+      systemType: 'openproject',
+      baseUrl: `https://${
+        name
+          .toLowerCase()
+          .replaceAll(/[^a-z0-9]+/g, '-')
+          .replaceAll(/^-|-$/g, '') || 'tracker'
+      }.example.com`,
+      directBrowserAccess: true,
+      roundingRule: 'none',
+    }),
+  });
+  return jsonBody(res);
+}
+
+async function loginAs(email: string) {
+  const page = await createPage('/');
+  await fillLogin(page, email);
+  return page;
+}
 
 describeProjectsUI('projects UI flow', async () => {
   const dbUrl = await provisionDatabase();
   await seedUsers(dbUrl, [{ email: 'projectsui@example.com', displayName: 'projectsuiuser' }]);
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  /** Create a tracker via the API, used to seed data ahead of UI-driven project CRUD. */
-  async function createTrackerViaApi(name: string): Promise<{ id: string; name: string }> {
-    const { jar, token } = await apiLogin('projectsui@example.com');
-    const res = await fetch(url('/api/trackers'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name,
-        systemType: 'openproject',
-        baseUrl: `https://${
-          name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '') || 'tracker'
-        }.example.com`,
-        directBrowserAccess: true,
-        roundingRule: 'none',
-      }),
-    });
-    return res.json();
-  }
-
-  async function loginAs(email: string) {
-    const page = await createPage('/');
-    await fillLogin(page, email);
-    return page;
-  }
 
   it('full CRUD happy path through the UI, local project, tracker link, and detach', async () => {
     const trackerA = await createTrackerViaApi('UI Tracker A ' + Date.now());

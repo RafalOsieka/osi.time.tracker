@@ -10,7 +10,7 @@ describe('formatReportHours', () => {
   it('uses the locale decimal separator for decimal hours', () => {
     expect(formatReportHours(350, 'decimal', 'pl')).toBe('3,50');
     expect(formatReportHours(350, 'decimal', 'en')).toBe('3.50');
-    expect(formatReportHours(14250, 'decimal', 'pl')).toBe('142,50');
+    expect(formatReportHours(14_250, 'decimal', 'pl')).toBe('142,50');
     expect(formatReportHours(5, 'decimal', 'en')).toBe('0.05');
   });
 

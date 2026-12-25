@@ -28,7 +28,7 @@ function total(page: Page): Promise<string | null> {
   return page.textContent('[data-testid="dashboard-total"]');
 }
 
-function groupRows(page: Page): Promise<string[][]> {
+function groupRows(page: Page): Promise<Array<Array<string>>> {
   return page
     .locator('[data-testid="dashboard-groups-table"] tbody tr')
     .evaluateAll((rows) =>
@@ -47,7 +47,9 @@ async function pastYearInView(page: Page): Promise<{ today: boolean; weekdays: b
     heatmap.locator('[data-testid="dashboard-past-year-cell"][tabindex="0"]').boundingBox(),
     heatmap.locator('[data-testid="dashboard-past-year-row"]').first().boundingBox(),
   ]);
-  if (!box || !today || !weekday) throw new Error('The 12-month heatmap is drawn');
+  if (!box || !today || !weekday) {
+    throw new Error('The 12-month heatmap is drawn');
+  }
   const inside = (part: { x: number; width: number }) =>
     part.x >= box.x - 1 && part.x + part.width <= box.x + box.width + 1;
   return { today: inside(today), weekdays: inside(weekday) };
@@ -174,9 +176,11 @@ describeDashboardUi('Dashboard journey', async () => {
     }
 
     const page = await createPage('/login');
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     page.on('console', (message) => {
-      if (/hydration/i.test(message.text())) warnings.push(message.text());
+      if (/hydration/i.test(message.text())) {
+        warnings.push(message.text());
+      }
     });
     await loginAs(page, user.email, user.password);
     await page.waitForSelector('[data-testid="dashboard-page"]');
@@ -190,10 +194,12 @@ describeDashboardUi('Dashboard journey', async () => {
 
     const layoutShifts = await page.evaluate(
       () =>
-        new Promise<unknown[]>((resolve) => {
-          const shifts: unknown[] = [];
+        new Promise<Array<unknown>>((resolve) => {
+          const shifts: Array<unknown> = [];
           new PerformanceObserver((list) => {
-            shifts.push(...list.getEntries().map((entry) => entry.toJSON()));
+            for (const entry of list.getEntries()) {
+              shifts.push(entry.toJSON());
+            }
           }).observe({ type: 'layout-shift', buffered: true });
           setTimeout(() => resolve(shifts), 500);
         }),

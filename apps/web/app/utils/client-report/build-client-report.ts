@@ -1,7 +1,8 @@
 import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '~~/shared/types/tracker';
 import type { ReportHoursFormat, ReportPresetInput } from '~~/shared/types/report-preset';
-import { monthDateRange, type MonthBounds } from '~~/shared/utils/report-month';
+import { monthDateRange } from '~~/shared/utils/report-month';
+import type { MonthBounds } from '~~/shared/utils/report-month';
 
 export type ClientReportTracker = Pick<TrackerDto, 'id' | 'name' | 'systemType' | 'baseUrl'>;
 
@@ -19,7 +20,7 @@ export interface ClientReportRow {
 export interface ClientReportDay {
   /** `YYYY-MM-DD` */
   date: string;
-  rows: ClientReportRow[];
+  rows: Array<ClientReportRow>;
   totalUnits: number;
 }
 
@@ -33,8 +34,8 @@ export interface ClientReport {
   /** `details` is the preset's contractor details, printed below the email. */
   contractor: { displayName: string | null; email: string; details: string | null };
   /** Preset trackers in preset order with their month totals. */
-  trackers: { tracker: ClientReportTracker; totalUnits: number }[];
-  days: ClientReportDay[];
+  trackers: Array<{ tracker: ClientReportTracker; totalUnits: number }>;
+  days: Array<ClientReportDay>;
   totalUnits: number;
   logCount: number;
   generatedAt: Date;
@@ -44,8 +45,8 @@ export interface ClientReport {
 export interface BuildClientReportInput {
   preset: Pick<ReportPresetInput, 'clientName' | 'hoursFormat' | 'contractorDetails'>;
   /** Preset trackers in preset order. */
-  trackers: ClientReportTracker[];
-  logsByTracker: Record<string, RemoteTimeLogDto[]>;
+  trackers: Array<ClientReportTracker>;
+  logsByTracker: Record<string, Array<RemoteTimeLogDto>>;
   month: string;
   user: { displayName: string | null; email: string };
   generatedAt: Date;
@@ -74,7 +75,7 @@ function compareIds(a: string, b: string): number {
   return a === b ? 0 : a < b ? -1 : 1;
 }
 
-function sumUnits(items: { units: number }[]): number {
+function sumUnits(items: Array<{ units: number }>): number {
   return items.reduce((sum, item) => sum + item.units, 0);
 }
 
@@ -99,7 +100,7 @@ export function buildClientReport(input: BuildClientReportInput): ClientReport {
     })),
   );
 
-  const byDay = new Map<string, (ClientReportRow & { trackerIndex: number })[]>();
+  const byDay = new Map<string, Array<ClientReportRow & { trackerIndex: number }>>();
   for (const { spentOn, ...row } of rows) {
     const dayRows = byDay.get(spentOn) ?? [];
     dayRows.push(row);

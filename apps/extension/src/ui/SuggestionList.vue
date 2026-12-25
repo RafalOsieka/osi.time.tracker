@@ -7,7 +7,8 @@ import UIcon from '@nuxt/ui/components/Icon.vue';
 import { displayDestination, displayUrl, isPlainHttp } from '../approvals/display.js';
 import { useExtensionI18n } from '../composables/use-extension-i18n.js';
 import { canonicalizeDestination, isHttpCredentialRisk } from '../security/canonicalize.js';
-import { suggestionId, type DestinationSuggestion } from '../suggestions/suggestions.js';
+import { suggestionId } from '../suggestions/suggestions.js';
+import type { DestinationSuggestion } from '../suggestions/suggestions.js';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 
 /**
@@ -23,7 +24,7 @@ const {
   mode,
   highlightId = null,
 } = defineProps<{
-  suggestions: readonly DestinationSuggestion[];
+  suggestions: ReadonlyArray<DestinationSuggestion>;
   disabled: boolean;
   mode: 'setup' | 'popup';
   highlightId?: string | null;
@@ -50,7 +51,9 @@ const commonWebsite = computed(() => {
 
 /** The setup intro split around the shared website, so the name can carry its own weight. */
 const helpFrom = computed(() => {
-  if (!commonWebsite.value) return null;
+  if (!commonWebsite.value) {
+    return null;
+  }
   const marker = '\u0000';
   const [before = '', after = ''] = t
     .value(
@@ -90,7 +93,9 @@ onMounted(() =>
   watch(
     () => suggestions.find((item) => suggestionId(item) === highlightId),
     async (item) => {
-      if (!item || mode !== 'setup' || focusedHighlight) return;
+      if (!item || mode !== 'setup' || focusedHighlight) {
+        return;
+      }
       focusedHighlight = true;
       await nextTick();
       const action = sendsCredentialsInClear(item) ? 'dismiss' : 'approve';

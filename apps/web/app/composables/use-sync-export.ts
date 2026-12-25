@@ -16,9 +16,11 @@ import {
   exportAttemptConcerns,
   exportAttemptIdentity,
   recoveryTrackerSchema,
-  type ExportRecoveryPayload,
-  type ExportAttempt,
-  type ExportAttemptStore,
+} from '~/utils/remote/export-attempts';
+import type {
+  ExportRecoveryPayload,
+  ExportAttempt,
+  ExportAttemptStore,
 } from '~/utils/remote/export-attempts';
 
 export type SyncExportProgressStatus =
@@ -35,7 +37,7 @@ export interface SyncExportTaskInput {
   remoteIssueId: string;
   activityId: string;
   durationSeconds: number;
-  entryIds: string[];
+  entryIds: Array<string>;
   spentOn: string;
   /** Reviewed free-text comment; empty falls back to the task name. */
   comment?: string;
@@ -43,6 +45,24 @@ export interface SyncExportTaskInput {
 
 export interface FinalizeExportBody extends ExportRecoveryPayload {
   remoteLogId: string;
+}
+
+function buildKey(task: SyncExportTaskInput): string {
+  return buildExportRequestKey({
+    taskId: task.row.taskId,
+    localDate: task.spentOn,
+    entryIds: task.entryIds,
+    exportDurationSeconds: task.durationSeconds,
+  });
+}
+
+function matchesTask(marker: ExportAttempt, task: SyncExportTaskInput) {
+  return exportAttemptConcerns(marker, {
+    trackerId: task.config.id,
+    taskId: task.row.taskId,
+    spentOn: task.spentOn,
+    entryIds: task.entryIds,
+  });
 }
 
 /**
@@ -78,7 +98,9 @@ export function useSyncExport(options: {
   const completedCount = computed(() => {
     let count = 0;
     for (const status of Object.values(progress.value)) {
-      if (status === 'done' || status === 'failed' || status === 'unverified') count += 1;
+      if (status === 'done' || status === 'failed' || status === 'unverified') {
+        count += 1;
+      }
     }
     return count;
   });
@@ -89,24 +111,6 @@ export function useSyncExport(options: {
 
   function setOutcome(outcome: RemoteExportTaskOutcomeDto) {
     outcomes.value = { ...outcomes.value, [outcome.taskId]: outcome };
-  }
-
-  function buildKey(task: SyncExportTaskInput): string {
-    return buildExportRequestKey({
-      taskId: task.row.taskId,
-      localDate: task.spentOn,
-      entryIds: task.entryIds,
-      exportDurationSeconds: task.durationSeconds,
-    });
-  }
-
-  function matchesTask(marker: ExportAttempt, task: SyncExportTaskInput) {
-    return exportAttemptConcerns(marker, {
-      trackerId: task.config.id,
-      taskId: task.row.taskId,
-      spentOn: task.spentOn,
-      entryIds: task.entryIds,
-    });
   }
 
   function reportRecoveryFailure(taskId: string, messageKey: string, remoteLogId?: string) {
@@ -124,8 +128,11 @@ export function useSyncExport(options: {
       const index = markers.findIndex(
         (item) => exportAttemptIdentity(item) === exportAttemptIdentity(marker),
       );
-      if (index < 0) markers.push(marker);
-      else markers[index] = marker;
+      if (index < 0) {
+        markers.push(marker);
+      } else {
+        markers[index] = marker;
+      }
     });
   }
 
@@ -134,7 +141,9 @@ export function useSyncExport(options: {
       const index = markers.findIndex(
         (item) => exportAttemptIdentity(item) === exportAttemptIdentity(marker),
       );
-      if (index >= 0) markers.splice(index, 1);
+      if (index >= 0) {
+        markers.splice(index, 1);
+      }
     });
     receivedCreates.delete(exportAttemptIdentity(marker));
   }
@@ -142,7 +151,9 @@ export function useSyncExport(options: {
   /** Saves the Export record of a known Remote log id, under the attempt's original key. */
   async function finalizeMarker(taskId: string, marker: ExportAttempt) {
     const recovery = marker.recovery;
-    if (recovery.status !== 'known') return;
+    if (recovery.status !== 'known') {
+      return;
+    }
     const { remoteLogId, payload } = recovery;
     setProgress(taskId, 'finalizing');
     let finalized: FinalizeRemoteExportResultDto;
@@ -182,7 +193,7 @@ export function useSyncExport(options: {
    */
   async function runSingleTask(
     task: SyncExportTaskInput,
-    allowedAttempts: string[] = [],
+    allowedAttempts: Array<string> = [],
   ): Promise<void> {
     const { row, config, remoteIssueId, activityId, durationSeconds, entryIds, spentOn } = task;
     const comment = resolveExportComment(task.comment, row.taskName);
@@ -199,7 +210,9 @@ export function useSyncExport(options: {
         const blocking =
           matching.find((marker) => marker.recovery.status === 'known') ??
           matching.find((marker) => !allowedAttempts.includes(exportAttemptIdentity(marker)));
-        if (blocking) return { marker: blocking, create: false };
+        if (blocking) {
+          return { marker: blocking, create: false };
+        }
         const attemptId = crypto.randomUUID();
         // Exporting again is a new Export, not an idempotent replay of the lost attempt.
         const exportRequestKey = allowedAttempts.length > 0 ? `er2|${attemptId}` : logicalKey;
@@ -234,8 +247,11 @@ export function useSyncExport(options: {
     }
     const { marker } = reservation;
     if (!reservation.create) {
-      if (marker.recovery.status === 'known') await finalizeMarker(row.taskId, marker);
-      else reportRecoveryFailure(row.taskId, 'error.extensionUnknownCreate');
+      if (marker.recovery.status === 'known') {
+        await finalizeMarker(row.taskId, marker);
+      } else {
+        reportRecoveryFailure(row.taskId, 'error.extensionUnknownCreate');
+      }
       return;
     }
     setProgress(row.taskId, 'creating');
@@ -280,7 +296,9 @@ export function useSyncExport(options: {
 
   /** Runs `work` as the one operation in progress; does nothing while another one runs. */
   async function exclusively(work: () => Promise<void>): Promise<void> {
-    if (isRunning.value) return;
+    if (isRunning.value) {
+      return;
+    }
     isRunning.value = true;
     try {
       await work();
@@ -289,12 +307,14 @@ export function useSyncExport(options: {
     }
   }
 
-  async function runExport(tasks: SyncExportTaskInput[]): Promise<void> {
+  async function runExport(tasks: Array<SyncExportTaskInput>): Promise<void> {
     await exclusively(async () => {
       totalCount.value = tasks.length;
       outcomes.value = {};
       progress.value = Object.fromEntries(tasks.map((task) => [task.row.taskId, 'queued']));
-      for (const task of tasks) await runSingleTask(task);
+      for (const task of tasks) {
+        await runSingleTask(task);
+      }
     });
   }
 
@@ -304,7 +324,7 @@ export function useSyncExport(options: {
    */
   async function exportAgain(task: SyncExportTaskInput): Promise<void> {
     await exclusively(async () => {
-      let lost: ExportAttempt[];
+      let lost: Array<ExportAttempt>;
       try {
         lost = exportAttempts
           .list()
@@ -321,7 +341,7 @@ export function useSyncExport(options: {
    * Every attempt not settled yet: those in the store and ids received in this page whose
    * marker could not be saved. Empty when the store cannot be read (Export then fails closed).
    */
-  function unresolved(): ExportAttempt[] {
+  function unresolved(): Array<ExportAttempt> {
     const byIdentity = new Map<string, ExportAttempt>();
     try {
       for (const marker of exportAttempts.list()) {
@@ -330,7 +350,9 @@ export function useSyncExport(options: {
     } catch {
       // Nothing to show; Export reports the storage failure itself.
     }
-    for (const [identity, marker] of receivedCreates) byIdentity.set(identity, marker);
+    for (const [identity, marker] of receivedCreates) {
+      byIdentity.set(identity, marker);
+    }
     return [...byIdentity.values()];
   }
 

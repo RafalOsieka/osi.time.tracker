@@ -10,7 +10,6 @@ import type { TrackerDto } from '../../shared/types/tracker';
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return { ...actual, $fetch: Object.assign(csrfFetchMock, { create: () => csrfFetchMock }) };
@@ -156,7 +155,7 @@ type TimerTaskGroupMountProps = {
   timeZone?: string;
   editorKey?: string;
   activeEditorKey?: string | null;
-  projectOptions?: ProjectDto[];
+  projectOptions?: Array<ProjectDto>;
   tracker?: TrackerDto | null;
   scope?: { remoteProjectId: string; remoteProjectTitle: string } | null;
 };

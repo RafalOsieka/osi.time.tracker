@@ -7,10 +7,8 @@ import type {
 } from '~~/shared/types/report-preset';
 import type { TrackerDto } from '~~/shared/types/tracker';
 import { buildClientReport } from '~/utils/client-report/build-client-report';
-import {
-  buildClientReportPdf,
-  type ClientReportTranslate,
-} from '~/utils/client-report/build-client-report-pdf';
+import { buildClientReportPdf } from '~/utils/client-report/build-client-report-pdf';
+import type { ClientReportTranslate } from '~/utils/client-report/build-client-report-pdf';
 import { clientReportFileName, createClientReportFormatters } from '~/utils/client-report/format';
 import { loadPdfMake } from '~/utils/client-report/load-pdf-make';
 import { loadMonthRemoteLogs } from '~/utils/remote/month-remote-logs';
@@ -23,7 +21,7 @@ export interface ClientReportExportRequest {
   /** `YYYY-MM` */
   month: string;
   /** Active trackers of the user, to connect to each preset tracker. */
-  trackers: TrackerDto[];
+  trackers: Array<TrackerDto>;
 }
 
 export type ClientReportExportOutcome =
@@ -75,7 +73,11 @@ export function useClientReportExport() {
     saved: ReportPresetDto,
     request: ClientReportExportRequest,
   ): Promise<
-    | { ok: true; trackers: TrackerDto[]; logsByTracker: Record<string, RemoteTimeLogDto[]> }
+    | {
+        ok: true;
+        trackers: Array<TrackerDto>;
+        logsByTracker: Record<string, Array<RemoteTimeLogDto>>;
+      }
     | { ok: false; outcome: ClientReportExportOutcome }
   > {
     const loaded = await loadMonthRemoteLogs(
@@ -85,7 +87,7 @@ export function useClientReportExport() {
       request.trackers,
     );
 
-    const logsByTracker: Record<string, RemoteTimeLogDto[]> = {};
+    const logsByTracker: Record<string, Array<RemoteTimeLogDto>> = {};
     for (const { id, name } of saved.trackers) {
       const result = loaded[id];
       if (result?.status !== 'ok') {
@@ -107,7 +109,9 @@ export function useClientReportExport() {
   }
 
   async function run(request: ClientReportExportRequest): Promise<ClientReportExportResult | null> {
-    if (exporting.value) return null;
+    if (exporting.value) {
+      return null;
+    }
     exporting.value = true;
     try {
       let saved: ReportPresetDto;
@@ -119,7 +123,9 @@ export function useClientReportExport() {
       }
 
       const fetched = await fetchLogs(saved, request);
-      if (!fetched.ok) return { saved, outcome: fetched.outcome };
+      if (!fetched.ok) {
+        return { saved, outcome: fetched.outcome };
+      }
       if (Object.values(fetched.logsByTracker).every((logs) => logs.length === 0)) {
         return { saved, outcome: { status: 'empty' } };
       }

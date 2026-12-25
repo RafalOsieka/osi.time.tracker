@@ -34,7 +34,7 @@ function withoutBuckets({
 }
 
 /** Each group's color slot, by id or kind. */
-function colorSlots(groups: readonly DashboardGroupDto[]) {
+function colorSlots(groups: ReadonlyArray<DashboardGroupDto>) {
   return Object.fromEntries(
     groups.map((group) => ['id' in group ? group.id : group.kind, group.colorSlot]),
   );
@@ -45,6 +45,8 @@ function timeByBucket({ buckets }: DashboardDto, group: DashboardGroupDto | unde
   const seconds = buckets.map((bucket, index) => [bucket, group?.bucketSeconds[index]] as const);
   return Object.fromEntries(seconds.filter(([, value]) => value !== 0));
 }
+
+const at = (date: string, time: string) => `${date}T${time}+09:00`;
 
 describeDashboard('Dashboard read module', async () => {
   const dbUrl = await provisionDatabase();
@@ -85,7 +87,9 @@ describeDashboard('Dashboard read module', async () => {
   async function taskOf(user: User, name: string, projectId: string | null = null) {
     const key = `${user.id} ${projectId} ${name}`;
     const known = taskIds.get(key);
-    if (known) return known;
+    if (known) {
+      return known;
+    }
     const task = await insertTask(db, user.id, { name, projectId });
     taskIds.set(key, task.id);
     return task.id;
@@ -121,7 +125,7 @@ describeDashboard('Dashboard read module', async () => {
     user: User,
     task: { id: string; trackerId: string | null; remoteIssueId: string | null },
     localDate: string,
-    entryIds: string[] = [],
+    entryIds: Array<string> = [],
   ) {
     await insertExportRecord(db, user.id, task, { localDate, entryIds });
   }
@@ -416,14 +420,16 @@ describeDashboard('Dashboard read module', async () => {
     await deleteProject(ghost.id);
     // Hours per Project in creation order; P1 is deleted after its time.
     const hours = { P0: 1, P1: 8, P2: 2, P3: 7, P4: 3, P5: 6, P6: 5, P7: 4 };
-    const ids: string[] = [];
+    const ids: Array<string> = [];
     for (const [index, [name, hour]] of Object.entries(hours).entries()) {
       const project = await seedProject(user, name);
       ids.push(project.id);
       const day = `2026-08-${String(index + 3).padStart(2, '0')}`;
       const work = await taskOf(user, 'Work', project.id);
       await logTime(user, `${day}T00:00:00Z`, `${day}T0${hour}:00:00Z`, work);
-      if (name === 'P1') await deleteProject(project.id);
+      if (name === 'P1') {
+        await deleteProject(project.id);
+      }
     }
     await logTime(user, '2026-08-20T00:00:00Z', '2026-08-20T10:00:00Z');
 
@@ -547,13 +553,14 @@ describeDashboard('Dashboard read module', async () => {
     ]);
   });
 
+  const daysAgo = (days: number) =>
+    Temporal.PlainDate.from(AUGUST.slice(0, 10)).subtract({ days }).toString();
+
   /** A user in UTC at `AUGUST`, with a Project of an active Tracker. */
   async function backlogUser() {
     const user = await seedUser();
     const tracker = await seedTracker(user, 'Redmine');
     const site = await seedProject(user, 'Site', tracker.id);
-    const daysAgo = (days: number) =>
-      Temporal.PlainDate.from(AUGUST.slice(0, 10)).subtract({ days }).toString();
     /** Logs an hour from 01:00 on the day `days` before today, on `Work` in Site by default. */
     const logDay = async (days: number, taskId?: string | null) => {
       const day = daysAgo(days);
@@ -565,7 +572,9 @@ describeDashboard('Dashboard read module', async () => {
 
   it('lists the 30 days before today in the Export backlog, oldest first', async () => {
     const { user, daysAgo, logDay } = await backlogUser();
-    for (const days of [1, 12, 30, 31, 0]) await logDay(days);
+    for (const days of [1, 12, 30, 31, 0]) {
+      await logDay(days);
+    }
     const expected = [daysAgo(30), daysAgo(12), daysAgo(1)];
     expect((await dashboardAt(user, AUGUST)).exportBacklog).toEqual(expected);
     // The period does not change it.
@@ -623,7 +632,6 @@ describeDashboard('Dashboard read module', async () => {
     const user = await seedUser('Asia/Tokyo');
     // 10:00 on August 20 in Tokyo.
     const now = '2026-08-20T01:00:00.000Z';
-    const at = (date: string, time: string) => `${date}T${time}+09:00`;
     await logTime(user, at('2025-08-20', '10:00:00'), at('2025-08-20', '11:00:00'));
     await logTime(user, at('2025-08-21', '10:00:00'), at('2025-08-21', '11:00:00'));
     await logTime(user, at('2025-08-21', '12:00:00'), at('2025-08-21', '12:30:00'));
@@ -654,7 +662,6 @@ describeDashboard('Dashboard read module', async () => {
     const user = await seedUser('Asia/Tokyo');
     // 10:00 on Thursday, August 20, in Tokyo.
     const now = '2026-08-20T01:00:00.000Z';
-    const at = (date: string, time: string) => `${date}T${time}+09:00`;
     // Wednesday, the day before.
     await logTime(user, at('2026-08-19', '09:15:00'), at('2026-08-19', '11:45:00'));
     await logTime(user, at('2026-08-12', '09:00:00'), at('2026-08-12', '10:00:00'));

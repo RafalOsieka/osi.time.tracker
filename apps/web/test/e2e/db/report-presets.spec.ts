@@ -15,6 +15,17 @@ function rejection(status: number, messageKey: string) {
   return { status, data: { messageKey } };
 }
 
+function input(trackerIds: Array<string>, overrides: Partial<ReportPresetInput> = {}) {
+  return {
+    clientName: 'Helios Energy',
+    trackerIds,
+    hoursFormat: 'decimal',
+    locale: 'pl',
+    contractorDetails: null,
+    ...overrides,
+  } satisfies ReportPresetInput;
+}
+
 describeReportPresets('Report preset queries', async () => {
   const dbUrl = await provisionDatabase();
   const { db, sql } = createDatabaseClient(dbUrl);
@@ -25,17 +36,6 @@ describeReportPresets('Report preset queries', async () => {
 
   async function deleteTracker(id: string) {
     await db.update(trackers).set({ deletedAt: new Date() }).where(eq(trackers.id, id));
-  }
-
-  function input(trackerIds: string[], overrides: Partial<ReportPresetInput> = {}) {
-    return {
-      clientName: 'Helios Energy',
-      trackerIds,
-      hoursFormat: 'decimal',
-      locale: 'pl',
-      contractorDetails: null,
-      ...overrides,
-    } satisfies ReportPresetInput;
   }
 
   /** A preset stored as if last used at `lastUsedAt` (never when null) and created at `createdAt`. */

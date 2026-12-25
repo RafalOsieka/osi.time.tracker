@@ -5,6 +5,7 @@ import { CalendarDate, Time } from '@internationalized/date';
 import AppTimer from '../../app/components/AppTimer.vue';
 import { PHONE_MEDIA_QUERY } from '../../app/composables/use-media-query';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
+import { emitFrom } from '../support/emit-from';
 
 /** Matches `SUGGESTION_DEBOUNCE_MS` in `use-task-suggestions.ts`. */
 const SUGGESTION_DEBOUNCE_MS = 200;
@@ -41,7 +42,6 @@ const {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -171,6 +171,14 @@ const baseStubs = {
   UTooltip: TooltipStub,
 };
 
+function mount() {
+  return mountSuspended(AppTimer, {
+    global: {
+      stubs: baseStubs,
+    },
+  });
+}
+
 describe('AppTimer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -235,7 +243,7 @@ describe('AppTimer', () => {
     });
 
     // Autocomplete keeps typed text on searchTerm without committing model-value.
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Topbar Stop Task');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:searchTerm', 'Topbar Stop Task');
     await flushPromises();
     await wrapper.find('[data-testid="timer-toggle-button"]').trigger('click');
 
@@ -375,17 +383,17 @@ describe('AppTimer', () => {
 
     // Trigger suggestion fetch via search-term, then simulate the real
     // select sequence: item onSelect (stash id) + model update (name string).
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Linked');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:searchTerm', 'Linked');
     await settleSuggestions();
 
-    const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
+    const items: Array<TimerMenuItem> = wrapper.findComponent(InputMenuStub).props('items');
     const suggestion = items.find((item) => item.id === 'task-42');
     expect(suggestion).toBeTruthy();
     expect(suggestion!.label).toContain('Linked Task');
     expect(suggestion!.label).toContain('#99');
     expect(items.some((item) => item.id === '__create_new_task__')).toBe(true);
     suggestion!.onSelect();
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:modelValue', 'Linked Task');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:modelValue', 'Linked Task');
     await flushPromises();
 
     expect(startMock).not.toHaveBeenCalled();
@@ -419,14 +427,14 @@ describe('AppTimer', () => {
       global: { stubs: baseStubs },
     });
 
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Other');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:searchTerm', 'Other');
     await settleSuggestions();
 
-    const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
+    const items: Array<TimerMenuItem> = wrapper.findComponent(InputMenuStub).props('items');
     const suggestion = items.find((item) => item.id === 'task-99');
     expect(suggestion).toBeTruthy();
     suggestion!.onSelect();
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:modelValue', 'Other Task');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:modelValue', 'Other Task');
     await flushPromises();
 
     expect(updateTitleMock).toHaveBeenCalledTimes(1);
@@ -452,10 +460,10 @@ describe('AppTimer', () => {
       global: { stubs: baseStubs },
     });
 
-    await wrapper.findComponent(InputMenuStub).vm.$emit('update:searchTerm', 'Exact Match');
+    await emitFrom(wrapper.findComponent(InputMenuStub), 'update:searchTerm', 'Exact Match');
     await settleSuggestions();
 
-    const items: TimerMenuItem[] = wrapper.findComponent(InputMenuStub).props('items');
+    const items: Array<TimerMenuItem> = wrapper.findComponent(InputMenuStub).props('items');
     expect(items.map((item) => item.id)).toEqual(['__create_new_task__', 'task-exact']);
     expect(items[0]).toMatchObject({ name: 'Exact Match', label: 'timer.createOption' });
   });
@@ -530,14 +538,6 @@ describe('AppTimer', () => {
   });
 
   describe('start-time editor popover', () => {
-    function mount() {
-      return mountSuspended(AppTimer, {
-        global: {
-          stubs: baseStubs,
-        },
-      });
-    }
-
     it('makes the elapsed display an activatable trigger with an accessible label', async () => {
       runningState.value = runningEntry();
       const wrapper = await mount();
@@ -568,12 +568,16 @@ describe('AppTimer', () => {
       await flushPromises();
 
       const future = new Date(Date.now() + 60 * 60 * 1000);
-      await wrapper
-        .findComponent(InputDateStub)
-        .vm.$emit('update:modelValue', calendarDateFrom(future));
-      await wrapper
-        .findComponent(InputTimeStub)
-        .vm.$emit('update:modelValue', new Time(future.getHours(), future.getMinutes()));
+      await emitFrom(
+        wrapper.findComponent(InputDateStub),
+        'update:modelValue',
+        calendarDateFrom(future),
+      );
+      await emitFrom(
+        wrapper.findComponent(InputTimeStub),
+        'update:modelValue',
+        new Time(future.getHours(), future.getMinutes()),
+      );
       await wrapper.find('[data-testid="timer-start-editor-save-button"]').trigger('click');
       await flushPromises();
 
@@ -591,12 +595,16 @@ describe('AppTimer', () => {
       await flushPromises();
 
       const past = new Date('2020-01-01T00:00:00.000Z');
-      await wrapper
-        .findComponent(InputDateStub)
-        .vm.$emit('update:modelValue', calendarDateFrom(past));
-      await wrapper
-        .findComponent(InputTimeStub)
-        .vm.$emit('update:modelValue', new Time(past.getHours(), past.getMinutes()));
+      await emitFrom(
+        wrapper.findComponent(InputDateStub),
+        'update:modelValue',
+        calendarDateFrom(past),
+      );
+      await emitFrom(
+        wrapper.findComponent(InputTimeStub),
+        'update:modelValue',
+        new Time(past.getHours(), past.getMinutes()),
+      );
       await wrapper.find('[data-testid="timer-start-editor-save-button"]').trigger('click');
       await flushPromises();
 
@@ -609,10 +617,12 @@ describe('AppTimer', () => {
 
       await wrapper.find('[data-testid="timer-elapsed"]').trigger('click');
       await flushPromises();
-      await wrapper
-        .findComponent(InputDateStub)
-        .vm.$emit('update:modelValue', new CalendarDate(2024, 7, 9));
-      await wrapper.findComponent(InputTimeStub).vm.$emit('update:modelValue', new Time(9, 0));
+      await emitFrom(
+        wrapper.findComponent(InputDateStub),
+        'update:modelValue',
+        new CalendarDate(2024, 7, 9),
+      );
+      await emitFrom(wrapper.findComponent(InputTimeStub), 'update:modelValue', new Time(9, 0));
       await wrapper.find('[data-testid="timer-start-editor-save-button"]').trigger('click');
       await flushPromises();
 
@@ -626,7 +636,7 @@ describe('AppTimer', () => {
 
       await wrapper.find('[data-testid="timer-elapsed"]').trigger('click');
       await flushPromises();
-      await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', null);
+      await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', null);
       await flushPromises();
 
       const saveButton = wrapper.find('[data-testid="timer-start-editor-save-button"]');
@@ -644,7 +654,7 @@ describe('AppTimer', () => {
 
       await wrapper.find('[data-testid="timer-elapsed"]').trigger('click');
       await flushPromises();
-      await wrapper.findComponent(InputTimeStub).vm.$emit('update:modelValue', null);
+      await emitFrom(wrapper.findComponent(InputTimeStub), 'update:modelValue', null);
       await flushPromises();
 
       const saveButton = wrapper.find('[data-testid="timer-start-editor-save-button"]');
@@ -675,9 +685,8 @@ describe('AppTimer', () => {
       );
       const wrapper = await mountSuspended(AppTimer, { global: { stubs: baseStubs } });
       const menu = wrapper.findComponent(InputMenuStub);
-      await menu.vm.$emit('focus');
+      await emitFrom(menu, 'focus');
       await flushPromises();
-      // SAFETY: the stubbed menu receives the items built by buildTaskTitleMenuItems.
       const rows = () => menu.props('items') as Array<TimerMenuItem & { type?: string }>;
       return { wrapper, menu, rows, input: wrapper.find('[data-testid="timer-title-input"]') };
     }
@@ -688,7 +697,7 @@ describe('AppTimer', () => {
       await input.setValue('fix login @hel');
       const picked = rows()[1]!;
       picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
+      await emitFrom(menu, 'update:modelValue', picked.name);
       await flushPromises();
 
       expect(wrapper.find('[data-testid="timer-project-chip"]').text()).toContain('Helios');
@@ -705,7 +714,7 @@ describe('AppTimer', () => {
       const { menu, input } = await mountWithProjects();
 
       await input.setValue('@hel');
-      await menu.vm.$emit('update:open', true);
+      await emitFrom(menu, 'update:open', true);
       await input.trigger('keydown.enter');
       expect(startMock).not.toHaveBeenCalled();
     });
@@ -722,7 +731,7 @@ describe('AppTimer', () => {
       await input.setValue('My Task @nord');
       const picked = rows()[1]!;
       picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
+      await emitFrom(menu, 'update:modelValue', picked.name);
       expect(updateTitleMock).toHaveBeenCalledWith({ title: 'My Task', projectId: 'p-nord' });
 
       updateTitleMock.mockClear();
@@ -737,7 +746,7 @@ describe('AppTimer', () => {
       await input.setValue('@nord');
       const picked = rows()[1]!;
       picked.onSelect();
-      await menu.vm.$emit('update:modelValue', picked.name);
+      await emitFrom(menu, 'update:modelValue', picked.name);
       await flushPromises();
 
       expect(wrapper.find('[data-testid="timer-project-chip"]').text()).toContain('Nordwind');

@@ -4,13 +4,10 @@ import type { ActivityStore } from '../activity/activity-store.js';
 import type { ApprovalService, DestinationApproval } from '../approvals/approvals.js';
 import type { SuggestionService } from '../suggestions/suggestions.js';
 import { WORKER_PORT_NAME } from '../port-name.js';
-import {
-  handleHandshake,
-  handleOperation,
-  handleSuggestion,
-  type CreateProviderAdapter,
-} from './dispatch.js';
-import { isTrustedDocumentSender, type RuntimeSender } from './sender.js';
+import { handleHandshake, handleOperation, handleSuggestion } from './dispatch.js';
+import type { CreateProviderAdapter } from './dispatch.js';
+import { isTrustedDocumentSender } from './sender.js';
+import type { RuntimeSender } from './sender.js';
 
 export { WORKER_PORT_NAME };
 
@@ -36,7 +33,6 @@ export interface WorkerPortOptions {
 
 function cloneJson(value: JsonValue): JsonValue | undefined {
   try {
-    // SAFETY: port messages are untyped; JSON round-trip is the validation boundary.
     return JSON.parse(JSON.stringify(value)) as JsonValue;
   } catch {
     return undefined;
@@ -88,7 +84,9 @@ export function attachWorkerPort(port: WorkerPort, options: WorkerPortOptions): 
   function dispose(): void {
     controller.abort();
     unsubscribe();
-    for (const unregister of destinations.values()) unregister();
+    for (const unregister of destinations.values()) {
+      unregister();
+    }
     destinations.clear();
   }
 
@@ -108,20 +106,27 @@ export function attachWorkerPort(port: WorkerPort, options: WorkerPortOptions): 
       ) ||
       !sender.origin ||
       !(await options.approvals.hasHostPermission(sender.origin))
-    )
+    ) {
       disconnect();
+    }
   }
 
   function onAuthorized(approval: DestinationApproval): void {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) {
+      return;
+    }
     const key = JSON.stringify(approval);
-    if (destinations.has(key)) return;
+    if (destinations.has(key)) {
+      return;
+    }
     destinations.set(key, options.approvals.registerInFlight(approval, { abort: disconnect }));
   }
 
   port.onDisconnect.addListener(dispose);
   port.onMessage.addListener((message) => {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) {
+      return;
+    }
     void handlePortMessage(port, message, options, controller.signal, onAuthorized);
   });
 }
@@ -178,7 +183,9 @@ async function handlePortMessage(
     operationTimeoutMs: options.operationTimeoutMs,
     activity: options.activity,
   });
-  if (signal.aborted) return;
+  if (signal.aborted) {
+    return;
+  }
   safePost(port, result);
 }
 

@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 
-const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const packageRoot = join(import.meta.dirname, '../..');
 const distRoot = join(packageRoot, 'dist');
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -12,7 +11,9 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 /** Pixel size from a PNG's IHDR chunk; throws when the file is missing or not a PNG. */
 function pngSize(path: string) {
   const bytes = readFileSync(path);
-  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error(`${path} is not a PNG`);
+  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new Error(`${path} is not a PNG`);
+  }
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 

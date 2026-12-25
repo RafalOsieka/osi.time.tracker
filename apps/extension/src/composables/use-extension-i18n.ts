@@ -1,10 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, readonly, shallowRef } from 'vue';
-import {
-  detectLocale,
-  translate,
-  type ExtensionLocale,
-  type MessageParams,
-} from '../i18n/translate.js';
+import { detectLocale, translate } from '../i18n/translate.js';
+import type { ExtensionLocale, MessageParams } from '../i18n/translate.js';
 import { LOCALE_MIRROR_KEY } from '../badge/toolbar-badge.js';
 
 const LOCALE_KEY = 'osi-extension-locale';
@@ -13,7 +9,9 @@ const localeErrorKey = shallowRef<string | null>(null);
 function readLocale(): ExtensionLocale {
   try {
     const saved = localStorage.getItem(LOCALE_KEY);
-    if (saved === 'en' || saved === 'pl') return saved;
+    if (saved === 'en' || saved === 'pl') {
+      return saved;
+    }
   } catch {
     localeErrorKey.value = 'app.languageStorageFailed';
   }
@@ -46,8 +44,9 @@ function setLocale(next: ExtensionLocale): void {
 export function useExtensionI18n() {
   if (getCurrentScope() && globalThis.window !== undefined) {
     const onStorage = (event: StorageEvent) => {
-      if (event.storageArea !== localStorage || (event.key !== null && event.key !== LOCALE_KEY))
+      if (event.storageArea !== localStorage || (event.key !== null && event.key !== LOCALE_KEY)) {
         return;
+      }
       locale.value = readLocale();
     };
     window.addEventListener('storage', onStorage);

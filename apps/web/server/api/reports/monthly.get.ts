@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, isNotNull, isNull, lt, lte } from 'drizzle-orm';
 import { defineEventHandler } from 'nuxt/server';
-import { monthlyReportQuerySchema, type MonthlyReportDto } from '../../../shared/types/report';
+import { monthlyReportQuerySchema } from '../../../shared/types/report';
+import type { MonthlyReportDto } from '../../../shared/types/report';
 import { getDb } from '../../db/index';
 import { remoteExports, timeEntries, trackers } from '../../db/schema';
 import { getZodQuery } from '../../utils/zod-input';

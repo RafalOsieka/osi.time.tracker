@@ -6,8 +6,10 @@ import type {
   ProjectFixture,
   TrackerKey,
 } from '../fixture/types.js';
-import { buildCalendar, splitMinutes, type CalendarDay } from './calendar.js';
-import { createRng, type Rng } from './random.js';
+import { buildCalendar, splitMinutes } from './calendar.js';
+import type { CalendarDay } from './calendar.js';
+import { createRng } from './random.js';
+import type { Rng } from './random.js';
 
 /** One time log to exist on a tracker; issues are referenced by fixture keys. */
 export interface GeneratedLog {
@@ -33,13 +35,17 @@ const ARC_WINDOWS = {
 
 export function isIssueActive(issue: IssueFixture, arcPosition: number): boolean {
   const window = ARC_WINDOWS[issue.arc];
-  if (window === null) return false;
+  if (window === null) {
+    return false;
+  }
   return arcPosition >= window[0] && arcPosition <= window[1];
 }
 
-function activeIssues(project: ProjectFixture, arcPosition: number): IssueFixture[] {
+function activeIssues(project: ProjectFixture, arcPosition: number): Array<IssueFixture> {
   const active = project.issues.filter((issue) => isIssueActive(issue, arcPosition));
-  if (active.length > 0) return active;
+  if (active.length > 0) {
+    return active;
+  }
   return project.issues.filter((issue) => issue.arc === 'in-progress');
 }
 
@@ -67,13 +73,13 @@ const FIXTURE_SEED = 'osi-dev-seed-v1';
  */
 export function generateLogs(
   runDate: string,
-  fixtures: readonly ClientFixture[] = CLIENT_FIXTURES,
-): GeneratedLog[] {
+  fixtures: ReadonlyArray<ClientFixture> = CLIENT_FIXTURES,
+): Array<GeneratedLog> {
   const calendar = buildCalendar(
     runDate,
     (weekMonday) => createRng(`${FIXTURE_SEED}:calendar:${weekMonday}`).next,
   );
-  const logs: GeneratedLog[] = [];
+  const logs: Array<GeneratedLog> = [];
   for (const fixture of fixtures) {
     logs.push(...generateForTracker(fixture, calendar));
   }
@@ -81,10 +87,15 @@ export function generateLogs(
   return logs.filter((log) => inRange.has(log.spentOn));
 }
 
-function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): GeneratedLog[] {
-  const weeks = new Map<string, CalendarDay[]>();
+function generateForTracker(
+  fixture: ClientFixture,
+  calendar: Array<CalendarDay>,
+): Array<GeneratedLog> {
+  const weeks = new Map<string, Array<CalendarDay>>();
   for (const day of calendar) {
-    if (!day.trackers.some((entry) => entry.tracker === fixture.tracker)) continue;
+    if (!day.trackers.some((entry) => entry.tracker === fixture.tracker)) {
+      continue;
+    }
     const bucket = weeks.get(day.weekMonday) ?? [];
     bucket.push(day);
     weeks.set(day.weekMonday, bucket);
@@ -92,13 +103,15 @@ function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): Ge
 
   const loggable = projectsWithIssues(fixture).filter((project) => !project.internal);
   const internal = projectsWithIssues(fixture).find((project) => project.internal) ?? null;
-  const logs: GeneratedLog[] = [];
+  const logs: Array<GeneratedLog> = [];
 
   for (const [weekMonday, days] of weeks) {
     const rng = createRng(`${FIXTURE_SEED}:${fixture.tracker}:${weekMonday}`);
     const slotsByDay = days.map((day) => {
       const entry = day.trackers.find((candidate) => candidate.tracker === fixture.tracker);
-      if (!entry) throw new Error('calendar day without tracker entry');
+      if (!entry) {
+        throw new Error('calendar day without tracker entry');
+      }
       return splitMinutes(rng.next, entry.budgetMinutes, entry.logCount).map<Slot>((minutes) => ({
         date: day.date,
         durationSeconds: minutes * 60,
@@ -109,7 +122,9 @@ function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): Ge
     });
     const arcPosition = days[0]?.arcPosition ?? 1;
     const focusProject = loggable[days[0] ? days[0].weeksBack % loggable.length : 0] ?? loggable[0];
-    if (!focusProject) throw new Error('fixture has no loggable projects');
+    if (!focusProject) {
+      throw new Error('fixture has no loggable projects');
+    }
     const focusIssue = pickFocusIssue(rng, focusProject, arcPosition);
 
     const fullWeek =
@@ -118,7 +133,7 @@ function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): Ge
       (slotsByDay[1]?.length ?? 0) >= 2;
     if (fullWeek) {
       const [day0, day1] = slotsByDay;
-      const lastDay = slotsByDay[slotsByDay.length - 1];
+      const lastDay = slotsByDay.at(-1);
       const mainNote = focusIssue.comments[0] ?? focusIssue.subject;
       assign(day0?.[0], focusProject, focusIssue, mainNote);
       assign(day1?.[0], focusProject, focusIssue, mainNote);
@@ -134,7 +149,7 @@ function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): Ge
       }
       const blankProject = rng.pick(loggable);
       assign(
-        lastDay?.[lastDay.length - 1],
+        lastDay?.at(-1),
         blankProject,
         rng.pick(activeIssues(blankProject, arcPosition)),
         null,
@@ -143,11 +158,15 @@ function generateForTracker(fixture: ClientFixture, calendar: CalendarDay[]): Ge
 
     for (const daySlots of slotsByDay) {
       for (const slot of daySlots) {
-        if (slot.project !== null) continue;
+        if (slot.project !== null) {
+          continue;
+        }
         fillRandom(rng, slot, daySlots, loggable, focusProject, arcPosition);
       }
       for (const slot of daySlots) {
-        if (!slot.project || !slot.issue) throw new Error('unfilled slot');
+        if (!slot.project || !slot.issue) {
+          throw new Error('unfilled slot');
+        }
         logs.push({
           tracker: fixture.tracker,
           spentOn: slot.date,
@@ -175,14 +194,16 @@ function assign(
   issue: IssueFixture,
   comment: string | null,
 ): void {
-  if (!slot) return;
+  if (!slot) {
+    return;
+  }
   slot.project = project;
   slot.issue = issue;
   slot.comment = comment;
 }
 
 /** Same issue + comment twice on one day would collapse into one idempotency key. */
-function collides(slot: Slot, daySlots: Slot[]): boolean {
+function collides(slot: Slot, daySlots: Array<Slot>): boolean {
   return daySlots.some(
     (other) =>
       other !== slot &&
@@ -195,8 +216,8 @@ function collides(slot: Slot, daySlots: Slot[]): boolean {
 function fillRandom(
   rng: Rng,
   slot: Slot,
-  daySlots: Slot[],
-  loggable: ProjectFixture[],
+  daySlots: Array<Slot>,
+  loggable: Array<ProjectFixture>,
   focusProject: ProjectFixture,
   arcPosition: number,
 ): void {
@@ -205,7 +226,9 @@ function fillRandom(
     const issue = rng.pick(activeIssues(project, arcPosition));
     const comment = issue.comments.length > 0 ? rng.pick(issue.comments) : issue.subject;
     assign(slot, project, issue, comment);
-    if (!collides(slot, daySlots)) return;
+    if (!collides(slot, daySlots)) {
+      return;
+    }
   }
   // Fall back to a comment that is unique by construction for this day.
   slot.comment = `${slot.comment ?? slot.issue?.subject ?? 'work'} (${daySlots.indexOf(slot) + 1})`;
@@ -213,6 +236,8 @@ function fillRandom(
 
 /** Mostly the first activity (e.g. Development) with an occasional other one. */
 function pickActivity(rng: Rng, count: number): number {
-  if (count <= 1 || rng.next() < 0.7) return 0;
+  if (count <= 1 || rng.next() < 0.7) {
+    return 0;
+  }
   return rng.int(1, count - 1);
 }

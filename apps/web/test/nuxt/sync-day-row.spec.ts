@@ -137,6 +137,9 @@ describe('SyncDayRow on a phone', () => {
   });
 });
 
+const text = (testid: string) =>
+  document.body.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
+
 describe('SyncDayRow state', () => {
   it('opens the state’s explanation on a tap under a coarse pointer', async () => {
     const matchMedia = window.matchMedia.bind(window);
@@ -146,8 +149,6 @@ describe('SyncDayRow state', () => {
       return list;
     });
     const wrapper = await mountRow({ ...localRow, kindLabel: 'Excluded', reason: 'Local project' });
-    const text = (testid: string) =>
-      document.body.querySelector(`[data-testid="${testid}"]`)?.textContent?.trim();
     await flushPromises();
     expect(text('remote-sync-state-reason-task')).toBeUndefined();
 

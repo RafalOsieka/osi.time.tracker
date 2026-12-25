@@ -13,6 +13,7 @@ import type {
   MappingRow,
   ImportRunResult,
 } from '../../app/composables/use-remote-log-import';
+import { emitFrom } from '../support/emit-from';
 
 const fetchMock = vi.hoisted(() => vi.fn());
 const csrfFetchMock = vi.hoisted(() => vi.fn());
@@ -34,7 +35,7 @@ const mockState = {
   scannedMonths: ref(0),
   importedMonths: ref(0),
   totalMonths: ref(0),
-  mappingRows: ref<MappingRow[]>([]),
+  mappingRows: ref<Array<MappingRow>>([]),
   preview: ref<ImportPreview>({ matched: [], unassignedCount: 0 }),
   missingProjectIdHint: ref(false),
   result: ref<ImportRunResult | null>(null),
@@ -47,7 +48,6 @@ let mappingSelection = new Map<string, string | null>();
 
 mockNuxtImport('useRequestFetch', () => () => fetchMock);
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -167,7 +167,6 @@ function selectValue(
   wrapper: { find: (selector: string) => { element: Element } },
   testid: string,
 ) {
-  // SAFETY: the USelect stub above always renders a plain `<select>` for this testid.
   return (wrapper.find(`[data-testid="${testid}"]`).element as HTMLSelectElement).value;
 }
 
@@ -213,7 +212,6 @@ describe('TrackerImportDialog', () => {
     });
     await flushPromises();
 
-    // SAFETY: the InputDateStub above always receives the range's `{ start, end }` shape.
     const range = wrapper.findComponent(InputDateStub).props('modelValue') as {
       start?: { toString(): string };
       end?: { toString(): string };
@@ -238,7 +236,6 @@ describe('TrackerImportDialog', () => {
 
     await wrapper.find('[data-testid="tracker-import-scan"]').trigger('click');
     expect(startScanMock).toHaveBeenCalledTimes(1);
-    // SAFETY: the dialog calls startScan(range) with exactly one { from, to } argument.
     const call = startScanMock.mock.calls[0]![0] as { from: string; to: string };
     expect(call.from < call.to).toBe(true);
   });
@@ -262,7 +259,7 @@ describe('TrackerImportDialog', () => {
 
   it('rejects an inverted range inline without starting a scan', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2026-05-01'),
       end: parseDate('2026-04-01'),
     });
@@ -277,7 +274,7 @@ describe('TrackerImportDialog', () => {
 
   it('rejects an incomplete range inline without starting a scan', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2026-05-01'),
       end: undefined,
     });
@@ -292,7 +289,7 @@ describe('TrackerImportDialog', () => {
 
   it('starts a scan with the explicitly picked range converted to ISO strings', async () => {
     const wrapper = await mount();
-    await wrapper.findComponent(InputDateStub).vm.$emit('update:modelValue', {
+    await emitFrom(wrapper.findComponent(InputDateStub), 'update:modelValue', {
       start: parseDate('2020-01-01'),
       end: parseDate('2020-06-30'),
     });

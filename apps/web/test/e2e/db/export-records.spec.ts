@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
-import { createDatabaseClient, type DatabaseClientPair } from '../../../server/db/client';
+import { createDatabaseClient } from '../../../server/db/client';
+import type { DatabaseClientPair } from '../../../server/db/client';
 import {
   projects,
   remoteExportEntries,
@@ -194,7 +195,9 @@ describeDb('Export record module', () => {
     const ws = await seedLinkedTask(db);
     const input = exportOf(ws);
     let commitFirst!: () => void;
-    const firstMayCommit = new Promise<void>((resolve) => (commitFirst = resolve));
+    const firstMayCommit = new Promise<void>((resolve) => {
+      commitFirst = resolve;
+    });
     let firstExportId = '';
 
     // The first finalization holds its record uncommitted until the second one waits on it.
@@ -246,7 +249,7 @@ describeDb('Export record module', () => {
       startedAt: `${DAY}T13:00:00.000Z`,
     });
     const [first] = ws.entries;
-    const cases: [Partial<FinalizeRemoteExportDto>, number, string][] = [
+    const cases: Array<[Partial<FinalizeRemoteExportDto>, number, string]> = [
       [{ taskId: UNKNOWN_ID }, 404, 'error.notFound'],
       [{ taskId: other.task.id }, 404, 'error.notFound'],
       [{ remoteIssueId: '99' }, 422, 'error.remoteExportIssueMismatch'],
@@ -319,7 +322,7 @@ describeDb('Export record module', () => {
     const ws = await seedLinkedTask(db);
     const other = await seedLinkedTask(db);
     const otherTracker = await insertTracker(db, ws.user.id);
-    const cases: [Partial<LinkRemoteEntryDto>, number, string][] = [
+    const cases: Array<[Partial<LinkRemoteEntryDto>, number, string]> = [
       [{ taskId: other.task.id }, 404, 'error.notFound'],
       [{ trackerId: other.tracker.id }, 404, 'error.notFound'],
       [{ spentOn: '2026-04-02' }, 422, 'error.remoteExportLinkMismatch'],
@@ -445,8 +448,12 @@ async function waitForLockWait({ sql }: DatabaseClientPair): Promise<void> {
       select 1 from pg_stat_activity
       where datname = current_database() and wait_event_type = 'Lock'
     `;
-    if (waiting.length > 0) return;
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    if (waiting.length > 0) {
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 25);
+    });
   }
   throw new Error('the second finalization never waited on the first');
 }

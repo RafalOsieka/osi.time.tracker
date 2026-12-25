@@ -47,9 +47,13 @@ function shift(days: number) {
 
 function onCalendarSelect(value: CalendarDate | null) {
   calendarOpen.value = false;
-  if (!value) return;
+  if (!value) {
+    return;
+  }
   const iso = value.toString();
-  if (iso === date) return;
+  if (iso === date) {
+    return;
+  }
   emit('navigate', iso);
 }
 </script>

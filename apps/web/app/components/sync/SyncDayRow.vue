@@ -7,14 +7,7 @@ import type {
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '~~/shared/types/tracker';
 import type { ColumnDefinition } from '../ColumnList.vue';
-
-/**
- * A row's state kind: Ready, Sent, Loading while activities load, blocked by something the user
- * can fix (no Project, a failed load, an Unverified Export), excluded by design (a local Project),
- * or pending: a gap its own field already shows (the "Link issue" picker, an empty Activity) or
- * the page's alert tells (a failed load it retries), which needs no state mark.
- */
-export type SyncRowKind = 'ready' | 'sent' | 'loading' | 'blocked' | 'excluded' | 'pending';
+import type { SyncRowKind } from '~/composables/use-remote-sync-day';
 
 const {
   columns = [
@@ -57,7 +50,7 @@ const {
   selectedActivityId,
   noActivity,
 } = defineProps<{
-  columns?: readonly ColumnDefinition[];
+  columns?: ReadonlyArray<ColumnDefinition>;
   row: RemoteSyncDayRowDto;
   expanded: boolean;
   canEdit: boolean;
@@ -95,7 +88,7 @@ const {
    * dash, with no icon and no retry of its own.
    */
   activityErrorCovered?: boolean;
-  activityOptions: RemoteFieldOption[];
+  activityOptions: Array<RemoteFieldOption>;
   selectedActivityId: string | undefined;
   noActivity: boolean;
 }>();
@@ -138,7 +131,9 @@ const stateSide = shallowRef<'bottom' | 'top'>('bottom');
  * page gutter.
  */
 const stateExplainContent = computed(() => {
-  if (!coarse.value) return { side: 'top' as const };
+  if (!coarse.value) {
+    return { side: 'top' as const };
+  }
   if (phone.value) {
     return {
       ...TAP_POPOVER_CONTENT,
@@ -158,11 +153,13 @@ const LIST_CONTROLS = 'button, input, textarea, a[href], [role="combobox"]';
 function onStateOpen(open: boolean) {
   stateSide.value = 'bottom';
   stateBoxStyle.value = {};
-  if (open && coarse.value) void fitStatePopover();
+  if (open && coarse.value) {
+    void fitStatePopover();
+  }
 }
 
 /** Each rendered line's width of an element's text, undoing the open animation's scale. */
-function lineWidths(element: HTMLElement): number[] {
+function lineWidths(element: HTMLElement): Array<number> {
   const scale = element.getBoundingClientRect().width / element.offsetWidth || 1;
   const range = document.createRange();
   range.selectNodeContents(element);
@@ -179,35 +176,45 @@ function lineWidths(element: HTMLElement): number[] {
 async function fitStatePopover() {
   const mark = document.querySelector(`[data-testid="remote-sync-state-${row.taskId}"]`);
   const list = mark?.closest('[role="table"]');
-  if (!mark || !list) return;
+  if (!mark || !list) {
+    return;
+  }
   const markRect = mark.getBoundingClientRect();
   if (!phone.value) {
     const issue = mark.closest('[role="row"]')?.querySelector('[data-row-issue]');
     const room = issue
       ? issue.getBoundingClientRect().left - TAP_POPOVER_CLEARANCE_PX - markRect.left
       : 0;
-    if (room > 0) stateBoxStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+    if (room > 0) {
+      stateBoxStyle.value = { maxWidth: `min(20rem, ${room}px)` };
+    }
   }
   // The content mounts on the next tick and is placed in the frame after.
   await nextTick();
   await new Promise(requestAnimationFrame);
   await new Promise(requestAnimationFrame);
   const box = statePopover.value;
-  if (!box) return;
+  if (!box) {
+    return;
+  }
   if (!phone.value) {
     const style = getComputedStyle(box);
-    const insets = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const insets = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
     const widest = Math.max(...Array.from(box.querySelectorAll('p'), lineWidths).flat());
     if (widest > 0) {
       stateBoxStyle.value = { ...stateBoxStyle.value, width: `${Math.ceil(widest + insets)}px` };
     }
     await nextTick();
     // Closed meanwhile: the content is gone.
-    if (!box.isConnected) return;
+    if (!box.isConnected) {
+      return;
+    }
   }
   const height = box.offsetHeight;
   const placed = box.closest('[data-reka-popper-content-wrapper]')?.getBoundingClientRect();
-  if (!placed) return;
+  if (!placed) {
+    return;
+  }
   const offset = TAP_POPOVER_CONTENT.sideOffset;
   const below = { top: markRect.bottom + offset, bottom: markRect.bottom + offset + height };
   const aboveTop = markRect.top - offset - height;
@@ -350,7 +357,9 @@ const nothingToSet = computed(
 );
 /** On a phone an empty field takes the short placeholder, which its narrow column fits whole. */
 const activityDisplayValue = computed(() => {
-  if (activityLoading) return t('remoteSync.activityLoading');
+  if (activityLoading) {
+    return t('remoteSync.activityLoading');
+  }
   return (
     selectedActivityName.value ??
     t(phone.value ? 'remoteSync.activityEmptyOptionShort' : 'remoteSync.activityEmptyOption')
@@ -379,7 +388,7 @@ function onActivityOpen(open: boolean) {
 
 const activityList = useTemplateRef<HTMLElement>('activityList');
 
-function activityOptionElements(): HTMLElement[] {
+function activityOptionElements(): Array<HTMLElement> {
   return [...(activityList.value?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
 }
 
@@ -415,8 +424,11 @@ const activityMenuContent = computed(() => ({
 /** The listbox keys: arrows, Home and End move between options; Enter and Space pick one. */
 function onActivityListKeydown(event: KeyboardEvent) {
   const options = activityOptionElements();
-  if (options.length === 0) return;
-  const current = options.findIndex((option) => option === document.activeElement);
+  if (options.length === 0) {
+    return;
+  }
+  const focused = document.activeElement;
+  const current = focused instanceof HTMLElement ? options.indexOf(focused) : -1;
   const last = options.length - 1;
   let next: number;
   switch (event.key) {
@@ -441,12 +453,16 @@ function onActivityListKeydown(event: KeyboardEvent) {
 
 function commitActivity(id: string) {
   activityOpen.value = false;
-  if (!canEdit) return;
+  if (!canEdit) {
+    return;
+  }
   emit('update:activity', id);
 }
 
 function onEditToSend() {
-  if (!canEdit) return;
+  if (!canEdit) {
+    return;
+  }
   emit('edit-to-send');
 }
 </script>

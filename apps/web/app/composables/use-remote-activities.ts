@@ -9,7 +9,7 @@ import { extractCaughtMessageKey } from '../utils/extract-message-key';
 import { useTrackerConnection } from './use-tracker-connection';
 
 export interface RemoteActivitiesState {
-  options: RemoteFieldOption[];
+  options: Array<RemoteFieldOption>;
   loading: boolean;
   errorKey: string | null;
   loaded: boolean;
@@ -51,7 +51,9 @@ export function useRemoteActivities() {
     force = false,
   ): Promise<void> {
     const scopeKey = scopeKeyFor(config, remoteIssueId);
-    if (!force && activitiesByScopeKey.value[scopeKey]?.loaded) return;
+    if (!force && activitiesByScopeKey.value[scopeKey]?.loaded) {
+      return;
+    }
     if (!force) {
       const inflight = activitiesInFlight.get(scopeKey);
       if (inflight) {
@@ -106,7 +108,9 @@ export function useRemoteActivities() {
     config: ActivityScopeConfig | null | undefined,
     remoteIssueId: string | null | undefined,
   ) {
-    if (!config || !remoteIssueId) return EMPTY_ACTIVITIES_STATE;
+    if (!config || !remoteIssueId) {
+      return EMPTY_ACTIVITIES_STATE;
+    }
     return activitiesByScopeKey.value[scopeKeyFor(config, remoteIssueId)] ?? EMPTY_ACTIVITIES_STATE;
   }
 

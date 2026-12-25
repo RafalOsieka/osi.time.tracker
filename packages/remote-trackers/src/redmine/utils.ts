@@ -19,6 +19,8 @@ export function redmineHoursToSeconds(hours: number): number {
  * Auth is constructed in exactly one place in the Redmine client.
  */
 export function redmineAuthHeaders(secret: string | null): Record<string, string> | undefined {
-  if (!secret) return undefined;
+  if (!secret) {
+    return undefined;
+  }
   return { 'X-Redmine-API-Key': secret };
 }

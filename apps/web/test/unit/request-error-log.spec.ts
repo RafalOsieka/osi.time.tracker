@@ -4,7 +4,6 @@ import type { H3Error } from 'h3';
 // h3 is not a direct dependency of apps/web (Nitro resolves it internally), so unit
 // tests build H3Error-shaped fakes instead of importing the real `createError`
 // (same pattern as zod-input.spec.ts).
-// oxlint-disable-next-line anti-slop/no-module-mocking -- h3 request helpers are not a project seam
 vi.mock('h3', () => ({}));
 
 const { describeRequestError } = await import('../../server/utils/request-error-log');
@@ -16,8 +15,6 @@ function fakeError(opts: {
   unhandled?: boolean;
   fatal?: boolean;
 }): H3Error {
-  // SAFETY: a plain Error is widened to H3Error only for this test fixture; every
-  // field describeRequestError reads is set explicitly below.
   const err = new Error('request failed') as H3Error;
   err.statusCode = opts.statusCode ?? 0;
   err.data = opts.data;

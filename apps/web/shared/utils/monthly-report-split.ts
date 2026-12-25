@@ -5,7 +5,7 @@ export interface ReportRemoteLog {
 }
 
 export function knownRemoteLogIdsForTracker(
-  exports: readonly { trackerId: string; remoteLogId: string }[],
+  exports: ReadonlyArray<{ trackerId: string; remoteLogId: string }>,
   trackerId: string,
 ): Set<string> {
   return new Set(
@@ -23,7 +23,7 @@ export interface TrackerDayHours {
  * Keys are `spentOn` calendar days.
  */
 export function splitAppAndDirect(
-  logs: readonly ReportRemoteLog[],
+  logs: ReadonlyArray<ReportRemoteLog>,
   knownRemoteLogIds: ReadonlySet<string>,
 ): Map<string, TrackerDayHours> {
   const byDay = new Map<string, TrackerDayHours>();

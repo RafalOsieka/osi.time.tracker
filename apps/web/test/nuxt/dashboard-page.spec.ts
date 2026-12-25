@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import type { Router } from 'vue-router';
-import { flushPromises, type VueWrapper } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { Temporal } from 'temporal-polyfill';
 import DashboardPage from '../../app/pages/index.vue';
@@ -12,7 +14,7 @@ import type {
 
 /** The Dashboard page for given API answers; the numbers are the API suite's. */
 interface DashboardHarness {
-  query: Record<string, string | null | string[]>;
+  query: Record<string, string | null | Array<string>>;
 }
 const harness = vi.hoisted(() => ({ fetch: vi.fn() }));
 const route = reactive<DashboardHarness>({ query: {} });
@@ -136,7 +138,7 @@ const WEEK_BUCKETS = [
   '2026-11-22',
 ];
 /** Seconds on the first days of the week, zero on the rest. */
-function weekSeconds(...seconds: number[]): number[] {
+function weekSeconds(...seconds: Array<number>): Array<number> {
   return WEEK_BUCKETS.map((_, index) => seconds[index] ?? 0);
 }
 const week: DashboardDto = {
@@ -200,13 +202,9 @@ function byTestId(id: string) {
 
 /** Leaves the next request pending until the returned function answers it. */
 function holdAnswer() {
-  let answer = (_dashboard: DashboardDto) => {};
-  harness.fetch.mockReturnValue(
-    new Promise<DashboardDto>((resolve) => {
-      answer = resolve;
-    }),
-  );
-  return answer;
+  const { promise, resolve } = Promise.withResolvers<DashboardDto>();
+  harness.fetch.mockReturnValue(promise);
+  return resolve;
 }
 
 /** The table's text, one list of cells per row, the headings first. */
@@ -461,24 +459,26 @@ describe('Dashboard time per group', () => {
   });
 });
 
-describe('Dashboard top Tasks', () => {
-  /** The text a screen reader gets, its blocks apart, without what is hidden from it. */
-  function spokenText(element: Element): string {
-    const texts: string[] = [];
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.parentElement?.closest('[aria-hidden="true"]')) texts.push(node.textContent ?? '');
+/** The text a screen reader gets, its blocks apart, without what is hidden from it. */
+function spokenText(element: Element): string {
+  const texts: Array<string> = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement?.closest('[aria-hidden="true"]')) {
+      texts.push(node.textContent ?? '');
     }
-    return texts.join(' ').replace(/\s+/g, ' ').trim();
   }
+  return texts.join(' ').replaceAll(/\s+/g, ' ').trim();
+}
 
-  /** Each Task row as its cells' spoken text, the headings first. */
-  function tasksText() {
-    return byTestId('dashboard-tasks-table')
-      .findAll('tr')
-      .map((row) => row.findAll('th, td').map((cell) => spokenText(cell.element)));
-  }
+/** Each Task row as its cells' spoken text, the headings first. */
+function tasksText() {
+  return byTestId('dashboard-tasks-table')
+    .findAll('tr')
+    .map((row) => row.findAll('th, td').map((cell) => spokenText(cell.element)));
+}
 
+describe('Dashboard top Tasks', () => {
   it('lists each Task with its Project, Remote issue and time', async () => {
     await mountPage();
     expect(tasksText()).toEqual([
@@ -558,19 +558,19 @@ describe('Dashboard top Tasks', () => {
   });
 });
 
+function backlogLinks() {
+  return byTestId('dashboard-export-backlog')
+    .findAll('a')
+    .map((link) => [link.text(), link.attributes('href')]);
+}
+
+/** The list's accessible name, from the visible label. */
+function backlogLabel() {
+  const id = byTestId('dashboard-export-backlog').find('ul').attributes('aria-labelledby');
+  return document.getElementById(id ?? '')?.textContent?.trim();
+}
+
 describe('Dashboard Export backlog', () => {
-  function backlogLinks() {
-    return byTestId('dashboard-export-backlog')
-      .findAll('a')
-      .map((link) => [link.text(), link.attributes('href')]);
-  }
-
-  /** The list's accessible name, from the visible label. */
-  function backlogLabel() {
-    const id = byTestId('dashboard-export-backlog').find('ul').attributes('aria-labelledby');
-    return document.getElementById(id ?? '')?.textContent?.trim();
-  }
-
   it('lists each day of the Export backlog with a link to its Remote Sync page', async () => {
     await mountPage();
     expect(backlogLabel()).toBe('Export backlog:');
@@ -612,34 +612,35 @@ describe('Dashboard Export backlog', () => {
   });
 });
 
+function columns() {
+  return wrapper.findAll('[data-testid="dashboard-chart-column"]');
+}
+
+function segmentColors(column: number) {
+  const chartColumn = columns()[column]!;
+  return chartColumn
+    .findAll('[data-testid="dashboard-chart-segment"]')
+    .map((segment) => segment.classes().find((name) => name.startsWith('bg-chart-')));
+}
+
+function tooltip() {
+  return byTestId('dashboard-chart-tooltip');
+}
+
+/** The tooltip's lines, the heading first, its parts split by a space. */
+function tooltipLines() {
+  return tooltip()
+    .findAll('p, li')
+    .map((line) =>
+      line
+        .findAll('span')
+        .map((part) => part.text())
+        .filter(Boolean)
+        .join(' '),
+    );
+}
+
 describe('Dashboard chart', () => {
-  function columns() {
-    return wrapper.findAll('[data-testid="dashboard-chart-column"]');
-  }
-
-  function segmentColors(column: number) {
-    return columns()
-      [column]!.findAll('[data-testid="dashboard-chart-segment"]')
-      .map((segment) => segment.classes().find((name) => name.startsWith('bg-chart-')));
-  }
-
-  function tooltip() {
-    return byTestId('dashboard-chart-tooltip');
-  }
-
-  /** The tooltip's lines, the heading first, its parts split by a space. */
-  function tooltipLines() {
-    return tooltip()
-      .findAll('p, li')
-      .map((line) =>
-        line
-          .findAll('span')
-          .map((part) => part.text())
-          .filter(Boolean)
-          .join(' '),
-      );
-  }
-
   it('stacks each day by group and names its breakdown', async () => {
     harness.fetch.mockResolvedValue(week);
     await mountPage();
@@ -790,7 +791,9 @@ describe('Dashboard chart', () => {
     expect(tabStops()).toEqual(['0', '-1', '-1', '-1', '-1', '-1', '-1']);
 
     const first = columns()[0]!.element;
-    if (!(first instanceof HTMLElement)) throw new Error('A column is an element');
+    if (!(first instanceof HTMLElement)) {
+      throw new Error('A column is an element');
+    }
     first.focus();
     await columns()[0]!.trigger('keydown', { key: 'ArrowRight' });
     expect(document.activeElement).toBe(columns()[1]!.element);
@@ -856,31 +859,35 @@ describe('Dashboard chart', () => {
   });
 });
 
+function days() {
+  return wrapper.findAll('[data-testid="dashboard-past-year-cell"]');
+}
+
+/** The day cell whose name starts with the date. */
+function day(date: string) {
+  const found = days().find((cell) => cell.attributes('aria-label')?.startsWith(`${date}:`));
+  if (!found) {
+    throw new Error(`No day ${date}`);
+  }
+  return found;
+}
+
+function texts(id: string) {
+  return wrapper.findAll(`[data-testid="${id}"]`).map((element) => element.text());
+}
+
+function focused() {
+  return document.activeElement?.getAttribute('aria-label');
+}
+
+async function press(key: string) {
+  const cell = days().find((candidate) => candidate.element === document.activeElement);
+  await cell?.trigger('keydown', { key });
+}
+
+const popover = () => document.body.querySelector('[data-testid="dashboard-past-year-popover"]');
+
 describe('Dashboard past year', () => {
-  function days() {
-    return wrapper.findAll('[data-testid="dashboard-past-year-cell"]');
-  }
-
-  /** The day cell whose name starts with the date. */
-  function day(date: string) {
-    const found = days().find((cell) => cell.attributes('aria-label')?.startsWith(`${date}:`));
-    if (!found) throw new Error(`No day ${date}`);
-    return found;
-  }
-
-  function texts(id: string) {
-    return wrapper.findAll(`[data-testid="${id}"]`).map((element) => element.text());
-  }
-
-  function focused() {
-    return document.activeElement?.getAttribute('aria-label');
-  }
-
-  async function press(key: string) {
-    const cell = days().find((candidate) => candidate.element === document.activeElement);
-    await cell?.trigger('keydown', { key });
-  }
-
   it('names the first column by its month when no month starts near it', async () => {
     harness.fetch.mockResolvedValue({
       ...november,
@@ -1009,7 +1016,9 @@ describe('Dashboard past year', () => {
     expect(tabStops.map((cell) => cell.attributes('aria-label'))).toEqual(['Tue, Nov 24: 0:00']);
 
     const today = tabStops[0]!.element;
-    if (!(today instanceof HTMLElement)) throw new Error('A day is an element');
+    if (!(today instanceof HTMLElement)) {
+      throw new Error('A day is an element');
+    }
     today.focus();
     await press('ArrowUp');
     expect(focused()).toBe('Mon, Nov 23: 0:00');
@@ -1058,11 +1067,15 @@ describe('Dashboard past year', () => {
       route.query = { period: 'week', date: '2026-11-19' };
     });
     const scroller = wrapper.element.parentElement;
-    if (!scroller) throw new Error('The page is attached');
+    if (!scroller) {
+      throw new Error('The page is attached');
+    }
     scroller.scrollTop = 500;
 
     const cell = day('Thu, Nov 19');
-    if (!(cell.element instanceof HTMLElement)) throw new Error('A day is an element');
+    if (!(cell.element instanceof HTMLElement)) {
+      throw new Error('A day is an element');
+    }
     cell.element.focus();
     await activate(cell);
     expect(push).toHaveBeenLastCalledWith({
@@ -1082,8 +1095,6 @@ describe('Dashboard past year', () => {
       return list;
     });
     await mountPage();
-    const popover = () =>
-      document.body.querySelector('[data-testid="dashboard-past-year-popover"]');
 
     await day('Thu, Nov 19').trigger('click');
     await flushPromises();
@@ -1094,7 +1105,9 @@ describe('Dashboard past year', () => {
     const open = document.body.querySelector(
       '[data-testid="dashboard-past-year-popover-activate"]',
     );
-    if (!(open instanceof HTMLElement)) throw new Error('The popover has its action');
+    if (!(open instanceof HTMLElement)) {
+      throw new Error('The popover has its action');
+    }
     expect(open.textContent?.trim()).toBe('Open week');
     open.click();
     await flushPromises();
@@ -1159,33 +1172,30 @@ describe('Dashboard past year', () => {
   });
 });
 
+function cells() {
+  return wrapper.findAll('[data-testid="dashboard-weekday-hours-cell"]');
+}
+
+/** The cell whose name starts with the weekday and hours. */
+function cell(hours: string) {
+  const found = cells().find((element) =>
+    element.attributes('aria-label')?.startsWith(`${hours}:`),
+  );
+  if (!found) {
+    throw new Error(`No hour ${hours}`);
+  }
+  return found;
+}
+
+async function pressCell(key: string) {
+  const current = cells().find((candidate) => candidate.element === document.activeElement);
+  await current?.trigger('keydown', { key });
+}
+
+const heatmapPopover = () =>
+  document.body.querySelector('[data-testid="dashboard-weekday-hours-popover"]');
+
 describe('Dashboard weekday-by-hour heatmap', () => {
-  function cells() {
-    return wrapper.findAll('[data-testid="dashboard-weekday-hours-cell"]');
-  }
-
-  /** The cell whose name starts with the weekday and hours. */
-  function cell(hours: string) {
-    const found = cells().find((element) =>
-      element.attributes('aria-label')?.startsWith(`${hours}:`),
-    );
-    if (!found) throw new Error(`No hour ${hours}`);
-    return found;
-  }
-
-  function texts(id: string) {
-    return wrapper.findAll(`[data-testid="${id}"]`).map((element) => element.text());
-  }
-
-  function focused() {
-    return document.activeElement?.getAttribute('aria-label');
-  }
-
-  async function press(key: string) {
-    const current = cells().find((candidate) => candidate.element === document.activeElement);
-    await current?.trigger('keydown', { key });
-  }
-
   it('labels every 6 hours on a phone, each label centred on its column', async () => {
     harness.fetch.mockResolvedValue({ ...november, weekdayHours: weekdayHours({}) });
     await mountPage();
@@ -1303,27 +1313,29 @@ describe('Dashboard weekday-by-hour heatmap', () => {
     ]);
 
     const first = tabStops[0]!.element;
-    if (!(first instanceof HTMLElement)) throw new Error('An hour is an element');
+    if (!(first instanceof HTMLElement)) {
+      throw new Error('An hour is an element');
+    }
     first.focus();
-    await press('ArrowUp');
-    await press('ArrowLeft');
+    await pressCell('ArrowUp');
+    await pressCell('ArrowLeft');
     expect(focused()).toBe('Mon, 0:00–1:00: 0:00');
-    await press('ArrowRight');
+    await pressCell('ArrowRight');
     expect(focused()).toBe('Mon, 1:00–2:00: 0:00');
-    await press('ArrowDown');
+    await pressCell('ArrowDown');
     expect(focused()).toBe('Tue, 1:00–2:00: 0:00');
-    await press('ArrowLeft');
-    await press('ArrowLeft');
+    await pressCell('ArrowLeft');
+    await pressCell('ArrowLeft');
     expect(focused()).toBe('Mon, 23:00–0:00: 0:00');
-    await press('End');
+    await pressCell('End');
     expect(focused()).toBe('Sun, 23:00–0:00: 0:00');
-    await press('ArrowRight');
-    await press('ArrowDown');
+    await pressCell('ArrowRight');
+    await pressCell('ArrowDown');
     expect(focused()).toBe('Sun, 23:00–0:00: 0:00');
-    await press('Home');
+    await pressCell('Home');
     expect(focused()).toBe('Mon, 0:00–1:00: 0:00');
 
-    await press('Enter');
+    await pressCell('Enter');
     await cell('Mon, 0:00–1:00').trigger('click');
     expect(push).not.toHaveBeenCalled();
   });
@@ -1336,16 +1348,14 @@ describe('Dashboard weekday-by-hour heatmap', () => {
       return list;
     });
     await mountPage();
-    const popover = () =>
-      document.body.querySelector('[data-testid="dashboard-weekday-hours-popover"]');
 
     await cell('Mon, 9:00–10:00').trigger('click');
     await flushPromises();
     expect(
-      [...(popover()?.querySelectorAll('p > span') ?? [])].map((part) => part.textContent),
+      [...(heatmapPopover()?.querySelectorAll('p > span') ?? [])].map((part) => part.textContent),
     ).toEqual(['Mon, 9:00–10:00', '0:42']);
     // A cell has nothing to open: no action, and the tooltip stays away.
-    expect(popover()?.querySelector('button')).toBeNull();
+    expect(heatmapPopover()?.querySelector('button')).toBeNull();
     expect(byTestId('dashboard-weekday-hours-tooltip').exists()).toBe(false);
     expect(push).not.toHaveBeenCalled();
   });

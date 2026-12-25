@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { h } from 'vue';
 import ui from '@nuxt/ui/vue-plugin';
 import ExtensionApp from '../../src/ui/ExtensionApp.vue';
@@ -17,9 +18,9 @@ const tracker = (websiteOrigin: string, basePath: string): DestinationApproval =
 });
 
 let wrapper: VueWrapper | undefined;
-let revoked: string[] = [];
+let revoked: Array<string> = [];
 
-function mountPanel(destinations: DestinationApproval[]) {
+function mountPanel(destinations: Array<DestinationApproval>) {
   wrapper = mount(
     () =>
       h(ExtensionApp, null, {
@@ -80,7 +81,7 @@ it('asks before removing a website that still has trackers and names the tracker
   );
   expect(
     [...byTestId('revoke-website-trackers')!.querySelectorAll('li')].map((item) =>
-      item.textContent?.replace(/\s+/g, ''),
+      item.textContent?.replaceAll(/\s+/g, ''),
     ),
   ).toEqual(['RMtracker.example.com/a', 'RMtracker.example.com/b']);
 

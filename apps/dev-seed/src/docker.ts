@@ -8,7 +8,7 @@ export interface CommandResult {
 
 /** Runs `docker compose --profile trackers <args>` from `cwd` without a shell. */
 export type ComposeRunner = (
-  args: string[],
+  args: Array<string>,
   env?: Record<string, string>,
 ) => Promise<CommandResult>;
 

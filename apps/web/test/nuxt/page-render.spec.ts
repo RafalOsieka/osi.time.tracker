@@ -5,7 +5,7 @@ import AuthLayout from '../../app/layouts/auth.vue';
 type PageMeta = { layout?: string; public?: boolean };
 
 async function routeMeta() {
-  let routes: { path: string; meta: PageMeta }[] = [];
+  let routes: Array<{ path: string; meta: PageMeta }> = [];
   const Probe = defineComponent({
     setup() {
       const router = useRouter();
@@ -13,7 +13,9 @@ async function routeMeta() {
         path: r.path,
         meta: {
           layout:
-            r.meta.layout == null || r.meta.layout === false ? undefined : String(r.meta.layout),
+            r.meta.layout === null || r.meta.layout === undefined || r.meta.layout === false
+              ? undefined
+              : String(r.meta.layout),
           public: r.meta.public === true ? true : undefined,
         },
       }));

@@ -15,7 +15,7 @@ const {
   pending: projectsPending,
   error: projectsError,
   refresh: fetchProjects,
-} = useAsyncData('projects', () => requestFetch<ProjectDto[]>('/api/projects'));
+} = useAsyncData('projects', () => requestFetch<Array<ProjectDto>>('/api/projects'));
 
 const projects = computed(() => projectsData.value ?? []);
 // The last error stays until the next answer, so a retry keeps it on screen while it loads.
@@ -44,7 +44,9 @@ function openEdit(project: ProjectDto) {
 }
 
 watch(dialogOpen, (open) => {
-  if (!open) pressedAction.value = null;
+  if (!open) {
+    pressedAction.value = null;
+  }
 });
 
 async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
@@ -58,7 +60,9 @@ async function onDelete(project: Pick<ProjectDto, 'id' | 'name'>) {
   }).finally(() => {
     pressedAction.value = null;
   });
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
 
   try {
     await $csrfFetch(`/api/projects/${project.id}`, { method: 'DELETE' });
@@ -112,7 +116,7 @@ function trackerLabel(project: ProjectDto, testid?: string) {
   ]);
 }
 
-const columns = computed<TableColumn<ProjectDto>[]>(() => {
+const columns = computed<Array<TableColumn<ProjectDto>>>(() => {
   // Read here, not only inside a cell callback, so the actions cells rebuild when it changes.
   const pressed = pressedAction.value;
   return [

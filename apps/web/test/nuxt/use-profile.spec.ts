@@ -8,7 +8,6 @@ import { useProfile } from '../../app/composables/use-profile';
 const sessionUser = ref<AuthUser | null>(null);
 const csrfFetch = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$csrfFetch` wraps the Nuxt `$fetch` global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return { ...actual, $fetch: Object.assign(csrfFetch, { create: () => csrfFetch }) };

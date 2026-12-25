@@ -61,7 +61,7 @@ Don't use `nuxt upgrade`: it calls `corepack pnpm` and fails against the pnpm th
 1. With the global `vp` on the target version, run `vp migrate --no-interactive --no-hooks --no-agent --no-editor`. On a project already on Vite+, it re-pins `vite-plus`, the `vite` alias, `vitest` and `@vitest/*` in the catalog and overrides, then reinstalls.
 2. Set both `ghcr.io/voidzero-dev/vite-plus` tags in the `Dockerfile` to the new `vite-plus` version.
 3. Set `eslint-plugin-oxlint` to the version `vp toolchain oxlint` shows.
-4. `tools/oxlint/anti-slop` imports `vite-plus/lint/plugins` and can't be edited. If its tests break, hold Vite+ instead.
+4. `@cloudflare/oxlint-config` runs on the Oxlint and tsrs that Vite+ bundles. Run `pnpm lint` after moving either one: a newer preset or Oxlint can turn on rules, and each new finding fails the check.
 
 ## Couplings
 

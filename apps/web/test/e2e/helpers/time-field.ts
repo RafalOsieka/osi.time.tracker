@@ -17,7 +17,9 @@ export async function typeTimeField(
   index = 0,
 ): Promise<void> {
   const [hour, minute] = hhMm.split(':');
-  if (!hour || !minute) throw new Error(`typeTimeField: invalid "HH:mm" value "${hhMm}"`);
+  if (!hour || !minute) {
+    throw new Error(`typeTimeField: invalid "HH:mm" value "${hhMm}"`);
+  }
 
   const field = page.locator(`[data-testid="${testId}"]`);
   await field.locator('[data-segment="hour"]').nth(index).click();

@@ -1,11 +1,11 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium, type BrowserContext, type Worker } from 'playwright';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+import type { BrowserContext, Worker } from 'playwright';
 import { z } from 'zod';
 
-const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const packageRoot = join(import.meta.dirname, '../../..');
 
 export function extensionDistPath(): string {
   return join(packageRoot, 'dist');

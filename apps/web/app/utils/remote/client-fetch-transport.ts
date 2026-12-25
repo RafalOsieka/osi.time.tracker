@@ -1,9 +1,9 @@
 import type { ZodType } from 'zod';
-import {
-  UpstreamHttpError,
-  type RemoteRequest,
-  type RemoteResponse,
-  type Transport,
+import { UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  RemoteRequest,
+  RemoteResponse,
+  Transport,
 } from '@osi/time-tracker-remote-trackers/contracts';
 
 /**

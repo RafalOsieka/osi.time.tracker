@@ -5,15 +5,13 @@ import { mountSuspended, mockNuxtImport } from '@nuxt/test-utils/runtime';
 import SyncDayRow from '../../app/components/sync/SyncDayRow.vue';
 import SyncRowDetail from '../../app/components/sync/SyncRowDetail.vue';
 import type { DestinationSelector } from '@osi/time-tracker-extension-protocol';
-import {
-  suggestionKey,
-  type ExtensionSuggestionState,
-} from '../../app/composables/use-extension-suggestion';
+import { suggestionKey } from '../../app/composables/use-extension-suggestion';
+import type { ExtensionSuggestionState } from '../../app/composables/use-extension-suggestion';
 import type { ExtensionSuggestionOutcome } from '../../app/utils/remote/extension-suggestion';
 
 interface FakeSuggestionState {
   outcome: ExtensionSuggestionOutcome;
-  suggested: DestinationSelector[];
+  suggested: Array<DestinationSelector>;
 }
 
 const state = vi.hoisted((): FakeSuggestionState => ({
@@ -39,7 +37,6 @@ mockNuxtImport('useExtensionSuggestion', () => (onAlreadyApproved: () => void) =
 
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return { ...actual, useI18n: () => ({ t: (key: string) => key }) };

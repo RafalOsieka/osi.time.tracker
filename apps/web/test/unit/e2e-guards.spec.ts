@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { describeOrSkip, type DescribeSelection } from '../e2e/harness/guards';
+import { describeOrSkip } from '../e2e/harness/guards';
+import type { DescribeSelection } from '../e2e/harness/guards';
+
+const skip = () => undefined;
 
 function fakeDescribe() {
-  const skip = () => undefined;
   const fn: DescribeSelection = Object.assign(() => undefined, { skip });
   return { fn, skip };
 }

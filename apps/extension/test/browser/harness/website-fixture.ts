@@ -1,4 +1,5 @@
-import { createServer, type Server } from 'node:http';
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
 import { EXTENSION_PROTOCOL_VERSION } from '@osi/time-tracker-extension-protocol';
 
 export interface WebsiteFixture {
@@ -62,8 +63,11 @@ export function startWebsiteFixture(): Promise<WebsiteFixture> {
             // Tabs still open on the fixture keep idle connections alive and would block close().
             server.closeAllConnections();
             server.close((error) => {
-              if (error) closeReject(error);
-              else closeResolve();
+              if (error) {
+                closeReject(error);
+              } else {
+                closeResolve();
+              }
             });
           }),
       });

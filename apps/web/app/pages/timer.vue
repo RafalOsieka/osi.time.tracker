@@ -15,7 +15,7 @@ const columns = computed(
       { key: 'duration', track: '4.5rem', header: t('timerView.columns.duration'), align: 'end' },
       // Under a coarse pointer the 44px stop, play and trash centre in a 44px column.
       { key: 'action', track: '2rem', touchTarget: true },
-    ] as const satisfies readonly ColumnDefinition[],
+    ] as const satisfies ReadonlyArray<ColumnDefinition>,
 );
 /**
  * Narrow layout: toggle, count, text, duration, action. The duration is as wide as its figures, so
@@ -49,7 +49,7 @@ const feedLoadErrorKey = computed(() =>
 
 const { data: projectsData, refresh: refreshProjectOptions } = useAsyncData(
   'projects-for-timer-view',
-  () => requestFetch<ProjectDto[]>('/api/projects'),
+  () => requestFetch<Array<ProjectDto>>('/api/projects'),
   { server: false, immediate: false },
 );
 
@@ -61,7 +61,7 @@ onMounted(() => {
  * Client-owned feed state. Survives mutations so load-more expansion is not
  * wiped when re-fetching after edit/create/delete.
  */
-const entries = ref<TimeEntryDto[]>([]);
+const entries = ref<Array<TimeEntryDto>>([]);
 const hasMore = ref(false);
 const nextBefore = ref<string | null>(null);
 /**
@@ -72,20 +72,28 @@ const loadedFrom = ref<string | null>(null);
 const loadingMore = ref(false);
 const refreshing = ref(false);
 
-function oldestDayStart(list: TimeEntryDto[], timeZone: string): string | null {
-  if (list.length === 0) return null;
+function oldestDayStart(list: Array<TimeEntryDto>, timeZone: string): string | null {
+  if (list.length === 0) {
+    return null;
+  }
   let oldestDay: string | null = null;
   for (const entry of list) {
     const day = localDayKey(entry.startedAt, timeZone);
-    if (oldestDay == null || day < oldestDay) oldestDay = day;
+    if (oldestDay === null || oldestDay === undefined || day < oldestDay) {
+      oldestDay = day;
+    }
   }
   return oldestDay ? localDayBounds(oldestDay, timeZone).from : null;
 }
 
-function mergeById(base: TimeEntryDto[], extra: TimeEntryDto[]): TimeEntryDto[] {
+function mergeById(base: Array<TimeEntryDto>, extra: Array<TimeEntryDto>): Array<TimeEntryDto> {
   const byId = new Map<string, TimeEntryDto>();
-  for (const entry of base) byId.set(entry.id, entry);
-  for (const entry of extra) byId.set(entry.id, entry);
+  for (const entry of base) {
+    byId.set(entry.id, entry);
+  }
+  for (const entry of extra) {
+    byId.set(entry.id, entry);
+  }
   return Array.from(byId.values());
 }
 
@@ -113,7 +121,9 @@ function applyFeed(page: TimerViewFeedDto, mode: 'replace' | 'append') {
 watch(
   feedData,
   (feed) => {
-    if (!feed) return;
+    if (!feed) {
+      return;
+    }
     if (entries.value.length === 0 && !loadedFrom.value) {
       applyFeed(feed, 'replace');
     }
@@ -152,7 +162,9 @@ function trackerForGroup(group: { projectId: string | null }) {
 const scopeByProjectId = computed(() => {
   const scopes = new Map<string, { remoteProjectId: string; remoteProjectTitle: string }>();
   for (const project of projectOptions.value) {
-    if (!project.remoteProjectId || !project.remoteProjectTitle) continue;
+    if (!project.remoteProjectId || !project.remoteProjectTitle) {
+      continue;
+    }
     scopes.set(project.id, {
       remoteProjectId: project.remoteProjectId,
       remoteProjectTitle: project.remoteProjectTitle,
@@ -174,7 +186,7 @@ watch(elapsedSeconds, () => {
   now.value = Date.now();
 });
 
-const displayEntries = computed<TimeEntryDto[]>(() => {
+const displayEntries = computed<Array<TimeEntryDto>>(() => {
   const list = [...entries.value];
   if (running.value) {
     const idx = list.findIndex((e) => e.id === running.value!.id);
@@ -193,7 +205,9 @@ const displayEntries = computed<TimeEntryDto[]>(() => {
  * A failed refresh keeps the held entries.
  */
 async function refreshLoadedRange() {
-  if (refreshing.value) return;
+  if (refreshing.value) {
+    return;
+  }
   refreshing.value = true;
   try {
     const page = await fetchTimerViewFeed(loadedFrom.value ? { from: loadedFrom.value } : {});
@@ -237,7 +251,7 @@ const hasEntries = computed(() => days.value.length > 0);
 /** Skeleton while the first feed is pending with nothing to show yet. */
 const feedLoading = computed(() => !feedSettled.value && entries.value.length === 0);
 
-function isGroupLive(group: { entries: TimeEntryDto[] }): boolean {
+function isGroupLive(group: { entries: Array<TimeEntryDto> }): boolean {
   return !!running.value && group.entries.some((e) => e.id === running.value!.id);
 }
 
@@ -258,7 +272,9 @@ async function onStop() {
 const loadMoreFailed = ref(false);
 
 async function loadMore() {
-  if (!hasMore.value || !nextBefore.value || loadingMore.value) return;
+  if (!hasMore.value || !nextBefore.value || loadingMore.value) {
+    return;
+  }
   loadingMore.value = true;
   try {
     const page = await fetchTimerViewFeed({ before: nextBefore.value });
@@ -280,7 +296,9 @@ const sentinelInRange = ref(false);
 
 watch(loadMoreSentinel, (element, _previous, onCleanup) => {
   sentinelInRange.value = false;
-  if (!element || !('IntersectionObserver' in globalThis)) return;
+  if (!element || !('IntersectionObserver' in globalThis)) {
+    return;
+  }
   const observer = new IntersectionObserver(
     (records) => {
       sentinelInRange.value = records.some((record) => record.isIntersecting);
@@ -292,7 +310,9 @@ watch(loadMoreSentinel, (element, _previous, onCleanup) => {
 });
 
 watch([sentinelInRange, loadingMore], ([inRange, busy]) => {
-  if (inRange && !busy && !loadMoreFailed.value) void loadMore();
+  if (inRange && !busy && !loadMoreFailed.value) {
+    void loadMore();
+  }
 });
 
 function focusTimerWidget() {

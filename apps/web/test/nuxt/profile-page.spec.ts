@@ -11,7 +11,6 @@ const harness = vi.hoisted(() => ({
   profile: { value: { displayName: 'Jan', timezone: 'UTC' } },
 }));
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   const { ref } = await import('vue');
@@ -21,7 +20,6 @@ vi.mock('vue-i18n', async (importOriginal) => {
   };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- the profile composable wraps the session and $csrfFetch
 vi.mock('../../app/composables/use-profile', async () => {
   const { ref } = await import('vue');
   harness.profile = ref({ displayName: 'Jan', timezone: 'UTC' });
@@ -203,7 +201,12 @@ describe('profile page', () => {
   it('keeps only the latest of two overlapping saves', async () => {
     let rejectFirst!: (reason: Error) => void;
     harness.saveMock
-      .mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectFirst = reject)))
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      )
       .mockImplementationOnce(async (update) => {
         harness.profile.value = { ...harness.profile.value, ...update };
         return harness.profile.value;

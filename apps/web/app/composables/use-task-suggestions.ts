@@ -15,7 +15,7 @@ const SUGGESTION_DEBOUNCE_MS = 200;
  * ranking — never asks for more than it can show.
  */
 export function useTaskSuggestions() {
-  const suggestions = ref<TaskDto[]>([]);
+  const suggestions = ref<Array<TaskDto>>([]);
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   // Monotonically increasing token used to suppress stale/superseded responses.
@@ -25,9 +25,13 @@ export function useTaskSuggestions() {
     const token = ++requestToken;
     try {
       const params: Partial<ListTasksQuery> = { search: query };
-      if (projectId) params.projectId = projectId;
-      const results = await $fetch<TaskDto[]>('/api/tasks', { query: params });
-      if (token !== requestToken) return; // superseded by a newer request
+      if (projectId) {
+        params.projectId = projectId;
+      }
+      const results = await $fetch<Array<TaskDto>>('/api/tasks', { query: params });
+      if (token !== requestToken) {
+        return;
+      } // superseded by a newer request
       suggestions.value = results;
     } catch {
       // Keep the previously shown suggestions; a transient failure should

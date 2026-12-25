@@ -53,12 +53,16 @@ export function createJsonHttp(
           : { ...baseHeaders, 'Content-Type': 'application/json' };
       const response = await fetchFn(url, { method, headers, body: encoded });
       const text = await response.text();
-      if (response.status === 404) return { status: 404, payload: null };
+      if (response.status === 404) {
+        return { status: 404, payload: null };
+      }
       if (!response.ok) {
         diagnostics.lastErrorBody = text;
         throw new SeedHttpError(method, url, response.status, text);
       }
-      if (text.trim() === '') return { status: response.status, payload: null };
+      if (text.trim() === '') {
+        return { status: response.status, payload: null };
+      }
       const parsed = schema.safeParse(JSON.parse(text));
       return { status: response.status, payload: parsed.success ? parsed.data : null };
     },

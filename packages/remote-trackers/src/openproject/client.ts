@@ -29,7 +29,9 @@ function encodeBasicAuth(secret: string): string {
 
 /** Builds the Authorization header map for one request, or `undefined` when no secret. */
 function authHeaders(secret: string | null): Record<string, string> | undefined {
-  if (!secret) return undefined;
+  if (!secret) {
+    return undefined;
+  }
   return { Authorization: `Basic ${encodeBasicAuth(secret)}` };
 }
 
@@ -57,7 +59,7 @@ export interface OpenProjectTimeLogEntry {
 
 export interface OpenProjectTimeLogsPageResult {
   status: number;
-  logs: OpenProjectTimeLogEntry[];
+  logs: Array<OpenProjectTimeLogEntry>;
   nextPageUrl: string | null;
 }
 
@@ -75,7 +77,7 @@ interface OpenProjectWorkPackageElement {
 }
 
 interface OpenProjectCollectionPayload {
-  _embedded?: { elements?: OpenProjectWorkPackageElement[] };
+  _embedded?: { elements?: Array<OpenProjectWorkPackageElement> };
 }
 
 interface OpenProjectSchemaAllowedValue {
@@ -84,7 +86,7 @@ interface OpenProjectSchemaAllowedValue {
 }
 
 interface OpenProjectSchemaFieldPayload {
-  _embedded?: { allowedValues?: OpenProjectSchemaAllowedValue[] };
+  _embedded?: { allowedValues?: Array<OpenProjectSchemaAllowedValue> };
 }
 
 interface OpenProjectTimeEntrySchemaPayload {
@@ -113,7 +115,7 @@ interface OpenProjectTimeEntryElement {
 }
 
 interface OpenProjectTimeEntryCollection {
-  _embedded?: { elements?: OpenProjectTimeEntryElement[] };
+  _embedded?: { elements?: Array<OpenProjectTimeEntryElement> };
   _links?: { next?: OpenProjectHalLink };
 }
 
@@ -135,7 +137,7 @@ interface OpenProjectProjectsCollectionPayload {
   count?: number;
   pageSize?: number;
   offset?: number;
-  _embedded?: { elements?: OpenProjectProjectElement[] };
+  _embedded?: { elements?: Array<OpenProjectProjectElement> };
 }
 
 const openProjectCollectionPayloadSchema = z.custom<OpenProjectCollectionPayload>(
@@ -164,7 +166,7 @@ export interface OpenProjectFetchTimeLogsPageInput {
   /** Local calendar day `YYYY-MM-DD`. */
   spentOn: string;
   /** Linked work-package ids to include. */
-  workPackageIds: string[];
+  workPackageIds: Array<string>;
   /** When set, restricts results to this remote user id (current account). */
   userId?: string;
   /** Absolute next-page URL from a previous collection response. */
@@ -208,7 +210,7 @@ export class OpenProjectClient {
     title: string,
     secret: string | null,
     scope?: RemoteIssueScope,
-  ): Promise<{ status: number; results: RemoteIssueSearchResult[] }> {
+  ): Promise<{ status: number; results: Array<RemoteIssueSearchResult> }> {
     const filters = JSON.stringify([{ subject: { operator: '~', values: [title] } }]);
     const params = new URLSearchParams({
       filters,
@@ -275,7 +277,7 @@ export class OpenProjectClient {
   async listProjectsPage(
     input: { offset?: number; pageSize?: number },
     secret: string | null,
-  ): Promise<{ status: number; projects: RemoteProjectDto[]; total: number }> {
+  ): Promise<{ status: number; projects: Array<RemoteProjectDto>; total: number }> {
     const pageSize = input.pageSize ?? 100;
     const offset = input.offset ?? 1;
     const params = new URLSearchParams({ pageSize: String(pageSize), offset: String(offset) });
@@ -294,7 +296,7 @@ export class OpenProjectClient {
   async getActivityOptions(
     remoteIssueId: string,
     secret: string | null,
-  ): Promise<{ status: number; options: RemoteFieldOption[] }> {
+  ): Promise<{ status: number; options: Array<RemoteFieldOption> }> {
     const { status, payload } = await this.transport.execute(
       {
         url: `${this.base()}/api/v3/time_entries/form`,
@@ -432,7 +434,7 @@ export class OpenProjectClient {
   }
 
   private buildTimeLogsQuery(input: OpenProjectFetchTimeLogsPageInput): URLSearchParams {
-    const filters: Array<Record<string, { operator: string; values: string[] }>> = [
+    const filters: Array<Record<string, { operator: string; values: Array<string> }>> = [
       { spent_on: { operator: '=d', values: [input.spentOn] } },
       // OpenProject 14+ models time entries against a polymorphic entity.
       { entity_type: { operator: '=', values: ['WorkPackage'] } },
@@ -450,7 +452,7 @@ export class OpenProjectClient {
   }
 
   private buildTimeLogsRangeQuery(input: OpenProjectFetchTimeLogsRangePageInput): URLSearchParams {
-    const filters: Array<Record<string, { operator: string; values: string[] }>> = [
+    const filters: Array<Record<string, { operator: string; values: Array<string> }>> = [
       { spent_on: { operator: '<>d', values: [input.from, input.to] } },
       { entity_type: { operator: '=', values: ['WorkPackage'] } },
       { user_id: { operator: '=', values: [input.userId ?? 'me'] } },
@@ -470,18 +472,23 @@ export class OpenProjectClient {
  */
 function parseTitleSearchResults(
   payload: OpenProjectCollectionPayload | null,
-): RemoteIssueSearchResult[] {
+): Array<RemoteIssueSearchResult> {
   const elements = payload?._embedded?.elements;
   if (!elements) {
     return [];
   }
 
-  const results: RemoteIssueSearchResult[] = [];
+  const results: Array<RemoteIssueSearchResult> = [];
   for (const element of elements) {
     if (results.length >= OPENPROJECT_TITLE_SEARCH_MAX_RESULTS) {
       break;
     }
-    if (element.id == null || element.subject == null) {
+    if (
+      element.id === null ||
+      element.id === undefined ||
+      element.subject === null ||
+      element.subject === undefined
+    ) {
       continue;
     }
     results.push(toSearchResult(element));
@@ -505,7 +512,12 @@ function parseIssueByIdResult(
   }
 
   const element = payload;
-  if (element?.id == null || element.subject == null) {
+  if (
+    element?.id === null ||
+    element?.id === undefined ||
+    element.subject === null ||
+    element.subject === undefined
+  ) {
     return null;
   }
 
@@ -516,7 +528,9 @@ function remoteProjectTitleFromWorkPackage(
   element: OpenProjectWorkPackageElement,
 ): string | undefined {
   const title = element._links?.project?.title;
-  if (title == null) return undefined;
+  if (title === null || title === undefined) {
+    return undefined;
+  }
   const trimmed = title.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
@@ -527,7 +541,9 @@ function toSearchResult(element: OpenProjectWorkPackageElement): RemoteIssueSear
     remoteIssueId: String(element.id),
     title: String(element.subject),
   };
-  if (remoteProjectTitle) result.remoteProjectTitle = remoteProjectTitle;
+  if (remoteProjectTitle) {
+    result.remoteProjectTitle = remoteProjectTitle;
+  }
   return result;
 }
 
@@ -540,16 +556,21 @@ function toSearchResult(element: OpenProjectWorkPackageElement): RemoteIssueSear
  */
 function parseTimeEntryActivitiesResults(
   payload: OpenProjectTimeEntryFormPayload | null,
-): RemoteFieldOption[] {
+): Array<RemoteFieldOption> {
   const activity = payload?._embedded?.schema?.activity;
   const allowedValues = activity?._embedded?.allowedValues;
   if (!allowedValues) {
     return [];
   }
 
-  const options: RemoteFieldOption[] = [];
+  const options: Array<RemoteFieldOption> = [];
   for (const value of allowedValues) {
-    if (value.id == null || value.name == null) {
+    if (
+      value.id === null ||
+      value.id === undefined ||
+      value.name === null ||
+      value.name === undefined
+    ) {
       continue;
     }
     options.push({ id: String(value.id), name: value.name });
@@ -566,7 +587,7 @@ function parseCurrentAccountResult(
   payload: OpenProjectAccountPayload | null,
 ): RemoteAccount | null {
   const row = payload;
-  if (row?.id == null || row.name == null) {
+  if (row?.id === null || row?.id === undefined || row.name === null || row.name === undefined) {
     return null;
   }
   return { id: String(row.id), name: row.name };
@@ -577,7 +598,7 @@ function parseCurrentAccountResult(
  * the optional next-page URL. Malformed elements are skipped.
  */
 type OpenProjectTimeLogsPage = {
-  logs: OpenProjectTimeLogEntry[];
+  logs: Array<OpenProjectTimeLogEntry>;
   nextPageUrl: string | null;
 };
 
@@ -586,7 +607,7 @@ function parseTimeLogsPage(
 ): OpenProjectTimeLogsPage {
   const collection = payload;
   const elements = collection?._embedded?.elements;
-  const logs: OpenProjectTimeLogEntry[] = [];
+  const logs: Array<OpenProjectTimeLogEntry> = [];
 
   if (elements) {
     for (const element of elements) {
@@ -595,7 +616,15 @@ function parseTimeLogsPage(
         hrefId(element._links?.entity?.href) ?? hrefId(element._links?.workPackage?.href);
       const spentOn = element.spentOn ?? null;
       const durationSeconds = parseOpenProjectDuration(element.hours);
-      if (!remoteLogId || !remoteIssueId || !spentOn || durationSeconds == null) continue;
+      if (
+        !remoteLogId ||
+        !remoteIssueId ||
+        !spentOn ||
+        durationSeconds === null ||
+        durationSeconds === undefined
+      ) {
+        continue;
+      }
 
       const entry: OpenProjectTimeLogEntry = {
         remoteLogId,
@@ -610,9 +639,13 @@ function parseTimeLogsPage(
           element._links?.entity?.title || element._links?.workPackage?.title || null,
       };
       const remoteProjectId = hrefId(element._links?.project?.href);
-      if (remoteProjectId) entry.remoteProjectId = remoteProjectId;
+      if (remoteProjectId) {
+        entry.remoteProjectId = remoteProjectId;
+      }
       const remoteProjectTitle = element._links?.project?.title;
-      if (remoteProjectTitle) entry.remoteProjectTitle = remoteProjectTitle;
+      if (remoteProjectTitle) {
+        entry.remoteProjectTitle = remoteProjectTitle;
+      }
 
       logs.push(entry);
     }
@@ -626,7 +659,9 @@ function parseTimeLogsPage(
 }
 
 function timeEntryComment(comment: OpenProjectTimeEntryElement['comment']): string | null {
-  if (comment == null) return null;
+  if (comment === null || comment === undefined) {
+    return null;
+  }
   if (comment instanceof Object) {
     return comment.raw ?? null;
   }
@@ -641,9 +676,13 @@ function parseCreateTimeEntryResult(
   payload: OpenProjectTimeEntryElement | null,
 ): { remoteLogId: string } | null {
   const row = payload;
-  if (!row) return null;
+  if (!row) {
+    return null;
+  }
   const fromId = coerceRemoteId(row.id);
-  if (fromId) return { remoteLogId: fromId };
+  if (fromId) {
+    return { remoteLogId: fromId };
+  }
   const fromSelf = hrefId(row._links?.self?.href);
   return fromSelf ? { remoteLogId: fromSelf } : null;
 }
@@ -653,7 +692,7 @@ function parseCreateTimeEntryResult(
  * entries and the reported total. Malformed elements are skipped.
  */
 type OpenProjectProjectsPage = {
-  projects: RemoteProjectDto[];
+  projects: Array<RemoteProjectDto>;
   total: number;
 };
 
@@ -661,20 +700,31 @@ function parseProjectsCollection(
   payload: OpenProjectProjectsCollectionPayload | null,
 ): OpenProjectProjectsPage {
   const elements = payload?._embedded?.elements;
-  const projects: RemoteProjectDto[] = [];
+  const projects: Array<RemoteProjectDto> = [];
 
   if (elements) {
     for (const element of elements) {
-      if (element.id == null || element.name == null) continue;
+      if (
+        element.id === null ||
+        element.id === undefined ||
+        element.name === null ||
+        element.name === undefined
+      ) {
+        continue;
+      }
       const dto: RemoteProjectDto = { remoteProjectId: String(element.id), title: element.name };
       const parentId = hrefId(element._links?.parent?.href);
-      if (parentId) dto.parentId = parentId;
+      if (parentId) {
+        dto.parentId = parentId;
+      }
       projects.push(dto);
     }
   }
 
   const total =
-    payload?.total != null && Number.isFinite(payload.total) ? payload.total : projects.length;
+    payload?.total !== null && payload?.total !== undefined && Number.isFinite(payload.total)
+      ? payload.total
+      : projects.length;
 
   return { projects, total };
 }

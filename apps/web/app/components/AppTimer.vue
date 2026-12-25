@@ -6,7 +6,8 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
-import { titleDraftOf, type TitleDraft } from '../utils/title-draft';
+import { titleDraftOf } from '../utils/title-draft';
+import type { TitleDraft } from '../utils/title-draft';
 
 const { t } = useI18n();
 const { running, elapsedSeconds, loading, start, stop, updateTitle, updateStartedAt } = useTimer();
@@ -52,7 +53,9 @@ watch(isRunning, (running) => {
 /** Retitles the running entry with what the title field holds. */
 async function renameRunning() {
   const payload = titleInput.value?.commit('rename');
-  if (payload) await updateTitle(payload);
+  if (payload) {
+    await updateTitle(payload);
+  }
 }
 
 /**
@@ -60,11 +63,15 @@ async function renameRunning() {
  * one the chip stays local until a title is committed.
  */
 function onProjectChange() {
-  if (isRunning.value && draft.value.text.trim()) void renameRunning();
+  if (isRunning.value && draft.value.text.trim()) {
+    void renameRunning();
+  }
 }
 
 function onPickTask() {
-  if (isRunning.value) void renameRunning();
+  if (isRunning.value) {
+    void renameRunning();
+  }
 }
 
 const elapsedLabel = computed(() => formatDuration(elapsedSeconds.value));
@@ -93,7 +100,9 @@ async function onToggle() {
     starting.value = true;
     try {
       const payload = titleInput.value?.commit('new');
-      if (!payload) return;
+      if (!payload) {
+        return;
+      }
       await start(payload);
     } finally {
       starting.value = false;
@@ -132,13 +141,17 @@ const startEditorGroup = useTemplateRef<HTMLElement>('startEditorGroup');
  * focused field would bring up the on-screen keyboard over it before a field is tapped.
  */
 function onStartEditorAutoFocus(event: Event) {
-  if (!coarse.value) return;
+  if (!coarse.value) {
+    return;
+  }
   event.preventDefault();
   startEditorGroup.value?.focus();
 }
 
 function openStartEditor() {
-  if (!running.value) return;
+  if (!running.value) {
+    return;
+  }
   measureStartEditorOffset();
   const current = instantToZoned(running.value.startedAt, effective.value.timeZone);
   startDate.value = parseDate(current.toPlainDate().toString());
@@ -155,7 +168,9 @@ function onSelectStartDate(value: CalendarDate | null) {
 }
 
 function combineStartedAt(): string | null {
-  if (!startDate.value || !startTime.value) return null;
+  if (!startDate.value || !startTime.value) {
+    return null;
+  }
   const combined = toZoned(
     toCalendarDateTime(startDate.value, startTime.value),
     effective.value.timeZone,
@@ -175,7 +190,9 @@ const startTimeZone = computed(() => {
 
 async function onSaveStartedAt() {
   const combined = combineStartedAt();
-  if (!combined) return;
+  if (!combined) {
+    return;
+  }
   if (new Date(combined).getTime() > Date.now()) {
     startEditorError.value = t('error.timeEntryStartedAtInFuture');
     return;

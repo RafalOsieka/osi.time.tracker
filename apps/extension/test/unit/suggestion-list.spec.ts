@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import SuggestionList from '../../src/ui/SuggestionList.vue';
 import { useExtensionI18n } from '../../src/composables/use-extension-i18n.js';
-import { suggestionId, type DestinationSuggestion } from '../../src/suggestions/suggestions.js';
+import { suggestionId } from '../../src/suggestions/suggestions.js';
+import type { DestinationSuggestion } from '../../src/suggestions/suggestions.js';
 import { currentWebsiteOffer, readSetupFocus } from '../../src/ui/open-setup.js';
 import { byTestId, renderElementWithUi, renderWithUi, textOf } from './render-with-ui.js';
 

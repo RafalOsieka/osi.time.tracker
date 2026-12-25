@@ -4,8 +4,8 @@ import {
   canonicalizeDestination,
   canonicalizeWebsiteOrigin,
   isPathWithinBase,
-  type CanonicalOrigin,
 } from '../security/canonicalize.js';
+import type { CanonicalOrigin } from '../security/canonicalize.js';
 
 export interface WebsiteApproval {
   origin: string;
@@ -19,8 +19,8 @@ export interface DestinationApproval {
 }
 
 export interface ApprovalState {
-  websites: WebsiteApproval[];
-  destinations: DestinationApproval[];
+  websites: Array<WebsiteApproval>;
+  destinations: Array<DestinationApproval>;
 }
 
 export interface ApprovalStore {
@@ -33,7 +33,7 @@ export interface HostPermissionPort {
   contains: (matchPattern: string) => Promise<boolean>;
   request: (matchPattern: string) => Promise<boolean>;
   remove: (matchPattern: string) => Promise<void>;
-  list: () => Promise<string[]>;
+  list: () => Promise<Array<string>>;
   subscribe?: (listener: () => void) => () => void;
 }
 
@@ -61,7 +61,9 @@ export function createMemoryApprovalStore(initial: ApprovalState = emptyState): 
         websites: [...next.websites],
         destinations: [...next.destinations],
       };
-      for (const listener of listeners) listener(state);
+      for (const listener of listeners) {
+        listener(state);
+      }
     },
     subscribe: (listener) => {
       listeners.add(listener);
@@ -81,12 +83,16 @@ export function createMemoryHostPermissions(
     contains: async (matchPattern) => granted.has(matchPattern),
     request: async (matchPattern) => {
       granted.add(matchPattern);
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
       return true;
     },
     remove: async (matchPattern) => {
       granted.delete(matchPattern);
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
     list: async () => [...granted],
     subscribe: (listener) => {
@@ -277,7 +283,9 @@ export class ApprovalService {
       const granted = new Set<string>();
       await Promise.all(
         [...neededPatterns(state)].map(async (pattern) => {
-          if (await this.permissions.contains(pattern)) granted.add(pattern);
+          if (await this.permissions.contains(pattern)) {
+            granted.add(pattern);
+          }
         }),
       );
       const websites = state.websites.filter((item) => granted.has(hostMatchPattern(item.origin)));
@@ -305,7 +313,9 @@ export class ApprovalService {
     try {
       return await navigator.locks.request(GRANT_LOCK, { mode: 'shared' }, async () => {
         const [result] = await requested;
-        if (result.status === 'rejected') throw result.reason;
+        if (result.status === 'rejected') {
+          throw result.reason;
+        }
         if (!result.value) {
           throw new CanonicalizationError('error.extensionPermissionRequired');
         }
@@ -326,10 +336,14 @@ export class ApprovalService {
     // Never wait for a pending grant while holding the mutation lock: its commit needs
     // that lock. The last pending approval reconciles again after releasing its guard.
     await navigator.locks.request(GRANT_LOCK, { ifAvailable: true }, async (lock) => {
-      if (!lock) return;
+      if (!lock) {
+        return;
+      }
       const needed = neededPatterns(state);
       for (const pattern of await this.permissions.list()) {
-        if (!needed.has(pattern)) await this.permissions.remove(pattern);
+        if (!needed.has(pattern)) {
+          await this.permissions.remove(pattern);
+        }
       }
     });
   }
@@ -339,8 +353,9 @@ export class ApprovalService {
       if (
         state.websites.some((item) => item.origin === approval.websiteOrigin) &&
         state.destinations.some((item) => sameDestination(item, approval))
-      )
+      ) {
         continue;
+      }
       this.inFlightAborts.delete(handle);
       handle.abort();
     }

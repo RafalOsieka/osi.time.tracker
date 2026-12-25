@@ -32,6 +32,9 @@ function compareRemoteLogId(a: string, b: string): number {
   return a.localeCompare(b);
 }
 
+const laterThan = (a: Date, b: Date | null) =>
+  b !== null && b !== undefined && b.getTime() > a.getTime() ? b : a;
+
 /**
  * Places one local day's imported logs, ordered by numeric remote log id,
  * back to back from a cursor that starts at the later of `dayStart + 08:00`
@@ -44,16 +47,15 @@ export function placeImportedEntries<T extends PlaceableLog>(
   dayStart: Date,
   dayEnd: Date,
   existingMaxStop: Date | null,
-  logs: T[],
-): PlacedLog<T>[] {
+  logs: Array<T>,
+): Array<PlacedLog<T>> {
   const anchor = new Date(dayStart.getTime() + ANCHOR_OFFSET_MS);
-  const laterThan = (a: Date, b: Date | null) => (b != null && b.getTime() > a.getTime() ? b : a);
 
   const sorted = [...logs].sort((a, b) => compareRemoteLogId(a.remoteLogId, b.remoteLogId));
 
   let cursor = laterThan(anchor, existingMaxStop);
 
-  const lastLog = sorted[sorted.length - 1];
+  const lastLog = sorted.at(-1);
   if (lastLog) {
     const totalDurationMs = sorted.reduce((sum, log) => sum + log.durationSeconds * 1000, 0);
     const lastEntryStart = cursor.getTime() + totalDurationMs - lastLog.durationSeconds * 1000;
@@ -62,7 +64,7 @@ export function placeImportedEntries<T extends PlaceableLog>(
     }
   }
 
-  const placed: PlacedLog<T>[] = [];
+  const placed: Array<PlacedLog<T>> = [];
   for (const log of sorted) {
     const startedAt = new Date(cursor.getTime());
     const stoppedAt = new Date(cursor.getTime() + log.durationSeconds * 1000);

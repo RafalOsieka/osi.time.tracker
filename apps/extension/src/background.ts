@@ -56,7 +56,9 @@ chrome.runtime.onInstalled.addListener(scheduleReconciliation);
 approvals.subscribe(scheduleReconciliation);
 suggestions.subscribe(scheduleBadge);
 chrome.storage.onChanged.addListener((changed, area) => {
-  if (area === 'local' && LOCALE_MIRROR_KEY in changed) scheduleBadge();
+  if (area === 'local' && LOCALE_MIRROR_KEY in changed) {
+    scheduleBadge();
+  }
 });
 
 listenForChromePorts({

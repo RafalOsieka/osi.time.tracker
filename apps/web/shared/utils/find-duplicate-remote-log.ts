@@ -17,7 +17,7 @@ export interface DuplicateRemoteLogCandidate {
  */
 export function findDuplicateRemoteLog<T extends DuplicateRemoteLogCandidate>(
   exportSeconds: number,
-  logs: readonly T[],
+  logs: ReadonlyArray<T>,
 ): T | null {
   if (exportSeconds <= 0 || logs.length === 0) {
     return null;

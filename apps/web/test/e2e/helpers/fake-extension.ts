@@ -20,7 +20,7 @@ const SUPPORTED_OPERATIONS = [
 
 export interface FakeExtensionState {
   creates: number;
-  seenSecrets: string[];
+  seenSecrets: Array<string>;
   /** Highest number of operations this fake ever had open at once. */
   maxConcurrent: number;
   /** Requests this fake rejected with the extension's own in-flight limit. */
@@ -48,15 +48,19 @@ export async function installUnavailableExtension(page: Page): Promise<void> {
   await page.addInitScript(
     ({ channel }) => {
       window.addEventListener('message', (event) => {
-        if (event.source !== window) return;
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
+        if (event.source !== window) {
+          return;
+        }
         const data = event.data as { channel?: string; type?: string };
-        if (data.channel !== channel || data.type !== 'connect') return;
+        if (data.channel !== channel || data.type !== 'connect') {
+          return;
+        }
         const port = event.ports[0];
-        if (!port) return;
+        if (!port) {
+          return;
+        }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: handshake requests are `{ type: 'handshake' }`.
           const payload = message.data as { type?: string };
           if (payload.type === 'handshake') {
             port.postMessage({
@@ -85,15 +89,19 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
         limitErrors: 0,
       };
       window.addEventListener('message', (event) => {
-        if (event.source !== window) return;
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
+        if (event.source !== window) {
+          return;
+        }
         const data = event.data as { channel?: string; type?: string };
-        if (data.channel !== channel || data.type !== 'connect') return;
+        if (data.channel !== channel || data.type !== 'connect') {
+          return;
+        }
         const port = event.ports[0];
-        if (!port) return;
+        if (!port) {
+          return;
+        }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with type/operation fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;
@@ -110,19 +118,13 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
         requestId: string,
         operation: string,
         result:
-          | { id: string; name: string }[]
+          | Array<{ id: string; name: string }>
           | { id: string; name: string }
           | { status: string }
-          | { remoteProjectId: string; title: string }[]
+          | Array<{ remoteProjectId: string; title: string }>
           | null,
       ) {
-        port.postMessage({
-          type: 'operation-result',
-          requestId,
-          operation,
-          ok: true,
-          result,
-        });
+        port.postMessage({ type: 'operation-result', requestId, operation, ok: true, result });
       }
 
       async function handlePortMessage(
@@ -148,7 +150,9 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
           });
           return;
         }
-        if (payload.type !== 'operation' || !requestId || !operation) return;
+        if (payload.type !== 'operation' || !requestId || !operation) {
+          return;
+        }
         if (secret) {
           window.__osiFakeExtension?.seenSecrets.push(secret);
         }
@@ -182,7 +186,9 @@ export async function installLostCreateExtension(page: Page): Promise<void> {
         }
         if (operation === 'createTimeEntry') {
           const state = window.__osiFakeExtension;
-          if (state) state.creates += 1;
+          if (state) {
+            state.creates += 1;
+          }
           if (baseUrl) {
             await fetch(`${baseUrl.replace(/\/+$/, '')}/api/v3/time_entries`, {
               method: 'POST',
@@ -229,17 +235,17 @@ export interface FakeRemoteTimeLog {
 
 export interface InstallExtensionOptions {
   /** Neutral activity options returned for `getActivityOptions` (default: one). */
-  activities?: { id: string; name: string }[];
+  activities?: Array<{ id: string; name: string }>;
   /** In-flight cap this fake enforces, mirroring the real worker's limit. */
   limit?: number;
   /** Milliseconds an operation stays "open" before replying, so a burst genuinely overlaps. */
   responseDelayMs?: number;
   /** Logs returned for every `fetchTimeLogs` (same-day) call (default: none). */
-  timeLogs?: FakeRemoteTimeLog[];
+  timeLogs?: Array<FakeRemoteTimeLog>;
   /** Logs returned for every `fetchTimeLogsInRange` call (default: none). */
-  timeLogsInRange?: FakeRemoteTimeLog[];
+  timeLogsInRange?: Array<FakeRemoteTimeLog>;
   /** Remote project catalog returned for `listProjects` (default: none). */
-  projects?: { remoteProjectId: string; title: string; parentId?: string }[];
+  projects?: Array<{ remoteProjectId: string; title: string; parentId?: string }>;
 }
 
 /**
@@ -276,15 +282,19 @@ export async function installExtension(
       let active = 0;
 
       window.addEventListener('message', (event) => {
-        if (event.source !== window) return;
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
+        if (event.source !== window) {
+          return;
+        }
         const data = event.data as { channel?: string; type?: string };
-        if (data.channel !== channel || data.type !== 'connect') return;
+        if (data.channel !== channel || data.type !== 'connect') {
+          return;
+        }
         const port = event.ports[0];
-        if (!port) return;
+        if (!port) {
+          return;
+        }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with type/operation fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;
@@ -301,12 +311,12 @@ export async function installExtension(
         requestId: string,
         operation: string,
         result:
-          | { id: string; name: string }[]
+          | Array<{ id: string; name: string }>
           | { id: string; name: string }
           | { status: string }
           | { remoteLogId: string }
-          | FakeRemoteTimeLog[]
-          | { remoteProjectId: string; title: string; parentId?: string }[]
+          | Array<FakeRemoteTimeLog>
+          | Array<{ remoteProjectId: string; title: string; parentId?: string }>
           | null,
       ) {
         port.postMessage({ type: 'operation-result', requestId, operation, ok: true, result });
@@ -370,7 +380,9 @@ export async function installExtension(
           });
           return;
         }
-        if (payload.type !== 'operation' || !requestId || !operation) return;
+        if (payload.type !== 'operation' || !requestId || !operation) {
+          return;
+        }
 
         const state = window.__osiFakeExtension!;
         // Mirror the worker's own check-then-admit ordering exactly.
@@ -387,10 +399,14 @@ export async function installExtension(
         }
         active += 1;
         state.maxConcurrent = Math.max(state.maxConcurrent, active);
-        if (secret) state.seenSecrets.push(secret);
+        if (secret) {
+          state.seenSecrets.push(secret);
+        }
         try {
           if (responseDelayMs > 0) {
-            await new Promise((resolve) => setTimeout(resolve, responseDelayMs));
+            await new Promise((resolve) => {
+              setTimeout(resolve, responseDelayMs);
+            });
           }
           respond(port, requestId, operation);
         } finally {
@@ -415,7 +431,7 @@ export async function installExtension(
 declare global {
   interface Window {
     /** Destination suggestions the fake extension received, in order. */
-    __osiFakeSuggestions?: { provider: string; baseUrl: string }[];
+    __osiFakeSuggestions?: Array<{ provider: string; baseUrl: string }>;
   }
 }
 
@@ -423,7 +439,7 @@ declare global {
 interface FakeHandshakeResult {
   type: 'handshake-result';
   protocolVersion: number;
-  supportedOperations: string[];
+  supportedOperations: Array<string>;
   destinationApproved?: boolean;
 }
 
@@ -436,15 +452,19 @@ export async function installSuggestingExtension(page: Page): Promise<void> {
     ({ channel, protocolVersion, operations }) => {
       window.__osiFakeSuggestions = [];
       window.addEventListener('message', (event) => {
-        if (event.source !== window) return;
-        // SAFETY: the page bridge posts `{ channel, type: 'connect' }` on this channel.
+        if (event.source !== window) {
+          return;
+        }
         const data = event.data as { channel?: string; type?: string };
-        if (data.channel !== channel || data.type !== 'connect') return;
+        if (data.channel !== channel || data.type !== 'connect') {
+          return;
+        }
         const port = event.ports[0];
-        if (!port) return;
+        if (!port) {
+          return;
+        }
         port.start();
         port.addEventListener('message', (message) => {
-          // SAFETY: protocol envelopes are JSON objects with these optional fields.
           const payload = message.data as {
             type?: string;
             requestId?: string;
@@ -459,7 +479,9 @@ export async function installSuggestingExtension(page: Page): Promise<void> {
               supportedOperations: operations,
             };
             // A destination handshake reports the tracker as not approved yet.
-            if (payload.destination) result.destinationApproved = false;
+            if (payload.destination) {
+              result.destinationApproved = false;
+            }
             port.postMessage(result);
             return;
           }

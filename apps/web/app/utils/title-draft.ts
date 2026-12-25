@@ -1,11 +1,7 @@
 import type { TaskDto } from '../../shared/types/task';
 import type { TimeEntryDto } from '../../shared/types/time-entry';
-import {
-  resolveTypedMention,
-  type MentionProject,
-  type TitleProject,
-  type TitleTask,
-} from './title-mention';
+import { resolveTypedMention } from './title-mention';
+import type { MentionProject, TitleProject, TitleTask } from './title-mention';
 
 /**
  * Title draft: what the title field of the top-bar timer and the add-entry dialog holds between
@@ -39,13 +35,15 @@ export type TitleDraftEvent =
   /** `text` is the title without the mention token the Project was picked from. */
   | { type: 'pickProject'; project: TitleProject; text: string }
   | { type: 'removeProject' }
-  | { type: 'create'; projects: readonly TitleMentionProject[] };
+  | { type: 'create'; projects: ReadonlyArray<TitleMentionProject> };
 
 /** The draft of an existing Time entry: its Task bound to its title, its Project on the chip. */
 export function titleDraftOf(
   entry: Pick<TimeEntryDto, 'taskId' | 'taskName' | 'projectId' | 'projectName'> | null,
 ): TitleDraft {
-  if (!entry) return EMPTY_TITLE_DRAFT;
+  if (!entry) {
+    return EMPTY_TITLE_DRAFT;
+  }
   const { taskId, taskName, projectId, projectName } = entry;
   return {
     text: taskName ?? '',
@@ -137,15 +135,23 @@ type PayloadBuilders = {
 
 const payloads: PayloadBuilders = {
   new: (resolved) => {
-    if ('taskId' in resolved) return { taskId: resolved.taskId };
-    if (!resolved.title) return { title: null };
+    if ('taskId' in resolved) {
+      return { taskId: resolved.taskId };
+    }
+    if (!resolved.title) {
+      return { title: null };
+    }
     return resolved.project
       ? { title: resolved.title, projectId: resolved.project.id }
       : { title: resolved.title };
   },
   rename: (resolved) => {
-    if ('taskId' in resolved) return { taskId: resolved.taskId };
-    if (!resolved.title) return { title: null };
+    if ('taskId' in resolved) {
+      return { taskId: resolved.taskId };
+    }
+    if (!resolved.title) {
+      return { title: null };
+    }
     return { title: resolved.title, projectId: resolved.project?.id ?? null };
   },
 };
@@ -158,7 +164,7 @@ const payloads: PayloadBuilders = {
 export function commitTitleDraft<M extends TitleDraftCommitMode>(
   draft: TitleDraft,
   mode: M,
-  projects: readonly TitleMentionProject[],
+  projects: ReadonlyArray<TitleMentionProject>,
 ): TitleDraftCommit<M> {
   const text = draft.text.trim();
   if (draft.task && draft.task.name === text) {

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createRequire } from 'node:module';
 import { normalizeEmail, DUMMY_HASH } from '../../server/utils/users';
-
-const require = createRequire(import.meta.resolve('nuxt-auth-utils'));
-const hashMjsPath = 'file:///' + require.resolve('@adonisjs/hash').replace(/\\/g, '/');
-const scryptMjsPath =
-  'file:///' + require.resolve('@adonisjs/hash/drivers/scrypt').replace(/\\/g, '/');
+import { createPasswordHasher } from '../support/password-hasher';
 
 describe('normalizeEmail', () => {
   it('trims whitespace and converts to lowercase', () => {
@@ -14,11 +9,7 @@ describe('normalizeEmail', () => {
   });
 
   it('verifies against dummy hash safely and returns false', async () => {
-    const { Hash } = await import(hashMjsPath);
-    const { Scrypt } = await import(scryptMjsPath);
-
-    const scrypt = new Scrypt({});
-    const hasher = new Hash(scrypt);
+    const hasher = await createPasswordHasher();
 
     // Assert that verifying against DUMMY_HASH doesn't throw and returns false
     const match = await hasher.verify(DUMMY_HASH, 'anyPassword');

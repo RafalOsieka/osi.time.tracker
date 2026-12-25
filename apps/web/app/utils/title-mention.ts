@@ -26,11 +26,11 @@ export function normalizeMentionText(value: string): string {
   return (
     value
       .normalize('NFD')
-      .replace(/\p{M}/gu, '')
+      .replaceAll(/\p{M}/gu, '')
       .toLowerCase()
       // NFD does not decompose `ł`, so fold it explicitly.
-      .replace(/ł/g, 'l')
-      .replace(/[\s_-]/g, '')
+      .replaceAll('ł', 'l')
+      .replaceAll(/[\s_-]/g, '')
   );
 }
 
@@ -41,7 +41,9 @@ function isMentionStart(text: string, index: number): boolean {
 
 function lastMentionStart(text: string, limit: number): number {
   for (let index = Math.min(limit, text.length) - 1; index >= 0; index--) {
-    if (isMentionStart(text, index)) return index;
+    if (isMentionStart(text, index)) {
+      return index;
+    }
   }
   return -1;
 }
@@ -49,16 +51,22 @@ function lastMentionStart(text: string, limit: number): number {
 /** Finds the mention token that ends at the caret, or `null`. */
 export function findMentionAtCaret(text: string, caret: number): MentionToken | null {
   const start = lastMentionStart(text, caret);
-  if (start === -1) return null;
+  if (start === -1) {
+    return null;
+  }
   return { start, end: caret, query: text.slice(start + 1, caret) };
 }
 
 function matchTier(name: string, query: string): number {
-  if (normalizeMentionText(name).startsWith(query)) return 0;
+  if (normalizeMentionText(name).startsWith(query)) {
+    return 0;
+  }
   const wordMatch = name
     .split(/[\s_-]+/)
     .some((word) => normalizeMentionText(word).startsWith(query));
-  if (wordMatch) return 1;
+  if (wordMatch) {
+    return 1;
+  }
   return normalizeMentionText(name).includes(query) ? 2 : -1;
 }
 
@@ -67,10 +75,10 @@ function matchTier(name: string, query: string): number {
  * (descending), then name. An empty query matches everything.
  */
 export function rankMentionProjects<T extends MentionProject>(
-  projects: readonly T[],
+  projects: ReadonlyArray<T>,
   query: string,
   limit = MENTION_MAX_RESULTS,
-): T[] {
+): Array<T> {
   const normalizedQuery = normalizeMentionText(query);
   return projects
     .map((project) => ({ project, tier: matchTier(project.name, normalizedQuery) }))
@@ -107,10 +115,12 @@ export interface ResolvedMention<T extends MentionProject> {
  */
 export function resolveTypedMention<T extends MentionProject>(
   text: string,
-  projects: readonly T[],
+  projects: ReadonlyArray<T>,
 ): ResolvedMention<T> | null {
   const start = lastMentionStart(text, text.length);
-  if (start === -1) return null;
+  if (start === -1) {
+    return null;
+  }
 
   const rest = text.slice(start + 1);
   // End offset (within `rest`) of each successive word.
@@ -119,7 +129,9 @@ export function resolveTypedMention<T extends MentionProject>(
   for (let count = wordEnds.length; count >= 1; count--) {
     const end = wordEnds[count - 1] ?? 0;
     const candidate = normalizeMentionText(rest.slice(0, end));
-    if (!candidate) continue;
+    if (!candidate) {
+      continue;
+    }
     const matches = projects.filter((project) => normalizeMentionText(project.name) === candidate);
     const [project] = matches;
     if (matches.length === 1 && project) {

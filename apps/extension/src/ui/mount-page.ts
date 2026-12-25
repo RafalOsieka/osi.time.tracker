@@ -1,5 +1,6 @@
 import '../assets/css/main.css';
-import { createApp, h, type Component } from 'vue';
+import { createApp, h } from 'vue';
+import type { Component } from 'vue';
 import ui from '@nuxt/ui/vue-plugin';
 import ExtensionApp from './ExtensionApp.vue';
 

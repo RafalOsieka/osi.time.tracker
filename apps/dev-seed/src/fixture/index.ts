@@ -6,7 +6,7 @@ export type { ArcSlot, ClientFixture, IssueFixture, ProjectFixture, TrackerKey }
 export { HELIOS, NORDWIND };
 
 /** One client per local tracker. */
-export const CLIENT_FIXTURES: readonly ClientFixture[] = [NORDWIND, HELIOS];
+export const CLIENT_FIXTURES: ReadonlyArray<ClientFixture> = [NORDWIND, HELIOS];
 
 /** Depth of a project in its tree: 0 for top-level. */
 export function projectDepth(fixture: ClientFixture, project: ProjectFixture): number {
@@ -15,7 +15,9 @@ export function projectDepth(fixture: ClientFixture, project: ProjectFixture): n
   while (current.parent !== null) {
     const parentId = current.parent;
     const parent = fixture.projects.find((candidate) => candidate.identifier === parentId);
-    if (!parent) throw new Error(`fixture: unknown parent ${parentId} for ${current.identifier}`);
+    if (!parent) {
+      throw new Error(`fixture: unknown parent ${parentId} for ${current.identifier}`);
+    }
     current = parent;
     depth += 1;
   }
@@ -23,6 +25,6 @@ export function projectDepth(fixture: ClientFixture, project: ProjectFixture): n
 }
 
 /** Projects that carry issues (leaves and siblings), in fixture order. */
-export function projectsWithIssues(fixture: ClientFixture): ProjectFixture[] {
+export function projectsWithIssues(fixture: ClientFixture): Array<ProjectFixture> {
   return fixture.projects.filter((project) => project.issues.length > 0);
 }

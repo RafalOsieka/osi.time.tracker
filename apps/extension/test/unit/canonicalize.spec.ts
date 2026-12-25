@@ -16,7 +16,9 @@ function trackerUrlAllowed(destination: string, requestUrl: string): boolean {
   try {
     return destinationAllowsUrl(approval, canonicalizeRequestUrl(requestUrl));
   } catch (err) {
-    if (err instanceof CanonicalizationError) return false;
+    if (err instanceof CanonicalizationError) {
+      return false;
+    }
     throw err;
   }
 }
@@ -43,7 +45,12 @@ describe('Tracker URL gate', () => {
     ['a backslash', mounted, `${mounted}/api\\v3`, false],
     ['a backslash traversal inside the base path', mounted, `${mounted}/api\\..\\other`, false],
     ['a backslash traversal out of the base path', mounted, `${mounted}\\..\\secret`, false],
-    ['a backslash in the host part', mounted, 'https://op.example.com\\openproject/api', false],
+    [
+      'a backslash in the host part',
+      mounted,
+      String.raw`https://op.example.com\openproject/api`,
+      false,
+    ],
     ['a dot-dot segment', mounted, `${mounted}/api/../other`, false],
     ['an encoded dot-dot segment', mounted, `${mounted}/%2e%2e/secret`, false],
     ['a dot segment', mounted, `${mounted}/./api`, false],
@@ -82,7 +89,7 @@ describe('Tracker URL approval', () => {
   it.each([
     ['a traversal', 'https://op.example.com/openproject/../secret'],
     ['an encoded slash', 'https://op.example.com/open%2fproject'],
-    ['a backslash', 'https://op.example.com/open\\project'],
+    ['a backslash', String.raw`https://op.example.com/open\project`],
     ['a query', 'https://op.example.com/openproject?x=1'],
     ['a fragment', 'https://op.example.com/openproject#x'],
     ['an empty fragment', 'https://op.example.com/openproject#'],

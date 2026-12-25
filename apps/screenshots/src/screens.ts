@@ -70,7 +70,9 @@ async function expandFirstTimerGroup(page: Page): Promise<void> {
 
 /** Below the desktop breakpoint the sidebar is a drawer behind the top bar's toggle: opens it. */
 async function showSidebar(page: Page): Promise<void> {
-  if (await page.locator('[data-testid="sidebar-collapse"]').isVisible()) return;
+  if (await page.locator('[data-testid="sidebar-collapse"]').isVisible()) {
+    return;
+  }
   await page.locator('[data-testid="app-topbar"] [data-slot="toggle"]').click();
   await page.locator('[data-testid="app-user-footer"]:visible').waitFor();
 }
@@ -90,16 +92,17 @@ async function loseFirstExport(page: Page): Promise<void> {
         taskName: string;
         config: { id: string; systemType: string; baseUrl: string; roundingRule: string } | null;
         issueRef: { remoteIssueId: string } | null;
-        entries: { id: string; durationSeconds: number }[];
-        exports: unknown[];
+        entries: Array<{ id: string; durationSeconds: number }>;
+        exports: Array<unknown>;
       };
       const response = await fetch(`/api/sync/day?date=${day}`);
-      // SAFETY: the day route answers with the Remote sync day's rows.
-      const { rows } = (await response.json()) as { rows: Row[] };
+      const { rows } = (await response.json()) as { rows: Array<Row> };
       const row = rows.find(
         (candidate) => candidate.config && candidate.issueRef && !candidate.exports.length,
       );
-      if (!row?.config || !row.issueRef) throw new Error('No Ready row to lose an Export of');
+      if (!row?.config || !row.issueRef) {
+        throw new Error('No Ready row to lose an Export of');
+      }
       const entryIds = row.entries.map((entry) => entry.id);
       const exportRequestKey = `screenshot-${row.taskId}`;
       const marker = {
@@ -148,7 +151,7 @@ async function chooseFirstActivity(page: Page): Promise<void> {
   await page.getByRole('option').first().click();
 }
 
-const PAGES: Screen[] = [
+const PAGES: Array<Screen> = [
   {
     id: 'p01-login',
     title: 'Sign in',
@@ -250,7 +253,7 @@ const PAGES: Screen[] = [
   },
 ];
 
-const FEATURES: Screen[] = [
+const FEATURES: Array<Screen> = [
   {
     id: 'f01-timer-start-editor',
     title: 'Timer start editor',
@@ -284,7 +287,7 @@ const FEATURES: Screen[] = [
       // The focus un-hides the chip; a long Task may still leave it no room, so wait for the
       // focused state rather than a visible chip.
       await page
-        .locator('[data-testid="timer-project-chip"]:not(.max-sm\\:hidden)')
+        .locator(String.raw`[data-testid="timer-project-chip"]:not(.max-sm\:hidden)`)
         .waitFor({ state: 'attached' });
     },
   },
@@ -504,8 +507,11 @@ const FEATURES: Screen[] = [
     ready: TIMER_SETTLED,
     prepare: async (page) => {
       const collapse = page.locator('[data-testid="sidebar-collapse"]');
-      if (await collapse.isVisible()) await collapse.click();
-      else await showSidebar(page);
+      if (await collapse.isVisible()) {
+        await collapse.click();
+      } else {
+        await showSidebar(page);
+      }
     },
   },
   {
@@ -613,4 +619,7 @@ const FEATURES: Screen[] = [
   },
 ];
 
-export const SCREENS = { pages: PAGES, features: FEATURES } satisfies Record<ScreenSet, Screen[]>;
+export const SCREENS = { pages: PAGES, features: FEATURES } satisfies Record<
+  ScreenSet,
+  Array<Screen>
+>;

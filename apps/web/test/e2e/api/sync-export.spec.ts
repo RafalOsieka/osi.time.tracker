@@ -2,12 +2,13 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, primeCsrf, patchTimezone } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import { UNKNOWN_ID } from '../helpers/fixtures';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteSyncDayDto } from '../../../shared/types/remote-sync-day';
 
 const describeSyncExport = requireDocker();
 
@@ -22,7 +23,7 @@ async function createEntry(
     body: JSON.stringify(body),
   });
   expect(res.status).toBe(200);
-  return res.json();
+  return jsonBody(res);
 }
 
 async function linkIssue(
@@ -42,9 +43,11 @@ async function linkIssue(
     }),
   });
   expect(res.status).toBe(200);
-  const body: { taskId: string | null }[] = await res.json();
+  const body: Array<{ taskId: string | null }> = await res.json();
   const taskId = body[0]?.taskId;
-  if (!taskId) throw new Error('expected taskId from reassign');
+  if (!taskId) {
+    throw new Error('expected taskId from reassign');
+  }
   return { taskId };
 }
 
@@ -56,35 +59,35 @@ async function finalize(jar: CookieJar, token: string, body: JsonObject): Promis
   });
 }
 
+async function seedLinkedTask(jar: CookieJar, token: string, suffix: string) {
+  await patchTimezone(jar, token, 'UTC');
+  const tracker = await createTracker(jar, token, `Export Client ${suffix}`, {
+    systemType: 'openproject',
+    baseUrl: 'https://op.example.com',
+    directBrowserAccess: true,
+    roundingRule: 'none',
+  });
+  const project = await createProject(jar, token, `Export Project ${suffix}`, tracker.id);
+  const date = '2026-04-01';
+  const entry = await createEntry(jar, token, {
+    title: `Export Task ${suffix}`,
+    projectId: project.id,
+    startedAt: `${date}T10:00:00.000Z`,
+    stoppedAt: `${date}T10:30:00.000Z`,
+  });
+  expect(entry.taskId).toBeTruthy();
+  const linked = await linkIssue(jar, token, entry.id, '42', 'Linked issue');
+  entry.taskId = linked.taskId;
+  return { date, entry, tracker, project };
+}
+
+function withKey(body: JsonObject, key: string) {
+  return { ...body, exportRequestKey: key };
+}
+
 describeSyncExport('sync export finalization API', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl });
-
-  async function seedLinkedTask(jar: CookieJar, token: string, suffix: string) {
-    await patchTimezone(jar, token, 'UTC');
-    const tracker = await createTracker(jar, token, `Export Client ${suffix}`, {
-      systemType: 'openproject',
-      baseUrl: 'https://op.example.com',
-      directBrowserAccess: true,
-      roundingRule: 'none',
-    });
-    const project = await createProject(jar, token, `Export Project ${suffix}`, tracker.id);
-    const date = '2026-04-01';
-    const entry = await createEntry(jar, token, {
-      title: `Export Task ${suffix}`,
-      projectId: project.id,
-      startedAt: `${date}T10:00:00.000Z`,
-      stoppedAt: `${date}T10:30:00.000Z`,
-    });
-    expect(entry.taskId).toBeTruthy();
-    const linked = await linkIssue(jar, token, entry.id, '42', 'Linked issue');
-    entry.taskId = linked.taskId;
-    return { date, entry, tracker, project };
-  }
-
-  function withKey(body: JsonObject, key: string) {
-    return { ...body, exportRequestKey: key };
-  }
 
   // The Export record rules (repeat safety, Tracker rule, Task day checks) are tested on the
   // module in test/e2e/db/export-records.spec.ts; this spec keeps the route's wiring.
@@ -113,12 +116,12 @@ describeSyncExport('sync export finalization API', async () => {
     expect(body.replayed).toBe(false);
     expect(body.entryIds).toEqual([entry.id]);
 
-    const day = await (
-      await fetch(url(`/api/sync/day?date=${date}`), { headers: { cookie: jar.header() } })
-    ).json();
+    const day = await jsonBody<RemoteSyncDayDto>(
+      await fetch(url(`/api/sync/day?date=${date}`), { headers: { cookie: jar.header() } }),
+    );
     const row = day.rows.find((r: { taskId: string }) => r.taskId === entry.taskId);
-    expect(row.entries[0].previouslyExported).toBe(true);
-    expect(row.exports.map((e: { exportId: string }) => e.exportId)).toEqual([body.exportId]);
+    expect(row?.entries[0]?.previouslyExported).toBe(true);
+    expect(row?.exports.map((e: { exportId: string }) => e.exportId)).toEqual([body.exportId]);
   });
 
   it('answers 404 for an unknown Task and 422 for a refused or invalid payload', async () => {

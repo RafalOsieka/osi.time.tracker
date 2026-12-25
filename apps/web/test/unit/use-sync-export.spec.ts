@@ -1,4 +1,5 @@
-import { describe, expect, it, vi, type Mock } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { ExtensionProtocolError } from '@osi/time-tracker-extension-protocol';
 import { useSyncExport as createSyncExport } from '../../app/composables/use-sync-export';
 import type { RemoteSyncDayRowDto } from '../../shared/types/remote-sync-day';
@@ -7,9 +8,8 @@ import { buildExportRequestKey } from '../../shared/utils/export-request-key';
 import {
   ExportRecoveryStorageError,
   exportAttemptIdentity,
-  type ExportAttempt,
-  type ExportAttemptStore,
 } from '../../app/utils/remote/export-attempts';
+import type { ExportAttempt, ExportAttemptStore } from '../../app/utils/remote/export-attempts';
 
 const config: TrackerDto = {
   id: 'cfg-1',
@@ -65,7 +65,9 @@ function memoryExportAttempts(): ExportAttemptStore & {
       const next = structuredClone([...markers.values()]);
       const result = update(next);
       markers.clear();
-      for (const marker of next) markers.set(exportAttemptIdentity(marker), marker);
+      for (const marker of next) {
+        markers.set(exportAttemptIdentity(marker), marker);
+      }
       return result;
     },
   };
@@ -86,7 +88,7 @@ function taskInput(
   overrides: Partial<{
     activityId: string;
     durationSeconds: number;
-    entryIds: string[];
+    entryIds: Array<string>;
     spentOn: string;
     comment: string;
     taskName: string;

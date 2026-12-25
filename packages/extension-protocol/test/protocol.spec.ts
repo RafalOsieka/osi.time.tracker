@@ -42,7 +42,7 @@ describe('extension protocol', () => {
   });
 
   it('parses every operation request', () => {
-    const samples: JsonValue[] = [
+    const samples: Array<JsonValue> = [
       baseRequest('searchIssues', { query: 'invoice' }),
       baseRequest('searchIssues', { query: 'invoice', scope: { remoteProjectId: '3' } }),
       baseRequest('getIssueById', { remoteIssueId: '42' }),

@@ -16,7 +16,9 @@ export function useVisibleViewport(): void {
   let stop: (() => void) | undefined;
   onMounted(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport) {
+      return;
+    }
     const root = document.documentElement;
     let keyboard = false;
     const update = () => {

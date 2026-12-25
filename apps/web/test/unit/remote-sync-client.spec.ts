@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  RemoteAdapterError,
-  type RemoteTimeLogDto,
-} from '@osi/time-tracker-remote-trackers/contracts';
+import { RemoteAdapterError } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteTimeLogDto } from '@osi/time-tracker-remote-trackers/contracts';
 import { createRemoteSyncClient } from '../../app/utils/remote/remote-sync-client';
 import { FakeTracker } from '../support/fake-tracker';
 

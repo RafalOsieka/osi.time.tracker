@@ -9,9 +9,9 @@ const {
   timeZone = 'UTC',
   columns,
 } = defineProps<{
-  columns: readonly ColumnDefinition<
-    'toggle' | 'count' | 'title' | 'project' | 'issue' | 'duration' | 'action'
-  >[];
+  columns: ReadonlyArray<
+    ColumnDefinition<'toggle' | 'count' | 'title' | 'project' | 'issue' | 'duration' | 'action'>
+  >;
   entry: TimeEntryDto;
   now: number;
   timeZone?: string;
@@ -94,11 +94,15 @@ async function cancelEdit() {
 }
 
 async function commitTitle() {
-  if (editingField.value !== 'title') return;
+  if (editingField.value !== 'title') {
+    return;
+  }
   editingField.value = null;
   const trimmed = titleValue.value.trim();
   const normalized = trimmed.length > 0 ? trimmed : null;
-  if (normalized === (entry.taskName ?? null)) return;
+  if (normalized === (entry.taskName ?? null)) {
+    return;
+  }
   try {
     const updated = await $csrfFetch<TimeEntryDto>(`/api/time-entries/${entry.id}`, {
       method: 'PATCH',
@@ -122,15 +126,23 @@ async function commitTitle() {
 type TimeEntryTimesPatch = Partial<Pick<TimeEntryDto, 'startedAt' | 'stoppedAt'>>;
 
 async function commitTimes() {
-  if (!timesModel.value.start) return;
+  if (!timesModel.value.start) {
+    return;
+  }
   const patch: TimeEntryTimesPatch = {};
   const startedAt = zonedDateTimeToInstant(timesModel.value.start);
-  if (startedAt !== entry.startedAt) patch.startedAt = startedAt;
+  if (startedAt !== entry.startedAt) {
+    patch.startedAt = startedAt;
+  }
   if (timesModel.value.end) {
     const stoppedAt = zonedDateTimeToInstant(timesModel.value.end);
-    if (stoppedAt !== entry.stoppedAt) patch.stoppedAt = stoppedAt;
+    if (stoppedAt !== entry.stoppedAt) {
+      patch.stoppedAt = stoppedAt;
+    }
   }
-  if (Object.keys(patch).length === 0) return;
+  if (Object.keys(patch).length === 0) {
+    return;
+  }
 
   try {
     await $csrfFetch<TimeEntryDto>(`/api/time-entries/${entry.id}`, {
@@ -160,7 +172,9 @@ async function onDelete() {
     confirmLabel: t('timerView.entryRow.deleteConfirmAccept'),
     cancelLabel: t('common.cancel'),
   });
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
   deleting.value = true;
   try {
     await $csrfFetch(`/api/time-entries/${entry.id}`, { method: 'DELETE' });

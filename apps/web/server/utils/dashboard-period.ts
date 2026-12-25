@@ -2,13 +2,12 @@ import { Temporal } from 'temporal-polyfill';
 import {
   DASHBOARD_EXPORT_BACKLOG_DAYS,
   DASHBOARD_WEEKDAY_HOURS_WEEKS,
-  type DashboardPeriodDto,
-  type DashboardQuery,
 } from '../../shared/types/dashboard';
+import type { DashboardPeriodDto, DashboardQuery } from '../../shared/types/dashboard';
 import { localDayKey, localDayStartInstant } from './timer-view-feed';
 
 const MONDAY = 1;
-const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 let firstDayByTimeZone: Map<string, number> | undefined;
 
@@ -124,9 +123,9 @@ export function bucketOf(day: string, { kind }: DashboardPeriodDto): string {
 }
 
 /** Every bucket of the period, with time or without. */
-export function periodBuckets(period: DashboardPeriodDto): string[] {
+export function periodBuckets(period: DashboardPeriodDto): Array<string> {
   const step = period.kind === 'year' ? { months: 1 } : { days: 1 };
-  const buckets: string[] = [];
+  const buckets: Array<string> = [];
   let bucket = Temporal.PlainDate.from(period.firstDay);
   while (bucket.toString() <= period.lastDay) {
     buckets.push(bucket.toString());

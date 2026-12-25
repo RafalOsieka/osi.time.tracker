@@ -7,7 +7,6 @@ import type { TimeEntryDto } from '../../shared/types/time-entry';
 const csrfFetchMock = vi.hoisted(() => vi.fn());
 const fetchMock = vi.hoisted(() => vi.fn());
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- `$fetch`/`ofetch` is a Nuxt global without a project DI port
 vi.mock('ofetch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ofetch')>();
   return {
@@ -91,7 +90,7 @@ describe('useTimer', () => {
   });
 
   it('fetchRunning updates running entry without clearing it before the response arrives', async () => {
-    const startedAt = new Date(Date.now() - 5_000).toISOString();
+    const startedAt = new Date(Date.now() - 5000).toISOString();
     let resolveFetch!: (value: TimeEntryDto | null) => void;
     fetchMock.mockReturnValueOnce(
       new Promise((resolve) => {

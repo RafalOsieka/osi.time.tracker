@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import {
-  DISPLAY_NAME_MAX_LENGTH,
-  TIME_ZONES,
-  type UpdateProfileDto,
-} from '~~/shared/types/profile';
+import { DISPLAY_NAME_MAX_LENGTH, TIME_ZONES } from '~~/shared/types/profile';
+import type { UpdateProfileDto } from '~~/shared/types/profile';
 
 type AppLocale = 'en' | 'pl';
 
@@ -64,7 +61,9 @@ async function persist(update: UpdateProfileDto, revert: () => void) {
   try {
     await save(update);
   } catch (err) {
-    if (generation !== patchGeneration) return;
+    if (generation !== patchGeneration) {
+      return;
+    }
     revert();
     toast.error(t(extractCaughtMessageKey(err, 'profile.saveError')));
   }
@@ -88,7 +87,9 @@ function cancelDisplayName() {
 }
 
 function onTimezoneChange(value: string | undefined) {
-  if (!value || value === storedTimezone.value) return;
+  if (!value || value === storedTimezone.value) {
+    return;
+  }
   timezone.value = value;
   void persist({ timezone: value }, () => {
     timezone.value = storedTimezone.value;

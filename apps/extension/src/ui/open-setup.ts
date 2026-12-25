@@ -32,9 +32,11 @@ export async function openSetupPage(focus: SetupFocus): Promise<void> {
  */
 export function currentWebsiteOffer(
   tabUrl: string | undefined,
-  approvedOrigins: readonly string[],
+  approvedOrigins: ReadonlyArray<string>,
 ): string | null {
-  if (!tabUrl) return null;
+  if (!tabUrl) {
+    return null;
+  }
   try {
     const { origin } = canonicalizeWebsiteOrigin(new URL(tabUrl).origin);
     return approvedOrigins.includes(origin) ? null : origin;
@@ -43,7 +45,7 @@ export function currentWebsiteOffer(
   }
 }
 
-const STEPS: readonly SetupStep[] = ['website', 'tracker'];
+const STEPS: ReadonlyArray<SetupStep> = ['website', 'tracker'];
 
 function isSetupStep(value: string | null): value is SetupStep {
   return STEPS.some((step) => step === value);

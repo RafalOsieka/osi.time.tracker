@@ -1,14 +1,10 @@
 import {
   EXTENSION_ERROR_MESSAGE_KEYS,
   ExtensionProtocolError,
-  type DestinationSelector,
-  type HandshakeResult,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  ExtensionDocumentBridge,
-  type ExtensionBridgeOptions,
-  type ExtensionWindow,
-} from './extension-bridge';
+import type { DestinationSelector, HandshakeResult } from '@osi/time-tracker-extension-protocol';
+import { ExtensionDocumentBridge } from './extension-bridge';
+import type { ExtensionBridgeOptions, ExtensionWindow } from './extension-bridge';
 
 export type ExtensionAvailabilityStatus =
   | 'available'
@@ -26,7 +22,7 @@ export interface ExtensionAvailability {
 }
 
 /** Short handshake wait for setup/recheck; operations keep the protocol page deadline. */
-export const EXTENSION_PROBE_TIMEOUT_MS = 2_000;
+export const EXTENSION_PROBE_TIMEOUT_MS = 2000;
 
 export interface ExtensionAvailabilityOptions {
   destination?: DestinationSelector;
@@ -82,7 +78,9 @@ export async function probeExtensionAvailability(
   options: ExtensionAvailabilityOptions = {},
 ): Promise<ExtensionAvailability> {
   const isClient = options.isClient ?? import.meta.client;
-  if (!isClient) return unavailable();
+  if (!isClient) {
+    return unavailable();
+  }
 
   let bridge: ExtensionDocumentBridge | undefined;
   try {
@@ -107,8 +105,10 @@ export async function probeExtensionAvailability(
       websiteApproved: true,
       destinationApproved: options.destination ? true : handshake.destinationApproved,
     };
-  } catch (error) {
-    if (error instanceof ExtensionProtocolError) return fromProtocolError(error);
+  } catch (err) {
+    if (err instanceof ExtensionProtocolError) {
+      return fromProtocolError(err);
+    }
     return unavailable();
   } finally {
     bridge?.close();

@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNull, ne, notExists, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, notExists, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import type { DbExecutor, DbTransaction } from '../db/index';
 import { projects, tasks, timeEntries, trackers } from '../db/schema';
 import { reject } from './reject';
@@ -10,7 +11,7 @@ import { reject } from './reject';
  */
 export type AssignedEntries =
   | 'new-entry'
-  | { entryIds: readonly string[] }
+  | { entryIds: ReadonlyArray<string> }
   | { entriesOfTask: string };
 
 /**
@@ -81,7 +82,9 @@ export async function assignTask(
     }
   }
 
-  if (moving === 'new-entry') return targetTaskId;
+  if (moving === 'new-entry') {
+    return targetTaskId;
+  }
 
   const moved =
     'entryIds' in moving
@@ -108,9 +111,11 @@ export async function assignTask(
 export async function removeEmptyTasks(
   tx: DbTransaction,
   userId: string,
-  taskIds: readonly string[],
+  taskIds: ReadonlyArray<string>,
 ): Promise<void> {
-  if (taskIds.length === 0) return;
+  if (taskIds.length === 0) {
+    return;
+  }
   await tx
     .delete(tasks)
     .where(
@@ -149,8 +154,10 @@ async function loadMoving(
   tx: DbTransaction,
   userId: string,
   moving: AssignedEntries,
-): Promise<{ current: TaskRow | null; sourceTaskIds: string[] }> {
-  if (moving === 'new-entry') return { current: null, sourceTaskIds: [] };
+): Promise<{ current: TaskRow | null; sourceTaskIds: Array<string> }> {
+  if (moving === 'new-entry') {
+    return { current: null, sourceTaskIds: [] };
+  }
   if ('entriesOfTask' in moving) {
     const current = await findOwnedTask(tx, userId, moving.entriesOfTask);
     return { current, sourceTaskIds: [current.id] };
@@ -161,7 +168,9 @@ async function loadMoving(
     .select({ taskId: timeEntries.taskId })
     .from(timeEntries)
     .where(and(eq(timeEntries.userId, userId), inArray(timeEntries.id, ids)));
-  if (rows.length !== ids.length) reject(404, 'error.notFound');
+  if (rows.length !== ids.length) {
+    reject(404, 'error.notFound');
+  }
 
   const sourceTaskIds = [...new Set(rows.flatMap((row) => (row.taskId ? [row.taskId] : [])))];
   const [firstTaskId] = sourceTaskIds;
@@ -187,7 +196,9 @@ async function resolveKey(
   // The Project is checked first, so a named one answers 404 also when the entries stay untitled.
   const project = await resolveProject(tx, userId, current, target.projectId);
   const name = (target.title === undefined ? current?.name : target.title)?.trim();
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
 
   const remoteIssue = await resolveRemoteIssue(tx, userId, current, project, target);
   return { name, projectId: project?.id ?? null, remoteIssue };
@@ -202,7 +213,9 @@ async function resolveProject(
 ): Promise<TargetProject | null> {
   const named = projectId !== undefined;
   const id = named ? projectId : (current?.projectId ?? null);
-  if (id === null) return null;
+  if (id === null) {
+    return null;
+  }
 
   const [project] = await tx
     .select({ id: projects.id, trackerId: projects.trackerId, deletedAt: projects.deletedAt })
@@ -230,7 +243,9 @@ async function resolveRemoteIssue(
   project: TargetProject | null,
   target: TaskTarget,
 ): Promise<TaskKey['remoteIssue']> {
-  if (target.remoteIssueId === null) return null;
+  if (target.remoteIssueId === null) {
+    return null;
+  }
   if (target.remoteIssueId !== undefined) {
     const trackerId = await activeTrackerId(tx, userId, project);
     return {
@@ -241,8 +256,12 @@ async function resolveRemoteIssue(
     };
   }
 
-  if (!current) return 'most-recent';
-  if (current.remoteIssueId === null) return null;
+  if (!current) {
+    return 'most-recent';
+  }
+  if (current.remoteIssueId === null) {
+    return null;
+  }
   const staysInTracker =
     (project?.id ?? null) === current.projectId ||
     (project !== null && project.trackerId === current.trackerId);
@@ -273,7 +292,9 @@ async function activeTrackerId(
         ),
       )
       .limit(1);
-    if (tracker) return tracker.id;
+    if (tracker) {
+      return tracker.id;
+    }
   }
   return reject(409, 'error.remoteIssueTaskNoConfig');
 }
@@ -346,7 +367,9 @@ async function createTask(tx: DbTransaction, userId: string, key: TaskKey): Prom
       ...remoteIssueColumns(remoteIssue, new Date()),
     })
     .returning({ id: tasks.id });
-  if (!created) throw new Error('Task insert returned no row');
+  if (!created) {
+    throw new Error('Task insert returned no row');
+  }
   return created.id;
 }
 
@@ -359,8 +382,9 @@ async function updateInPlace(tx: DbTransaction, current: TaskRow, key: TaskKey):
     projectId: key.projectId,
     updatedAt: now,
   };
-  if ((remoteIssue?.remoteIssueId ?? null) !== current.remoteIssueId)
+  if ((remoteIssue?.remoteIssueId ?? null) !== current.remoteIssueId) {
     Object.assign(changes, remoteIssueColumns(remoteIssue, now));
+  }
   await tx.update(tasks).set(changes).where(eq(tasks.id, current.id));
   return current.id;
 }

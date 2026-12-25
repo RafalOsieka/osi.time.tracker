@@ -54,7 +54,9 @@ const openProject: Handler = (url, day) => {
     ];
     return { _embedded: { elements }, total: elements.length, count: elements.length };
   }
-  if (path === '/api/v3/users/me') return { id: 7, name: 'Ada Kowalska' };
+  if (path === '/api/v3/users/me') {
+    return { id: 7, name: 'Ada Kowalska' };
+  }
   if (path === '/api/v3/projects') {
     const elements = [
       { id: 10, name: 'Acme' },

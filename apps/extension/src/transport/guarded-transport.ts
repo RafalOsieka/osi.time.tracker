@@ -3,18 +3,15 @@ import {
   ExtensionProtocolError,
   EXTENSION_ERROR_MESSAGE_KEYS,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  UpstreamHttpError,
-  type RemoteRequest,
-  type RemoteResponse,
-  type Transport,
+import { UpstreamHttpError } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  RemoteRequest,
+  RemoteResponse,
+  Transport,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { ZodType } from 'zod';
-import {
-  destinationAllowsUrl,
-  type ApprovalService,
-  type DestinationApproval,
-} from '../approvals/approvals.js';
+import { destinationAllowsUrl } from '../approvals/approvals.js';
+import type { ApprovalService, DestinationApproval } from '../approvals/approvals.js';
 import { CanonicalizationError, canonicalizeRequestUrl } from '../security/canonicalize.js';
 
 const ALLOWED_HEADERS = new Set(['accept', 'content-type', 'authorization', 'x-redmine-api-key']);
@@ -31,7 +28,9 @@ export interface GuardedTransportOptions {
 }
 
 function assertAllowedHeaders(headers: Record<string, string> | undefined): void {
-  if (!headers) return;
+  if (!headers) {
+    return;
+  }
   for (const name of Object.keys(headers)) {
     if (!ALLOWED_HEADERS.has(name.toLowerCase())) {
       throw new CanonicalizationError('error.extensionDestinationUnapproved');
@@ -40,8 +39,12 @@ function assertAllowedHeaders(headers: Record<string, string> | undefined): void
 }
 
 function mergeSignals(left?: AbortSignal, right?: AbortSignal): AbortSignal | undefined {
-  if (!left) return right;
-  if (!right) return left;
+  if (!left) {
+    return right;
+  }
+  if (!right) {
+    return left;
+  }
   return AbortSignal.any([left, right]);
 }
 
@@ -50,7 +53,9 @@ async function readBoundedBody(
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (!response.body) return '';
+  if (!response.body) {
+    return '';
+  }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let size = 0;
@@ -64,16 +69,18 @@ async function readBoundedBody(
     while (true) {
       const { done, value } = await reader.read();
       signal?.throwIfAborted();
-      if (done) return text + decoder.decode();
+      if (done) {
+        return text + decoder.decode();
+      }
       size += value.byteLength;
       if (size > maxBytes) {
         throw new ExtensionProtocolError('limit', EXTENSION_ERROR_MESSAGE_KEYS.limit);
       }
       text += decoder.decode(value, { stream: true });
     }
-  } catch (error) {
+  } catch (err) {
     cancel();
-    throw error;
+    throw err;
   } finally {
     signal?.removeEventListener('abort', cancel);
     reader.releaseLock();

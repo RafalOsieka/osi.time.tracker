@@ -149,7 +149,7 @@ export type ExtensionScreen = {
   /** Runs in the page before its scripts, e.g. to make the extension's storage fail. */
   init?: () => void;
   /** Shown once every one of these selectors is on the page. */
-  ready: readonly string[];
+  ready: ReadonlyArray<string>;
   /** Puts the page into the state the screen shows. */
   prepare?: (page: Page) => Promise<void>;
   /** A dialog or toast: captured at viewport height, not grown to the page behind it. */
@@ -173,7 +173,7 @@ const SETUP_IDLE = 'main:not([aria-busy="true"])';
 
 const highlighted = destinationKey(INITECH_REDMINE);
 
-export const EXTENSION_SCREENS: ExtensionScreen[] = [
+export const EXTENSION_SCREENS: Array<ExtensionScreen> = [
   {
     id: 'e01-popup-fresh',
     title: 'Popup, fresh install',

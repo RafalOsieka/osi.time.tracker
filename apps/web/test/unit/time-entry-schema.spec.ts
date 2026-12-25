@@ -19,7 +19,9 @@ const tooLongTitle = 'a'.repeat(TIME_ENTRY_TITLE_MAX_LENGTH + 1);
 /** The `messageKey` a client receives for a body the schema rejects. */
 function messageKeyOf(schema: ZodType, body: JsonObject): string {
   const result = schema.safeParse(body);
-  if (result.success) throw new Error('expected a validation error');
+  if (result.success) {
+    throw new Error('expected a validation error');
+  }
   return mapZodError(result.error).messageKey;
 }
 

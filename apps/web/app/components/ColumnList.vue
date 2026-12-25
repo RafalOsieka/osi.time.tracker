@@ -35,7 +35,7 @@ const {
   stickyHeader = true,
   surface = 'card',
 } = defineProps<{
-  columns: readonly ColumnDefinition<Key>[];
+  columns: ReadonlyArray<ColumnDefinition<Key>>;
   /**
    * `grid-template-columns` of every row below 40rem of list width, where rows leave the
    * shared columns and each cell takes its `narrow` placement.
@@ -54,7 +54,7 @@ const {
 /** The column gap (`gap-x-3`), in rem. */
 const GAP_REM = 0.75;
 
-function trackTemplate(tracks: readonly ColumnTrack[]) {
+function trackTemplate(tracks: ReadonlyArray<ColumnTrack>) {
   return tracks
     .map((track, index) => {
       const css = track instanceof Object ? `minmax(${track.min},${track.fr}fr)` : track;
@@ -67,7 +67,7 @@ function trackTemplate(tracks: readonly ColumnTrack[]) {
  * Where the first text column starts (`--text-start`): the fixed tracks before it and their gaps.
  * A detail block's inset hairline starts there.
  */
-function textStartOf(tracks: readonly ColumnTrack[]) {
+function textStartOf(tracks: ReadonlyArray<ColumnTrack>) {
   const first = tracks.findIndex((track) => track instanceof Object);
   const fixed = tracks
     .slice(0, Math.max(first, 0))

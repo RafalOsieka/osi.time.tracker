@@ -4,6 +4,9 @@ import { translate } from '../../src/i18n/translate.js';
 
 const now = Date.parse('2026-10-05T12:00:00.000Z');
 
+const t = (key: string) => translate('pl', key);
+const tEn = (key: string) => translate('en', key);
+
 describe('activity formatting', () => {
   it.each([
     ['2026-10-05T11:59:50.000Z', 'now'],
@@ -15,7 +18,6 @@ describe('activity formatting', () => {
   });
 
   it('names the outcome apart from the operation and its time, in the selected language', () => {
-    const t = (key: string) => translate('pl', key);
     expect(
       summarizeActivity(
         { at: '2026-10-05T11:00:00.000Z', operation: 'fetchTimeLogs', outcome: 'timeout' },
@@ -43,7 +45,6 @@ describe('activity formatting', () => {
 
 describe('compact activity', () => {
   it('keeps the shared failure phrase and takes the short time in the popup', () => {
-    const t = (key: string) => translate('pl', key);
     const summary = summarizeActivity(
       { at: '2026-10-05T11:40:00.000Z', operation: 'createTimeEntry', outcome: 'timeout' },
       now,
@@ -56,12 +57,11 @@ describe('compact activity', () => {
   });
 
   it('keeps the long English time in the popup', () => {
-    const t = (key: string) => translate('en', key);
     const summary = summarizeActivity(
       { at: '2026-10-05T11:56:00.000Z', operation: 'createTimeEntry', outcome: 'ok' },
       now,
       'en',
-      t,
+      tEn,
       true,
     );
     expect(summary.when).toBe('4\u00a0minutes\u00a0ago');

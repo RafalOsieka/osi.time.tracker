@@ -30,6 +30,9 @@ describe('popup status', () => {
   });
 });
 
+const t = (key: string, params?: Readonly<Record<string, string | number>>) =>
+  translate('en', key, params);
+
 describe('missing access', () => {
   const website = 'https://time.example.com';
   const tracker = {
@@ -38,8 +41,6 @@ describe('missing access', () => {
     origin: 'https://redmine.example.com',
     basePath: '/team',
   };
-  const t = (key: string, params?: Readonly<Record<string, string | number>>) =>
-    translate('en', key, params);
 
   it('names the tracker that lost access and the control that restores it', () => {
     const items = missingAccessItems([{ origin: website }], [tracker], [tracker.origin]);

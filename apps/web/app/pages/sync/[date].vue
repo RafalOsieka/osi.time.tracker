@@ -184,12 +184,14 @@ const columns = computed(
       // 8px end inset, so the tile never sits flush on the inset's edge; under a coarse pointer
       // a 44px column whose target the tile centres in.
       { key: 'actions', track: '2.25rem', touchTarget: true },
-    ] satisfies ColumnDefinition[],
+    ] satisfies Array<ColumnDefinition>,
 );
 
 function reasonFor(view: RemoteSyncRowView): string {
   const recovery = view.exportRecovery;
-  if (recovery?.status === 'unverified') return t('remoteSync.state.unverified');
+  if (recovery?.status === 'unverified') {
+    return t('remoteSync.state.unverified');
+  }
   if (recovery?.status === 'unsaved') {
     return t('remoteSync.state.unsaved', { id: recovery.remoteLogId });
   }
@@ -274,7 +276,9 @@ function lowerFirst(text: string): string {
  */
 const inTrackerAlert = computed(() => {
   const outage = trackerOutage.value;
-  if (!outage) return null;
+  if (!outage) {
+    return null;
+  }
   const list = new Intl.ListFormat(locale.value, { type: 'conjunction' });
   const { unanswered } = outage;
   const unansweredLine = outage.activitiesToo
@@ -347,7 +351,9 @@ const exportExcluded = computed((): ExportDialogExcluded => ({
 }));
 
 function toastFailure(result: RemoteSyncCommandResult): boolean {
-  if (!result.ok) toast.error(t(result.messageKey));
+  if (!result.ok) {
+    toast.error(t(result.messageKey));
+  }
   return result.ok;
 }
 
@@ -385,13 +391,17 @@ async function retryExportRecord(view: RemoteSyncRowView) {
 }
 
 function openExportDialog() {
-  if (exportPlan.value.included.length === 0) return;
+  if (exportPlan.value.included.length === 0) {
+    return;
+  }
   exportDialogOpen.value = true;
 }
 
 async function confirmExportDialog() {
   const result = await session.exportReady();
-  if (!result) return;
+  if (!result) {
+    return;
+  }
   exportDialogOpen.value = false;
   if (result.allSucceeded) {
     toast.success(t('remoteSync.exportSuccessToast'));
@@ -401,12 +411,16 @@ async function confirmExportDialog() {
 }
 
 function cancelExportDialog() {
-  if (exporting.value) return;
+  if (exporting.value) {
+    return;
+  }
   exportDialogOpen.value = false;
 }
 
 async function matchRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto) {
-  if (!view.row.config) return;
+  if (!view.row.config) {
+    return;
+  }
   const accepted = await confirm({
     title: t('remoteSync.linkConfirmTitle'),
     description: t('remoteSync.linkConfirmMessage', {
@@ -418,14 +432,18 @@ async function matchRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto) {
     confirmLabel: t('remoteSync.linkRemoteEntry'),
     cancelLabel: t('common.cancel'),
   });
-  if (!accepted) return;
+  if (!accepted) {
+    return;
+  }
   if (toastFailure(await session.matchRemoteLog(view.row.taskId, log))) {
     toast.success(t('remoteSync.linkSuccessToast'));
   }
 }
 
 async function deleteRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto, exportId: string) {
-  if (!view.row.config) return;
+  if (!view.row.config) {
+    return;
+  }
   await confirm({
     title: t('remoteSync.deleteConfirmTitle'),
     description: t('remoteSync.deleteConfirmMessage', {
@@ -438,7 +456,9 @@ async function deleteRemoteLog(view: RemoteSyncRowView, log: RemoteTimeLogDto, e
     confirmColor: 'error',
     onConfirm: async () => {
       const result = await session.deleteRemoteLog(view.row.taskId, log.remoteLogId, exportId);
-      if (toastFailure(result)) toast.success(t('remoteSync.deleteSuccessToast'));
+      if (toastFailure(result)) {
+        toast.success(t('remoteSync.deleteSuccessToast'));
+      }
     },
   });
 }
@@ -454,7 +474,9 @@ function formatEntryTime(iso: string): string {
 }
 
 function navigateToDate(iso: string) {
-  if (iso === date.value) return;
+  if (iso === date.value) {
+    return;
+  }
   void router.push(`/sync/${iso}`);
 }
 
@@ -476,39 +498,53 @@ async function focusField(testId: string) {
 }
 
 async function startEditToSend(view: RemoteSyncRowView) {
-  if (!view.canEdit || !view.row.config) return;
+  if (!view.canEdit || !view.row.config) {
+    return;
+  }
   editingToSendTaskId.value = view.row.taskId;
   await focusField(`remote-sync-to-send-input-${view.row.taskId}`);
 }
 
 function commitEditToSend(view: RemoteSyncRowView) {
-  if (editingToSendTaskId.value !== view.row.taskId) return;
+  if (editingToSendTaskId.value !== view.row.taskId) {
+    return;
+  }
   session.commitExportDuration(view.row.taskId);
   editingToSendTaskId.value = null;
 }
 
 function cancelEditToSend(view: RemoteSyncRowView) {
-  if (editingToSendTaskId.value !== view.row.taskId) return;
+  if (editingToSendTaskId.value !== view.row.taskId) {
+    return;
+  }
   session.cancelExportDurationInput(view.row.taskId);
   editingToSendTaskId.value = null;
 }
 
 async function startEditTitle(view: RemoteSyncRowView) {
-  if (!view.canEdit) return;
+  if (!view.canEdit) {
+    return;
+  }
   titleEditSnapshot.value = { ...titleEditSnapshot.value, [view.row.taskId]: view.comment };
   editingTitleTaskId.value = view.row.taskId;
   await focusField(`remote-sync-comment-${view.row.taskId}`);
 }
 
 function commitEditTitle(view: RemoteSyncRowView) {
-  if (editingTitleTaskId.value !== view.row.taskId) return;
+  if (editingTitleTaskId.value !== view.row.taskId) {
+    return;
+  }
   editingTitleTaskId.value = null;
 }
 
 function cancelEditTitle(view: RemoteSyncRowView) {
-  if (editingTitleTaskId.value !== view.row.taskId) return;
+  if (editingTitleTaskId.value !== view.row.taskId) {
+    return;
+  }
   const snapshot = titleEditSnapshot.value[view.row.taskId];
-  if (snapshot !== undefined) session.setComment(view.row.taskId, snapshot);
+  if (snapshot !== undefined) {
+    session.setComment(view.row.taskId, snapshot);
+  }
   editingTitleTaskId.value = null;
 }
 </script>

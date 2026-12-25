@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref, type Ref } from 'vue';
+import { ref } from 'vue';
+import type { Ref } from 'vue';
 import type { TrackerDto } from '../../shared/types/tracker';
 
 const fetchMock = vi.fn();
-type StateValue = TrackerDto[] | Record<string, TrackerDto | null> | boolean | undefined;
+type StateValue = Array<TrackerDto> | Record<string, TrackerDto | null> | boolean | undefined;
 const useStateStore = new Map<string, Ref<StateValue>>();
 const nuxtAppStub = {};
 
@@ -61,10 +62,10 @@ describe('useActiveTrackers', () => {
   });
 
   it('waits for an in-flight load instead of returning an empty map', async () => {
-    let resolveFetch: ((value: TrackerDto[]) => void) | undefined;
+    let resolveFetch: ((value: Array<TrackerDto>) => void) | undefined;
     fetchMock.mockImplementation(
       () =>
-        new Promise<TrackerDto[]>((resolve) => {
+        new Promise<Array<TrackerDto>>((resolve) => {
           resolveFetch = resolve;
         }),
     );

@@ -6,11 +6,17 @@
  */
 export function normalizeDurationInput(raw: string): number | null {
   const value = raw.trim();
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
 
   const parts = value.split(':');
-  if (parts.length === 0 || parts.length > 3) return null;
-  if (!parts.every((part) => /^\d+$/.test(part))) return null;
+  if (parts.length === 0 || parts.length > 3) {
+    return null;
+  }
+  if (!parts.every((part) => /^\d+$/.test(part))) {
+    return null;
+  }
 
   const numbers = parts.map(Number);
   let hours = 0;
@@ -28,7 +34,9 @@ export function normalizeDurationInput(raw: string): number | null {
     seconds = numbers[2]!;
   }
 
-  if (minutes > 59 || seconds > 59) return null;
+  if (minutes > 59 || seconds > 59) {
+    return null;
+  }
 
   return hours * 3600 + minutes * 60 + seconds;
 }

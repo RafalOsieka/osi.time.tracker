@@ -8,7 +8,7 @@ function isLeaf(value: string | Tree): value is string {
   return typeof value === 'string';
 }
 
-function keys(tree: Tree, prefix = ''): string[] {
+function keys(tree: Tree, prefix = ''): Array<string> {
   return Object.entries(tree).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key;
     return isLeaf(value) ? [path] : keys(value, path);

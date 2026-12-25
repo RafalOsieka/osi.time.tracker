@@ -10,7 +10,7 @@
  * with its count ("3 without an activity"), without listing them. */
 export interface ExportDialogExcluded {
   count: number;
-  reasons: string[];
+  reasons: Array<string>;
 }
 
 /** One task in the export review: the title it sends, its duration and where it goes. */
@@ -37,7 +37,7 @@ const {
   open: boolean;
   /** The exported day without its weekday ("December 3"). */
   dateLabel: string;
-  included: ExportDialogIncludedRow[];
+  included: Array<ExportDialogIncludedRow>;
   toSendSeconds: number;
   excluded?: ExportDialogExcluded;
   isRunning: boolean;
@@ -56,9 +56,13 @@ const { t, locale } = useI18n();
 const dialogOpen = computed({
   get: () => open,
   set: (value: boolean) => {
-    if (!value && isRunning) return;
+    if (!value && isRunning) {
+      return;
+    }
     emit('update:open', value);
-    if (!value) emit('cancel');
+    if (!value) {
+      emit('cancel');
+    }
   },
 });
 
@@ -84,10 +88,16 @@ const description = computed(() =>
 
 /** The facts as separate pieces (Tracker, issue, activity), joined by " · " in one caption. */
 function factsOf(item: ExportDialogIncludedRow) {
-  const parts: { key: 'tracker' | 'issue' | 'activity'; text: string; figure: boolean }[] = [];
-  if (item.trackerName) parts.push({ key: 'tracker', text: item.trackerName, figure: false });
-  if (item.issueId) parts.push({ key: 'issue', text: `#${item.issueId}`, figure: true });
-  if (item.activityName) parts.push({ key: 'activity', text: item.activityName, figure: false });
+  const parts: Array<{ key: 'tracker' | 'issue' | 'activity'; text: string; figure: boolean }> = [];
+  if (item.trackerName) {
+    parts.push({ key: 'tracker', text: item.trackerName, figure: false });
+  }
+  if (item.issueId) {
+    parts.push({ key: 'issue', text: `#${item.issueId}`, figure: true });
+  }
+  if (item.activityName) {
+    parts.push({ key: 'activity', text: item.activityName, figure: false });
+  }
   return parts;
 }
 </script>

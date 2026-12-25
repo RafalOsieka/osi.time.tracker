@@ -5,7 +5,7 @@
 export interface ExportRequestKeyInput {
   taskId: string;
   localDate: string;
-  entryIds: readonly string[];
+  entryIds: ReadonlyArray<string>;
   exportDurationSeconds: number;
 }
 

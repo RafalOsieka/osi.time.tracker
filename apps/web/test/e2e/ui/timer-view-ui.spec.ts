@@ -7,13 +7,14 @@ import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
 import { loginAs as fillLogin, reloadHydrated, seedApiKey } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar } from '../helpers/auth';
+import { apiLogin } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import {
   groupKeyForTitleScript,
   pageExcludesTextScript,
   pageIncludesTextScript,
 } from '../helpers/dom';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { typeTimeField } from '../helpers/time-field';
 import { instantToZoned } from '../../../app/utils/date-time';
 import { localDayKey } from '../../../app/utils/timer-view-grouping';
@@ -28,6 +29,7 @@ import {
   expectStartEdgesEqual,
   expectTextStartsAtColumn,
 } from './layout-geometry';
+import type { TimeEntryDto } from '../../../shared/types/time-entry';
 
 const describeTimerViewUI = requireBrowser();
 const pageIncludesText = pageIncludesTextScript();
@@ -37,38 +39,52 @@ const groupKeyForTitle = groupKeyForTitleScript();
 /** Parses a rendered `H:MM` duration (optionally prefixed, e.g. `"Total: 0:03"`) to seconds. */
 function parseHMm(text: string | null): number {
   const match = text?.match(/(\d+):(\d{2})/);
-  if (!match) throw new Error(`parseHMm: no H:MM found in "${text}"`);
+  if (!match) {
+    throw new Error(`parseHMm: no H:MM found in "${text}"`);
+  }
   const [, hours, minutes] = match;
   return Number(hours) * 3600 + Number(minutes) * 60;
+}
+
+async function loginAs(email: string) {
+  const page = await createPage('/timer');
+  await fillLogin(page, email, 'secret', { height: 900 });
+  return page;
+}
+
+async function startEntry(
+  jar: CookieJar,
+  token: string,
+  body: JsonObject = {},
+): Promise<TimeEntryDto> {
+  const res = await fetch(url('/api/time-entries'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify(body),
+  });
+  return jsonBody(res);
+}
+
+async function stopEntry(jar: CookieJar, token: string, id: string) {
+  await fetch(url(`/api/time-entries/${id}`), {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ stoppedAt: new Date().toISOString() }),
+  });
+}
+
+async function reassign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
+  return fetch(url('/api/time-entries/reassign'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify(body),
+  });
 }
 
 describeTimerViewUI('timer view UI flow', async () => {
   const dbUrl = await provisionDatabase();
   await seedUsers(dbUrl, [{ email: 'timerviewui@example.com', displayName: 'timerviewuiuser' }]);
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function loginAs(email: string) {
-    const page = await createPage('/timer');
-    await fillLogin(page, email, 'secret', { height: 900 });
-    return page;
-  }
-
-  async function startEntry(jar: CookieJar, token: string, body: JsonObject = {}) {
-    const res = await fetch(url('/api/time-entries'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify(body),
-    });
-    return res.json();
-  }
-
-  async function stopEntry(jar: CookieJar, token: string, id: string) {
-    await fetch(url(`/api/time-entries/${id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ stoppedAt: new Date().toISOString() }),
-    });
-  }
 
   it('keeps timer columns aligned across days and wraps groups without overflow', async () => {
     const email = 'timerviewgeometry@example.com';
@@ -88,7 +104,9 @@ describeTimerViewUI('timer view UI flow', async () => {
     const { db, sql } = createDatabaseClient(dbUrl, { max: 3 });
     try {
       const [user] = await db.select().from(users).where(eq(users.email, email));
-      if (!user) throw new Error('seeded user not found');
+      if (!user) {
+        throw new Error('seeded user not found');
+      }
       await db.insert(timeEntries).values(
         Array.from({ length: 12 }, (_, index) => {
           const daysAgo = index + 2;
@@ -116,7 +134,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     const firstGroup = table.locator('[data-testid^="timer-group-"][role="row"]').first();
     const headers = table.locator('[role="columnheader"]');
     const widthsBefore = await columnWidths(headers);
-    const columnPositions: [number, number][] = [
+    const columnPositions: Array<[number, number]> = [
       [2, 2],
       [3, 3],
       [4, 4],
@@ -203,7 +221,9 @@ describeTimerViewUI('timer view UI flow', async () => {
       .locator('[data-testid^="timer-group-title-"]')
       .boundingBox();
     const duration = await firstGroup.locator('[data-testid^="timer-group-total-"]').boundingBox();
-    if (!narrowTitle || !duration) throw new Error('narrow group cells missing');
+    if (!narrowTitle || !duration) {
+      throw new Error('narrow group cells missing');
+    }
     expect(Math.abs(narrowTitle.y - duration.y)).toBeLessThanOrEqual(12);
     await expectNoHorizontalOverflow(page);
     await page.close();
@@ -254,7 +274,9 @@ describeTimerViewUI('timer view UI flow', async () => {
       headers: { cookie: jar.header() },
     });
     const running = await runningRes.json();
-    if (running) await stopEntry(jar, token, running.id);
+    if (running) {
+      await stopEntry(jar, token, running.id);
+    }
 
     // --- Inline title assign on the untitled group ---
     const untitledTitle = page.locator(
@@ -281,7 +303,9 @@ describeTimerViewUI('timer view UI flow', async () => {
     const { db, sql } = createDatabaseClient(dbUrl, { max: 3 });
     try {
       const [user] = await db.select().from(users).where(eq(users.email, email));
-      if (!user) throw new Error('seeded user not found');
+      if (!user) {
+        throw new Error('seeded user not found');
+      }
       await db.insert(timeEntries).values(
         Array.from({ length: dayCount }, (_, index) => {
           const startedAt = new Date(Date.now() - (1 + index * 3) * 24 * 60 * 60 * 1000);
@@ -360,7 +384,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     await titleInput.click();
     await titleInput.fill('Dialog Mention Task @dialog');
     const option = page.locator('[role="option"]').filter({ hasText: projectName }).first();
-    await option.waitFor({ state: 'visible', timeout: 10000 });
+    await option.waitFor({ state: 'visible', timeout: 10_000 });
     // Combobox options can re-render mid-click; use a DOM click for stability.
     await option.evaluate((el: HTMLElement) => el.click());
     await page.waitForSelector('[data-testid="add-entry-project-chip"]');
@@ -428,14 +452,20 @@ describeTimerViewUI('timer view UI flow', async () => {
           const input = node instanceof HTMLInputElement ? node : node.querySelector('input');
           return input instanceof HTMLInputElement && input.value === title;
         });
-        if (!titleNode) return false;
+        if (!titleNode) {
+          return false;
+        }
         let group: Element | null = titleNode;
         while (group) {
           const tid = group.getAttribute('data-testid');
-          if (tid && /^timer-group-(untitled|[0-9a-f-]{36})$/i.test(tid)) break;
+          if (tid && /^timer-group-(untitled|[0-9a-f-]{36})$/i.test(tid)) {
+            break;
+          }
           group = group.parentElement;
         }
-        if (!group) return false;
+        if (!group) {
+          return false;
+        }
         const projectBtn = group.querySelector('[data-testid^="timer-group-project-"]');
         const projectText = projectBtn?.textContent ?? '';
         const unlinked = group.querySelector('[data-testid^="timer-group-remote-issue-unlinked-"]');
@@ -595,17 +625,17 @@ describeTimerViewUI('timer view UI flow', async () => {
 
     const from = new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString();
     const to = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    const rows = await (
+    const rows = await jsonBody<Array<TimeEntryDto>>(
       await fetch(
         url(`/api/time-entries?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
         { headers: { cookie: jar.header() } },
-      )
-    ).json();
+      ),
+    );
     const olderRow = rows.find((r: { id: string }) => r.id === older.id);
     const newerRow = rows.find((r: { id: string }) => r.id === newer.id);
-    expect(olderRow.taskName).toBe(title);
-    expect(newerRow.taskName).toBe(renamed);
-    expect(newerRow.taskId).not.toBe(olderRow.taskId);
+    expect(olderRow?.taskName).toBe(title);
+    expect(newerRow?.taskName).toBe(renamed);
+    expect(newerRow?.taskId).not.toBe(olderRow?.taskId);
 
     await page.close();
   });
@@ -627,7 +657,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     const field = page.locator(`[data-testid="timer-entry-times-${seeded.id}"]`);
     await field.waitFor();
 
-    const patches: string[] = [];
+    const patches: Array<string> = [];
     page.on('request', (request) => {
       if (
         request.method() === 'PATCH' &&
@@ -680,7 +710,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     expect(seeded.taskId).toBeTruthy();
     const toggle = page.locator(`[data-testid="timer-group-toggle-${seeded.taskId}"]`);
     await toggle.locator('button').or(toggle).first().click();
-    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10_000 });
 
     // Edit start time in place; the local calendar day must stay the same.
     const startPatch = page.waitForResponse(
@@ -696,14 +726,14 @@ describeTimerViewUI('timer view UI flow', async () => {
     dayStart.setUTCHours(0, 0, 0, 0);
     const from = dayStart.toISOString();
     const to = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000).toISOString();
-    const patchedRows = await (
+    const patchedRows = await jsonBody<Array<TimeEntryDto>>(
       await fetch(
         url(`/api/time-entries?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
         { headers: { cookie: jar.header() } },
-      )
-    ).json();
+      ),
+    );
     const patched = patchedRows.find((r: { id: string }) => r.id === seeded.id);
-    expect(patched.startedAt).toBe(`${from.slice(0, 10)}T08:15:00.000Z`);
+    expect(patched?.startedAt).toBe(`${from.slice(0, 10)}T08:15:00.000Z`);
 
     // Retitle the entry (splits it into a new group on commit).
     const entryTitle = page.locator(`[data-testid="timer-entry-title-${seeded.id}"]`);
@@ -715,7 +745,9 @@ describeTimerViewUI('timer view UI flow', async () => {
 
     // After the split, expand the new group so the entry row is interactive again.
     const targetGroupKey = await page.evaluate(groupKeyForTitle, 'Inline Edit Target Task');
-    if (!targetGroupKey) throw new Error('target group not found');
+    if (!targetGroupKey) {
+      throw new Error('target group not found');
+    }
     const targetToggle = page.locator(`[data-testid="timer-group-toggle-${targetGroupKey}"]`);
     await targetToggle.locator('button').or(targetToggle).first().click();
     await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`);
@@ -750,7 +782,7 @@ describeTimerViewUI('timer view UI flow', async () => {
     expect(seeded.taskId).toBeTruthy();
     const toggle = page.locator(`[data-testid="timer-group-toggle-${seeded.taskId}"]`);
     await toggle.locator('button').or(toggle).first().click();
-    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10_000 });
 
     const originalGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
@@ -776,14 +808,14 @@ describeTimerViewUI('timer view UI flow', async () => {
 
     const from = new Date(minuteStart.getTime() - 60 * 60 * 1000).toISOString();
     const to = new Date(minuteStart.getTime() + 60 * 60 * 1000).toISOString();
-    const rowsAfterNoop = await (
+    const rowsAfterNoop = await jsonBody<Array<TimeEntryDto>>(
       await fetch(
         url(`/api/time-entries?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
         { headers: { cookie: jar.header() } },
-      )
-    ).json();
+      ),
+    );
     const noopRow = rowsAfterNoop.find((r: { id: string }) => r.id === seeded.id);
-    expect(noopRow.stoppedAt).toBe(stoppedAt);
+    expect(noopRow?.stoppedAt).toBe(stoppedAt);
     const unchangedGroupTotal = await page
       .locator(`[data-testid="timer-group-total-${seeded.taskId}"]`)
       .textContent();
@@ -822,10 +854,10 @@ describeTimerViewUI('timer view UI flow', async () => {
       await page.waitForFunction(pageIncludesText, runningTitle);
       const reexpandedToggle = page.locator(`[data-testid="timer-group-toggle-${seeded.taskId}"]`);
       await reexpandedToggle.locator('button').or(reexpandedToggle).first().click();
-      await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10000 });
+      await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10_000 });
       const runningToggle = page.locator(`[data-testid="timer-group-toggle-${running.taskId}"]`);
       await runningToggle.locator('button').or(runningToggle).first().click();
-      await page.waitForSelector(`[data-testid="timer-entry-${running.id}"]`, { timeout: 10000 });
+      await page.waitForSelector(`[data-testid="timer-entry-${running.id}"]`, { timeout: 10_000 });
 
       // The slot is the wrapper the field sits in, not the field's own box: a
       // running row's field shares that wrapper with a separator and the
@@ -874,12 +906,12 @@ describeTimerViewUI('timer view UI flow', async () => {
     await titleInput.fill(sharedTitle);
 
     // Wait for the matching suggestion and the synthetic create-new-task option.
-    await page.locator('[role="option"]').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('[role="option"]').first().waitFor({ state: 'visible', timeout: 10_000 });
     const createOption = page
       .locator('[role="option"]')
       .filter({ hasText: /new task/i })
       .first();
-    await createOption.waitFor({ state: 'visible', timeout: 10000 });
+    await createOption.waitFor({ state: 'visible', timeout: 10_000 });
     const firstOptionText = await page.locator('[role="option"]').first().innerText();
     expect(firstOptionText).toMatch(/new task/i);
     // Combobox options can re-render mid-click; use a DOM click for stability.
@@ -904,14 +936,6 @@ describeTimerViewUI('timer view UI flow', async () => {
     await stopEntry(jar, token, running.id);
     await page.close();
   });
-
-  async function reassign(jar: CookieJar, token: string, body: JsonObject): Promise<Response> {
-    return fetch(url('/api/time-entries/reassign'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify(body),
-    });
-  }
 
   it('keeps the remote issue when retitling a stopped entry row', async () => {
     const email = `timerviewretitleentry-${Date.now()}@example.com`;
@@ -951,7 +975,7 @@ describeTimerViewUI('timer view UI flow', async () => {
 
     const toggle = page.locator(`[data-testid="timer-group-toggle-${groupTaskId}"]`);
     await toggle.locator('button').or(toggle).first().click();
-    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="timer-entry-${seeded.id}"]`, { timeout: 10_000 });
 
     const entryTitle = page.locator(`[data-testid="timer-entry-title-${seeded.id}"]`);
     await entryTitle.locator('input').or(entryTitle).first().click();

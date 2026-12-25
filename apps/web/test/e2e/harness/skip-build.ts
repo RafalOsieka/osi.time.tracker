@@ -21,7 +21,9 @@ export function resolveProductionBuildAction({
   skipBuild?: boolean;
   outputExists: boolean;
 }): 'none' | 'build' | 'reuse' {
-  if (!needsNuxtBuild(kind) || isDev) return 'none';
+  if (!needsNuxtBuild(kind) || isDev) {
+    return 'none';
+  }
   if (skipBuild) {
     if (!outputExists) {
       throw new Error(

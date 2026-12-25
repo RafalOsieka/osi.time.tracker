@@ -16,7 +16,7 @@ export interface ClientReportFormatters {
   /** An instant in the report's time zone → `01.10.2026, 14:32` */
   dateTime(instant: Date): string;
   /** `['A', 'B']` → `A i B` / `A and B` */
-  list(items: string[]): string;
+  list(items: Array<string>): string;
 }
 
 /** Formats display units of the given hours format with the locale's decimal separator. */
@@ -78,8 +78,8 @@ export function createClientReportFormatters(
 export function clientSlug(clientName: string): string {
   return clientName
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-+|-+$/g, '');
+    .replaceAll(/[^\p{L}\p{N}]+/gu, '-')
+    .replaceAll(/^-+|-+$/g, '');
 }
 
 /** `<prefix>-<client slug>-<YYYY-MM>.pdf` */

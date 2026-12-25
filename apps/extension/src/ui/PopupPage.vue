@@ -19,7 +19,8 @@ import ActivityLine from './ActivityLine.vue';
 import AlertBody from './AlertBody.vue';
 import { errorTitleKey, missingAccessAlert } from './alerts.js';
 import BrandMark from '@osi/time-tracker-ui-theme/BrandMark.vue';
-import { extensionStatus, missingAccessItems, type ExtensionStatus } from './extension-status.js';
+import { extensionStatus, missingAccessItems } from './extension-status.js';
+import type { ExtensionStatus } from './extension-status.js';
 import { openWebsite } from './open-website.js';
 import { ADDRESS_LINK_CLASS } from './recipes.js';
 import SetupChecklist from './SetupChecklist.vue';
@@ -27,7 +28,8 @@ import SuggestionList from './SuggestionList.vue';
 import TrackerTypeMark from '@osi/time-tracker-ui-theme/TrackerTypeMark.vue';
 import NoAccessLine from './NoAccessLine.vue';
 import WebsiteMark from './WebsiteMark.vue';
-import { currentWebsiteOffer, openSetupPage, type SetupStep } from './open-setup.js';
+import { currentWebsiteOffer, openSetupPage } from './open-setup.js';
+import type { SetupStep } from './open-setup.js';
 
 const { t, localeErrorKey } = useExtensionI18n();
 const { activity, now } = useTrackerActivity();
@@ -103,8 +105,11 @@ const offerInChecklist = computed(() => onboarding.value && websites.value.lengt
 
 function actOnStep(step: SetupStep): void {
   const website = websiteOffer.value;
-  if (step === 'website' && website) void openSetupPage({ website });
-  else void openSetupPage({ step });
+  if (step === 'website' && website) {
+    void openSetupPage({ website });
+  } else {
+    void openSetupPage({ step });
+  }
 }
 
 const errorActions = computed(() => [
@@ -124,7 +129,9 @@ const errorActions = computed(() => [
 /** The popup never requests permissions itself: restoring continues on the setup page. */
 const accessActions = computed(() => {
   const [first] = lostAccess.value;
-  if (!first) return [];
+  if (!first) {
+    return [];
+  }
   return [
     {
       label: t.value('approvals.restorePermission'),

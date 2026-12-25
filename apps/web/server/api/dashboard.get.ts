@@ -1,5 +1,6 @@
 import { defineEventHandler } from 'nuxt/server';
-import { dashboardQuerySchema, type DashboardDto } from '../../shared/types/dashboard';
+import { dashboardQuerySchema } from '../../shared/types/dashboard';
+import type { DashboardDto } from '../../shared/types/dashboard';
 import { getDb } from '../db/index';
 import { readDashboard } from '../utils/dashboard';
 import { getZodQuery } from '../utils/zod-input';

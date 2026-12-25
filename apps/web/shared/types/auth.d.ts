@@ -1,6 +1,6 @@
-declare module '#auth-utils' {
-  import type { ProfileDto } from './profile';
+import type { ProfileDto } from './profile';
 
+declare module '#auth-utils' {
   /** Session user; mirrors `AuthUser` in `./auth.ts`. */
   interface User {
     id: string;
@@ -9,5 +9,3 @@ declare module '#auth-utils' {
     timezone: ProfileDto['timezone'];
   }
 }
-
-export {};

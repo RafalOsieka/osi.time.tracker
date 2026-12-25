@@ -5,8 +5,8 @@ import {
   REPORT_PRESET_CONTRACTOR_DETAILS_MAX_LENGTH,
   REPORT_PRESET_MAX_TRACKERS,
   reportPresetInputSchema,
-  type ReportPresetInput,
 } from '../../shared/types/report-preset';
+import type { ReportPresetInput } from '../../shared/types/report-preset';
 
 const trackerA = '01900000-0000-7000-8000-00000000000a';
 const trackerB = '01900000-0000-7000-8000-00000000000b';
@@ -23,7 +23,7 @@ function messageKeyOf(result: ZodSafeParseResult<ReportPresetInput>): string | u
   return result.success ? undefined : result.error.issues[0]?.message;
 }
 
-function trackerIds(count: number): string[] {
+function trackerIds(count: number): Array<string> {
   return Array.from(
     { length: count },
     (_, index) => `01900000-0000-7000-8000-${String(index).padStart(12, '0')}`,

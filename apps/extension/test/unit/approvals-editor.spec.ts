@@ -158,8 +158,8 @@ describe('approvals editor', () => {
   });
   it('approves and removes a website and destination, naming each in its outcome', async () => {
     const service = new ApprovalService(createMemoryApprovalStore(), createMemoryHostPermissions());
-    let registered: readonly string[] = [];
-    const outcomes: string[] = [];
+    let registered: ReadonlyArray<string> = [];
+    const outcomes: Array<string> = [];
     const editor = useApprovalsEditor(service, {
       reconcile: async (origins) => {
         registered = origins;
@@ -177,7 +177,7 @@ describe('approvals editor', () => {
     expect(editor.httpWarning.value).toBe(true);
     await editor.addDestination();
     expect(editor.destinations.value).toHaveLength(1);
-    await editor.revokeDestination(editor.destinations.value[0]!);
+    await editor.revokeDestination(editor.destinations.value[0]);
     expect(editor.destinations.value).toHaveLength(0);
     await editor.revokeWebsite('http://localhost:3000');
     expect(editor.websites.value).toHaveLength(0);
@@ -194,7 +194,7 @@ describe('approvals editor', () => {
     const permissions = createMemoryHostPermissions();
     permissions.request = async () => false;
     const service = new ApprovalService(createMemoryApprovalStore(), permissions);
-    const outcomes: string[] = [];
+    const outcomes: Array<string> = [];
     const editor = useApprovalsEditor(service, {
       onOutcome: (messageKey) => outcomes.push(messageKey),
     });
@@ -211,8 +211,8 @@ describe('approvals editor', () => {
     await service.approveWebsite('http://localhost:3000');
     const suggestions = new SuggestionService(createMemorySuggestionStore(), service);
     await suggestions.suggest('http://localhost:3000', 'redmine', 'https://rm.example.com');
-    const outcomes: string[] = [];
-    const names: unknown[] = [];
+    const outcomes: Array<string> = [];
+    const names: Array<unknown> = [];
     const editor = useApprovalsEditor(service, {
       suggestions,
       onOutcome: (messageKey, params) => {
@@ -221,7 +221,7 @@ describe('approvals editor', () => {
       },
     });
     await editor.refresh();
-    const id = suggestionId(editor.suggestions.value[0]!);
+    const id = suggestionId(editor.suggestions.value[0]);
 
     permissions.request = async () => false;
     await editor.approveSuggestion(id);

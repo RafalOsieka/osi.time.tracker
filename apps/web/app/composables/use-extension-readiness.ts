@@ -4,11 +4,13 @@ import {
   deriveExtensionAggregateState,
   orderReadinessTrackers,
   probeExtensionReadiness,
-  type ExtensionReadinessSnapshot,
-  type ExtensionReadinessTracker,
+} from '~/utils/remote/extension-readiness';
+import type {
+  ExtensionReadinessSnapshot,
+  ExtensionReadinessTracker,
 } from '~/utils/remote/extension-readiness';
 
-function toReadinessTrackers(trackers: TrackerDto[]) {
+function toReadinessTrackers(trackers: Array<TrackerDto>) {
   return orderReadinessTrackers(
     trackers.map((tracker) => ({
       id: tracker.id,
@@ -22,14 +24,18 @@ function toReadinessTrackers(trackers: TrackerDto[]) {
 }
 
 function mergeReadinessTrackers(
-  listed: ExtensionReadinessTracker[],
-  previous: ExtensionReadinessTracker[],
-): ExtensionReadinessTracker[] {
+  listed: Array<ExtensionReadinessTracker>,
+  previous: Array<ExtensionReadinessTracker>,
+): Array<ExtensionReadinessTracker> {
   const previousById = new Map(previous.map((tracker) => [tracker.id, tracker]));
   return listed.map((tracker) => {
-    if (tracker.destinationApproved != null) return tracker;
+    if (tracker.destinationApproved !== null && tracker.destinationApproved !== undefined) {
+      return tracker;
+    }
     const prior = previousById.get(tracker.id);
-    if (!prior) return tracker;
+    if (!prior) {
+      return tracker;
+    }
     return { ...tracker, destinationApproved: prior.destinationApproved };
   });
 }
@@ -90,7 +96,9 @@ export function useExtensionReadiness(
     };
 
     const isClient = options.isClient ?? import.meta.client;
-    if (!isClient) return;
+    if (!isClient) {
+      return;
+    }
     const next = await (options.probe ?? probeExtensionReadiness)(trackers, {
       isClient: true,
       onProgress: applySnapshot,
@@ -114,7 +122,9 @@ export function useExtensionReadiness(
   }
 
   function onPageResume() {
-    if (document.visibilityState === 'hidden') return;
+    if (document.visibilityState === 'hidden') {
+      return;
+    }
     void recheck();
   }
 
@@ -134,13 +144,17 @@ export function useExtensionReadiness(
   );
 
   onMounted(() => {
-    if (!(options.isClient ?? import.meta.client)) return;
+    if (!(options.isClient ?? import.meta.client)) {
+      return;
+    }
     window.addEventListener('focus', onPageResume);
     document.addEventListener('visibilitychange', onPageResume);
   });
 
   onUnmounted(() => {
-    if (!(options.isClient ?? import.meta.client)) return;
+    if (!(options.isClient ?? import.meta.client)) {
+      return;
+    }
     window.removeEventListener('focus', onPageResume);
     document.removeEventListener('visibilitychange', onPageResume);
   });

@@ -46,7 +46,9 @@ describeBootstrap('bootstrap user login', async () => {
 
   beforeEach(async () => {
     // Let the login rate limiter replenish between requests.
-    await new Promise((resolve) => setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval);
+    });
   });
 
   it('logs in with the seeded credentials, whatever the email letter case', async () => {
@@ -66,7 +68,9 @@ describeBootstrap('bootstrap user login', async () => {
     const { res: original } = await login('bootstrap.admin@example.com', 'bootstrap-secret');
     expect(original.status).toBe(200);
 
-    await new Promise((resolve) => setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, E2E_LOGIN_RATE_LIMIT.interval);
+    });
     const { res: replaced } = await login('bootstrap.admin@example.com', 'a-different-secret');
     expect(replaced.status).toBe(401);
   });

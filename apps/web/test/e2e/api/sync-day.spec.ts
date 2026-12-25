@@ -2,11 +2,12 @@ import { expect, it } from 'vitest';
 import { url } from '../helpers/url';
 import { CookieJar, patchTimezone } from '../helpers/auth';
 import { seedAndLogin } from '../helpers/session';
-import { createProject, createTracker } from '../helpers/http';
+import { createProject, createTracker, jsonBody } from '../helpers/http';
 import { requireDocker } from '../harness/guards';
 import { provisionDatabase } from '../harness/database';
 import { setupServer } from '../harness/setup-server';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import type { RemoteSyncDayDto } from '../../../shared/types/remote-sync-day';
 
 const describeSyncDay = requireDocker();
 
@@ -55,11 +56,11 @@ describeSyncDay('sync day-review API integration', async () => {
 
     const res = await getDay(jar, date);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await jsonBody<RemoteSyncDayDto>(res);
     expect(body.date).toBe(date);
     expect(body.rows).toHaveLength(1);
-    expect(body.rows[0].config.id).toBe(tracker.id);
-    expect(body.rows[0].entries.map((e: { id: string }) => e.id)).toEqual([entry.id]);
+    expect(body.rows[0]?.config?.id).toBe(tracker.id);
+    expect(body.rows[0]?.entries.map((e: { id: string }) => e.id)).toEqual([entry.id]);
   });
 
   it('does not include another user data (foreign-user isolation)', async () => {
@@ -73,7 +74,7 @@ describeSyncDay('sync day-review API integration', async () => {
     await createEntry(bob.jar, bob.token, { title: 'Bob Only', startedAt, stoppedAt });
 
     const res = await getDay(alice.jar, date);
-    const body = await res.json();
+    const body = await jsonBody<RemoteSyncDayDto>(res);
     expect(body.rows.find((r: { taskName: string }) => r.taskName === 'Bob Only')).toBeUndefined();
   });
 

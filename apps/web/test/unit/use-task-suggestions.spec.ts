@@ -63,14 +63,10 @@ describe('useTaskSuggestions', () => {
   });
 
   it('discards a stale response that resolves after a newer request', async () => {
-    let resolveFirst: (value: TaskDto[]) => void = () => {};
-    let resolveSecond: (value: TaskDto[]) => void = () => {};
-    const firstResponse = new Promise<TaskDto[]>((resolve) => {
-      resolveFirst = resolve;
-    });
-    const secondResponse = new Promise<TaskDto[]>((resolve) => {
-      resolveSecond = resolve;
-    });
+    const { promise: firstResponse, resolve: resolveFirst } =
+      Promise.withResolvers<Array<TaskDto>>();
+    const { promise: secondResponse, resolve: resolveSecond } =
+      Promise.withResolvers<Array<TaskDto>>();
     fetchMock.mockImplementationOnce(() => firstResponse);
     fetchMock.mockImplementationOnce(() => secondResponse);
 

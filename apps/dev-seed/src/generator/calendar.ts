@@ -26,13 +26,15 @@ export interface CalendarDay {
   arcPosition: number;
   /** Inside `[runDate − RANGE_DAYS, runDate − 1]`; days outside are planned but not seeded. */
   inRange: boolean;
-  trackers: TrackerDay[];
+  trackers: Array<TrackerDay>;
 }
 
 /** Parses `YYYY-MM-DD` into a UTC-midnight epoch millisecond value. */
 export function parseIsoDate(date: string): number {
   const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) throw new Error(`invalid date ${date}`);
+  if (!match) {
+    throw new Error(`invalid date ${date}`);
+  }
   return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
@@ -67,16 +69,18 @@ export function quarterHours(random: () => number, minMinutes: number, maxMinute
 export function buildCalendar(
   runDate: string,
   randomForWeek: (weekMonday: string) => () => number,
-): CalendarDay[] {
+): Array<CalendarDay> {
   const run = parseIsoDate(runDate);
   const runMonday = mondayOf(run);
   const rangeStart = run - RANGE_DAYS * DAY_MS;
   const rangeEnd = run - DAY_MS;
-  const days: CalendarDay[] = [];
+  const days: Array<CalendarDay> = [];
 
   for (let monday = mondayOf(rangeStart); monday <= rangeEnd; monday += 7 * DAY_MS) {
     const weeksBack = Math.round((runMonday - monday) / (7 * DAY_MS));
-    if (weeksBack === HOLIDAY_WEEKS_BACK) continue;
+    if (weeksBack === HOLIDAY_WEEKS_BACK) {
+      continue;
+    }
     const weekMonday = formatIsoDate(monday);
     const random = randomForWeek(weekMonday);
     for (let weekday = 1; weekday <= 5; weekday += 1) {
@@ -94,7 +98,7 @@ export function buildCalendar(
   return days;
 }
 
-function trackerDaysFor(weekday: number, random: () => number): TrackerDay[] {
+function trackerDaysFor(weekday: number, random: () => number): Array<TrackerDay> {
   if (weekday === 5) {
     return [
       { tracker: 'redmine', logCount: 1, budgetMinutes: quarterHours(random, 150, 180) },
@@ -112,14 +116,20 @@ function trackerDaysFor(weekday: number, random: () => number): TrackerDay[] {
 }
 
 /** Splits `totalMinutes` into `parts` 15-minute-step chunks of at least 30 minutes. */
-export function splitMinutes(random: () => number, totalMinutes: number, parts: number): number[] {
+export function splitMinutes(
+  random: () => number,
+  totalMinutes: number,
+  parts: number,
+): Array<number> {
   const minimum = 30;
   const chunks = Array.from({ length: parts }, () => minimum);
   let remaining = totalMinutes - minimum * parts;
   while (remaining > 0) {
     const index = Math.floor(random() * parts);
     const chunk = chunks[index];
-    if (chunk === undefined) break;
+    if (chunk === undefined) {
+      break;
+    }
     chunks[index] = chunk + 15;
     remaining -= 15;
   }

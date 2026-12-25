@@ -7,12 +7,185 @@ import { provisionDatabase } from '../harness/database';
 import { seedUsers } from '../helpers/seed';
 import { loginAs as fillLogin, reloadHydrated, seedApiKey } from '../helpers/ui';
 import { setupServer } from '../harness/setup-server';
-import { apiLogin, type CookieJar } from '../helpers/auth';
+import { apiLogin } from '../helpers/auth';
+import type { CookieJar } from '../helpers/auth';
 import type { JsonObject } from '@osi/time-tracker-remote-trackers/contracts';
+import { jsonBody } from '../helpers/http';
+import type { ProjectDto } from '../../../shared/types/project';
 
 const describeRemoteIssuePickerUI = requireBrowser();
 
 const OPENPROJECT_BASE_URL = 'https://op.remote-issue-picker-ui.example.com';
+
+async function createTracker(
+  jar: CookieJar,
+  token: string,
+  name: string,
+  overrides: JsonObject = {},
+): Promise<{ id: string; name: string }> {
+  const res = await fetch(url('/api/trackers'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({
+      name,
+      systemType: 'openproject',
+      baseUrl: `https://${
+        name
+          .toLowerCase()
+          .replaceAll(/[^a-z0-9]+/g, '-')
+          .replaceAll(/^-|-$/g, '') || 'tracker'
+      }.example.com`,
+      directBrowserAccess: true,
+      roundingRule: 'none',
+      ...overrides,
+    }),
+  });
+  return jsonBody(res);
+}
+
+async function createProject(
+  jar: CookieJar,
+  token: string,
+  name: string,
+  trackerId: string,
+  scope?: { remoteProjectId: string; remoteProjectTitle: string },
+): Promise<string> {
+  const res = await fetch(url('/api/projects'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ name, trackerId, ...scope }),
+  });
+  return (await jsonBody<ProjectDto>(res)).id;
+}
+
+async function createTaskViaEntry(
+  jar: CookieJar,
+  token: string,
+  title: string,
+  projectId: string,
+): Promise<string> {
+  const startRes = await fetch(url('/api/time-entries'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ title, projectId }),
+  });
+  const entry = await jsonBody<{ id: string; taskId: string }>(startRes);
+  await fetch(url(`/api/time-entries/${entry.id}`), {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
+    body: JSON.stringify({ stoppedAt: new Date().toISOString() }),
+  });
+  return entry.taskId;
+}
+
+async function loginAsInBrowser(email: string, trackerId: string): Promise<Page> {
+  const page = await createPage('/timer');
+  await fillLogin(page, email, 'secret', { height: 900 });
+  await seedApiKey(page, trackerId);
+  return page;
+}
+
+/** Registers a route mock that serves the OpenProject work-packages API. */
+async function mockOpenProject(
+  page: Page,
+  handlers: {
+    onSearch?: (searchParams: URLSearchParams) => { status: number; body: unknown };
+  },
+): Promise<void> {
+  await page.route(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`, async (route) => {
+    const reqUrl = new URL(route.request().url());
+    const pathAfterBase = reqUrl.pathname.replace('/api/v3/work_packages', '');
+    if (pathAfterBase.startsWith('/') && pathAfterBase.length > 1) {
+      await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+      return;
+    }
+    const result = handlers.onSearch?.(reqUrl.searchParams) ?? {
+      status: 200,
+      body: { _embedded: { elements: [] } },
+    };
+    await route.fulfill({
+      status: result.status,
+      contentType: 'application/json',
+      body: JSON.stringify(result.body),
+    });
+  });
+}
+
+function workPackagesPayload(items: Array<{ id: string; subject: string }>) {
+  return { _embedded: { elements: items } };
+}
+
+async function setupClientAndTask(
+  label: string,
+  scope?: { remoteProjectId: string; remoteProjectTitle: string },
+) {
+  const { jar, token } = await apiLogin('remoteissuepickerui@example.com');
+  const tracker = await createTracker(jar, token, `${label} Tracker ${Date.now()}`, {
+    baseUrl: OPENPROJECT_BASE_URL,
+    systemType: 'openproject',
+    directBrowserAccess: true,
+  });
+  const projectId = await createProject(
+    jar,
+    token,
+    `${label} Project ${Date.now()}`,
+    tracker.id,
+    scope,
+  );
+  const taskId = await createTaskViaEntry(jar, token, `${label} Task ${Date.now()}`, projectId);
+  return { jar, token, taskId, trackerId: tracker.id };
+}
+
+async function dismissRemoteIssuePicker(page: Page) {
+  await page.keyboard.press('Escape');
+  await page.locator('[data-testid="remote-issue-picker-query"]').waitFor({ state: 'hidden' });
+}
+
+async function openRemoteIssuePicker(group: Locator) {
+  const page = group.page();
+  if ((await page.locator('[data-testid="remote-issue-picker-query"]').count()) > 0) {
+    await dismissRemoteIssuePicker(page);
+  }
+  const link = group.locator('[data-testid^="timer-group-remote-issue-link-"]');
+  if ((await link.count()) > 0) {
+    await link.first().hover();
+    await group.locator('[data-testid="remote-issue-picker-edit-menu"]').waitFor({
+      state: 'visible',
+    });
+    await group.locator('[data-testid="remote-issue-picker-trigger"]').click();
+    return;
+  }
+  await group
+    .locator(
+      '[data-testid="remote-issue-picker-trigger"], [data-testid^="timer-group-remote-issue-unlinked-"]',
+    )
+    .first()
+    .click();
+}
+
+/**
+ * After a day-scoped reassignment the task/group id changes. Read the new
+ * key from the remote-issue link (or unlinked badge) test id suffix.
+ */
+async function groupKeyFromIssueLink(page: Page): Promise<string> {
+  const key = await page.evaluate(() => {
+    const linked = document.querySelector('[data-testid^="timer-group-remote-issue-link-"]');
+    if (linked) {
+      return linked.getAttribute('data-testid')!.slice('timer-group-remote-issue-link-'.length);
+    }
+    const unlinked = document.querySelector('[data-testid^="timer-group-remote-issue-unlinked-"]');
+    if (unlinked) {
+      return unlinked
+        .getAttribute('data-testid')!
+        .slice('timer-group-remote-issue-unlinked-'.length);
+    }
+    return null;
+  });
+  if (!key) {
+    throw new Error('issue link/unlinked badge not found');
+  }
+  return key;
+}
 
 describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
   const dbUrl = await provisionDatabase();
@@ -20,176 +193,6 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     { email: 'remoteissuepickerui@example.com', displayName: 'remoteissuepickeruiuser' },
   ]);
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function createTracker(
-    jar: CookieJar,
-    token: string,
-    name: string,
-    overrides: JsonObject = {},
-  ): Promise<{ id: string; name: string }> {
-    const res = await fetch(url('/api/trackers'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({
-        name,
-        systemType: 'openproject',
-        baseUrl: `https://${
-          name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '') || 'tracker'
-        }.example.com`,
-        directBrowserAccess: true,
-        roundingRule: 'none',
-        ...overrides,
-      }),
-    });
-    return res.json();
-  }
-
-  async function createProject(
-    jar: CookieJar,
-    token: string,
-    name: string,
-    trackerId: string,
-    scope?: { remoteProjectId: string; remoteProjectTitle: string },
-  ): Promise<string> {
-    const res = await fetch(url('/api/projects'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ name, trackerId, ...scope }),
-    });
-    return (await res.json()).id;
-  }
-
-  async function createTaskViaEntry(
-    jar: CookieJar,
-    token: string,
-    title: string,
-    projectId: string,
-  ): Promise<string> {
-    const startRes = await fetch(url('/api/time-entries'), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ title, projectId }),
-    });
-    const entry = await startRes.json();
-    await fetch(url(`/api/time-entries/${entry.id}`), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'csrf-token': token, cookie: jar.header() },
-      body: JSON.stringify({ stoppedAt: new Date().toISOString() }),
-    });
-    return entry.taskId;
-  }
-
-  async function loginAsInBrowser(email: string, trackerId: string): Promise<Page> {
-    const page = await createPage('/timer');
-    await fillLogin(page, email, 'secret', { height: 900 });
-    await seedApiKey(page, trackerId);
-    return page;
-  }
-
-  /** Registers a route mock that serves the OpenProject work-packages API. */
-  async function mockOpenProject(
-    page: Page,
-    handlers: {
-      onSearch?: (searchParams: URLSearchParams) => { status: number; body: unknown };
-    },
-  ): Promise<void> {
-    await page.route(`${OPENPROJECT_BASE_URL}/api/v3/work_packages**`, async (route) => {
-      const reqUrl = new URL(route.request().url());
-      const pathAfterBase = reqUrl.pathname.replace('/api/v3/work_packages', '');
-      if (pathAfterBase.startsWith('/') && pathAfterBase.length > 1) {
-        await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
-        return;
-      }
-      const result = handlers.onSearch?.(reqUrl.searchParams) ?? {
-        status: 200,
-        body: { _embedded: { elements: [] } },
-      };
-      await route.fulfill({
-        status: result.status,
-        contentType: 'application/json',
-        body: JSON.stringify(result.body),
-      });
-    });
-  }
-
-  function workPackagesPayload(items: { id: string; subject: string }[]) {
-    return { _embedded: { elements: items } };
-  }
-
-  async function setupClientAndTask(
-    label: string,
-    scope?: { remoteProjectId: string; remoteProjectTitle: string },
-  ) {
-    const { jar, token } = await apiLogin('remoteissuepickerui@example.com');
-    const tracker = await createTracker(jar, token, `${label} Tracker ${Date.now()}`, {
-      baseUrl: OPENPROJECT_BASE_URL,
-      systemType: 'openproject',
-      directBrowserAccess: true,
-    });
-    const projectId = await createProject(
-      jar,
-      token,
-      `${label} Project ${Date.now()}`,
-      tracker.id,
-      scope,
-    );
-    const taskId = await createTaskViaEntry(jar, token, `${label} Task ${Date.now()}`, projectId);
-    return { jar, token, taskId, trackerId: tracker.id };
-  }
-
-  async function dismissRemoteIssuePicker(page: Page) {
-    await page.keyboard.press('Escape');
-    await page.locator('[data-testid="remote-issue-picker-query"]').waitFor({ state: 'hidden' });
-  }
-
-  async function openRemoteIssuePicker(group: Locator) {
-    const page = group.page();
-    if ((await page.locator('[data-testid="remote-issue-picker-query"]').count()) > 0) {
-      await dismissRemoteIssuePicker(page);
-    }
-    const link = group.locator('[data-testid^="timer-group-remote-issue-link-"]');
-    if ((await link.count()) > 0) {
-      await link.first().hover();
-      await group.locator('[data-testid="remote-issue-picker-edit-menu"]').waitFor({
-        state: 'visible',
-      });
-      await group.locator('[data-testid="remote-issue-picker-trigger"]').click();
-      return;
-    }
-    await group
-      .locator(
-        '[data-testid="remote-issue-picker-trigger"], [data-testid^="timer-group-remote-issue-unlinked-"]',
-      )
-      .first()
-      .click();
-  }
-
-  /**
-   * After a day-scoped reassignment the task/group id changes. Read the new
-   * key from the remote-issue link (or unlinked badge) test id suffix.
-   */
-  async function groupKeyFromIssueLink(page: Page): Promise<string> {
-    const key = await page.evaluate(() => {
-      const linked = document.querySelector('[data-testid^="timer-group-remote-issue-link-"]');
-      if (linked) {
-        return linked.getAttribute('data-testid')!.slice('timer-group-remote-issue-link-'.length);
-      }
-      const unlinked = document.querySelector(
-        '[data-testid^="timer-group-remote-issue-unlinked-"]',
-      );
-      if (unlinked) {
-        return unlinked
-          .getAttribute('data-testid')!
-          .slice('timer-group-remote-issue-unlinked-'.length);
-      }
-      return null;
-    });
-    if (!key) throw new Error('issue link/unlinked badge not found');
-    return key;
-  }
 
   it('6.1 searches by title, links, replaces, and unlinks a remote issue reference', async () => {
     const { taskId, trackerId } = await setupClientAndTask('Title');
@@ -334,7 +337,7 @@ describeRemoteIssuePickerUI('remote issue picker UI flow', async () => {
     await page.waitForSelector(`[data-testid="timer-group-${taskId}"]`);
     const group = page.locator(`[data-testid="timer-group-${taskId}"]`);
 
-    const requestPaths: string[] = [];
+    const requestPaths: Array<string> = [];
     await page.route(`${OPENPROJECT_BASE_URL}/api/v3/**`, async (route) => {
       const reqUrl = new URL(route.request().url());
       requestPaths.push(reqUrl.pathname + reqUrl.search);

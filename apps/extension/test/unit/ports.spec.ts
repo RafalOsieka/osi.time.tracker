@@ -11,7 +11,8 @@ import {
   SuggestionService,
   createMemorySuggestionStore,
 } from '../../src/suggestions/suggestions.js';
-import { WORKER_PORT_NAME, attachWorkerPort, type WorkerPort } from '../../src/worker/ports.js';
+import { WORKER_PORT_NAME, attachWorkerPort } from '../../src/worker/ports.js';
+import type { WorkerPort } from '../../src/worker/ports.js';
 import type { RuntimeSender } from '../../src/worker/sender.js';
 
 const website = 'http://localhost:3000';
@@ -41,7 +42,7 @@ async function approved() {
 
 class FakePort implements WorkerPort {
   name = WORKER_PORT_NAME;
-  messages: JsonValue[] = [];
+  messages: Array<JsonValue> = [];
   disconnected = false;
   private readonly messageListeners: Array<(message: JsonValue) => void> = [];
   private readonly disconnectListeners: Array<() => void> = [];
@@ -49,14 +50,20 @@ class FakePort implements WorkerPort {
   constructor(readonly sender: RuntimeSender) {}
 
   postMessage(message: JsonValue): void {
-    if (this.disconnected) throw new Error('disconnected');
+    if (this.disconnected) {
+      throw new Error('disconnected');
+    }
     this.messages.push(message);
   }
 
   disconnect(): void {
-    if (this.disconnected) return;
+    if (this.disconnected) {
+      return;
+    }
     this.disconnected = true;
-    for (const listener of this.disconnectListeners) listener();
+    for (const listener of this.disconnectListeners) {
+      listener();
+    }
   }
 
   onMessage = {
@@ -72,7 +79,9 @@ class FakePort implements WorkerPort {
   };
 
   emit(message: JsonValue): void {
-    for (const listener of this.messageListeners) listener(message);
+    for (const listener of this.messageListeners) {
+      listener(message);
+    }
   }
 }
 

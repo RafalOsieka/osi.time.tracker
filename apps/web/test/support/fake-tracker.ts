@@ -4,26 +4,23 @@ import {
   EXTENSION_PROTOCOL_VERSION,
   ExtensionProtocolError,
   operationRequestSchema,
-  type ExtensionOperationName,
-  type HandshakeResult,
 } from '@osi/time-tracker-extension-protocol';
-import {
-  mapTimeEntryDeleteFailure,
-  type RemoteAccount,
-  type RemoteFieldOption,
-  type RemoteIssueLookup,
-  type RemoteIssueScope,
-  type RemoteIssueSearchResult,
-  type RemoteProjectDto,
-  type RemoteTimeEntryDeleteOutcome,
-  type RemoteTimeLogDto,
-  type RemoteTrackerAdapter,
+import type { ExtensionOperationName, HandshakeResult } from '@osi/time-tracker-extension-protocol';
+import { mapTimeEntryDeleteFailure } from '@osi/time-tracker-remote-trackers/contracts';
+import type {
+  RemoteAccount,
+  RemoteFieldOption,
+  RemoteIssueLookup,
+  RemoteIssueScope,
+  RemoteIssueSearchResult,
+  RemoteProjectDto,
+  RemoteTimeEntryDeleteOutcome,
+  RemoteTimeLogDto,
+  RemoteTrackerAdapter,
 } from '@osi/time-tracker-remote-trackers/contracts';
 import type { TrackerDto } from '../../shared/types/tracker';
-import {
-  ExtensionExecutionAdapter,
-  type ExtensionOperationBridge,
-} from '../../app/utils/remote/extension-execution-adapter';
+import { ExtensionExecutionAdapter } from '../../app/utils/remote/extension-execution-adapter';
+import type { ExtensionOperationBridge } from '../../app/utils/remote/extension-execution-adapter';
 import type { TrackerRoutes } from '../../app/utils/remote/tracker-connection';
 
 /** A Remote issue the fake Tracker holds, with the remote project it sits in. */
@@ -40,10 +37,10 @@ export type FakeTrackerCall = {
 }[ExtensionOperationName];
 
 export interface FakeTrackerSeed {
-  issues?: FakeIssue[];
-  projects?: RemoteProjectDto[];
-  activities?: RemoteFieldOption[];
-  logs?: RemoteTimeLogDto[];
+  issues?: Array<FakeIssue>;
+  projects?: Array<RemoteProjectDto>;
+  activities?: Array<RemoteFieldOption>;
+  logs?: Array<RemoteTimeLogDto>;
   account?: RemoteAccount;
 }
 
@@ -58,15 +55,15 @@ export class FakeTracker implements RemoteTrackerAdapter {
   /** The API key this browser holds for the Tracker; null means none was entered. */
   apiKey: string | null = 'fake-api-key';
   /** Operations the fake Browser extension advertises in its handshake. */
-  extensionOperations: ExtensionOperationName[] = [...EXTENSION_OPERATION_NAMES];
+  extensionOperations: Array<ExtensionOperationName> = [...EXTENSION_OPERATION_NAMES];
   /** Whether the fake Browser extension answers the handshake at all. */
   extensionAvailable = true;
 
-  readonly calls: FakeTrackerCall[] = [];
-  issues: FakeIssue[];
-  projects: RemoteProjectDto[];
-  activities: RemoteFieldOption[];
-  logs: RemoteTimeLogDto[];
+  readonly calls: Array<FakeTrackerCall> = [];
+  issues: Array<FakeIssue>;
+  projects: Array<RemoteProjectDto>;
+  activities: Array<RemoteFieldOption>;
+  logs: Array<RemoteTimeLogDto>;
   account: RemoteAccount;
 
   private nextLogId = 9001;
@@ -90,14 +87,16 @@ export class FakeTracker implements RemoteTrackerAdapter {
   failNext(operation: ExtensionOperationName, error: Error, { after = 0 } = {}): void {
     const failures = this.failures.get(operation) ?? new Map<number, Error>();
     let ordinal = this.callsOf(operation).length + 1 + after;
-    while (failures.has(ordinal)) ordinal += 1;
+    while (failures.has(ordinal)) {
+      ordinal += 1;
+    }
     failures.set(ordinal, error);
     this.failures.set(operation, failures);
   }
 
   /** Keeps every call of `operation` pending until the returned release function runs. */
   hold(operation: ExtensionOperationName): () => void {
-    let release = () => {};
+    let release!: () => void;
     this.holds.set(
       operation,
       new Promise<void>((resolve) => {
@@ -113,14 +112,17 @@ export class FakeTracker implements RemoteTrackerAdapter {
   /** The calls of one operation, in order. */
   callsOf<Operation extends ExtensionOperationName>(
     operation: Operation,
-  ): Extract<FakeTrackerCall, { operation: Operation }>[] {
+  ): Array<Extract<FakeTrackerCall, { operation: Operation }>> {
     return this.calls.filter(
       (call): call is Extract<FakeTrackerCall, { operation: Operation }> =>
         call.operation === operation,
     );
   }
 
-  async searchIssues(query: string, scope?: RemoteIssueScope): Promise<RemoteIssueSearchResult[]> {
+  async searchIssues(
+    query: string,
+    scope?: RemoteIssueScope,
+  ): Promise<Array<RemoteIssueSearchResult>> {
     await this.receive({ operation: 'searchIssues', args: [query, scope] });
     const needle = query.toLowerCase();
     return this.issues
@@ -137,12 +139,12 @@ export class FakeTracker implements RemoteTrackerAdapter {
     return issue ? { result: toSearchResult(issue), inScope: this.inScope(issue, scope) } : null;
   }
 
-  async listProjects(): Promise<RemoteProjectDto[]> {
+  async listProjects(): Promise<Array<RemoteProjectDto>> {
     await this.receive({ operation: 'listProjects', args: [] });
     return [...this.projects];
   }
 
-  async getActivityOptions(remoteIssueId: string): Promise<RemoteFieldOption[]> {
+  async getActivityOptions(remoteIssueId: string): Promise<Array<RemoteFieldOption>> {
     await this.receive({ operation: 'getActivityOptions', args: [remoteIssueId] });
     return [...this.activities];
   }
@@ -154,9 +156,9 @@ export class FakeTracker implements RemoteTrackerAdapter {
 
   async fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
+    workPackageIds: Array<string>;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
+  }): Promise<Array<RemoteTimeLogDto>> {
     await this.receive({ operation: 'fetchTimeLogs', args: [input] });
     return this.logs.filter(
       (log) => log.spentOn === input.spentOn && input.workPackageIds.includes(log.remoteIssueId),
@@ -167,7 +169,7 @@ export class FakeTracker implements RemoteTrackerAdapter {
     from: string;
     to: string;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
+  }): Promise<Array<RemoteTimeLogDto>> {
     await this.receive({ operation: 'fetchTimeLogsInRange', args: [input] });
     return this.logs.filter((log) => log.spentOn >= input.from && log.spentOn <= input.to);
   }
@@ -202,7 +204,9 @@ export class FakeTracker implements RemoteTrackerAdapter {
     try {
       await this.receive({ operation: 'deleteTimeEntry', args: [remoteLogId] });
     } catch (err) {
-      if (err instanceof Error) return mapTimeEntryDeleteFailure(err);
+      if (err instanceof Error) {
+        return mapTimeEntryDeleteFailure(err);
+      }
       throw err;
     }
     const before = this.logs.length;
@@ -269,17 +273,23 @@ export class FakeTracker implements RemoteTrackerAdapter {
     const ordinal = this.callsOf(call.operation).length;
     await this.holds.get(call.operation);
     const failure = this.failures.get(call.operation)?.get(ordinal);
-    if (!failure) return;
+    if (!failure) {
+      return;
+    }
     this.failures.get(call.operation)?.delete(ordinal);
     throw failure;
   }
 
   /** Whether `issue` sits in the scope's remote project or one of its descendants. */
   private inScope(issue: FakeIssue, scope: RemoteIssueScope | undefined): boolean {
-    if (!scope) return true;
+    if (!scope) {
+      return true;
+    }
     let projectId = issue.remoteProjectId;
     while (projectId) {
-      if (projectId === scope.remoteProjectId) return true;
+      if (projectId === scope.remoteProjectId) {
+        return true;
+      }
       projectId = this.projects.find((project) => project.remoteProjectId === projectId)?.parentId;
     }
     return false;
@@ -301,9 +311,13 @@ export function fakeTrackerRoutes(
   trackers: FakeTracker | Record<string, FakeTracker>,
 ): TrackerRoutes {
   function fakeFor(trackerId: string): FakeTracker {
-    if (trackers instanceof FakeTracker) return trackers;
+    if (trackers instanceof FakeTracker) {
+      return trackers;
+    }
     const fake = trackers[trackerId];
-    if (!fake) throw new Error(`No fake Tracker installed for Tracker ${trackerId}`);
+    if (!fake) {
+      throw new Error(`No fake Tracker installed for Tracker ${trackerId}`);
+    }
     return fake;
   }
   return {

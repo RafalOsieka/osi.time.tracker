@@ -1,8 +1,5 @@
-import {
-  destinationKey,
-  type DestinationApproval,
-  type WebsiteApproval,
-} from '../approvals/approvals.js';
+import { destinationKey } from '../approvals/approvals.js';
+import type { DestinationApproval, WebsiteApproval } from '../approvals/approvals.js';
 import { displayDestination, displayUrl } from '../approvals/display.js';
 
 /**
@@ -17,10 +14,18 @@ export function extensionStatus(state: {
   pendingSuggestions: number;
   setupComplete: boolean;
 }): ExtensionStatus {
-  if (state.failed) return 'error';
-  if (state.missingAccess > 0) return 'access';
-  if (state.pendingSuggestions > 0) return 'review';
-  if (!state.setupComplete) return 'setup';
+  if (state.failed) {
+    return 'error';
+  }
+  if (state.missingAccess > 0) {
+    return 'access';
+  }
+  if (state.pendingSuggestions > 0) {
+    return 'review';
+  }
+  if (!state.setupComplete) {
+    return 'setup';
+  }
   return 'ready';
 }
 
@@ -34,10 +39,10 @@ export type MissingAccess =
 
 /** Every approval that lost browser access: websites first, then trackers, in list order. */
 export function missingAccessItems(
-  websites: readonly WebsiteApproval[],
-  destinations: readonly DestinationApproval[],
-  missingOrigins: readonly string[],
-): MissingAccess[] {
+  websites: ReadonlyArray<WebsiteApproval>,
+  destinations: ReadonlyArray<DestinationApproval>,
+  missingOrigins: ReadonlyArray<string>,
+): Array<MissingAccess> {
   const lost = new Set(missingOrigins);
   return [
     ...websites

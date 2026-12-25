@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { CalendarDate, parseDate, parseTime, type Time } from '@internationalized/date';
+import { CalendarDate, parseDate, parseTime } from '@internationalized/date';
+import type { Time } from '@internationalized/date';
 import type { FormErrorEvent } from '@nuxt/ui';
 import type {
   StartTimeEntryDto,
   TimeEntryDto,
   TimerAddEntryFormDto,
 } from '~~/shared/types/time-entry';
-import { EMPTY_TITLE_DRAFT, isNewTaskTitle, type TitleDraft } from '../utils/title-draft';
+import { EMPTY_TITLE_DRAFT, isNewTaskTitle } from '../utils/title-draft';
+import type { TitleDraft } from '../utils/title-draft';
 
 const { visible, timeZone } = defineProps<{
   visible: boolean;
@@ -76,10 +78,14 @@ const HH_MM = /^\d{2}:\d{2}$/;
  * One of the cues that say what the entry will be.
  */
 const previewDuration = computed(() => {
-  if (!state.date || !HH_MM.test(state.startTime) || !HH_MM.test(state.endTime)) return null;
+  if (!state.date || !HH_MM.test(state.startTime) || !HH_MM.test(state.endTime)) {
+    return null;
+  }
   const startedAt = Date.parse(wallClockToInstant(state.date, state.startTime, timeZone));
   const stoppedAt = Date.parse(wallClockToInstant(state.date, state.endTime, timeZone));
-  if (!(stoppedAt >= startedAt)) return null;
+  if (!(stoppedAt >= startedAt)) {
+    return null;
+  }
   // The app's `h:mm`, as every duration it shows.
   return formatReportDuration(Math.floor((stoppedAt - startedAt) / 1000));
 });
@@ -126,7 +132,9 @@ async function onSave() {
   rangeError.value = '';
 
   const title = titleInput.value?.commit('new');
-  if (!title) return;
+  if (!title) {
+    return;
+  }
 
   const startedAt = wallClockToInstant(state.date, state.startTime, timeZone);
   const stoppedAt = wallClockToInstant(state.date, state.endTime, timeZone);

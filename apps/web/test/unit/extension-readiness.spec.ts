@@ -4,8 +4,10 @@ import {
   deriveExtensionAggregateState,
   orderReadinessTrackers,
   probeExtensionReadiness,
-  type ExtensionConnectionState,
-  type ExtensionReadinessTracker,
+} from '../../app/utils/remote/extension-readiness';
+import type {
+  ExtensionConnectionState,
+  ExtensionReadinessTracker,
 } from '../../app/utils/remote/extension-readiness';
 import type { ExtensionAvailability } from '../../app/utils/remote/extension-availability';
 
@@ -61,7 +63,7 @@ describe('deriveExtensionAggregateState', () => {
     'unavailable',
     'incompatible',
     'websiteUnapproved',
-  ] as const satisfies readonly ExtensionConnectionState[])(
+  ] as const satisfies ReadonlyArray<ExtensionConnectionState>)(
     'is red when connection is %s',
     (connection) => {
       expect(
@@ -159,9 +161,11 @@ describe('probeExtensionReadiness', () => {
       directBrowserAccess: true,
     };
 
-    async function run(sequence: ExtensionAvailability[]) {
+    async function run(sequence: Array<ExtensionAvailability>) {
       probe.mockReset();
-      for (const result of sequence) probe.mockResolvedValueOnce(result);
+      for (const result of sequence) {
+        probe.mockResolvedValueOnce(result);
+      }
       return probeExtensionReadiness([required, optional], {
         isClient: true,
         probe,
@@ -208,7 +212,7 @@ describe('probeExtensionReadiness', () => {
   });
 
   it('emits tracker rows as soon as the website is approved', async () => {
-    const progress: string[] = [];
+    const progress: Array<string> = [];
     const required = {
       id: 'req',
       name: 'Required',

@@ -13,7 +13,8 @@ import { ensureOpenProjectToken } from './openproject/bootstrap.js';
 import { createOpenProjectSeeder } from './openproject/seeder.js';
 import { createRedmineSeeder } from './redmine/seeder.js';
 import { runSeed } from './seed.js';
-import { createFetchTransport, type TransportDiagnostics } from './transport.js';
+import { createFetchTransport } from './transport.js';
+import type { TransportDiagnostics } from './transport.js';
 
 const USAGE = `Usage: pnpm trackers:seed [--dry-run] [--reset] [--help]
 
@@ -30,10 +31,16 @@ const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '.
 const HEALTH_TIMEOUT_MS = 5 * 60 * 1000;
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((done) => setTimeout(done, ms));
+  return new Promise((done) => {
+    setTimeout(done, ms);
+  });
 }
 
-export async function main(argv: string[]): Promise<number> {
+const report = (line: string) => {
+  process.stdout.write(`${line}\n`);
+};
+
+export async function main(argv: Array<string>): Promise<number> {
   const known = new Set(['--dry-run', '--reset', '--help']);
   const unknown = argv.filter((arg) => !known.has(arg));
   if (argv.includes('--help') || unknown.length > 0) {
@@ -59,8 +66,13 @@ export async function main(argv: string[]): Promise<number> {
     Authorization: `Basic ${Buffer.from(`apikey:${env.openProject.apiKey}`).toString('base64')}`,
   };
 
-  const report = (line: string) => {
-    process.stdout.write(`${line}\n`);
+  const probe = async () => {
+    try {
+      await openProjectAdapter.getCurrentAccount();
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const outcome = await runSeed(options, {
@@ -93,14 +105,6 @@ export async function main(argv: string[]): Promise<number> {
         }
       },
       openproject: async () => {
-        const probe = async () => {
-          try {
-            await openProjectAdapter.getCurrentAccount();
-            return true;
-          } catch {
-            return false;
-          }
-        };
         const result = await ensureOpenProjectToken(env.openProject.apiKey, { probe, compose });
         return result === 'installed'
           ? 'installed the dev API token for admin (rails runner)'

@@ -32,11 +32,13 @@ describeTrackersUI('trackers UI flow', async () => {
     );
 
     const trackerName = 'UI Tracker ' + Date.now();
-    const sentBodies: string[] = [];
+    const sentBodies: Array<string> = [];
     page.on('request', (request) => {
       if (request.url().includes('/api/trackers') && ['POST', 'PATCH'].includes(request.method())) {
         const data = request.postData();
-        if (data) sentBodies.push(data);
+        if (data) {
+          sentBodies.push(data);
+        }
       }
     });
 

@@ -14,7 +14,6 @@ const userState = vi.hoisted(() => {
   return { value };
 });
 
-// oxlint-disable-next-line anti-slop/no-module-mocking -- Nuxt i18n is not injectable in this nuxt test
 vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>();
   return {
@@ -57,11 +56,16 @@ const DropdownMenuStub = {
     </div>
   `,
   computed: {
-    flatItems(this: { items?: DropdownMenuItem[][] | DropdownMenuItem[] }): DropdownMenuItem[] {
-      const out: DropdownMenuItem[] = [];
+    flatItems(this: {
+      items?: Array<Array<DropdownMenuItem>> | Array<DropdownMenuItem>;
+    }): Array<DropdownMenuItem> {
+      const out: Array<DropdownMenuItem> = [];
       for (const item of this.items ?? []) {
-        if (Array.isArray(item)) out.push(...item);
-        else out.push(item);
+        if (Array.isArray(item)) {
+          out.push(...item);
+        } else {
+          out.push(item);
+        }
       }
       return out;
     },
@@ -172,7 +176,7 @@ describe('AppUserFooter', () => {
   });
 
   it('lists Profile and the Theme submenu, then Log out in its own group', async () => {
-    let items: DropdownMenuItem[][] = [];
+    let items: Array<Array<DropdownMenuItem>> = [];
     await mountSuspended(AppUserFooter, {
       props: { collapsed: false },
       global: {
@@ -188,7 +192,7 @@ describe('AppUserFooter', () => {
               items: {
                 immediate: true,
                 deep: true,
-                handler(value: DropdownMenuItem[][]) {
+                handler(value: Array<Array<DropdownMenuItem>>) {
                   items = value;
                 },
               },

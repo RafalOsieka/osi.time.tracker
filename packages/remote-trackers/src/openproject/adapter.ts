@@ -38,7 +38,10 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
     this.client = new OpenProjectClient(transport, baseUrl);
   }
 
-  async searchIssues(query: string, scope?: RemoteIssueScope): Promise<RemoteIssueSearchResult[]> {
+  async searchIssues(
+    query: string,
+    scope?: RemoteIssueScope,
+  ): Promise<Array<RemoteIssueSearchResult>> {
     try {
       const { status, results } = await this.client.searchByTitle(query, this.secret, scope);
       if (scope && (status === 404 || status === 403)) {
@@ -74,15 +77,17 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
     }
   }
 
-  async listProjects(): Promise<RemoteProjectDto[]> {
-    const projects: RemoteProjectDto[] = [];
+  async listProjects(): Promise<Array<RemoteProjectDto>> {
+    const projects: Array<RemoteProjectDto> = [];
     let offset = 1;
 
     try {
       for (let page = 0; page < OPENPROJECT_TIME_LOGS_MAX_PAGES; page += 1) {
         const result = await this.client.listProjectsPage({ offset }, this.secret);
         projects.push(...result.projects);
-        if (result.projects.length === 0 || projects.length >= result.total) break;
+        if (result.projects.length === 0 || projects.length >= result.total) {
+          break;
+        }
         offset += 1;
       }
     } catch (err) {
@@ -92,7 +97,7 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
     return projects;
   }
 
-  async getActivityOptions(remoteIssueId: string): Promise<RemoteFieldOption[]> {
+  async getActivityOptions(remoteIssueId: string): Promise<Array<RemoteFieldOption>> {
     try {
       const { options } = await this.client.getActivityOptions(remoteIssueId, this.secret);
       return options;
@@ -122,10 +127,10 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
 
   async fetchTimeLogs(input: {
     spentOn: string;
-    workPackageIds: string[];
+    workPackageIds: Array<string>;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
-    const logs: RemoteTimeLogDto[] = [];
+  }): Promise<Array<RemoteTimeLogDto>> {
+    const logs: Array<RemoteTimeLogDto> = [];
     let nextPageUrl: string | undefined;
 
     try {
@@ -140,7 +145,9 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
           this.secret,
         );
         logs.push(...result.logs);
-        if (!result.nextPageUrl) break;
+        if (!result.nextPageUrl) {
+          break;
+        }
         nextPageUrl = result.nextPageUrl;
       }
     } catch (err) {
@@ -154,8 +161,8 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
     from: string;
     to: string;
     userId?: string;
-  }): Promise<RemoteTimeLogDto[]> {
-    const logs: RemoteTimeLogDto[] = [];
+  }): Promise<Array<RemoteTimeLogDto>> {
+    const logs: Array<RemoteTimeLogDto> = [];
     let nextPageUrl: string | undefined;
 
     try {
@@ -170,7 +177,9 @@ export class OpenProjectAdapter implements RemoteTrackerAdapter {
           this.secret,
         );
         logs.push(...result.logs);
-        if (!result.nextPageUrl) break;
+        if (!result.nextPageUrl) {
+          break;
+        }
         nextPageUrl = result.nextPageUrl;
       }
     } catch (err) {

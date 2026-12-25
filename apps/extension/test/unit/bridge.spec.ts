@@ -4,12 +4,8 @@ import {
   EXTENSION_PROTOCOL_VERSION,
 } from '@osi/time-tracker-extension-protocol';
 import type { JsonValue } from '@osi/time-tracker-remote-trackers/contracts';
-import {
-  acceptConnectEvent,
-  pipePorts,
-  type PagePortLike,
-  type WorkerPortLike,
-} from '../../src/content/bridge.js';
+import { acceptConnectEvent, pipePorts } from '../../src/content/bridge.js';
+import type { PagePortLike, WorkerPortLike } from '../../src/content/bridge.js';
 
 const origin = 'http://localhost:3000';
 const source = { id: 'page' };
@@ -23,7 +19,7 @@ function connectData(protocolVersion: number = EXTENSION_PROTOCOL_VERSION) {
 }
 
 function fakePagePort(): PagePortLike & {
-  messages: JsonValue[];
+  messages: Array<JsonValue>;
   closed: boolean;
   listeners: Array<(event: { data: JsonValue }) => void>;
 } {
@@ -44,13 +40,15 @@ function fakePagePort(): PagePortLike & {
     },
     removeEventListener(_type, listener) {
       const index = listeners.indexOf(listener);
-      if (index >= 0) listeners.splice(index, 1);
+      if (index >= 0) {
+        listeners.splice(index, 1);
+      }
     },
   };
 }
 
 function fakeWorkerPort(): WorkerPortLike & {
-  messages: JsonValue[];
+  messages: Array<JsonValue>;
   disconnected: boolean;
   messageListeners: Array<(message: JsonValue) => void>;
   disconnectListeners: Array<() => void>;
@@ -58,7 +56,7 @@ function fakeWorkerPort(): WorkerPortLike & {
   const messageListeners: Array<(message: JsonValue) => void> = [];
   const disconnectListeners: Array<() => void> = [];
   const port: WorkerPortLike & {
-    messages: JsonValue[];
+    messages: Array<JsonValue>;
     disconnected: boolean;
     messageListeners: Array<(message: JsonValue) => void>;
     disconnectListeners: Array<() => void>;
@@ -72,7 +70,9 @@ function fakeWorkerPort(): WorkerPortLike & {
     },
     disconnect() {
       port.disconnected = true;
-      for (const listener of disconnectListeners) listener();
+      for (const listener of disconnectListeners) {
+        listener();
+      }
     },
     onMessage: {
       addListener(callback) {

@@ -34,7 +34,7 @@ export function useChartCells({
   const hovered = ref<number | null>(null);
   const focused = ref<number | null>(null);
   const dismissed = ref(false);
-  const cellElements: (HTMLElement | undefined)[] = [];
+  const cellElements: Array<HTMLElement | undefined> = [];
 
   const shownIndex = computed(() => (dismissed.value ? null : (hovered.value ?? focused.value)));
   const shownElement = computed(() =>
@@ -42,7 +42,9 @@ export function useChartCells({
   );
 
   function keepCell(element: Element | ComponentPublicInstance | null, index: number): void {
-    if (element instanceof HTMLElement) cellElements[index] = element;
+    if (element instanceof HTMLElement) {
+      cellElements[index] = element;
+    }
   }
 
   /** The index of the cell an event comes from, if any. */
@@ -53,7 +55,9 @@ export function useChartCells({
   }
 
   function hover(index: number | null): void {
-    if (index === hovered.value) return;
+    if (index === hovered.value) {
+      return;
+    }
     hovered.value = index;
     dismissed.value = false;
   }
@@ -64,17 +68,23 @@ export function useChartCells({
 
   /** The pointer may move from a cell onto its tooltip, so that it can be read there. */
   function leave(event: Event): void {
-    if (hovered.value === null) return;
+    if (hovered.value === null) {
+      return;
+    }
     const target = event.target;
     const inside = [grid.value, tooltip.value].some(
       (element) => target instanceof Node && element?.contains(target),
     );
-    if (!inside) hover(null);
+    if (!inside) {
+      hover(null);
+    }
   }
 
   // Escape hides the tooltip wherever the focus is, also one shown by the pointer.
   function dismiss(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && shownIndex.value !== null) dismissed.value = true;
+    if (event.key === 'Escape' && shownIndex.value !== null) {
+      dismissed.value = true;
+    }
   }
 
   onMounted(() => {
@@ -88,7 +98,9 @@ export function useChartCells({
 
   function onFocusin(event: FocusEvent): void {
     const index = cellOf(event);
-    if (index === null) return;
+    if (index === null) {
+      return;
+    }
     tabStop.value = index;
     focused.value = index;
     dismissed.value = false;
@@ -114,9 +126,13 @@ export function useChartCells({
       targets.set('ArrowDown', from + down);
     }
     const target = targets.get(event.key);
-    if (target === undefined) return;
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
-    if (target >= 0 && target <= last) cellElements[target]?.focus();
+    if (target >= 0 && target <= last) {
+      cellElements[target]?.focus();
+    }
   }
 
   return {

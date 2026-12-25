@@ -13,13 +13,17 @@ function measure() {
 
 onMounted(() => {
   void nextTick(measure);
-  if (!root.value || !('ResizeObserver' in globalThis)) return;
+  if (!root.value || !('ResizeObserver' in globalThis)) {
+    return;
+  }
   const observer = new ResizeObserver(() => {
     measure();
   });
   observer.observe(root.value);
   const inner = root.value.querySelector('input, textarea');
-  if (inner) observer.observe(inner);
+  if (inner) {
+    observer.observe(inner);
+  }
   onBeforeUnmount(() => {
     observer.disconnect();
   });

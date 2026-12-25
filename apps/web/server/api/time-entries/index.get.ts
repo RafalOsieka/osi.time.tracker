@@ -7,7 +7,7 @@ import { timeEntries, tasks, projects, trackers } from '../../db/schema';
 import { timeEntryRowToDto, timeEntryTaskColumns } from '../../utils/time-entries';
 import { getZodQuery } from '../../utils/zod-input';
 
-export default defineEventHandler(async (event): Promise<TimeEntryDto[]> => {
+export default defineEventHandler(async (event): Promise<Array<TimeEntryDto>> => {
   const db = getDb();
   const { user } = await requireAuth(event);
   const parsedQuery = await getZodQuery(event, listTimeEntriesQuerySchema);

@@ -15,39 +15,41 @@ const describeProjectRemoteScopeUi = requireBrowser();
 const REDMINE_BASE_URL = 'https://rm.project-remote-scope-ui.example.com';
 const TRACKER_SECRET = 'e2e-scope-secret';
 
+async function seedBrowserSecret(page: Page, trackerId: string) {
+  await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
+    id: trackerId,
+    secret: TRACKER_SECRET,
+  });
+}
+
+function redmineProjectsPayload(
+  items: Array<{ id: number; name: string; parent?: { id: number } }>,
+) {
+  return { projects: items, total_count: items.length, offset: 0, limit: 100 };
+}
+
+/** Registers a route mock serving the Redmine project catalog. */
+async function mockRedmineProjects(
+  page: Page,
+  items: Array<{ id: number; name: string; parent?: { id: number } }>,
+) {
+  await page.route(`${REDMINE_BASE_URL}/projects.json**`, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(redmineProjectsPayload(items)),
+    });
+  });
+}
+
+async function openTrackerSelect(page: Page, trackerName: string) {
+  await page.click('[data-testid="project-tracker-select"]');
+  await page.getByRole('option', { name: trackerName }).click();
+}
+
 describeProjectRemoteScopeUi('project remote scope UI flow', async () => {
   const dbUrl = await provisionDatabase();
   await setupServer({ databaseUrl: dbUrl, browser: true });
-
-  async function seedBrowserSecret(page: Page, trackerId: string) {
-    await page.evaluate(({ id, secret }) => window.localStorage.setItem(`rsc:${id}`, secret), {
-      id: trackerId,
-      secret: TRACKER_SECRET,
-    });
-  }
-
-  function redmineProjectsPayload(items: { id: number; name: string; parent?: { id: number } }[]) {
-    return { projects: items, total_count: items.length, offset: 0, limit: 100 };
-  }
-
-  /** Registers a route mock serving the Redmine project catalog. */
-  async function mockRedmineProjects(
-    page: Page,
-    items: { id: number; name: string; parent?: { id: number } }[],
-  ) {
-    await page.route(`${REDMINE_BASE_URL}/projects.json**`, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(redmineProjectsPayload(items)),
-      });
-    });
-  }
-
-  async function openTrackerSelect(page: Page, trackerName: string) {
-    await page.click('[data-testid="project-tracker-select"]');
-    await page.getByRole('option', { name: trackerName }).click();
-  }
 
   it('5.1 loads the remote project catalog, persists the selection, and re-shows it pre-selected on reopen; switching tracker clears it', async () => {
     const user = await seedUser(dbUrl, { displayName: 'scopeuidialog' });

@@ -102,7 +102,9 @@ beforeEach(() => {
 
 afterEach(() => {
   // Hosts keep their window/document listeners until unmounted.
-  for (const wrapper of mounted.splice(0)) wrapper.unmount();
+  for (const wrapper of mounted.splice(0)) {
+    wrapper.unmount();
+  }
   setVisibility('visible');
 });
 

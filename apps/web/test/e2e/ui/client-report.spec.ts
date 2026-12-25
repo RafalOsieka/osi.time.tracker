@@ -87,7 +87,9 @@ describeClientReportUi('client report UI', async () => {
     await mockTrackers(page);
     await page.evaluate(
       ({ ids }) => {
-        for (const id of ids) window.localStorage.setItem(`rsc:${id}`, 'e2e-secret');
+        for (const id of ids) {
+          window.localStorage.setItem(`rsc:${id}`, 'e2e-secret');
+        }
       },
       { ids: [openProject.id, redmine.id] },
     );

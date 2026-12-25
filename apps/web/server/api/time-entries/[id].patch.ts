@@ -62,12 +62,14 @@ export default defineEventHandler(async (event): Promise<TimeEntryDto> => {
   }
 
   const reassigns =
-    parsedBody.taskId != null ||
+    (parsedBody.taskId !== null && parsedBody.taskId !== undefined) ||
     parsedBody.title !== undefined ||
     parsedBody.projectId !== undefined;
 
   const updated = await db.transaction(async (tx) => {
-    if (reassigns) await assignTask(tx, user.id, { entryIds: [existing.id] }, parsedBody);
+    if (reassigns) {
+      await assignTask(tx, user.id, { entryIds: [existing.id] }, parsedBody);
+    }
 
     type TimeEntryPatch = {
       updatedAt: Date;
@@ -75,8 +77,12 @@ export default defineEventHandler(async (event): Promise<TimeEntryDto> => {
       startedAt?: Date;
     };
     const patch: TimeEntryPatch = { updatedAt: new Date() };
-    if (stoppedAt !== undefined) patch.stoppedAt = stoppedAt;
-    if (startedAt !== undefined) patch.startedAt = startedAt;
+    if (stoppedAt !== undefined) {
+      patch.stoppedAt = stoppedAt;
+    }
+    if (startedAt !== undefined) {
+      patch.startedAt = startedAt;
+    }
 
     const [row] = await tx
       .update(timeEntries)

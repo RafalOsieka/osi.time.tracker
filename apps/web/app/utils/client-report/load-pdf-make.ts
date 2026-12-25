@@ -8,6 +8,8 @@ type PdfMake = (typeof import('pdfmake/build/pdfmake.min.js'))['default'];
 
 let loading: Promise<PdfMake> | null = null;
 
+const url = (path: string) => new URL(path, window.location.href).href;
+
 /**
  * Loads pdfmake on first use and registers IBM Plex Sans.
  * pdfmake fetches the absolute font URLs into its virtual file system when a
@@ -20,7 +22,6 @@ export function loadPdfMake(): Promise<PdfMake> {
       ? import('pdfmake/build/pdfmake.min.js')
       : Promise.reject(new Error('pdfmake is browser-only'))
   ).then(({ default: pdfMake }) => {
-    const url = (path: string) => new URL(path, window.location.href).href;
     pdfMake.setFonts({
       [PDF_FONT]: {
         normal: url(regularUrl),

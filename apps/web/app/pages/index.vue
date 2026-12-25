@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Temporal } from 'temporal-polyfill';
 import { isNavigationFailure, NavigationFailureType } from 'vue-router';
-import {
-  dashboardDateSchema,
-  dashboardPeriodKindSchema,
-  type DashboardDto,
-  type DashboardGrouping,
-  type DashboardPeriodDto,
-  type DashboardPeriodKind,
-  type DashboardQuery,
+import { dashboardDateSchema, dashboardPeriodKindSchema } from '~~/shared/types/dashboard';
+import type {
+  DashboardDto,
+  DashboardGrouping,
+  DashboardPeriodDto,
+  DashboardPeriodKind,
+  DashboardQuery,
 } from '~~/shared/types/dashboard';
 import { calendarFormat, standaloneDate } from '~/utils/calendar-format';
 import { extractCaughtMessageKey } from '~/utils/extract-message-key';
@@ -106,7 +105,9 @@ const nextUnavailable = computed(
 /** Opening the period the URL already has loads it again, which retries a failed load. */
 async function openPeriod(target: DashboardQuery): Promise<void> {
   const failure = await router.push({ path: '/', query: target });
-  if (isNavigationFailure(failure, NavigationFailureType.duplicated)) await refresh();
+  if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+    await refresh();
+  }
 }
 
 const pageElement = useTemplateRef('page');
@@ -125,7 +126,9 @@ async function openWeek(day: string): Promise<void> {
   const selected = pageElement.value?.querySelector(
     '[data-testid^="dashboard-kind-"][aria-pressed="true"]',
   );
-  if (selected instanceof HTMLElement) selected.focus();
+  if (selected instanceof HTMLElement) {
+    selected.focus();
+  }
 }
 
 function openTimer(): void {
@@ -135,7 +138,9 @@ function openTimer(): void {
 /** Opens the period that holds the day just outside the shown one. */
 function step(direction: 'previous' | 'next'): void {
   // A second step before the first one has loaded would start from the period being left.
-  if (!data.value || pending.value) return;
+  if (!data.value || pending.value) {
+    return;
+  }
   const { kind, firstDay, lastDay } = data.value.period;
   const day =
     direction === 'previous'
@@ -146,7 +151,9 @@ function step(direction: 'previous' | 'next'): void {
 
 /** From the current period to the one around today, otherwise around the asked day. */
 function selectKind(kind: DashboardPeriodKind): void {
-  if (kind === selectedKind.value && !error.value) return;
+  if (kind === selectedKind.value && !error.value) {
+    return;
+  }
   const askedDay = dashboardDateSchema.safeParse(route.query.date).data;
   // While another period loads, the answer still held is not the one the URL asks for.
   const shown = pending.value ? null : data.value;

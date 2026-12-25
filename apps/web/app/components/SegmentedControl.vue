@@ -12,7 +12,7 @@ const {
   label,
   floating = false,
 } = defineProps<{
-  options: readonly { value: Value; label: string; testid: string }[];
+  options: ReadonlyArray<{ value: Value; label: string; testid: string }>;
   /** None is pressed while no option applies (an invalid period in the URL). */
   selected?: Value;
   /** The group's accessible name. */

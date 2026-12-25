@@ -6,7 +6,9 @@ import { Temporal } from 'temporal-polyfill';
  * values mean on the chosen date.
  */
 export function timeZoneLabel(timeZone: string, instant: string): string {
-  if (timeZone === 'UTC') return timeZone;
+  if (timeZone === 'UTC') {
+    return timeZone;
+  }
   const { offset } = Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone);
   return `${timeZone} (UTC${offset})`;
 }

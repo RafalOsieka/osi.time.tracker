@@ -162,13 +162,13 @@ async function readExportRecords(
   db: Db,
   userId: string,
   date: string,
-  taskIds: string[],
-  completedEntryIds: string[],
+  taskIds: Array<string>,
+  completedEntryIds: Array<string>,
 ): Promise<{
-  exportsByTaskId: Map<string, RemoteSyncExportProvenanceDto[]>;
+  exportsByTaskId: Map<string, Array<RemoteSyncExportProvenanceDto>>;
   exportedEntryIds: Set<string>;
 }> {
-  const exportsByTaskId = new Map<string, RemoteSyncExportProvenanceDto[]>();
+  const exportsByTaskId = new Map<string, Array<RemoteSyncExportProvenanceDto>>();
   const exportedEntryIds = new Set<string>();
 
   if (taskIds.length > 0) {
@@ -196,7 +196,9 @@ async function readExportRecords(
 
     const recordsById = new Map<string, RemoteSyncExportProvenanceDto>();
     for (const row of recordRows) {
-      if (!row.taskId) continue;
+      if (!row.taskId) {
+        continue;
+      }
       let record = recordsById.get(row.exportId);
       if (!record) {
         record = {
@@ -234,7 +236,9 @@ async function readExportRecords(
           inArray(remoteExportEntries.entryId, completedEntryIds),
         ),
       );
-    for (const link of links) exportedEntryIds.add(link.entryId);
+    for (const link of links) {
+      exportedEntryIds.add(link.entryId);
+    }
   }
 
   return { exportsByTaskId, exportedEntryIds };

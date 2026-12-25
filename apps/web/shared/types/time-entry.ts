@@ -18,14 +18,21 @@ export const startTimeEntrySchema = z
     startedAt: z.iso.datetime({ offset: true, error: 'error.timeEntryStartedAtInvalid' }).nullish(),
     stoppedAt: z.iso.datetime({ offset: true, error: 'error.timeEntryStoppedAtInvalid' }).nullish(),
   })
-  .refine((value) => (value.startedAt == null) === (value.stoppedAt == null), {
-    path: ['startedAt'],
-    error: 'error.timeEntryManualPairIncomplete',
-  })
   .refine(
     (value) =>
-      value.startedAt == null ||
-      value.stoppedAt == null ||
+      (value.startedAt === null || value.startedAt === undefined) ===
+      (value.stoppedAt === null || value.stoppedAt === undefined),
+    {
+      path: ['startedAt'],
+      error: 'error.timeEntryManualPairIncomplete',
+    },
+  )
+  .refine(
+    (value) =>
+      value.startedAt === null ||
+      value.startedAt === undefined ||
+      value.stoppedAt === null ||
+      value.stoppedAt === undefined ||
       new Date(value.startedAt).getTime() <= new Date(value.stoppedAt).getTime(),
     {
       path: ['startedAt'],
@@ -34,7 +41,8 @@ export const startTimeEntrySchema = z
   )
   .refine(
     (value) =>
-      value.startedAt == null ||
+      value.startedAt === null ||
+      value.startedAt === undefined ||
       new Date(value.startedAt).getTime() <= Date.now() + TIME_ENTRY_CLOCK_SKEW_TOLERANCE_MS,
     {
       path: ['startedAt'],
@@ -98,7 +106,7 @@ export const timerViewFeedQuerySchema = z
 export type TimerViewFeedQuery = z.infer<typeof timerViewFeedQuerySchema>;
 
 export interface TimerViewFeedDto {
-  entries: TimeEntryDto[];
+  entries: Array<TimeEntryDto>;
   hasMore: boolean;
   nextBefore: string | null;
 }
@@ -164,7 +172,7 @@ export const reassignTimeEntriesSchema = z
   })
   .refine(
     (value) =>
-      value.remoteIssueId == null || value.remoteIssueId === undefined || !!value.cachedTitle,
+      value.remoteIssueId === null || value.remoteIssueId === undefined || !!value.cachedTitle,
     {
       path: ['cachedTitle'],
       error: 'error.remoteIssueTitleRequired',

@@ -1,6 +1,7 @@
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase, PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
-import { createDatabaseClient, resolveDatabaseUrl, type DatabaseClientPair } from './client';
+import { createDatabaseClient, resolveDatabaseUrl } from './client';
+import type { DatabaseClientPair } from './client';
 import type * as schema from './schema';
 
 let client: DatabaseClientPair | undefined;

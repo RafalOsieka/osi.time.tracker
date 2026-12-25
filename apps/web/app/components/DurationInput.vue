@@ -43,7 +43,9 @@ function commit() {
   } else {
     inputValue.value = normalized;
     previousValue.value = normalized;
-    if (normalized !== modelValue) emit('update:modelValue', normalized);
+    if (normalized !== modelValue) {
+      emit('update:modelValue', normalized);
+    }
     emit('commit');
   }
 }

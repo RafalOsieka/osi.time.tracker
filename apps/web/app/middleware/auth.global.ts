@@ -10,7 +10,9 @@
  * An address no page matches is left alone, so every visitor gets the not-found page.
  */
 export default defineNuxtRouteMiddleware((to) => {
-  if (to.matched.length === 0) return;
+  if (to.matched.length === 0) {
+    return;
+  }
 
   const { loggedIn } = useUserSession();
   const isPublic = to.meta.public === true;

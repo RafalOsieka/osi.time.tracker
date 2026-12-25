@@ -55,9 +55,9 @@ export type ExportRecoveryPayload = z.infer<typeof exportRecoveryPayloadSchema>;
 const exportAttemptListSchema = z.array(exportAttemptSchema);
 
 export interface ExportAttemptStore {
-  list(): ExportAttempt[];
+  list(): Array<ExportAttempt>;
   /** Atomic read/check/write. Callback must be synchronous; no network work under this lock. */
-  transaction<T>(update: (markers: ExportAttempt[]) => T): Promise<T>;
+  transaction<T>(update: (markers: Array<ExportAttempt>) => T): Promise<T>;
 }
 
 export class ExportRecoveryStorageError extends Error {
@@ -74,7 +74,7 @@ export function exportAttemptIdentity(marker: ExportAttempt): string {
  */
 export function exportAttemptConcerns(
   marker: ExportAttempt,
-  taskDay: { trackerId: string; taskId: string; spentOn: string; entryIds: readonly string[] },
+  taskDay: { trackerId: string; taskId: string; spentOn: string; entryIds: ReadonlyArray<string> },
 ): boolean {
   return (
     marker.trackerId === taskDay.trackerId &&
@@ -91,7 +91,9 @@ export interface ExportAttemptEnvironment {
 }
 
 function browserEnvironment(): ExportAttemptEnvironment | null {
-  if (!import.meta.client || !navigator.locks) return null;
+  if (!import.meta.client || !navigator.locks) {
+    return null;
+  }
   return { storage: window.localStorage, locks: navigator.locks };
 }
 
@@ -102,14 +104,18 @@ function browserEnvironment(): ExportAttemptEnvironment | null {
 export function createExportAttemptStore(
   environment: ExportAttemptEnvironment | null = browserEnvironment(),
 ): ExportAttemptStore {
-  function readAll(): ExportAttempt[] {
+  function readAll(): Array<ExportAttempt> {
     try {
-      if (!environment) throw new ExportRecoveryStorageError();
+      if (!environment) {
+        throw new ExportRecoveryStorageError();
+      }
       const raw = environment.storage.getItem(EXPORT_ATTEMPTS_STORAGE_KEY);
-      if (!raw) return [];
+      if (!raw) {
+        return [];
+      }
       return exportAttemptListSchema.parse(JSON.parse(raw));
-    } catch (cause) {
-      throw new ExportRecoveryStorageError('Cannot read export recovery', { cause });
+    } catch (err) {
+      throw new ExportRecoveryStorageError('Cannot read export recovery', { cause: err });
     }
   }
 
@@ -117,18 +123,22 @@ export function createExportAttemptStore(
     list: readAll,
     async transaction(update) {
       try {
-        if (!environment) throw new ExportRecoveryStorageError();
+        if (!environment) {
+          throw new ExportRecoveryStorageError();
+        }
         const { storage, locks } = environment;
         return await locks.request(EXPORT_ATTEMPTS_STORAGE_KEY, async () => {
           const markers = readAll();
           const before = JSON.stringify(markers);
           const result = update(markers);
           const after = JSON.stringify(exportAttemptListSchema.parse(markers));
-          if (after !== before) storage.setItem(EXPORT_ATTEMPTS_STORAGE_KEY, after);
+          if (after !== before) {
+            storage.setItem(EXPORT_ATTEMPTS_STORAGE_KEY, after);
+          }
           return result;
         });
-      } catch (cause) {
-        throw new ExportRecoveryStorageError('Cannot update export recovery', { cause });
+      } catch (err) {
+        throw new ExportRecoveryStorageError('Cannot update export recovery', { cause: err });
       }
     },
   };

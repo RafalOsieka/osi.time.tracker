@@ -7,7 +7,7 @@ import postgres from 'postgres';
 const CONTAINER_NAME = 'osi-time-tracker-e2e-pg';
 const PASSWORD = 'postgres';
 const DB = 'osi_time_tracker_test';
-const HOST_PORT = 54800;
+const HOST_PORT = 54_800;
 
 export const TEST_DATABASE_URL = `postgres://postgres:${PASSWORD}@127.0.0.1:${HOST_PORT}/${DB}`;
 
@@ -16,7 +16,7 @@ export function getAdminUrl(): string {
   return `postgres://postgres:${PASSWORD}@127.0.0.1:${HOST_PORT}/postgres`;
 }
 
-function dockerSilent(args: string[]): void {
+function dockerSilent(args: Array<string>): void {
   try {
     execFileSync('docker', args, { stdio: 'ignore' });
   } catch {
@@ -71,10 +71,12 @@ async function waitForReady(): Promise<void> {
       await sql`SELECT 1`;
       await sql.end({ timeout: 5 });
       return;
-    } catch (error) {
-      lastError = error;
+    } catch (err) {
+      lastError = err;
       await sql.end({ timeout: 5 }).catch(() => {});
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => {
+        setTimeout(r, 1000);
+      });
     }
   }
 
@@ -99,11 +101,11 @@ interface JournalEntry {
  * fresh temp directory and returns its path. Each entry in `sqls` becomes one
  * migration applied in order.
  */
-export function writeMigrations(sqls: string[]): string {
+export function writeMigrations(sqls: Array<string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'osi-time-tracker-migrations-'));
   mkdirSync(join(dir, 'meta'), { recursive: true });
 
-  const entries: JournalEntry[] = sqls.map((sql, idx) => {
+  const entries: Array<JournalEntry> = sqls.map((sql, idx) => {
     const tag = `${String(idx).padStart(4, '0')}_migration`;
     writeFileSync(join(dir, `${tag}.sql`), sql, 'utf8');
     return { idx, version: '7', when: Date.now() + idx, tag, breakpoints: true };

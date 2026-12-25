@@ -21,7 +21,9 @@ const emit = defineEmits<{ create: [] }>();
  * ring.
  */
 const pressedClass = computed(() => {
-  if (!pressed) return undefined;
+  if (!pressed) {
+    return undefined;
+  }
   return quiet ? 'bg-accented ring-2 ring-inset ring-primary' : PRESSED_SOLID_CLASS;
 });
 </script>
